@@ -1,0 +1,4 @@
+# ZYRQUEN V2 — Native PyTorch CUDA Backend Dependencies for Google Colab (T4 GPU)
+# Native model only: no HuggingFace transformers, no pretrained model hubs, no external AI APIs.
+torch>=2.1.0
+numpy>=1.24.0

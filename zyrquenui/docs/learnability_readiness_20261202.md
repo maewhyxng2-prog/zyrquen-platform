@@ -1,0 +1,15 @@
+# Learnability Readiness - 20261202
+- Commit SHA: e99c024
+- Dataset: data/coding_learnability_missing_return_v1_20261202
+- Dataset SHA train: 4dcf8488 val: 96bbea8b unseen: e227de85
+- Architecture: d_model=128, n_layers=4, n_heads=4, d_ff=512, max_seq_len=256
+- REAL PARAMS: 1115776 / 5000000 PASS
+- SFT Alignment: PASS (Prompt 101 / Target 75 / Masked True)
+- Isolation: PASS (Train 1000 / Val 50 / Unseen 100 / Overlap 0)
+- Baseline VAL: EXACT 0.0% / FUNC 0.0% / DIVERSITY 50/50
+- Baseline UNSEEN: EXACT 0.0% / FUNC 0.0% / DIVERSITY 100/100
+- GPU: NO GPU (nvidia-smi not found / CUDA False) - Codespaces
+- Optimizer: NOT STARTED
+- Checkpoint: NOT WRITTEN
+- Tier-2 HMAC: REQUIRED - ยังไม่มี
+- STATUS: READY FOR TIER-2 - TRAINING BLOCKED (NO GPU) - ต้องไป Colab GPU

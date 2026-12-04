@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="zq-logo" width="376" height="72" viewBox="0 0 188 36" fill="none" role="img" aria-labelledby="zql-title zql-desc">
+  <title id="zql-title">ZYRQUEN Ω∞</title>
+  <desc id="zql-desc">ZYRQUEN logo: the animated Z icon with orbiting rings, the name ZYRQUEN in silver line letters, and the Ω∞ mark.</desc>
+  <!--
+    Customize without editing shapes (set on the <svg> element, or on any parent when the SVG is inlined):
+      --zq-speed   animation speed multiplier (1 = default, 0.5 = half speed, 2 = double)
+      --zq-panel   background panel color (use transparent to remove it)
+      --zq-silver-hi  --zq-silver-mid  --zq-silver-lo   letter metal colors
+      --zq-ink  --zq-sky  --zq-cyan  --zq-blue  --zq-violet  --zq-lilac  --zq-spark   icon colors
+    Animation stops automatically when the viewer prefers reduced motion.
+  -->
+  <style>
+    .zq-logo { --zq-t: calc(1s / var(--zq-speed, 1)); }
+    .zq-spin { transform-origin: 18px 18px; }
+    .zq-a { animation: zq-spin calc(11 * var(--zq-t)) linear infinite; }
+    .zq-b { animation: zq-spin calc(16 * var(--zq-t)) linear infinite reverse; }
+    @keyframes zq-spin { to { transform: rotate(360deg); } }
+    .zq-comet { animation: zq-comet calc(6.5 * var(--zq-t)) linear infinite; }
+    @keyframes zq-comet { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+    .zq-glow, .zq-core, .zq-ripple { transform-box: fill-box; transform-origin: center; }
+    .zq-glow { animation: zq-breathe calc(3.6 * var(--zq-t)) ease-in-out infinite; }
+    @keyframes zq-breathe { 0%, 100% { opacity: .32; transform: scale(.86); } 50% { opacity: .82; transform: scale(1.06); } }
+    .zq-core { animation: zq-core calc(3.6 * var(--zq-t)) ease-in-out infinite; }
+    @keyframes zq-core { 0%, 100% { opacity: .5; transform: scale(.85); } 50% { opacity: .95; transform: scale(1.25); } }
+    .zq-trace { animation: zq-trace calc(4.2 * var(--zq-t)) linear infinite; }
+    @keyframes zq-trace { 0% { stroke-dashoffset: 14; } 70%, 100% { stroke-dashoffset: -60; } }
+    .zq-orb { opacity: 0; animation: zq-orb calc(4.2 * var(--zq-t)) linear infinite; }
+    @keyframes zq-orb {
+      0%    { transform: translate(11px, 11.5px); opacity: 0; }
+      3%    { opacity: 1; }
+      16.9% { transform: translate(25px, 11.5px); }
+      39.9% { transform: translate(11px, 24.5px); }
+      56.8% { transform: translate(25px, 24.5px); opacity: 1; }
+      62%   { opacity: 0; }
+      100%  { transform: translate(25px, 24.5px); opacity: 0; }
+    }
+    .zq-ripple { opacity: 0; animation: zq-ripple calc(4.2 * var(--zq-t)) ease-out infinite; }
+    .zq-r1 { animation-delay: calc(-3.49 * var(--zq-t)); }
+    .zq-r2 { animation-delay: calc(-2.52 * var(--zq-t)); }
+    .zq-r3 { animation-delay: calc(-1.81 * var(--zq-t)); }
+    @keyframes zq-ripple { 0% { opacity: .85; transform: scale(.85); } 22% { opacity: 0; transform: scale(2.1); } 100% { opacity: 0; transform: scale(2.1); } }
+    .zq-ink { fill: var(--zq-ink, #0B1325); }
+    .zq-fill-cyan { fill: var(--zq-cyan, #22D3EE); }
+    .zq-fill-violet { fill: var(--zq-violet, #8B5CF6); }
+    .zq-fill-spark { fill: var(--zq-spark, #ECFEFF); }
+    .zq-stroke-cyan { stroke: var(--zq-cyan, #22D3EE); }
+    .zq-stroke-lilac { stroke: var(--zq-lilac, #A78BFA); }
+    .zq-stroke-sky { stroke: var(--zq-sky, #38BDF8); }
+    @media (prefers-reduced-motion: reduce) {
+      .zq-logo * { animation: none !important; }
+      .zq-orb, .zq-ripple, .zq-trace { opacity: 0; }
+    }
+    .zq-panel { fill: var(--zq-panel, #0B1325); }
+    .zq-letter { animation: zq-draw calc(.55 * var(--zq-t)) ease-out both; animation-delay: calc(var(--i) * .12 * var(--zq-t)); }
+    @keyframes zq-draw {
+      0%   { opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 1; }
+      3%   { opacity: 1; }
+      100% { opacity: 1; stroke-dasharray: 1; stroke-dashoffset: 0; }
+    }
+    .zq-sweep { animation: zq-sweep calc(7 * var(--zq-t)) ease-in-out infinite; animation-delay: calc(1.8 * var(--zq-t)); transform: translateX(-30px); }
+    @keyframes zq-sweep { 0% { transform: translateX(-30px); } 16%, 100% { transform: translateX(150px); } }
+    .zq-mark-pulse { animation: zq-markpulse calc(3.6 * var(--zq-t)) ease-in-out infinite; }
+    @keyframes zq-markpulse { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .zq-sweep { display: none; } }
+  </style>
+  <defs>
+    <linearGradient id="zql-border" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" style="stop-color:var(--zq-sky,#38BDF8);stop-opacity:0.82"/><stop offset="0.5" style="stop-color:var(--zq-cyan,#22D3EE);stop-opacity:0.65"/><stop offset="1" style="stop-color:var(--zq-violet,#8B5CF6);stop-opacity:0.82"/>
+    </linearGradient>
+    <linearGradient id="zql-stroke" x1="9" y1="9" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+      <stop offset="0" style="stop-color:var(--zq-cyan,#22D3EE)"/><stop offset="0.52" style="stop-color:var(--zq-blue,#3B82F6)"/><stop offset="1" style="stop-color:var(--zq-lilac,#A78BFA)"/>
+    </linearGradient>
+    <linearGradient id="zql-pulse" x1="10" y1="11" x2="26" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#CFFAFE"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DDD6FE"/>
+    </linearGradient>
+    <radialGradient id="zql-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" style="stop-color:var(--zq-cyan,#22D3EE);stop-opacity:0.42"/><stop offset="55%" style="stop-color:var(--zq-blue,#3B82F6);stop-opacity:0.16"/><stop offset="100%" style="stop-color:var(--zq-ink,#0B1325);stop-opacity:0"/>
+    </radialGradient>
+    <linearGradient id="zql-orbit" x1="5" y1="5" x2="31" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0" style="stop-color:var(--zq-cyan,#22D3EE);stop-opacity:0.72"/><stop offset="0.5" style="stop-color:var(--zq-blue,#3B82F6);stop-opacity:0.08"/><stop offset="1" style="stop-color:var(--zq-violet,#8B5CF6);stop-opacity:0.72"/>
+    </linearGradient>
+    <linearGradient id="zql-orbit-r" x1="31" y1="5" x2="5" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0" style="stop-color:var(--zq-lilac,#A78BFA);stop-opacity:0.5"/><stop offset="0.5" style="stop-color:var(--zq-cyan,#22D3EE);stop-opacity:0.05"/><stop offset="1" style="stop-color:var(--zq-sky,#38BDF8);stop-opacity:0.5"/>
+    </linearGradient>
+    <filter id="zql-bloom" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="1.25" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <linearGradient id="zql-silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" style="stop-color:var(--zq-silver-hi,#F8FAFC)"/><stop offset="0.5" style="stop-color:var(--zq-silver-mid,#CBD5E1)"/><stop offset="1" style="stop-color:var(--zq-silver-lo,#94A3B8)"/>
+    </linearGradient>
+    <linearGradient id="zql-mark" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--zq-cyan,#22D3EE)"/><stop offset="1" style="stop-color:var(--zq-violet,#8B5CF6)"/>
+    </linearGradient>
+    <linearGradient id="zql-sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="zql-g-Z" d="M0 0H9L0 13H9" pathLength="1"/>
+    <path id="zql-g-Y" d="M0 0L4.5 6.5L9 0M4.5 6.5V13" pathLength="1"/>
+    <path id="zql-g-R" d="M0 13V0H5.2A3.4 3.4 0 0 1 5.2 6.8H0M5 6.8L9 13" pathLength="1"/>
+    <path id="zql-g-Q" d="M3.2 0H5.8A3.2 3.2 0 0 1 9 3.2V9.8A3.2 3.2 0 0 1 5.8 13H3.2A3.2 3.2 0 0 1 0 9.8V3.2A3.2 3.2 0 0 1 3.2 0ZM5.6 9.4L9.6 13.8" pathLength="1"/>
+    <path id="zql-g-U" d="M0 0V8.5A4.5 4.5 0 0 0 9 8.5V0" pathLength="1"/>
+    <path id="zql-g-E" d="M9 0H0V13H9M0 6.5H7" pathLength="1"/>
+    <path id="zql-g-N" d="M0 13V0L9 13V0" pathLength="1"/>
+    <mask id="zql-mask" maskUnits="userSpaceOnUse" x="40" y="4" width="100" height="28">
+      <g stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <use href="#zql-g-Z" transform="translate(46 11.5)"/>
+      <use href="#zql-g-Y" transform="translate(59.5 11.5)"/>
+      <use href="#zql-g-R" transform="translate(73 11.5)"/>
+      <use href="#zql-g-Q" transform="translate(86.5 11.5)"/>
+      <use href="#zql-g-U" transform="translate(100 11.5)"/>
+      <use href="#zql-g-E" transform="translate(113.5 11.5)"/>
+      <use href="#zql-g-N" transform="translate(127 11.5)"/>
+      </g>
+    </mask>
+  </defs>
+
+  <rect class="zq-panel" width="188" height="36" rx="10"/>
+  <g>
+  <!-- Tile: dark frame with cyan-to-violet edge (original identity) -->
+  <rect class="zq-ink" x="1.5" y="1.5" width="33" height="33" rx="10" stroke="url(#zql-border)" stroke-width="1.4"/>
+  <circle class="zq-glow" cx="18" cy="18" r="12.5" fill="url(#zql-glow)"/>
+
+  <!-- Hexagon frame (original identity) -->
+  <polygon points="18,6.5 27.9,12.2 27.9,23.8 18,29.5 8.1,23.8 8.1,12.2" class="zq-stroke-sky" stroke-opacity=".22" stroke-width=".9" stroke-linejoin="round"/>
+
+  <!-- Orbit C: tilted ellipse with a comet arc -->
+  <g transform="rotate(-32 18 18)">
+    <ellipse cx="18" cy="18" rx="14.6" ry="5.4" class="zq-stroke-cyan" stroke-opacity=".28" stroke-width=".6"/>
+    <ellipse class="zq-comet zq-stroke-cyan" cx="18" cy="18" rx="14.6" ry="5.4" pathLength="100" stroke-width="1.15" stroke-linecap="round" stroke-dasharray="9 91"/>
+  </g>
+
+  <!-- Orbit B: inner ring, turns against the outer ring -->
+  <g class="zq-spin zq-b">
+    <circle cx="18" cy="18" r="10.6" stroke="url(#zql-orbit-r)" stroke-width=".75" stroke-linecap="round" pathLength="100" stroke-dasharray="12 28 6 54"/>
+    <circle class="zq-fill-violet" cx="28.6" cy="18" r=".95"/>
+  </g>
+
+  <!-- Orbit A: outer ring with a satellite -->
+  <g class="zq-spin zq-a">
+    <circle cx="18" cy="18" r="13.6" stroke="url(#zql-orbit)" stroke-width=".95" stroke-linecap="round" pathLength="100" stroke-dasharray="20 24 8 48"/>
+    <circle class="zq-fill-cyan" cx="31.6" cy="18" r="1.15"/>
+  </g>
+
+  <!-- Core -->
+  <circle class="zq-core zq-fill-cyan" cx="18" cy="18" r="2.1" fill-opacity=".26"/>
+
+  <!-- Z path: soft glow, solid stroke, travelling signal -->
+  <path d="M11 11.5H25L11 24.5H25" stroke="url(#zql-stroke)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" opacity=".2" filter="url(#zql-bloom)"/>
+  <path d="M11 11.5H25L11 24.5H25" stroke="url(#zql-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="zq-trace" d="M11 11.5H25L11 24.5H25" pathLength="60" stroke="url(#zql-pulse)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 100" stroke-dashoffset="14" filter="url(#zql-bloom)"/>
+  <circle class="zq-orb zq-fill-spark" cx="0" cy="0" r="1.35" filter="url(#zql-bloom)"/>
+
+  <!-- Node ripples fire as the signal arrives -->
+  <circle class="zq-ripple zq-r1 zq-stroke-cyan" cx="25" cy="11.5" r="2" stroke-width=".95"/>
+  <circle class="zq-ripple zq-r2 zq-stroke-lilac" cx="11" cy="24.5" r="2" stroke-width=".95"/>
+  <circle class="zq-ripple zq-r3 zq-stroke-cyan" cx="25" cy="24.5" r="2" stroke-width=".95"/>
+
+  <!-- Nodes -->
+  <circle class="zq-fill-cyan" cx="25" cy="11.5" r="1.95"/>
+  <circle class="zq-fill-spark" cx="25" cy="11.5" r=".8"/>
+  <circle class="zq-fill-violet" cx="11" cy="24.5" r="1.95"/>
+  <circle fill="#EDE9FE" cx="11" cy="24.5" r=".8"/>
+  <circle class="zq-fill-cyan" fill-opacity=".75" cx="18" cy="6.5" r="1"/>
+  <circle class="zq-fill-violet" fill-opacity=".75" cx="18" cy="29.5" r="1"/>
+  </g>
+
+  <!-- Wordmark: line letters share the Z mark's round-cap stroke and height (y 11.5 to 24.5) -->
+  <g stroke="url(#zql-silver)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <use href="#zql-g-Z" class="zq-letter" style="--i:0" transform="translate(46 11.5)"/>
+    <use href="#zql-g-Y" class="zq-letter" style="--i:1" transform="translate(59.5 11.5)"/>
+    <use href="#zql-g-R" class="zq-letter" style="--i:2" transform="translate(73 11.5)"/>
+    <use href="#zql-g-Q" class="zq-letter" style="--i:3" transform="translate(86.5 11.5)"/>
+    <use href="#zql-g-U" class="zq-letter" style="--i:4" transform="translate(100 11.5)"/>
+    <use href="#zql-g-E" class="zq-letter" style="--i:5" transform="translate(113.5 11.5)"/>
+    <use href="#zql-g-N" class="zq-letter" style="--i:6" transform="translate(127 11.5)"/>
+  </g>
+  <g mask="url(#zql-mask)">
+    <path class="zq-sweep" d="M0 4H10L4 32H-6Z" fill="url(#zql-sweep)"/>
+  </g>
+
+  <!-- Ω∞ -->
+  <g class="zq-mark-pulse" stroke="url(#zql-mark)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path transform="translate(152 18)" d="M-5 5H-2C-4.2 3.8 -5 1.8 -5 -.2A5 5 0 0 1 5 -.2C5 1.8 4.2 3.8 2 5H5"/>
+    <path transform="translate(169.5 18)" d="M-6 0C-6 -3 -1.8 -3 0 0C1.8 3 6 3 6 0C6 -3 1.8 -3 0 0C-1.8 3 -6 3 -6 0Z"/>
+  </g>
+</svg>
