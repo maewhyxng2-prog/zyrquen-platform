@@ -22,11 +22,11 @@ import time
 from pathlib import Path
 from typing import Any
 
-from apps.core.intelligence.cognitive_core import (
+pass # legacy removed
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
     PROHIBITED_PYTHON_LLM_MODULES,
 )
-from apps.core.intelligence.static_validation import PythonSyntaxValidator
+from ast import parse
 
 _SANDBOX_BLOCKED_MODULES = frozenset({
     "subprocess",

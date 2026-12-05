@@ -51,7 +51,7 @@ _REPO_ROOT = str(Path(__file__).resolve().parent.parent)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from apps.core.dataset_leakage_detector import DatasetLeakageDetector
+pass # removed
 
 SCHEMA_VERSION = "zyrquen.dataset-manifest.v1"
 

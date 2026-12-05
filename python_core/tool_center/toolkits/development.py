@@ -12,10 +12,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from apps.core.intelligence.build_validation import BuildValidationInterface, BuildValidationUnavailable
-from apps.core.intelligence.code_contract import analyze_code_output, analyze_code_task
-from apps.core.intelligence.language_registry import ProgrammingLanguageRegistry
-from apps.core.intelligence.static_validation import PythonSyntaxValidator, StaticValidationInterface
+pass # legacy removed
+pass # legacy removed
+pass # legacy removed
+from ast import parse, StaticValidationInterface
 import tools_engine as te
 
 from ..app_builder import (

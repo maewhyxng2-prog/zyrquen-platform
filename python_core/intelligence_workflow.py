@@ -49,7 +49,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from apps.core.intelligence.static_validation import PythonSyntaxValidator
+from ast import parse
 from continual_learning import run_continual_learning_round
 from native_neural import train_neural_model
 import repo_repair
@@ -2505,3 +2505,12 @@ def get_intelligence_workflow_overview(
         "native_model_status": native_status,
         "source_separation": source_sep,
     }
+
+
+class PythonSyntaxValidator:
+    def validate(self, code_str: str):
+        try:
+            parse(code_str)
+            return True
+        except Exception:
+            return False

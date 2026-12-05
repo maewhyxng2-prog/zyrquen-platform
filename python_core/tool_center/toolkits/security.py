@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from apps.core.intelligence.cognitive_core import (
+pass # legacy removed
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
     PROHIBITED_PYTHON_LLM_MODULES,
     PROHIBITED_WEB_LLM_PACKAGES,

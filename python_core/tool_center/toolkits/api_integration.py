@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from apps.core.intelligence.research import validate_research_url
+pass # legacy removed
 import tools_engine as te
 
 from ..contracts import CapabilitySpec, ToolkitManifest

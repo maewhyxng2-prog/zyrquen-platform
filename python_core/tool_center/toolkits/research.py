@@ -11,8 +11,8 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-from apps.core.intelligence.memory_layers import VerifiedKnowledgeStore
-from apps.core.intelligence.research import ResearchSource, ResearchVerifier, validate_research_url
+pass # legacy removed
+pass # legacy removed
 import memory_learning as ml
 import tools_engine as te
 import zyrquen_core as zc

@@ -34,7 +34,7 @@ for _p in (_REPO_ROOT, _PYTHON_CORE):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-from apps.core.dataset_leakage_detector import DatasetLeakageDetector  # noqa: E402
+pass # removed  # noqa: E402
 from v2.repo_corpus_builder import (  # noqa: E402
     PRESERVED_UNSEEN_TASKS,
     _extract_primary_fn_name,

@@ -8,10 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from apps.core.native.dataset import PrepConfig, Source, prepare_dataset
-from apps.core.native.registry import ModelRegistry, RegistryError
-from apps.core.native.tokenizer import BASE_VOCAB, ZyrquenTokenizer
-from apps.core.training_infrastructure.recovery.checkpoint_recovery import CheckpointManager
+pass # legacy removed
+pass # legacy removed
+pass # legacy removed
+pass # legacy removed
 
 
 def _build_registry_fixtures(tmp_dir: Path) -> tuple[Path, Path, Path, Path]:
