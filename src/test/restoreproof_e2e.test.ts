@@ -47,7 +47,10 @@ describe('RestoreProof Real HTTP + Python CLI E2E (Isolated Data Dir)', () => {
     } else {
       process.env.ZYRQUEN_NO_AUTOSTART = prevNoAutostart;
     }
-    fs.rmSync(tmpDataDir, { recursive: true, force: true });
+    for (let _i = 0; _i < 5; _i++) {
+      try { fs.rmSync(tmpDataDir, { recursive: true, force: true, maxRetries: 5 }); break; }
+      catch { if (_i === 4) break; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100); }
+    }
   });
 
   it('enforces auth, fail-closed empty status, real valid/3-failure scenarios, custom bundle tampering, and history reset', async () => {
