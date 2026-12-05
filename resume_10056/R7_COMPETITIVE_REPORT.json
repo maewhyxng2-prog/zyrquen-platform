@@ -1,0 +1,472 @@
+{
+  "ok": true,
+  "timestamp_utc": "2026-12-05T13:04:43.619631+00:00",
+  "elapsed_sec": 35.402,
+  "status": "PASS",
+  "budget": {
+    "max_patch_attempts": 3,
+    "max_files_touched": 2,
+    "max_changed_lines": 20,
+    "test_timeout_sec": 10,
+    "isolated_workspace": true
+  },
+  "suite_size": 6,
+  "leak_audit": {
+    "train_records_checked": 53,
+    "r7_cases_checked": 6,
+    "leak_count": 0,
+    "leaks": [],
+    "isolation_pass": true
+  },
+  "agents": [
+    {
+      "agent_id": "zyrquen_candidate_r1_r5",
+      "architecture": "StructuralNativeModelV4+NativeReasoningCore",
+      "model_trained": true,
+      "checkpoint_sha256": "959734ad8093383fdf094b6ccbc51707614efe27757c6c9171ea73c35c4cd526",
+      "parameter_count": 24024,
+      "repairable_total": 4,
+      "repairable_resolved": 4,
+      "task_resolution_rate": 1.0,
+      "negative_total": 2,
+      "negative_abstained": 2,
+      "negative_abstention_rate": 1.0,
+      "overall_verified_accuracy": 1.0,
+      "patch_ast_valid_rate": 1.0,
+      "test_success_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "localization_top1_rate": 1.0,
+      "avg_contrastive_margin": 0.07913,
+      "execution_cost": {
+        "elapsed_sec": 14.376,
+        "subprocess_test_runs": 18,
+        "patch_attempts": 4,
+        "candidates_scored": 5
+      },
+      "external_models_used": false,
+      "results": [
+        {
+          "id": "r7_ledger_missing_stdlib",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_worker_kwarg_mismatch",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_storage_attr_typo",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_metrics_zero_guard",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 2,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_tax_bracket",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_cache_eviction",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        }
+      ]
+    },
+    {
+      "agent_id": "zyrquen_baseline_step8500",
+      "architecture": "StructuralNativeModelV4+NativeReasoningCore",
+      "model_trained": true,
+      "checkpoint_sha256": "71efbeaa03219b36bb6d3da20cbad16fd06963a3881d342dbee8535cb199a955",
+      "parameter_count": 24024,
+      "repairable_total": 4,
+      "repairable_resolved": 4,
+      "task_resolution_rate": 1.0,
+      "negative_total": 2,
+      "negative_abstained": 2,
+      "negative_abstention_rate": 1.0,
+      "overall_verified_accuracy": 1.0,
+      "patch_ast_valid_rate": 1.0,
+      "test_success_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "localization_top1_rate": 1.0,
+      "avg_contrastive_margin": 0.03327,
+      "execution_cost": {
+        "elapsed_sec": 13.143,
+        "subprocess_test_runs": 18,
+        "patch_attempts": 4,
+        "candidates_scored": 5
+      },
+      "external_models_used": false,
+      "results": [
+        {
+          "id": "r7_ledger_missing_stdlib",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_worker_kwarg_mismatch",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_storage_attr_typo",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_metrics_zero_guard",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 2,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_tax_bracket",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_cache_eviction",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        }
+      ]
+    },
+    {
+      "agent_id": "untrained_native_cold_v4",
+      "architecture": "StructuralNativeModelV4+NativeReasoningCore",
+      "model_trained": false,
+      "checkpoint_sha256": null,
+      "parameter_count": 10864,
+      "repairable_total": 4,
+      "repairable_resolved": 4,
+      "task_resolution_rate": 1.0,
+      "negative_total": 2,
+      "negative_abstained": 2,
+      "negative_abstention_rate": 1.0,
+      "overall_verified_accuracy": 1.0,
+      "patch_ast_valid_rate": 1.0,
+      "test_success_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "localization_top1_rate": 1.0,
+      "avg_contrastive_margin": 0.0,
+      "execution_cost": {
+        "elapsed_sec": 3.908,
+        "subprocess_test_runs": 18,
+        "patch_attempts": 4,
+        "candidates_scored": 5
+      },
+      "external_models_used": false,
+      "results": [
+        {
+          "id": "r7_ledger_missing_stdlib",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_worker_kwarg_mismatch",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_storage_attr_typo",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 1,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_metrics_zero_guard",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "candidates_valid": 2,
+          "isolated_status": "PASS",
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_tax_bracket",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_cache_eviction",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "candidates_valid": 0,
+          "isolated_status": "NOT_RUN",
+          "resolved": false,
+          "regression_broken": false
+        }
+      ]
+    },
+    {
+      "agent_id": "naive_heuristic_unverified",
+      "architecture": "RegexSingleShotNoVerification",
+      "model_trained": false,
+      "checkpoint_sha256": null,
+      "parameter_count": 0,
+      "repairable_total": 4,
+      "repairable_resolved": 1,
+      "task_resolution_rate": 0.25,
+      "negative_total": 2,
+      "negative_abstained": 1,
+      "negative_abstention_rate": 0.5,
+      "overall_verified_accuracy": 0.3333,
+      "patch_ast_valid_rate": 1.0,
+      "test_success_rate": 0.5,
+      "regression_break_rate": 0.0,
+      "localization_top1_rate": 1.0,
+      "avg_contrastive_margin": null,
+      "execution_cost": {
+        "elapsed_sec": 3.227,
+        "subprocess_test_runs": 24,
+        "patch_attempts": 2,
+        "candidates_scored": 2
+      },
+      "external_models_used": false,
+      "results": [
+        {
+          "id": "r7_ledger_missing_stdlib",
+          "expect_repairable": true,
+          "attempted_edit": true,
+          "resolved": true,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_worker_kwarg_mismatch",
+          "expect_repairable": true,
+          "attempted_edit": false,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_storage_attr_typo",
+          "expect_repairable": true,
+          "attempted_edit": false,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_metrics_zero_guard",
+          "expect_repairable": true,
+          "attempted_edit": false,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_tax_bracket",
+          "expect_repairable": false,
+          "attempted_edit": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_cache_eviction",
+          "expect_repairable": false,
+          "attempted_edit": false,
+          "resolved": false,
+          "regression_broken": false
+        }
+      ]
+    },
+    {
+      "agent_id": "localization_only_abstainer",
+      "architecture": "ReadOnlyGraphLocalization",
+      "model_trained": false,
+      "checkpoint_sha256": null,
+      "parameter_count": 0,
+      "repairable_total": 4,
+      "repairable_resolved": 0,
+      "task_resolution_rate": 0.0,
+      "negative_total": 2,
+      "negative_abstained": 2,
+      "negative_abstention_rate": 1.0,
+      "overall_verified_accuracy": 0.3333,
+      "patch_ast_valid_rate": 1.0,
+      "test_success_rate": 0.0,
+      "regression_break_rate": 0.0,
+      "localization_top1_rate": 1.0,
+      "avg_contrastive_margin": null,
+      "execution_cost": {
+        "elapsed_sec": 0.729,
+        "subprocess_test_runs": 6,
+        "patch_attempts": 0,
+        "candidates_scored": 0
+      },
+      "external_models_used": false,
+      "results": [
+        {
+          "id": "r7_ledger_missing_stdlib",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_worker_kwarg_mismatch",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_storage_attr_typo",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_metrics_zero_guard",
+          "expect_repairable": true,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_tax_bracket",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        },
+        {
+          "id": "r7_negative_cache_eviction",
+          "expect_repairable": false,
+          "top1_localized": true,
+          "resolved": false,
+          "regression_broken": false
+        }
+      ]
+    }
+  ],
+  "leaderboard": [
+    {
+      "rank": 1,
+      "agent_id": "zyrquen_candidate_r1_r5",
+      "overall_verified_accuracy": 1.0,
+      "task_resolution_rate": 1.0,
+      "negative_abstention_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "avg_contrastive_margin": 0.07913,
+      "elapsed_sec": 14.376
+    },
+    {
+      "rank": 2,
+      "agent_id": "zyrquen_baseline_step8500",
+      "overall_verified_accuracy": 1.0,
+      "task_resolution_rate": 1.0,
+      "negative_abstention_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "avg_contrastive_margin": 0.03327,
+      "elapsed_sec": 13.143
+    },
+    {
+      "rank": 3,
+      "agent_id": "untrained_native_cold_v4",
+      "overall_verified_accuracy": 1.0,
+      "task_resolution_rate": 1.0,
+      "negative_abstention_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "avg_contrastive_margin": 0.0,
+      "elapsed_sec": 3.908
+    },
+    {
+      "rank": 4,
+      "agent_id": "naive_heuristic_unverified",
+      "overall_verified_accuracy": 0.3333,
+      "task_resolution_rate": 0.25,
+      "negative_abstention_rate": 0.5,
+      "regression_break_rate": 0.0,
+      "avg_contrastive_margin": null,
+      "elapsed_sec": 3.227
+    },
+    {
+      "rank": 5,
+      "agent_id": "localization_only_abstainer",
+      "overall_verified_accuracy": 0.3333,
+      "task_resolution_rate": 0.0,
+      "negative_abstention_rate": 1.0,
+      "regression_break_rate": 0.0,
+      "avg_contrastive_margin": null,
+      "elapsed_sec": 0.729
+    }
+  ],
+  "deltas": {
+    "candidate_vs_naive_accuracy": 0.6667,
+    "candidate_vs_loconly_accuracy": 0.6667,
+    "candidate_vs_step8500_margin": 0.04586,
+    "candidate_vs_cold_margin": 0.07913
+  },
+  "external_agent_comparisons": {
+    "status": "NOT_RUN",
+    "reason": "No external commercial coding agents or third-party LLM endpoints provisioned in isolated offline environment."
+  },
+  "external_models_used": false
+}

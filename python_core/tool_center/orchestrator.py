@@ -319,7 +319,10 @@ def execute_orchestrated_plan(
 
     waves: list[list[dict[str, Any]]] = wave_plan["waves"]
     max_wave_width = max((len(w) for w in waves), default=1)
-    admission = res_mgr.evaluate_admission(requested_workers=max_wave_width if enable_parallel else 1)
+    admission = res_mgr.evaluate_admission(
+        requested_workers=max_wave_width if enable_parallel else 1,
+        estimated_timeout_s=min(24.0, max(12.0, 4.0 * max_wave_width)),
+    )
     if not admission["allowed"]:
         return {
             "ok": False,

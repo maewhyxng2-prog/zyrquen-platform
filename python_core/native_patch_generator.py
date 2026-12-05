@@ -1058,6 +1058,7 @@ def evaluate_native_patch_generation(
     *,
     conn: sqlite3.Connection | None = None,
     checkpoint_path: str | Path | None = None,
+    include_native_synthesis: bool = True,
 ) -> dict[str, Any]:
     """
     Evaluate R4 Patch Generation & Ranking on real temporary multi-file repositories
@@ -1106,7 +1107,7 @@ def evaluate_native_patch_generation(
                 command=query,
                 conn=conn,
                 checkpoint_path=checkpoint_path,
-                include_native_synthesis=True,
+                include_native_synthesis=include_native_synthesis,
             )
             ranked = r4_res.get("ranked_candidates") or []
             iso = verify_and_refine_in_isolated_workspace(ws, ranked, test_paths, max_candidates=3)
