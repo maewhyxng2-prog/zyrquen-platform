@@ -9,7 +9,11 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 > **ข้อเท็จจริงสำคัญของสถานะปัจจุบัน:**
 > - **Native Model Weights:** Repository ปัจจุบัน **ไม่มี trained model weights ของ ZYRQUEN เอง** (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
 > - **No Fake Results / Fail-Closed:** ไม่มีการสร้างคะแนนประเมินจำลอง และระบบ Production ปฏิเสธการทำงานแบบ Fail-Closed (`503`) เมื่อไม่มีรันไทม์จริง
-> - **Deployment Verdict:** **ยังไม่พร้อม Merge/Deploy สู่ Production** (ยังขาด PyTorch runtime/trained weights, FastAPI pytest environment, Next.js production build check และ Git/backup metadata ในสภาพแวดล้อมปัจจุบัน)
+> - **Technical Review Status:** R6/R7 Technical Closeout และ Tier-3 Review Package อยู่ในสถานะ `READY FOR INDEPENDENT REVIEW`
+> - **External Sign-off:** `PENDING` — ยังไม่มีผลตรวจรับจากผู้ตรวจอิสระ
+> - **Production Release:** `NOT APPROVED` — ห้ามตีความ Technical Closeout ว่าเป็นการอนุมัติ Production
+> - **R7 Competitive Evaluation:** `PARTIAL`; External Agent Comparisons: `NOT_RUN`
+> - **Internal Evidence:** ดู [ZYRQUEN Internal Evidence Record](docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md) *(หมายเหตุ: เชื่อมโยงหลังจากมีไฟล์ `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` อยู่จริงเพื่อไม่ให้เกิดลิงก์เสีย)*
 
 ---
 
@@ -93,7 +97,7 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 
 ## 4. สถานะผลทดสอบจริงบน Workspace ปัจจุบัน (แยก `PASS` / `FAIL` / `BLOCKED` / `NOT RUN`)
 
-ห้ามนำผลทดสอบจาก Commit เก่ามารวมกับผลบน Workspace ล่าสุด:
+ห้ามนำผลทดสอบจาก Commit เก่ามารวมกับผลบน Workspace ล่าสุด และต้องแยกผลทดสอบชุดนี้จากหลักฐานการตรวจรับ R6/R7 และ Tier-3:
 
 | ชุดทดสอบ / การตรวจสอบ | สถานะ | ผลที่วัดได้จริงบน Workspace ปัจจุบัน |
 | :--- | :--- | :--- |
@@ -116,6 +120,8 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 
 ## 5. เอกสารอ้างอิงหลัก
 
+- [`docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md`](docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md) — Internal Evidence Record, Repository Baseline, R7 Benchmark Findings, SHA-256 Evidence และสถานะ Tier-3 Review *(เปิดใช้งานลิงก์หลังสร้างไฟล์นี้จริง)*
+- [`docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md`](docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md) — เอกสารเตรียมส่งตรวจรับโดยผู้ตรวจอิสระ
 - [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — สถาปัตยกรรมและขอบเขตระบบ
 - [`API_ACCESS.md`](docs/API_ACCESS.md) — การใช้งาน API Key และ Native Inference Endpoint
 - [`apps/web/README.md`](apps/web/README.md) — รายละเอียด Next.js Workspace
@@ -124,3 +130,46 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 - [`docs/v10/V10_CLOSURE_STATUS.md`](docs/v10/V10_CLOSURE_STATUS.md) & [`docs/v12/README.md`](docs/v12/README.md) — สถานะ `V10-D BLOCKED` และ Blueprint `v12` ที่ยัง `LOCKED`
 - [`docs/PHASES_11_20_INDEX.md`](docs/PHASES_11_20_INDEX.md) & [`docs/engineering/ZYRQUEN_PHASE_READINESS.md`](docs/engineering/ZYRQUEN_PHASE_READINESS.md) — ดัชนีและสถานะความพร้อม
 - [`docs/model-training/RESUME_TRAINING_GUIDE.md`](docs/model-training/RESUME_TRAINING_GUIDE.md) — คู่มือกู้คืนและตรวจสอบ Checkpoint (รวม Step 6000 และ Step 6600 `check_file2.zip` ผ่าน `tools/recover_step6600.py` และ `run_step6600_continual_training.py --verify-only`)
+
+---
+
+## 6. Technical Review & Release Governance
+
+### 6.1 Repository Review Baseline
+
+| รายการ | สถานะ |
+| :--- | :--- |
+| Branch | `main` |
+| Baseline HEAD | `1a5914667d4ab832856a4d0b997e69714da3eb82` |
+| Working Tree | `CLEAN` (ตามรายงาน Baseline) |
+| R6 Technical Closeout | `12043d8` |
+| R7 Technical Closeout | `3257d5b` |
+| Internal Evidence Record | `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` |
+
+### 6.2 R7 Competitive Evaluation
+
+- Competitive Benchmark: `PARTIAL`
+- `cand_beats_baselines`: ใช้เงื่อนไขประเมิน 6 ข้อ
+- `external_agent_comparisons`: `NOT_RUN`
+- 20-case benchmark: `UNVERIFIED`
+- R7 `.pt` / `.ckpt`: `NOT FOUND IN INSPECTED PATHS`
+
+ห้ามสรุปว่าเงื่อนไขทั้ง 6 ข้อผ่านทั้งหมดจากสถานะ `PARTIAL` เพียงอย่างเดียว และห้ามเหมารวมว่าไม่มี Checkpoint อยู่ในทุกพื้นที่จากการค้นหาเฉพาะเส้นทางที่ตรวจแล้ว
+
+### 6.3 Release Gate
+
+| Gate | Status |
+| :--- | :--- |
+| Technical Closeout | `READY FOR INDEPENDENT REVIEW` |
+| External Sign-off | `PENDING` |
+| Production Release | `NOT APPROVED` |
+
+การปิดงานด้านเทคนิคไม่ถือเป็นการอนุมัติ Production โดยอัตโนมัติ ต้องมีผลตรวจรับจากผู้ตรวจอิสระและการอนุมัติตาม Governance ก่อน
+
+### 6.4 Evidence Integrity
+
+- แยกผลตรวจที่มีหลักฐานจากผลที่ผู้ใช้รายงาน
+- แยก `PASS`, `PARTIAL`, `NOT_RUN`, `UNVERIFIED` และ `BLOCKED`
+- ไม่สร้าง Mock Evidence หรือผลทดสอบจำลอง
+- ไม่อ้างผลจาก Commit เก่าเป็นผลยืนยันของ Baseline ปัจจุบัน
+- รักษาหลักฐาน R6 และ `resume_10056/` โดยไม่แก้ไข
