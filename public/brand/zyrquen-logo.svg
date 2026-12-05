@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="64" viewBox="0 0 240 64" role="img" aria-label="ZYRQUEN logo">
+  <title>ZYRQUEN logo</title>
+  <style>
+  .orbit-a { transform-origin: 32px 32px; animation: zq-spin 14s linear infinite; }
+  .orbit-b { transform-origin: 32px 32px; animation: zq-spin-rev 20s linear infinite; }
+  .pulse { transform-origin: 32px 32px; animation: zq-pulse 3.6s ease-in-out infinite; }
+  .signal { animation: zq-signal 2.8s ease-in-out infinite; }
+  @keyframes zq-spin { to { transform: rotate(360deg); } }
+  @keyframes zq-spin-rev { to { transform: rotate(-360deg); } }
+  @keyframes zq-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  @keyframes zq-signal { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .orbit-a, .orbit-b, .pulse, .signal { animation: none !important; } }
+  </style>
+  <defs>
+    <linearGradient id="zl-g" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/><stop offset="0.55" stop-color="#3B82F6"/><stop offset="1" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <radialGradient id="zl-core" cx="32" cy="32" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.85"/><stop offset="0.6" stop-color="#3B82F6" stop-opacity="0.28"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="zl-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g>
+    <path d="M14 2 H50 Q62 2 62 14 V50 Q62 62 50 62 H14 Q2 62 2 50 V14 Q2 2 14 2 Z" fill="#0B1325"/>
+    <path d="M32 32 L32 8 M32 32 L52.78 20 M32 32 L52.78 44 M32 32 L32 56 M32 32 L11.22 44 M32 32 L11.22 20" stroke="url(#zl-g)" stroke-width="0.9" stroke-opacity="0.5" fill="none"/>
+    <path d="M32 8 L52.78 20 L52.78 44 L32 56 L11.22 44 L11.22 20 Z" stroke="url(#zl-g)" stroke-width="2" stroke-linejoin="round" fill="none"/>
+    <g class="orbit-a"><ellipse cx="32" cy="32" rx="27" ry="10" transform="rotate(35 32 32)" stroke="#22D3EE" stroke-width="1" stroke-opacity="0.75" fill="none"/>
+      <circle cx="53.9" cy="44.8" r="1.8" fill="#22D3EE"/></g>
+    <g class="orbit-b"><ellipse cx="32" cy="32" rx="27" ry="10" transform="rotate(-35 32 32)" stroke="#A78BFA" stroke-width="1" stroke-opacity="0.75" fill="none"/>
+      <circle cx="10.1" cy="44.8" r="1.8" fill="#A78BFA"/></g>
+    <circle class="pulse" cx="32" cy="32" r="14" fill="url(#zl-core)"/>
+    <path d="M23.5 23.5 H40.5 L23.5 40.5 H40.5" stroke="url(#zl-g)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#zl-glow)"/>
+    <circle class="signal" cx="32" cy="8" r="1.6" fill="#22D3EE"/>
+  </g>
+  <text x="76" y="34" fill="url(#zl-g)" style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.08em; font-size: 26px;">ZYRQUEN</text>
+  <text x="77" y="52" fill="#A78BFA" style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.08em; font-size: 14px;">Ω∞</text>
+</svg>

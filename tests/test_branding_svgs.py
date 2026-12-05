@@ -4,7 +4,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 
-ASSET_DIR = Path(__file__).parents[1] / "apps" / "web" / "public"
+ASSET_DIR = Path(__file__).parents[1] / "public" / "brand"
 SVG_FILES = (
     "zyrquen-logo.svg",
     "zyrquen-icon.svg",

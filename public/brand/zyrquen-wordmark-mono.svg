@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="44" viewBox="0 0 220 44" role="img" aria-label="ZYRQUEN wordmark (monochrome)">
+  <title>ZYRQUEN wordmark (monochrome)</title>
+  <style>
+  svg { color: #0B1325; }
+  @media (prefers-color-scheme: dark) { svg { color: #E6EEF9; } }
+  @media (forced-colors: active) { svg { color: CanvasText; } }
+</style>
+  <text x="4" y="30" fill="currentColor" style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.08em; font-size: 28px;">ZYRQUEN Ω∞</text>
+</svg>

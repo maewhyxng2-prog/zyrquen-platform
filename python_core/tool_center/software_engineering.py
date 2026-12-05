@@ -670,6 +670,9 @@ def _collect_diagnosis_findings(
     safe_stdlib_imports = {
         "json", "math", "re", "hashlib", "statistics",
         "argparse", "datetime", "uuid", "collections",
+        # pure, side-effect-free stdlib only (no os/sys/subprocess/socket/shutil/pathlib/random/time)
+        "base64", "string", "itertools", "functools", "operator", "textwrap",
+        "decimal", "fractions", "bisect", "heapq", "copy",
     }
     m_name = re.search(r"NameError:\s*name ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"] is not defined", err)
     if m_name:
