@@ -144,6 +144,8 @@ def _iter_workspace_py(workspace_root: Path) -> list[Path]:
 
 
 _LOC_TRACE_FRAME_RE = re.compile(r'File "([^"]+)", line (\d+)(?:, in (\S+))?')
+# pytest short-traceback frames, e.g. "net/client.py:4: AttributeError" or "svc/api.py:12: in put"
+_PYTEST_TRACE_FRAME_RE = re.compile(r"^\s*([^\s:\"']+\.py):(\d+):(?:\s|$)")
 
 
 def _get_localization_tools():
@@ -218,7 +220,7 @@ def _parse_trace_locations(err: str, root: Path) -> list[tuple[str, int]]:
     resolved_root = root.resolve()
     out: list[tuple[str, int]] = []
     for raw_line in err.splitlines():
-        m = _LOC_TRACE_FRAME_RE.search(raw_line)
+        m = _LOC_TRACE_FRAME_RE.search(raw_line) or _PYTEST_TRACE_FRAME_RE.match(raw_line)
         if not m:
             continue
         raw_p = m.group(1).strip()

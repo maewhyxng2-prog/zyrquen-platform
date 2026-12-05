@@ -260,7 +260,7 @@ def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, 
             "tail": f"runner error: {exc}",
         }
     out = (proc.stdout or "") + (proc.stderr or "")
-    status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (2, 4, 5) else "FAIL")
+    status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
     return {
         "status": status,
         "returncode": proc.returncode,
@@ -284,7 +284,7 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
         return {"status": "BLOCKED", "returncode": None, "command": " ".join(cmd[2:]), "tail": f"runner error: {exc}"}
     out = (proc.stdout or "") + (proc.stderr or "")
     # pytest exit codes: 0 ok, 5 = no tests collected (not a pass)
-    status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (2, 4, 5) else "FAIL")
+    status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
     return {
         "status": status,
         "returncode": proc.returncode,

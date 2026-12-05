@@ -404,7 +404,12 @@ def localize_bug(
             sym = _symbol_for_line(f_info, ln)
             # Innermost implementation frame gets highest score
             is_innermost = idx == n_impl - 1
-            weight = 12.0 if is_innermost else (7.5 + 0.5 * idx)
+            if is_innermost and f_info["is_test"]:
+                weight = 3.0
+            elif is_innermost:
+                weight = 12.0
+            else:
+                weight = 7.5 + 0.5 * idx
             add_signal(
                 f_rel,
                 sym,
