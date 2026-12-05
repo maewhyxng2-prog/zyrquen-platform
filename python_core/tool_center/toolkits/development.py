@@ -21,6 +21,7 @@ from ..legacy_compat import (
     analyze_code_output,
     analyze_code_task,
 )
+from bug_localization import localize_bug
 import tools_engine as te
 
 from ..app_builder import (
@@ -1019,6 +1020,27 @@ def _handle_error_diagnosis(payload: dict[str, Any], ctx: dict[str, Any]) -> dic
         else remediation_map.get(exception_type, "ตรวจสอบ stack trace บรรทัดสุดท้ายและ input ที่ส่งเข้าฟังก์ชัน")
     )
 
+    loc_target: Path | None = None
+    if workspace_name:
+        loc_target = ws
+    elif payload.get("target_path"):
+        loc_target = _safe_repo_path(payload.get("target_path"))
+        if loc_target is None:
+            return {"ok": False, "status": "BLOCKED", "error": "Path traversal outside repository root is forbidden.", "output": {}}
+    elif stderr and re.search(r'File "[^"]+"', stderr):
+        loc_target = REPO_ROOT
+
+    loc_info: dict[str, Any] = {"status": "NOT_RUN", "candidates": []}
+    if loc_target is not None and loc_target.exists():
+        scan_root = loc_target if loc_target.is_dir() else loc_target.parent
+        loc_info = localize_bug(
+            scan_root,
+            stderr=stderr,
+            query=str(payload.get("query") or ""),
+            failing_test=str(payload.get("failing_test") or ""),
+            top_k=5,
+        )
+
     return {
         "ok": True,
         "status": "COMPLETED",
@@ -1028,6 +1050,8 @@ def _handle_error_diagnosis(payload: dict[str, Any], ctx: dict[str, Any]) -> dic
             "root_cause": root_cause,
             "stack_frames": line_refs[-10:],
             "syntax_problem": syntax_problem,
+            "localized_candidates": loc_info.get("candidates", []),
+            "localization_status": loc_info.get("status", "NOT_RUN"),
             "repairable": bool(ws_diag and ws_diag.get("repairable")),
             "suggested_patch": (ws_diag or {}).get("patch"),
             "remediation_suggestion": suggestion,

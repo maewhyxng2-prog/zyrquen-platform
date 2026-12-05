@@ -49,6 +49,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from bug_localization import localize_bug
 from continual_learning import run_continual_learning_round
 from legacy_compat import PythonSyntaxValidator
 from native_neural import train_neural_model
@@ -621,6 +622,9 @@ def _reason_and_plan(
                     })
                     diag = _diagnose_failure(f"SyntaxError in {rel_ws}", workspace_dir)
                     root_causes.append(diag)
+    elif stderr_input and target_obj and target_obj != REPO_ROOT and target_obj.exists():
+        diag = _diagnose_failure(stderr_input, REPO_ROOT, scope_rel=understand["target_path"])
+        root_causes.append(diag)
 
     dependency_analysis = {
         "nodes": [s["step_id"] for s in steps],
@@ -628,6 +632,25 @@ def _reason_and_plan(
         "acyclic": True,
         "critical_path": ["S1", "S2", "S3", "S4", "S5"],
     }
+
+    loc_root: Path | None = None
+    if workspace_dir and workspace_dir.exists() and any(workspace_dir.rglob("*.py")):
+        loc_root = workspace_dir
+    elif target_obj and target_obj.exists() and target_obj != REPO_ROOT:
+        loc_root = target_obj if target_obj.is_dir() else target_obj.parent
+    elif stderr_input or intent == "code_repair_and_verify":
+        loc_root = REPO_ROOT
+
+    bug_loc = (
+        localize_bug(
+            loc_root,
+            stderr=stderr_input or "",
+            query=understand["command"],
+            top_k=5,
+        )
+        if loc_root is not None
+        else {"ok": True, "status": "NOT_RUN", "candidates": [], "signals_used": []}
+    )
 
     return {
         "goal": understand["command"],
@@ -639,6 +662,11 @@ def _reason_and_plan(
             "findings": detected_errors,
         },
         "root_cause_analysis": root_causes,
+        "bug_localization": {
+            "status": bug_loc.get("status", "NOT_RUN"),
+            "candidates": bug_loc.get("candidates", []),
+            "signals_used": bug_loc.get("signals_used", []),
+        },
         "capability_honesty_audit": {
             "native_model_supports_verified": native_honesty.get("verified_capabilities", []),
             "native_model_unverified": native_honesty.get("unverified_capabilities", []),
@@ -1276,6 +1304,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     stderr_input = str(payload.get("stderr") or "").strip() or None
     skip_verify = bool(payload.get("skip_verify", False))
     repo_edits_raw = payload.get("repo_edits") if isinstance(payload.get("repo_edits"), dict) else None
+    repo_verify_tests_raw = payload.get("repo_verify_tests") if isinstance(payload.get("repo_verify_tests"), list) else None
     repo_plan: dict[str, Any] | None = None
     if repo_edits_raw:
         # Real-repository patches are only possible through the Admin ApprovalGate (never read_only, never tier2 bypass).
@@ -1285,9 +1314,32 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
                 "status": "BLOCKED",
                 "error": f"Permission policy '{permission_policy}' cannot patch the repository; use 'approval_required'.",
             }
-        repo_plan = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, repo_edits_raw, payload.get("repo_verify_tests"))
+        repo_plan = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, repo_edits_raw, repo_verify_tests_raw)
         if not repo_plan.get("ok"):
             return {"ok": False, "status": "BLOCKED", "error": repo_plan.get("error") or "Repository patch rejected."}
+    elif apply_repair and repo_verify_tests_raw and target_rel not in {".", ""}:
+        if permission_policy != "approval_required":
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "error": f"Permission policy '{permission_policy}' cannot patch the repository; use 'approval_required'.",
+            }
+        clean_verify_tests: list[str] = []
+        for raw_t in repo_verify_tests_raw:
+            tp, tn, terr = repo_repair._resolve_scoped(REPO_ROOT, ".", str(raw_t))
+            if terr or tp is None or not tn.endswith(".py") or not tp.is_file():
+                return {"ok": False, "status": "BLOCKED", "error": terr or f"Invalid repository test path '{raw_t}'."}
+            clean_verify_tests.append(tn)
+        if not stderr_input:
+            probe = repo_repair.run_repo_tests(REPO_ROOT, clean_verify_tests)
+            if probe.get("status") == "FAIL":
+                stderr_input = str(probe.get("tail") or "").strip() or None
+        if stderr_input:
+            auto_diag = _diagnose_failure(stderr_input, REPO_ROOT, scope_rel=target_rel)
+            if auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
+                planned = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, auto_diag["patch"], clean_verify_tests)
+                if planned.get("ok"):
+                    repo_plan = planned
     external_runtime_status = payload.get("external_runtime_status") if isinstance(payload.get("external_runtime_status"), dict) else None
 
     run_id = str(uuid.uuid4())
@@ -1302,7 +1354,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         target_path=target_rel,
         workspace_name=ws_name,
         permission_policy=permission_policy,
-        has_mutations=bool(candidate_edits or apply_repair),
+        has_mutations=bool(candidate_edits or repo_plan or (apply_repair and not repo_verify_tests_raw)),
     )
     t1_end = _now_iso()
     ev_understand = _make_evidence("understand", "Command & Verified Memory Context", "Workflow Engine", understand_out)
@@ -1322,7 +1374,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     )
     # If auto-repair requested & no explicit candidate_edits supplied, see if root-cause analyzer synthesized a safe patch
     proposed_edits: dict[str, str] | None = candidate_edits
-    if not proposed_edits and apply_repair:
+    if not proposed_edits and apply_repair and not repo_verify_tests_raw:
         for rc in plan_out.get("root_cause_analysis") or []:
             if rc.get("repairable") and isinstance(rc.get("patch"), dict):
                 proposed_edits = {str(k): str(v) for k, v in rc["patch"].items()}
@@ -1363,7 +1415,9 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "output": res.get("output") or {},
         })
 
-    has_mutating_act = bool(proposed_edits) or apply_repair or bool(repo_plan)
+    has_mutating_act = bool(proposed_edits) or bool(repo_plan) or (
+        apply_repair and not repo_verify_tests_raw and bool(ws_dir and any(ws_dir.rglob("*.py")))
+    )
 
     # If permission_policy is read_only and caller asked for mutation -> BLOCKED immediately
     if has_mutating_act and permission_policy == "read_only":

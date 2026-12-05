@@ -143,27 +143,156 @@ def _iter_workspace_py(workspace_root: Path) -> list[Path]:
     return out
 
 
-def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
+_LOC_TRACE_FRAME_RE = re.compile(r'File "([^"]+)", line (\d+)(?:, in (\S+))?')
+
+
+def _get_localization_tools():
+    try:
+        from bug_localization import build_repository_graph, localize_bug
+        return build_repository_graph, localize_bug
+    except ImportError:
+        import sys as _sys
+
+        py_core = str(Path(__file__).resolve().parent.parent)
+        if py_core not in _sys.path:
+            _sys.path.insert(0, py_core)
+        from bug_localization import build_repository_graph, localize_bug
+        return build_repository_graph, localize_bug
+
+
+def _scoped_impl_files(workspace_root: Path, scope_rel: str | None) -> list[Path]:
+    all_py = _iter_workspace_py(workspace_root)
+    impl_files = [
+        p
+        for p in all_py
+        if not p.name.startswith("test_")
+        and not p.name.endswith("_test.py")
+        and "/tests/" not in f"/{p.relative_to(workspace_root).as_posix()}"
+        and p.name != "__init__.py"
+    ]
+    if scope_rel and scope_rel not in {".", ""}:
+        scope_dir = (workspace_root / scope_rel).resolve()
+        impl_files = [
+            p for p in impl_files
+            if p.resolve() == scope_dir or p.resolve().is_relative_to(scope_dir)
+        ]
+    return impl_files
+
+
+def _insert_import_line(src: str, import_stmt: str) -> str:
+    lines = src.splitlines(keepends=True)
+    insert_idx = 0
+    try:
+        tree = ast.parse(src)
+        if (
+            tree.body
+            and isinstance(tree.body[0], ast.Expr)
+            and isinstance(tree.body[0].value, ast.Constant)
+            and isinstance(tree.body[0].value.value, str)
+        ):
+            insert_idx = max(insert_idx, int(getattr(tree.body[0], "end_lineno", 1)))
+        for stmt in tree.body:
+            if isinstance(stmt, ast.ImportFrom) and stmt.module == "__future__":
+                insert_idx = max(insert_idx, int(getattr(stmt, "end_lineno", insert_idx + 1)))
+    except SyntaxError:
+        pass
+    stmt_line = import_stmt.rstrip("\n") + "\n"
+    return "".join(lines[:insert_idx] + [stmt_line] + lines[insert_idx:])
+
+
+def _parse_trace_locations(err: str, root: Path) -> list[tuple[str, int]]:
+    resolved_root = root.resolve()
+    out: list[tuple[str, int]] = []
+    for raw_line in err.splitlines():
+        m = _LOC_TRACE_FRAME_RE.search(raw_line)
+        if not m:
+            continue
+        raw_p = m.group(1).strip()
+        line_no = int(m.group(2))
+        rel: str | None = None
+        norm = raw_p.replace("\\", "/")
+        try:
+            p = Path(raw_p)
+            if p.is_absolute():
+                rp = p.resolve()
+                if rp.is_relative_to(resolved_root):
+                    rel = rp.relative_to(resolved_root).as_posix()
+            elif (resolved_root / norm).is_file():
+                rel = norm
+        except Exception:
+            rel = None
+        if rel is None:
+            parts = [seg for seg in norm.split("/") if seg]
+            for i in range(len(parts)):
+                cand = "/".join(parts[i:])
+                try:
+                    if (resolved_root / cand).is_file():
+                        rel = cand
+                        break
+                except OSError:
+                    continue
+        if rel:
+            out.append((rel, line_no))
+    return out
+
+
+def _unique_close_match(target: str, candidates: list[str], *, cutoff: float = 0.78) -> str | None:
+    pool = sorted({c for c in candidates if c and c != target})
+    if not pool:
+        return None
+    matches = difflib.get_close_matches(target, pool, n=2, cutoff=cutoff)
+    if not matches:
+        return None
+    if len(matches) == 1:
+        return matches[0]
+    r0 = difflib.SequenceMatcher(None, target, matches[0]).ratio()
+    r1 = difflib.SequenceMatcher(None, target, matches[1]).ratio()
+    return matches[0] if (r0 - r1) >= 0.08 else None
+
+
+def _diagnose_failure(
+    stderr: str,
+    workspace_root: Path,
+    *,
+    scope_rel: str | None = None,
+) -> dict[str, Any]:
     """
-    Inspect real runtime test stderr + AST of workspace modules to diagnose root cause
-    and formulate a deterministic repair patch when safe and bounded.
+    Inspect real runtime test stderr + R3 localization graph of workspace modules to
+    diagnose root cause and formulate a deterministic AST-validated repair patch.
     """
     err = str(stderr or "")
+    ws_root = Path(workspace_root).resolve()
     validator = PythonSyntaxValidator()
-    all_py = _iter_workspace_py(workspace_root)
-    impl_files = [p for p in all_py if not p.name.startswith("test_") and p.name != "__init__.py"]
+    all_py = _iter_workspace_py(ws_root)
+    impl_files = _scoped_impl_files(ws_root, scope_rel)
     test_text = "\n".join(
         p.read_text(encoding="utf-8", errors="replace")
         for p in all_py
         if p.name.startswith("test_")
     )
 
+    build_repository_graph, localize_bug = _get_localization_tools()
+    graph_root = (ws_root / scope_rel).resolve() if (scope_rel and scope_rel not in {".", ""}) else ws_root
+    repo_graph = build_repository_graph(ws_root)
+    loc_res = localize_bug(ws_root, stderr=err, graph=repo_graph, top_k=8)
+    loc_candidates = loc_res.get("candidates") or []
+
+    def _to_ws_rel(cand_rel: str) -> str:
+        return cand_rel
+
+    ranked_ws_rels = [_to_ws_rel(c["file"]) for c in loc_candidates]
+    rank_order = {rel: idx for idx, rel in enumerate(ranked_ws_rels)}
+    ordered_impl_files = sorted(
+        impl_files,
+        key=lambda p: rank_order.get(p.relative_to(ws_root).as_posix(), 10**6),
+    )
+
     # 1. Check for SyntaxError in any workspace module
-    for pyf in impl_files:
+    for pyf in ordered_impl_files:
         src = pyf.read_text(encoding="utf-8", errors="replace")
         sv = validator.validate(src)
         if sv.get("status") != "valid":
-            rel = str(pyf.relative_to(workspace_root))
+            rel = pyf.relative_to(ws_root).as_posix()
             repaired_lines: list[str] = []
             changed = False
             for line in src.splitlines():
@@ -178,6 +307,7 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
                 return {
                     "root_cause": "syntax_error_missing_colon",
                     "target_file": rel,
+                    "localized_candidates": loc_candidates[:3],
                     "repairable": True,
                     "patch": {rel: candidate},
                     "detail": f"Detected SyntaxError in {rel}; missing trailing colon on block header.",
@@ -185,17 +315,18 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
             return {
                 "root_cause": "syntax_error_unrepaired",
                 "target_file": rel,
+                "localized_candidates": loc_candidates[:3],
                 "repairable": False,
                 "detail": f"SyntaxError in {rel}: {sv.get('problems')}",
             }
 
-    # 2. Check for ZeroDivisionError / empty list / AssertionError across multi-file implementation modules
+    # 2. Check for ZeroDivisionError / AssertionError across localized implementation modules
+    trace_locs = _parse_trace_locations(err, ws_root)
     expects_value_error = "assertRaises(ValueError)" in test_text
-    for pyf in impl_files:
-        rel = str(pyf.relative_to(workspace_root))
+    for pyf in ordered_impl_files:
+        rel = pyf.relative_to(ws_root).as_posix()
         src = pyf.read_text(encoding="utf-8", errors="replace")
 
-        # Pattern A: ZeroDivisionError on `return <lhs> / <rhs>` (general param names & len(xs))
         if "ZeroDivisionError" in err:
             m_len_div = re.search(
                 r"^(\s*)return\s+(.+?)\s*/\s*len\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*$",
@@ -214,6 +345,7 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
                     return {
                         "root_cause": "zero_division_empty_collection",
                         "target_file": rel,
+                        "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: fixed},
                         "detail": f"ZeroDivisionError on empty '{seq_var}' in {rel}; added explicit emptiness guard.",
@@ -236,12 +368,69 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
                     return {
                         "root_cause": "zero_division_unguarded",
                         "target_file": rel,
+                        "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: fixed},
                         "detail": f"ZeroDivisionError in {rel}; added explicit non-zero guard on '{den_var}'.",
                     }
 
-        # Pattern B: AssertionError where arithmetic/utility function name implies exact binary op
+            # Exact traceback line assignment division guard inside localized file (e.g. `avg = total / len(items)` or `rate = a / b`)
+            file_lines = src.splitlines(keepends=True)
+            for t_rel, t_ln in reversed(trace_locs):
+                if t_rel != rel or not (1 <= t_ln <= len(file_lines)):
+                    continue
+                raw_ln = file_lines[t_ln - 1].rstrip("\r\n")
+                m_assign_len = re.match(
+                    r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*/\s*len\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*$",
+                    raw_ln,
+                )
+                if m_assign_len:
+                    indent, lhs_var, num_expr, seq_var = m_assign_len.groups()
+                    guard_block = (
+                        f"{indent}if not {seq_var}:\n"
+                        + (
+                            f"{indent}    raise ValueError('input collection must not be empty')\n"
+                            f"{indent}{lhs_var} = {num_expr} / len({seq_var})\n"
+                            if expects_value_error
+                            else (
+                                f"{indent}    {lhs_var} = 0.0\n"
+                                f"{indent}else:\n"
+                                f"{indent}    {lhs_var} = {num_expr} / len({seq_var})\n"
+                            )
+                        )
+                    )
+                    candidate = "".join(file_lines[: t_ln - 1] + [guard_block] + file_lines[t_ln:])
+                    if validator.validate(candidate).get("status") == "valid":
+                        return {
+                            "root_cause": "zero_division_localized_empty_collection",
+                            "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {rel: candidate},
+                            "detail": f"ZeroDivisionError at {rel}:{t_ln}; guarded empty '{seq_var}'.",
+                        }
+                m_assign_den = re.match(
+                    r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*/\s*([A-Za-z_][A-Za-z0-9_]*)\s*$",
+                    raw_ln,
+                )
+                if m_assign_den:
+                    indent, lhs_var, num_expr, den_var = m_assign_den.groups()
+                    guard_block = (
+                        f"{indent}if {den_var} == 0:\n"
+                        f"{indent}    raise ValueError('divisor must be non-zero')\n"
+                        f"{indent}{lhs_var} = {num_expr} / {den_var}\n"
+                    )
+                    candidate = "".join(file_lines[: t_ln - 1] + [guard_block] + file_lines[t_ln:])
+                    if validator.validate(candidate).get("status") == "valid":
+                        return {
+                            "root_cause": "zero_division_localized_line",
+                            "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {rel: candidate},
+                            "detail": f"ZeroDivisionError at {rel}:{t_ln}; added explicit non-zero check on '{den_var}'.",
+                        }
+
         if "AssertionError" in err:
             m_func = re.search(
                 r"def\s+(add|subtract|multiply|divide|square|double)\s*\(([^)]+)\)(?:\s*->[^:]+)?:\s*\n\s*return\s+([^\n]+)",
@@ -270,19 +459,73 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
                         return {
                             "root_cause": "logic_operator_defect",
                             "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: fixed},
                             "detail": f"Function '{fn_name}' in {rel} returned '{expr}' instead of '{expected_expr}'.",
                         }
 
-    # 3. Check for missing package __init__.py on ModuleNotFoundError / ImportError
+    # 3. Missing package __init__.py or cross-file ImportError symbol typo/relocation
+    m_imp_name = re.search(
+        r"ImportError:\s*cannot import name ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"] from ['\"]([A-Za-z_][A-Za-z0-9_.]*)['\"]",
+        err,
+    )
+    if m_imp_name:
+        bad_sym, from_mod = m_imp_name.groups()
+        target_dep = repo_graph["module_to_file"].get(from_mod) or repo_graph["module_to_file"].get(from_mod.split(".")[-1])
+        for pyf in ordered_impl_files:
+            rel = pyf.relative_to(ws_root).as_posix()
+            src = pyf.read_text(encoding="utf-8", errors="replace")
+            if bad_sym not in src:
+                continue
+            # Check if bad_sym actually exists in another non-test module in the graph
+            other_defs = [
+                s for s in (repo_graph["symbol_index"].get(bad_sym) or [])
+                if s["kind"] != "method" and not repo_graph["files"][s["file"]]["is_test"]
+            ]
+            other_files = sorted({s["file"] for s in other_defs})
+            if len(other_files) == 1:
+                real_mod = repo_graph["files"][other_files[0]]["module"]
+                if real_mod and real_mod != from_mod:
+                    fixed = re.sub(
+                        rf"(\bfrom\s+{re.escape(from_mod)}\s+import\s+[^\n]*\b{re.escape(bad_sym)}\b)",
+                        lambda m: m.group(1).replace(f"from {from_mod}", f"from {real_mod}", 1),
+                        src,
+                        count=1,
+                    )
+                    if fixed != src and validator.validate(fixed).get("status") == "valid":
+                        return {
+                            "root_cause": "cross_file_import_module_mismatch",
+                            "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {rel: fixed},
+                            "detail": f"Relocated import of '{bad_sym}' in {rel} from '{from_mod}' to '{real_mod}'.",
+                        }
+            # Otherwise check if bad_sym is a close typo of a symbol actually exported by target_dep
+            if target_dep and target_dep in repo_graph["files"]:
+                dep_syms = [s["name"] for s in repo_graph["files"][target_dep]["symbols"] if s["kind"] != "method"]
+                match = _unique_close_match(bad_sym, dep_syms, cutoff=0.75)
+                if match:
+                    fixed = re.sub(rf"\b{re.escape(bad_sym)}\b", match, src)
+                    if fixed != src and validator.validate(fixed).get("status") == "valid":
+                        return {
+                            "root_cause": "cross_file_import_symbol_typo",
+                            "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {rel: fixed},
+                            "detail": f"Fixed cross-file imported symbol typo '{bad_sym}' -> '{match}' in {rel}.",
+                        }
+
     m_mod = re.search(r"(?:ModuleNotFoundError|ImportError):\s*No module named ['\"]([A-Za-z_][A-Za-z0-9_.]*)['\"]", err)
     if m_mod:
         top_pkg = m_mod.group(1).split(".")[0]
-        pkg_dir = workspace_root / top_pkg
+        pkg_dir = ws_root / top_pkg
         init_file = pkg_dir / "__init__.py"
         if (
-            pkg_dir.is_dir()
+            (scope_rel in {None, ".", ""} or (pkg_dir.resolve() == graph_root or pkg_dir.resolve().is_relative_to(graph_root)))
+            and pkg_dir.is_dir()
             and not init_file.exists()
             and any(pkg_dir.glob("*.py"))
         ):
@@ -290,74 +533,189 @@ def _diagnose_failure(stderr: str, workspace_root: Path) -> dict[str, Any]:
             return {
                 "root_cause": "missing_package_init",
                 "target_file": rel_init,
+                "localized_candidates": loc_candidates[:3],
                 "repairable": True,
                 "patch": {rel_init: f'"""Package initializer for {top_pkg}."""\n'},
                 "detail": f"Missing package marker '{rel_init}' for local workspace package '{top_pkg}'.",
             }
 
-    # 4. Check for missing safe standard library import on NameError
+    # 4. NameError: missing safe stdlib import, cross-file missing repo import, or localized typo
     safe_stdlib_imports = {
-        "json",
-        "math",
-        "re",
-        "hashlib",
-        "statistics",
-        "argparse",
-        "datetime",
-        "uuid",
-        "collections",
+        "json", "math", "re", "hashlib", "statistics",
+        "argparse", "datetime", "uuid", "collections",
     }
     m_name = re.search(r"NameError:\s*name ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"] is not defined", err)
     if m_name:
         missing_sym = m_name.group(1)
         if missing_sym in safe_stdlib_imports:
-            # Prioritize files mentioned in traceback before scanning remaining impl files
-            ordered_files = list(impl_files)
-            tb_files = re.findall(r'File "([^"]+)"', err)
-            if tb_files:
-                ordered_files.sort(
-                    key=lambda p: 0 if any(p.name in tb or str(p.relative_to(workspace_root)) in tb for tb in tb_files) else 1
-                )
-            for pyf in ordered_files:
+            for pyf in ordered_impl_files:
                 src = pyf.read_text(encoding="utf-8", errors="replace")
                 if not re.search(rf"\b{re.escape(missing_sym)}\s*\.", src):
                     continue
                 if re.search(rf"^\s*(?:import|from)\s+{re.escape(missing_sym)}\b", src, re.MULTILINE):
                     continue
-                lines = src.splitlines(keepends=True)
-                insert_idx = 0
-                try:
-                    tree = ast.parse(src)
-                    if (
-                        tree.body
-                        and isinstance(tree.body[0], ast.Expr)
-                        and isinstance(tree.body[0].value, ast.Constant)
-                        and isinstance(tree.body[0].value.value, str)
-                    ):
-                        insert_idx = max(insert_idx, int(getattr(tree.body[0], "end_lineno", 1)))
-                    for stmt in tree.body:
-                        if isinstance(stmt, ast.ImportFrom) and stmt.module == "__future__":
-                            insert_idx = max(insert_idx, int(getattr(stmt, "end_lineno", insert_idx + 1)))
-                except SyntaxError:
-                    pass
-                import_line = f"import {missing_sym}\n"
-                candidate_lines = lines[:insert_idx] + [import_line] + lines[insert_idx:]
-                candidate = "".join(candidate_lines)
+                candidate = _insert_import_line(src, f"import {missing_sym}")
                 if (
                     validator.validate(candidate).get("status") == "valid"
                     and inspect_sandbox_code_policy(candidate).get("ok")
                 ):
-                    rel = str(pyf.relative_to(workspace_root))
+                    rel = pyf.relative_to(ws_root).as_posix()
                     return {
                         "root_cause": "missing_safe_stdlib_import",
                         "target_file": rel,
+                        "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: candidate},
                         "detail": f"Added missing safe stdlib import 'import {missing_sym}' in {rel}.",
                     }
 
+        # Check cross-file repository symbol_index for unambiguous missing import
+        repo_defs = [
+            s for s in (repo_graph["symbol_index"].get(missing_sym) or [])
+            if s["kind"] != "method" and not repo_graph["files"][s["file"]]["is_test"]
+        ]
+        def_files = sorted({s["file"] for s in repo_defs})
+        if len(def_files) == 1:
+            def_mod = repo_graph["files"][def_files[0]]["module"]
+            if def_mod:
+                for pyf in ordered_impl_files:
+                    rel = pyf.relative_to(ws_root).as_posix()
+                    if rel == _to_ws_rel(def_files[0]):
+                        continue
+                    src = pyf.read_text(encoding="utf-8", errors="replace")
+                    if not re.search(rf"\b{re.escape(missing_sym)}\b", src):
+                        continue
+                    if re.search(rf"^\s*from\s+{re.escape(def_mod)}\s+import\b.*\b{re.escape(missing_sym)}\b", src, re.MULTILINE):
+                        continue
+                    candidate = _insert_import_line(src, f"from {def_mod} import {missing_sym}")
+                    if validator.validate(candidate).get("status") == "valid":
+                        return {
+                            "root_cause": "missing_cross_file_import",
+                            "target_file": rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {rel: candidate},
+                            "detail": f"Added missing cross-file import 'from {def_mod} import {missing_sym}' in {rel}.",
+                        }
+
+        # Check local/imported identifier typo inside the exact traceback line
+        for t_rel, t_ln in reversed(trace_locs):
+            t_path = (ws_root / t_rel).resolve()
+            if t_path not in ordered_impl_files:
+                continue
+            src = t_path.read_text(encoding="utf-8", errors="replace")
+            lines = src.splitlines(keepends=True)
+            if not (1 <= t_ln <= len(lines)):
+                continue
+            if missing_sym not in lines[t_ln - 1]:
+                continue
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            local_names: list[str] = []
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    local_names.append(node.name)
+                    if node.lineno <= t_ln <= getattr(node, "end_lineno", node.lineno):
+                        local_names.extend(a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs)
+                elif isinstance(node, ast.ClassDef):
+                    local_names.append(node.name)
+                elif isinstance(node, ast.ImportFrom):
+                    local_names.extend(al.asname or al.name for al in node.names)
+                elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+                    local_names.append(node.id)
+            match = _unique_close_match(missing_sym, local_names, cutoff=0.78)
+            if match:
+                new_line = re.sub(rf"\b{re.escape(missing_sym)}\b", match, lines[t_ln - 1], count=1)
+                candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
+                if candidate != src and validator.validate(candidate).get("status") == "valid":
+                    return {
+                        "root_cause": "localized_identifier_typo",
+                        "target_file": t_rel,
+                        "localized_candidates": loc_candidates[:3],
+                        "repairable": True,
+                        "patch": {t_rel: candidate},
+                        "detail": f"Fixed identifier typo '{missing_sym}' -> '{match}' at {t_rel}:{t_ln}.",
+                    }
+
+    # 5. AttributeError: attribute/method typo on localized class or traceback line
+    m_attr = re.search(r"has no attribute ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", err)
+    if m_attr:
+        bad_attr = m_attr.group(1)
+        all_attrs: list[str] = []
+        for f_info in repo_graph["files"].values():
+            if f_info["is_test"]:
+                continue
+            for s in f_info["symbols"]:
+                if s["kind"] == "method":
+                    all_attrs.append(s["name"])
+            for ln_txt in f_info["lines"]:
+                all_attrs.extend(re.findall(r"\bself\.([A-Za-z_][A-Za-z0-9_]*)\s*=", ln_txt))
+        good_attr = _unique_close_match(bad_attr, all_attrs, cutoff=0.78)
+        if good_attr:
+            for t_rel, t_ln in reversed(trace_locs):
+                t_path = (ws_root / t_rel).resolve()
+                if t_path not in ordered_impl_files:
+                    continue
+                src = t_path.read_text(encoding="utf-8", errors="replace")
+                lines = src.splitlines(keepends=True)
+                if 1 <= t_ln <= len(lines) and re.search(rf"\.{re.escape(bad_attr)}\b", lines[t_ln - 1]):
+                    new_line = re.sub(rf"\.{re.escape(bad_attr)}\b", f".{good_attr}", lines[t_ln - 1], count=1)
+                    candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
+                    if candidate != src and validator.validate(candidate).get("status") == "valid":
+                        return {
+                            "root_cause": "localized_attribute_typo",
+                            "target_file": t_rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {t_rel: candidate},
+                            "detail": f"Fixed attribute typo '.{bad_attr}' -> '.{good_attr}' at {t_rel}:{t_ln}.",
+                        }
+
+    # 6. TypeError: unexpected keyword argument mismatch across caller and callee AST signature
+    m_kw = re.search(r"TypeError:\s*(?:[A-Za-z_][A-Za-z0-9_.]*\.)?([A-Za-z_][A-Za-z0-9_]*)\(\)\s*got an unexpected keyword argument ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", err)
+    if m_kw:
+        callee_name, bad_kw = m_kw.groups()
+        callee_params: list[str] = []
+        for s in repo_graph["symbol_index"].get(callee_name) or []:
+            f_info = repo_graph["files"].get(s["file"])
+            if not f_info:
+                continue
+            try:
+                tree = ast.parse("\n".join(f_info["lines"]))
+                for node in ast.walk(tree):
+                    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == callee_name:
+                        callee_params.extend(
+                            a.arg for a in (node.args.posonlyargs + node.args.args + node.args.kwonlyargs)
+                            if a.arg not in {"self", "cls"}
+                        )
+            except SyntaxError:
+                continue
+        good_kw = _unique_close_match(bad_kw, callee_params, cutoff=0.72)
+        if good_kw:
+            for t_rel, t_ln in reversed(trace_locs):
+                t_path = (ws_root / t_rel).resolve()
+                if t_path not in ordered_impl_files:
+                    continue
+                src = t_path.read_text(encoding="utf-8", errors="replace")
+                lines = src.splitlines(keepends=True)
+                if 1 <= t_ln <= len(lines) and re.search(rf"\b{re.escape(bad_kw)}\s*=", lines[t_ln - 1]):
+                    new_line = re.sub(rf"\b{re.escape(bad_kw)}(\s*=)", rf"{good_kw}\1", lines[t_ln - 1], count=1)
+                    candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
+                    if candidate != src and validator.validate(candidate).get("status") == "valid":
+                        return {
+                            "root_cause": "cross_file_kwarg_mismatch",
+                            "target_file": t_rel,
+                            "localized_candidates": loc_candidates[:3],
+                            "repairable": True,
+                            "patch": {t_rel: candidate},
+                            "detail": f"Fixed call-site keyword typo '{bad_kw}=' -> '{good_kw}=' for '{callee_name}()' at {t_rel}:{t_ln}.",
+                        }
+
     return {
         "root_cause": "unclassified_runtime_failure",
+        "localized_candidates": loc_candidates[:3],
         "repairable": False,
         "detail": err[:400] or "Tests failed without an automatically determinable safe patch.",
     }

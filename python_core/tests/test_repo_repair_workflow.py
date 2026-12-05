@@ -154,6 +154,57 @@ class RepoRepairWorkflowTests(unittest.TestCase):
         self.assertEqual(self._submit({"pkg/mod.py": BUGGY})["status"], "BLOCKED")  # no-op patch
         self.assertEqual((self.repo / ".env").read_text(encoding="utf-8"), "SECRET=1\n")
 
+    def test_autonomous_localized_repo_repair_via_approval_gate(self) -> None:
+        (self.repo / "pkg" / "pricing.py").write_text(
+            "def apply_discount(amount: float, pct: float) -> float:\n"
+            "    return round(amount * (1.0 - pct), 2)\n",
+            encoding="utf-8",
+        )
+        (self.repo / "pkg" / "checkout.py").write_text(
+            "from pkg.pricing import apply_discunt\n\n"
+            "def final_price(amount: float, pct: float) -> float:\n"
+            "    return apply_discunt(amount, pct)\n",
+            encoding="utf-8",
+        )
+        (self.repo / "pkg" / "test_checkout.py").write_text(
+            "import unittest\n"
+            "from pkg.checkout import final_price\n\n"
+            "class CheckoutTest(unittest.TestCase):\n"
+            "    def test_discount(self):\n"
+            "        self.assertEqual(final_price(100.0, 0.2), 80.0)\n",
+            encoding="utf-8",
+        )
+
+        # Submit auto-repair WITHOUT manual repo_edits: R3 localizes -> R4 synthesizes -> R5 ApprovalGate
+        res = iw.submit_intelligence_command(
+            self.conn,
+            {
+                "command": "Diagnose and repair checkout pricing failure in pkg",
+                "permission_policy": "approval_required",
+                "target_path": "pkg",
+                "apply_repair": True,
+                "repo_verify_tests": ["pkg/test_checkout.py"],
+                "user_id": "dev",
+                "user_role": "user",
+                "data_dir": str(self.data_dir),
+            },
+        )
+        self.assertTrue(res["ok"], res)
+        run = res["run"]
+        self.assertEqual(run["status"], "PENDING_APPROVAL", run)
+        self.assertEqual(run["pending_action"]["kind"], "repository_patch")
+        self.assertIn("pkg/checkout.py", run["pending_action"]["edits"])
+        # Disk remains untouched prior to Admin ApprovalGate
+        self.assertIn("apply_discunt", (self.repo / "pkg" / "checkout.py").read_text(encoding="utf-8"))
+
+        approved = self._approve(run["id"])
+        self.assertTrue(approved["ok"], approved)
+        done = approved["run"]
+        self.assertEqual(done["status"], "PASS", done["verification"])
+        self.assertTrue(done["verification"]["can_claim_success"])
+        self.assertEqual(done["verification"]["unit_tests"]["status"], "PASS")
+        self.assertIn("apply_discount", (self.repo / "pkg" / "checkout.py").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

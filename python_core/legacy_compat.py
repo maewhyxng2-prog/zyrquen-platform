@@ -8,7 +8,9 @@ with tool_center.
 from __future__ import annotations
 
 import ast
+import hashlib
 import ipaddress
+import json
 import random
 import re
 from dataclasses import dataclass
@@ -512,8 +514,8 @@ class LeakageReport:
 class DatasetLeakageDetector:
     def __init__(
         self,
-        simhash_max_hamming: int = 6,
-        min_semantic_similarity: float = 0.85,
+        simhash_max_hamming: int = 8,
+        min_semantic_similarity: float = 0.80,
     ) -> None:
         self.simhash_max_hamming = simhash_max_hamming
         self.min_semantic_similarity = min_semantic_similarity
@@ -538,8 +540,54 @@ class DatasetLeakageDetector:
         return " ".join(text.lower().split())
 
     @staticmethod
-    def _tokens(text: str) -> set[str]:
-        return set(re.findall(r"[a-z0-9_\u0e00-\u0e7f]{2,}", text.lower()))
+    def _tokens(text: str) -> list[str]:
+        return re.findall(r"[a-z0-9_\u0e00-\u0e7f]{2,}", text.lower())
+
+    @staticmethod
+    def _simhash64(tokens: list[str]) -> int:
+        if not tokens:
+            return 0
+        features = list(tokens) + [f"{tokens[i]}|{tokens[i + 1]}" for i in range(len(tokens) - 1)]
+        acc = [0] * 64
+        for feat in features:
+            digest = hashlib.blake2b(feat.encode("utf-8"), digest_size=8).digest()
+            val = int.from_bytes(digest, "big")
+            for bit in range(64):
+                if (val >> bit) & 1:
+                    acc[bit] += 1
+                else:
+                    acc[bit] -= 1
+        fp = 0
+        for bit in range(64):
+            if acc[bit] > 0:
+                fp |= 1 << bit
+        return fp
+
+    @staticmethod
+    def _load_db_reference_splits(reference_conn: Any) -> dict[str, list[Any]]:
+        out: dict[str, list[Any]] = {}
+        if reference_conn is None:
+            return out
+        try:
+            rows = reference_conn.execute(
+                "SELECT id, name, status, records_json FROM datasets WHERE status != 'LEAKAGE_BLOCKED'"
+            ).fetchall()
+        except Exception:
+            return out
+        for row in rows:
+            try:
+                ds_name = str(row["name"] if isinstance(row, dict) or hasattr(row, "__getitem__") else row[1])
+                raw_json = row["records_json"] if isinstance(row, dict) or hasattr(row, "__getitem__") else row[3]
+                parsed = json.loads(raw_json) if raw_json else {}
+            except Exception:
+                continue
+            if not isinstance(parsed, dict):
+                continue
+            for sp in ("train", "val", "test", "unseen", "ood"):
+                items = parsed.get(sp)
+                if isinstance(items, list) and items:
+                    out[f"db:{ds_name}:{sp}"] = items
+        return out
 
     def check_entries(
         self,
@@ -549,12 +597,19 @@ class DatasetLeakageDetector:
         check_internal_splits: bool = True,
         raise_on_leakage: bool = False,
     ) -> LeakageReport:
-        del reference_conn
         all_splits: dict[str, list[str]] = {}
         for name, items in (splits or {}).items():
             all_splits[name] = [self._extract_text(x) for x in (items or [])]
+
         ref_names: set[str] = set()
-        for name, items in (reference_splits or {}).items():
+        merged_refs: dict[str, list[Any]] = {}
+        for k, v in (reference_splits or {}).items():
+            merged_refs[k] = v
+        for k, v in self._load_db_reference_splits(reference_conn).items():
+            if k not in merged_refs:
+                merged_refs[k] = v
+
+        for name, items in merged_refs.items():
             key = f"ref:{name}" if name in all_splits else name
             ref_names.add(key)
             all_splits[key] = [self._extract_text(x) for x in (items or [])]
@@ -572,27 +627,44 @@ class DatasetLeakageDetector:
                     continue
                 if a_name in ref_names and b_name in ref_names:
                     continue
-                a_canons = [(self._canon(t), self._tokens(t), t) for t in all_splits[a_name] if self._canon(t)]
-                b_canons = [(self._canon(t), self._tokens(t), t) for t in all_splits[b_name] if self._canon(t)]
-                b_map = {c: raw for c, _, raw in b_canons}
-                for ca, ta, rawa in a_canons:
+                a_items = []
+                for t in all_splits[a_name]:
+                    ca = self._canon(t)
+                    if not ca:
+                        continue
+                    toks = self._tokens(t)
+                    a_items.append((ca, set(toks), self._simhash64(toks), t))
+                b_items = []
+                for t in all_splits[b_name]:
+                    cb = self._canon(t)
+                    if not cb:
+                        continue
+                    toks = self._tokens(t)
+                    b_items.append((cb, set(toks), self._simhash64(toks), t))
+
+                b_map = {c: raw for c, _, _, raw in b_items}
+                pair_matched = False
+                for ca, ta, ha, rawa in a_items:
                     if ca in b_map:
                         exact_matches += 1
                         matches.append(LeakageMatch(a_name, b_name, "exact", 1.0, rawa[:120]))
+                        pair_matched = True
                         continue
                     if len(ta) >= 6:
-                        for _, tb, _ in b_canons:
+                        for _, tb, hb, _ in b_items:
                             if len(tb) < 6:
                                 continue
                             union = len(ta | tb)
                             if union == 0:
                                 continue
                             sim = len(ta & tb) / union
-                            if sim >= self.min_semantic_similarity:
+                            ham = (ha ^ hb).bit_count()
+                            if sim >= self.min_semantic_similarity or (ham <= self.simhash_max_hamming and sim >= 0.65):
                                 near_dup_matches += 1
                                 matches.append(LeakageMatch(a_name, b_name, "near_duplicate", round(sim, 4), rawa[:120]))
+                                pair_matched = True
                                 break
-                if any(m.split_a == a_name and m.split_b == b_name for m in matches):
+                if pair_matched:
                     violations.append(f"{a_name}<->{b_name}")
 
         passed = len(matches) == 0
