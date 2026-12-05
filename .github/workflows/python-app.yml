@@ -58,6 +58,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
+          python -m pip install pytest
           if [ -f requirements-coding-dataset.txt ]; then pip install -r requirements-coding-dataset.txt; fi
 
       - name: Syntax & bytecode check
