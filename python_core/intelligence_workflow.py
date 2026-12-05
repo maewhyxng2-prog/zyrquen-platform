@@ -52,6 +52,7 @@ if str(REPO_ROOT) not in sys.path:
 from apps.core.intelligence.static_validation import PythonSyntaxValidator
 from continual_learning import run_continual_learning_round
 from native_neural import train_neural_model
+import repo_repair
 from tool_center import get_tool_center_registry
 from tool_center.sandbox import inspect_sandbox_code_policy, run_workspace_unittest
 from tool_center.software_engineering import (
@@ -1274,6 +1275,19 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     apply_repair = bool(payload.get("apply_repair", False))
     stderr_input = str(payload.get("stderr") or "").strip() or None
     skip_verify = bool(payload.get("skip_verify", False))
+    repo_edits_raw = payload.get("repo_edits") if isinstance(payload.get("repo_edits"), dict) else None
+    repo_plan: dict[str, Any] | None = None
+    if repo_edits_raw:
+        # Real-repository patches are only possible through the Admin ApprovalGate (never read_only, never tier2 bypass).
+        if permission_policy != "approval_required":
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "error": f"Permission policy '{permission_policy}' cannot patch the repository; use 'approval_required'.",
+            }
+        repo_plan = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, repo_edits_raw, payload.get("repo_verify_tests"))
+        if not repo_plan.get("ok"):
+            return {"ok": False, "status": "BLOCKED", "error": repo_plan.get("error") or "Repository patch rejected."}
     external_runtime_status = payload.get("external_runtime_status") if isinstance(payload.get("external_runtime_status"), dict) else None
 
     run_id = str(uuid.uuid4())
@@ -1349,7 +1363,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "output": res.get("output") or {},
         })
 
-    has_mutating_act = bool(proposed_edits) or apply_repair
+    has_mutating_act = bool(proposed_edits) or apply_repair or bool(repo_plan)
 
     # If permission_policy is read_only and caller asked for mutation -> BLOCKED immediately
     if has_mutating_act and permission_policy == "read_only":
@@ -1417,17 +1431,21 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     if has_mutating_act and permission_policy == "approval_required":
         diff_previews: dict[str, str] = {}
         edits_to_preview = proposed_edits or {}
-        for rel_p, body in edits_to_preview.items():
-            confined = _safe_confined_path(ws_dir, str(rel_p))
-            if confined is None:
-                return {"ok": False, "status": "BLOCKED", "error": f"Path '{rel_p}' escapes confined workspace."}
-            before = confined.read_text(encoding="utf-8", errors="replace") if confined.exists() else ""
-            diff_previews[str(rel_p)] = compute_unified_diff(str(rel_p), before, str(body))
+        if repo_plan:
+            edits_to_preview = repo_plan["edits"]
+            diff_previews = dict(repo_plan["diffs"])
+        else:
+            for rel_p, body in edits_to_preview.items():
+                confined = _safe_confined_path(ws_dir, str(rel_p))
+                if confined is None:
+                    return {"ok": False, "status": "BLOCKED", "error": f"Path '{rel_p}' escapes confined workspace."}
+                before = confined.read_text(encoding="utf-8", errors="replace") if confined.exists() else ""
+                diff_previews[str(rel_p)] = compute_unified_diff(str(rel_p), before, str(body))
         diff_ev = _make_evidence(
             "diff_preview",
-            f"Pending Patch Diff Preview ({ws_name})",
+            f"Pending Patch Diff Preview ({'repository' if repo_plan else ws_name})",
             "Workflow Engine",
-            {"workspace": ws_name, "diffs": diff_previews, "files": sorted(edits_to_preview.keys())},
+            {"workspace": ws_name, "scope": "repository" if repo_plan else "sandbox", "diffs": diff_previews, "files": sorted(edits_to_preview.keys())},
         )
         evidence_items.append(diff_ev)
         t3_end = _now_iso()
@@ -1447,6 +1465,15 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "edits": edits_to_preview,
             "diff_evidence_sha256": diff_ev["sha256"],
         }
+        if repo_plan:
+            pending_action = {
+                "kind": "repository_patch",
+                "scope": target_rel,
+                "edits": repo_plan["edits"],
+                "base_sha256": repo_plan["base_sha256"],
+                "test_paths": repo_plan["test_paths"],
+                "diff_evidence_sha256": diff_ev["sha256"],
+            }
         cycle = [
             {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Parsed intent '{understand_out['intent']}' ({len(matched_memory)} verified memory hits)", "started_at": t1_start, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
             {"stage": "REASON", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Generated {len(plan_out['decomposition'])}-step plan with dependency DAG", "started_at": t2_start, "finished_at": t2_end, "evidence_hash": ev_reason["sha256"]},
@@ -1668,6 +1695,116 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     return {"ok": True, "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone())}
 
 
+def _approve_repository_patch(
+    conn: sqlite3.Connection,
+    *,
+    run: dict[str, Any],
+    pending_action: dict[str, Any],
+    cycle: list[dict[str, Any]],
+    tool_activity: list[dict[str, Any]],
+    evidence_items: list[dict[str, Any]],
+    admin_id: str,
+    admin_email: str,
+) -> dict[str, Any]:
+    """Apply an Admin-approved patch to the real repository, verify for real, roll back unless PASS."""
+    run_id = run["id"]
+    scope = str(pending_action.get("scope") or ".")
+    t_start = _now_iso()
+    base_verification = {
+        "overall_status": "UNVERIFIED", "can_claim_success": False,
+        "syntax": {"status": "NOT RUN"}, "ast": {"status": "NOT RUN"}, "typecheck": {"status": "NOT RUN"},
+        "unit_tests": {"status": "NOT RUN"}, "integration_tests": {"status": "NOT RUN"},
+        "regression": {"status": "NOT RUN"}, "runtime_results": {"status": "NOT RUN"}, "blockers": [],
+    }
+
+    def _finish(status: str, act_status: str, summary: str, verification: dict[str, Any], *, learn: str, learn_summary: str) -> dict[str, Any]:
+        verification["evidence_integrity"] = _verify_evidence_list(evidence_items)
+        verification["overall_status"] = status
+        verification["can_claim_success"] = status == "PASS" and verification["evidence_integrity"]["status"] == "PASS"
+        for act in tool_activity:
+            if act.get("status") == "PENDING_APPROVAL":
+                act["status"] = act_status
+                act["approved_by"] = admin_email
+                act["summary"] = summary
+        for st in cycle:
+            if st.get("stage") == "ACT":
+                st["status"] = "PASS" if act_status == "COMPLETED" else "BLOCKED"
+                st["summary"] = summary
+                st["finished_at"] = t_start
+            elif st.get("stage") == "VERIFY":
+                st["status"] = status if status != "UNVERIFIED" else "NOT RUN"
+                st["summary"] = "; ".join(verification.get("blockers") or []) or "Real tests passed on the patched repository."
+            elif st.get("stage") == "LEARN":
+                st["status"] = learn
+                st["summary"] = learn_summary
+        with conn:
+            conn.execute(
+                """
+                UPDATE intelligence_workflow_runs
+                SET status=?, active_stage='LEARN', cycle_json=?, tool_activity_json=?,
+                    verification_json=?, evidence_json=?, pending_action_json=NULL,
+                    approved_by=?, updated_at=?
+                WHERE id=?
+                """,
+                (
+                    "BLOCKED" if status == "BLOCKED" else status,
+                    json.dumps(cycle, ensure_ascii=False),
+                    json.dumps(tool_activity, ensure_ascii=False),
+                    json.dumps(verification, ensure_ascii=False),
+                    json.dumps(evidence_items, ensure_ascii=False),
+                    admin_email,
+                    _now_iso(),
+                    run_id,
+                ),
+            )
+        return {"ok": True, "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone())}
+
+    applied = repo_repair.apply_repo_patch(REPO_ROOT, scope, pending_action)
+    if not applied.get("ok"):
+        ver = dict(base_verification, blockers=[str(applied.get("error"))])
+        return _finish("BLOCKED", "REJECTED", str(applied.get("error")), ver, learn="BLOCKED", learn_summary="Patch not applied.")
+
+    ev_applied = _make_evidence(
+        "applied_diff", "Approved Repository Patch", "Workflow Engine",
+        {"changed_files": applied["changed_files"], "after_sha256": applied["after_sha256"],
+         "base_sha256": pending_action.get("base_sha256"), "diffs_evidence_sha256": pending_action.get("diff_evidence_sha256")},
+    )
+    evidence_items.append(ev_applied)
+
+    ast_res = repo_repair.check_python_ast(REPO_ROOT, applied["changed_files"])
+    test_res: dict[str, Any] = {"status": "NOT RUN"}
+    if ast_res["status"] != "FAIL":
+        test_res = repo_repair.run_repo_tests(REPO_ROOT, list(pending_action.get("test_paths") or []))
+    ev_ver = _make_evidence("repo_verification", "AST + Real Test Run (repository)", "Workflow Engine",
+                            {"ast": ast_res, "tests": test_res})
+    evidence_items.append(ev_ver)
+
+    passed = ast_res["status"] != "FAIL" and test_res["status"] == "PASS"
+    ver = dict(base_verification)
+    ver["ast"] = {"status": ast_res["status"], **{k: ast_res[k] for k in ("checked", "errors")}}
+    ver["syntax"] = {"status": ast_res["status"]}
+    ver["unit_tests"] = {"status": test_res["status"], "command": test_res.get("command"), "tail": test_res.get("tail")}
+
+    if passed:
+        rec = _insert_learning_record(
+            conn, run_id=run_id, record_kind="verified_example", input_text=run["command"],
+            expected_output="REPO_PATCH_VERIFIED", actual_output="PASS",
+            root_cause=((run["plan"].get("root_cause_analysis") or [{}])[0].get("root_cause")),
+            verification_status="VERIFIED", source_origin="Workflow Engine",
+            evidence_sha256=ev_ver["sha256"], created_by=admin_id or run["created_by"], hardness_hint=1.8,
+        )
+        learn = "PASS" if rec.get("ok") or rec.get("duplicate_detected") else "UNVERIFIED"
+        return _finish("PASS", "COMPLETED", f"Approved by {admin_email}; patched {len(applied['changed_files'])} repository file(s) and verified.",
+                       ver, learn=learn, learn_summary=str(rec.get("error") or "Verified repository repair stored."))
+
+    rb = repo_repair.rollback_repo_patch(REPO_ROOT, applied)
+    evidence_items.append(_make_evidence("rollback", "Repository Rollback After Failed Verification", "Workflow Engine", rb))
+    reason = "AST check failed" if ast_res["status"] == "FAIL" else f"tests {test_res['status']}"
+    ver["blockers"] = [f"REPO_PATCH_ROLLED_BACK: {reason}"]
+    return _finish("FAIL", "COMPLETED", f"Patch applied then rolled back ({reason}); repository restored.",
+                   ver, learn="BLOCKED", learn_summary="Failed repair is not stored as verified learning.")
+
+
 def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
     init_workflow_intelligence_schema(conn)
     run_id = str(payload.get("run_id") or "").strip()
@@ -1728,6 +1865,12 @@ def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) 
                 ),
             )
         return {"ok": True, "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone())}
+
+    if pending_action.get("kind") == "repository_patch":
+        return _approve_repository_patch(
+            conn, run=run, pending_action=pending_action, cycle=cycle, tool_activity=tool_activity,
+            evidence_items=evidence_items, admin_id=admin_id, admin_email=admin_email,
+        )
 
     # Approved -> apply confined WorkspaceTransaction edits then execute real VERIFY + LEARN
     ws_dir, ws_name, ws_err = _safe_sandbox_workspace(data_dir, pending_action.get("workspace") or run["workspace_name"])
