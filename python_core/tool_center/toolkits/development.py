@@ -12,10 +12,15 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-pass # legacy removed
-pass # legacy removed
-pass # legacy removed
-from ast import parse, StaticValidationInterface
+from ..legacy_compat import (
+    BuildValidationInterface,
+    BuildValidationUnavailable,
+    ProgrammingLanguageRegistry,
+    PythonSyntaxValidator,
+    StaticValidationInterface,
+    analyze_code_output,
+    analyze_code_task,
+)
 import tools_engine as te
 
 from ..app_builder import (
@@ -1424,7 +1429,7 @@ def register_development_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="วิเคราะห์โค้ด, แก้ไข/สร้าง/Refactor ใน Sandbox, วินิจฉัย Error, ตรวจ Migration/Dependency/API/Frontend A11y",
         category="engineering",
-        dependencies=("apps.core.intelligence.static_validation", "apps.core.intelligence.code_contract", "python_core.tools_engine"),
+        dependencies=("legacy_compat", "python_core.tools_engine"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
@@ -1458,7 +1463,7 @@ def register_development_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["mode"]},
-                dependencies=("apps.core.intelligence.static_validation",),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -1486,7 +1491,7 @@ def register_development_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["valid", "status", "problems"]},
-                dependencies=("apps.core.intelligence.code_contract", "apps.core.intelligence.language_registry"),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -1542,7 +1547,7 @@ def register_development_toolkit(registry: Any) -> None:
                 description="อินเทอร์เฟซ Build Validation แบบ Fail-Closed จาก apps/core (ยังไม่มี Build Runner จริงเชื่อมต่อ)",
                 input_schema={"type": "object", "required": [], "properties": {"specification": {"type": "object"}, "manifest": {"type": "object"}}},
                 output_schema={"type": "object", "required": ["implemented"]},
-                dependencies=("apps.core.intelligence.build_validation",),
+                dependencies=("legacy_compat",),
                 permission_mode="admin_only",
                 risk_tier="governance",
                 lifecycle_status="IN_DEVELOPMENT",

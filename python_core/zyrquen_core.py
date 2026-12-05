@@ -29,6 +29,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from typing import Any
 from tools_engine import (
     analyze_structured_dataset_content,
     detect_tool_intent,
@@ -5270,12 +5271,12 @@ def check_training_pipeline_prerequisites(
 
 
 def _load_stage_aware_sampler():
-    repo_root = str(Path(__file__).resolve().parent.parent)
-    if repo_root not in sys.path:
-        sys.path.insert(0, repo_root)
-    from apps.core.native.train.StageAwareSampler import StageAwareSampler
-
-    return StageAwareSampler
+    try:
+        from apps.core.native.train.StageAwareSampler import StageAwareSampler
+        return StageAwareSampler
+    except ModuleNotFoundError:
+        from tool_center.legacy_compat import StageAwareSampler
+        return StageAwareSampler
 
 
 def train_checkpoint_from_dataset(conn: sqlite3.Connection, dataset_id: str, user_id: str) -> dict:

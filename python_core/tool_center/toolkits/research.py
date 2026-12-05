@@ -11,8 +11,12 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-pass # legacy removed
-pass # legacy removed
+from ..legacy_compat import (
+    ResearchSource,
+    ResearchVerifier,
+    VerifiedKnowledgeStore,
+    validate_research_url,
+)
 import memory_learning as ml
 import tools_engine as te
 import zyrquen_core as zc
@@ -482,7 +486,7 @@ def register_research_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ค้นคืนกราฟความรู้ ตรวจสอบ URL/Provenance, ทวนสอบข้ออ้าง, วิเคราะห์เวลา, ช่องว่างความรู้ และแก้ความขัดแย้งหลักฐาน",
         category="research",
-        dependencies=("apps.core.intelligence.research", "python_core.tools_engine", "python_core.zyrquen_core"),
+        dependencies=("legacy_compat", "python_core.tools_engine", "python_core.zyrquen_core"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
@@ -535,7 +539,7 @@ def register_research_toolkit(registry: Any) -> None:
                     "properties": {"url": {"type": "string"}},
                 },
                 output_schema={"type": "object", "required": ["safe", "url"]},
-                dependencies=("apps.core.intelligence.research", "python_core.tools_engine"),
+                dependencies=("legacy_compat", "python_core.tools_engine"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -562,7 +566,7 @@ def register_research_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["verdict", "sources_used", "rejected_reasons"]},
-                dependencies=("apps.core.intelligence.research", "apps.core.intelligence.memory_layers"),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -648,7 +652,7 @@ def register_research_toolkit(registry: Any) -> None:
                     "properties": {"sources": {"type": "array"}},
                 },
                 output_schema={"type": "object", "required": ["source_count", "rejected_count", "audited_sources"]},
-                dependencies=("apps.core.intelligence.research",),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -675,7 +679,7 @@ def register_research_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["claim", "classification", "supporting_sources", "contradicting_sources"]},
-                dependencies=("apps.core.intelligence.research", "python_core.zyrquen_core"),
+                dependencies=("legacy_compat", "python_core.zyrquen_core"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",

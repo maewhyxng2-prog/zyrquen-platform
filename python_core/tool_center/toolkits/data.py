@@ -15,7 +15,7 @@ import statistics
 import xml.etree.ElementTree as ET
 from typing import Any
 
-pass # removed
+from ..legacy_compat import DatasetLeakageDetector
 import tools_engine as te
 import zyrquen_core as zc
 
@@ -742,7 +742,7 @@ def register_data_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ประมวลผล CSV/JSON/XML, อนุมาน Schema, ตรวจซ้ำ/ผิดปกติ/กฎ Semantic, เปรียบเทียบเวอร์ชัน, Lineage และ AST/Leakage",
         category="data",
-        dependencies=("apps.core.dataset_leakage_detector", "python_core.zyrquen_core"),
+        dependencies=("legacy_compat", "python_core.zyrquen_core"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
@@ -771,7 +771,7 @@ def register_data_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["leakage_detected", "cross_split_match_count", "counts"]},
-                dependencies=("apps.core.dataset_leakage_detector",),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",

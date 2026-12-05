@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-pass # legacy removed
+from ..legacy_compat import (
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
     PROHIBITED_PYTHON_LLM_MODULES,
     PROHIBITED_WEB_LLM_PACKAGES,
@@ -566,7 +566,7 @@ def register_security_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ตรวจสอบการฝังโมเดล AI ภายนอก, SBOM, License Compliance, Threat Model, Permission Audit, Artifact Integrity และ Secret/Path Scan",
         category="security",
-        dependencies=("apps.core.intelligence.cognitive_core", "python_core.tools_engine"),
+        dependencies=("legacy_compat", "python_core.tools_engine"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
@@ -594,7 +594,7 @@ def register_security_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["policy_compliant", "scanned_files", "findings"]},
-                dependencies=("apps.core.intelligence.cognitive_core",),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -614,7 +614,7 @@ def register_security_toolkit(registry: Any) -> None:
                 description="ตรวจสอบ package.json และ requirements.txt เพื่อหาแพ็กเกจโมเดล AI ภายนอกต้องห้าม",
                 input_schema={"type": "object", "required": [], "properties": {}},
                 output_schema={"type": "object", "required": ["clean", "checked_files", "prohibited_dependencies"]},
-                dependencies=("apps.core.intelligence.cognitive_core",),
+                dependencies=("legacy_compat",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",

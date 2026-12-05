@@ -684,7 +684,7 @@ def register_automation_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="รัน Workflow กลาง, ประกอบแผน, แตกเป้าหมาย, วิเคราะห์สาเหตุเชิงเหตุผล, เปรียบเทียบกลยุทธ์, ประเมินความไม่แน่นอน, ปรับแผน และเรียนรู้จากผลลัพธ์จริง",
         category="automation",
-        dependencies=("python_core.zyrquen_core", "apps.core.workflow.governance"),
+        dependencies=("python_core.zyrquen_core", "legacy_compat"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
