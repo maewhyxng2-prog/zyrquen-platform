@@ -4,23 +4,15 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "apps/api/**"
-      - "apps/core/**"
       - "python_core/**"
-      - "phases/**"
-      - "tests/**"
-      - "tests_phases/**"
+      - "tools/ci_report_blocked_legacy.py"
       - "conftest.py"
       - ".github/workflows/python-app.yml"
   pull_request:
     branches: ["main"]
     paths:
-      - "apps/api/**"
-      - "apps/core/**"
       - "python_core/**"
-      - "phases/**"
-      - "tests/**"
-      - "tests_phases/**"
+      - "tools/ci_report_blocked_legacy.py"
       - "conftest.py"
       - ".github/workflows/python-app.yml"
   workflow_dispatch:
@@ -52,22 +44,25 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: "apps/api/requirements.txt"
 
+      # python_core is stdlib-only; pytest is the only dependency the maintained suite needs.
+      # torch-dependent tests are skipped by the tests themselves when torch is absent.
       - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f apps/api/requirements.txt ]; then pip install -r apps/api/requirements.txt; fi
+        run: python -m pip install --upgrade pip pytest
 
       - name: Syntax & bytecode check
-        run: python -m compileall -q python_core apps phases tests_phases
+        run: python -m compileall -q python_core tools
 
-      - name: Run pytest on Python Core & Phase 11-20
+      - name: Run pytest on maintained Python Core
         run: |
           python -m pytest \
             python_core/tests \
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
-            tests_phases \
+            --ignore=python_core/tests/test_registry_sha256_verification.py \
             -v
+
+      # Report-only: legacy-dependent suites stay in the repo, are never PASS and never silently skipped.
+      - name: Report BLOCKED legacy-dependent suites
+        if: always()
+        run: python tools/ci_report_blocked_legacy.py

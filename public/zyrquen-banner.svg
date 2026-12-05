@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" class="zq-banner" width="840" height="210" viewBox="0 0 840 210" fill="none" role="img" aria-labelledby="zqb-title zqb-desc">
+  <title id="zqb-title">ZYRQUEN Ω∞ — Native General Intelligence</title>
+  <desc id="zqb-desc">Animated ZYRQUEN Ω∞ hero banner featuring a pulsing hexagonal neural core, orbiting satellites, racing Z-path signal, shimmering ZYRQUEN wordmark, and flowing Ω∞ infinity loop.</desc>
+  <style>
+    .zq-orbit-a {
+      transform-origin: 122px 105px;
+      animation: zq-spin 14s linear infinite;
+    }
+    .zq-orbit-b {
+      transform-origin: 122px 105px;
+      animation: zq-spin 19s linear infinite reverse;
+    }
+    @keyframes zq-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .zq-comet {
+      animation: zq-comet 5.2s linear infinite;
+    }
+    @keyframes zq-comet {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .zq-aura {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: zq-breathe 3.8s ease-in-out infinite;
+    }
+    .zq-core-dot {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: zq-core-pulse 3.8s ease-in-out infinite;
+    }
+    @keyframes zq-breathe {
+      0%, 100% { opacity: 0.35; transform: scale(0.90); }
+      50% { opacity: 0.85; transform: scale(1.08); }
+    }
+    @keyframes zq-core-pulse {
+      0%, 100% { opacity: 0.55; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.22); }
+    }
+
+    .zq-z-trace {
+      animation: zq-z-trace 4.2s linear infinite;
+    }
+    @keyframes zq-z-trace {
+      0% { stroke-dashoffset: 22; opacity: 0; }
+      4% { opacity: 1; }
+      62% { stroke-dashoffset: -100; opacity: 1; }
+      68%, 100% { stroke-dashoffset: -100; opacity: 0; }
+    }
+
+    .zq-z-orb {
+      opacity: 0;
+      animation: zq-z-orb 4.2s linear infinite;
+    }
+    @keyframes zq-z-orb {
+      0% { transform: translate(99px, 85px); opacity: 0; }
+      3% { opacity: 1; }
+      18.7% { transform: translate(145px, 85px); }
+      43.3% { transform: translate(99px, 125px); }
+      62% { transform: translate(145px, 125px); opacity: 1; }
+      68% { opacity: 0; }
+      100% { transform: translate(145px, 125px); opacity: 0; }
+    }
+
+    .zq-ripple {
+      transform-box: fill-box;
+      transform-origin: center;
+      opacity: 0;
+      animation: zq-ripple 4.2s ease-out infinite;
+    }
+    .zq-r1 { animation-delay: -3.415s; }
+    .zq-r2 { animation-delay: -2.381s; }
+    .zq-r3 { animation-delay: -1.596s; }
+    @keyframes zq-ripple {
+      0% { opacity: 0.9; transform: scale(0.8); }
+      24% { opacity: 0; transform: scale(2.4); }
+      100% { opacity: 0; transform: scale(2.4); }
+    }
+
+    .zq-sweep {
+      transform: translateX(-110px);
+      animation: zq-sweep 6.4s ease-in-out infinite;
+    }
+    @keyframes zq-sweep {
+      0% { transform: translateX(-110px); }
+      32%, 100% { transform: translateX(420px); }
+    }
+
+    .zq-inf-runner {
+      animation: zq-inf-run 3.6s linear infinite;
+    }
+    @keyframes zq-inf-run {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .zq-bus-fwd {
+      animation: zq-bus-fwd 3.4s linear infinite;
+    }
+    @keyframes zq-bus-fwd {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: -100; }
+    }
+
+    .zq-bus-rev {
+      animation: zq-bus-rev 4.6s linear infinite;
+    }
+    @keyframes zq-bus-rev {
+      from { stroke-dashoffset: -100; }
+      to { stroke-dashoffset: 100; }
+    }
+
+    .zq-wave-a {
+      animation: zq-wave-flow 9s linear infinite;
+    }
+    .zq-wave-b {
+      animation: zq-wave-flow 12s linear infinite reverse;
+    }
+    @keyframes zq-wave-flow {
+      from { stroke-dashoffset: 100; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .zq-sub {
+      fill: #94A3B8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.21em;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .zq-banner * { animation: none !important; }
+      .zq-z-orb, .zq-ripple, .zq-z-trace, .zq-sweep { opacity: 0; }
+    }
+  </style>
+
+  <defs>
+    <linearGradient id="zqb-bg" x1="0" y1="0" x2="840" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#060A15"/>
+      <stop offset="52%" stop-color="#0B1325"/>
+      <stop offset="100%" stop-color="#0D1229"/>
+    </linearGradient>
+    <linearGradient id="zqb-frame" x1="0" y1="0" x2="840" y2="210" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#22D3EE" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.72"/>
+    </linearGradient>
+    <radialGradient id="zqb-ambient-l" cx="15%" cy="50%" r="45%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#060A15" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="zqb-ambient-r" cx="85%" cy="42%" r="42%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.18"/>
+      <stop offset="60%" stop-color="#3B82F6" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#060A15" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="zqb-core-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.48"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0B1325" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="zqb-z-grad" x1="94" y1="80" x2="150" y2="130" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="52%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="zqb-pulse-grad" x1="96" y1="82" x2="148" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CFFAFE"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DDD6FE"/>
+    </linearGradient>
+    <linearGradient id="zqb-orbit-cw" x1="62" y1="45" x2="182" y2="165" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.85"/>
+      <stop offset="50%" stop-color="#3B82F6" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.85"/>
+    </linearGradient>
+    <linearGradient id="zqb-orbit-ccw" x1="170" y1="55" x2="74" y2="155" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#22D3EE" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="zqb-silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="52%" stop-color="#CBD5E1"/>
+      <stop offset="100%" stop-color="#94A3B8"/>
+    </linearGradient>
+    <linearGradient id="zqb-mark-grad" x1="585" y1="86" x2="690" y2="86" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="50%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#A78BFA"/>
+    </linearGradient>
+    <linearGradient id="zqb-sweep-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#67E8F9" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zqb-bus-cyan" x1="240" y1="0" x2="770" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#67E8F9" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="zqb-bus-violet" x1="240" y1="0" x2="770" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#C4B5FD" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#A78BFA" stop-opacity="0"/>
+    </linearGradient>
+
+    <filter id="zqb-bloom" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="zqb-soft-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <clipPath id="zqb-clip">
+      <rect x="1.5" y="1.5" width="837" height="207" rx="20"/>
+    </clipPath>
+
+    <!-- Geometric vector wordmark glyphs (27 x 40 each, pitch 47) -->
+    <path id="zqb-g-Z" d="M0 0 H27 L0 40 H27"/>
+    <path id="zqb-g-Y" d="M0 0 L13.5 20 L27 0 M13.5 20 V40"/>
+    <path id="zqb-g-R" d="M0 40 V0 H16 A10.5 10.5 0 0 1 16 21 H0 M15 21 L27 40"/>
+    <path id="zqb-g-Q" d="M9.5 0 H17.5 A9.5 9.5 0 0 1 27 9.5 V30.5 A9.5 9.5 0 0 1 17.5 40 H9.5 A9.5 9.5 0 0 1 0 30.5 V9.5 A9.5 9.5 0 0 1 9.5 0 Z M17 29 L29 42.5"/>
+    <path id="zqb-g-U" d="M0 0 V26.5 A13.5 13.5 0 0 0 27 26.5 V0"/>
+    <path id="zqb-g-E" d="M27 0 H0 V40 H27 M0 20 H21"/>
+    <path id="zqb-g-N" d="M0 40 V0 L27 40 V0"/>
+
+    <mask id="zqb-wordmark-mask" maskUnits="userSpaceOnUse" x="230" y="54" width="340" height="62">
+      <g stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <use href="#zqb-g-Z" transform="translate(240 64)"/>
+        <use href="#zqb-g-Y" transform="translate(287 64)"/>
+        <use href="#zqb-g-R" transform="translate(334 64)"/>
+        <use href="#zqb-g-Q" transform="translate(381 64)"/>
+        <use href="#zqb-g-U" transform="translate(428 64)"/>
+        <use href="#zqb-g-E" transform="translate(475 64)"/>
+        <use href="#zqb-g-N" transform="translate(522 64)"/>
+      </g>
+    </mask>
+  </defs>
+
+  <!-- Main obsidian hero panel -->
+  <rect x="1.5" y="1.5" width="837" height="207" rx="20" fill="url(#zqb-bg)"/>
+  <g clip-path="url(#zqb-clip)">
+    <rect width="840" height="210" fill="url(#zqb-ambient-l)"/>
+    <rect width="840" height="210" fill="url(#zqb-ambient-r)"/>
+
+    <!-- Subtle architectural grid lines -->
+    <g stroke="#1E293B" stroke-opacity="0.35" stroke-width="0.75">
+      <line x1="212" y1="22" x2="212" y2="188" stroke-dasharray="3 5"/>
+      <line x1="0" y1="184" x2="840" y2="184" stroke-opacity="0.22"/>
+    </g>
+
+    <!-- Flowing ambient neural wave curves across bottom -->
+    <path d="M-20 186 C140 164, 290 204, 460 180 C610 158, 720 198, 860 174" stroke="#22D3EE" stroke-opacity="0.14" stroke-width="1.2"/>
+    <path class="zq-wave-a" d="M-20 186 C140 164, 290 204, 460 180 C610 158, 720 198, 860 174" pathLength="100" stroke="#22D3EE" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="14 86"/>
+    <path d="M-20 192 C170 206, 330 166, 510 190 C650 206, 750 170, 860 190" stroke="#8B5CF6" stroke-opacity="0.12" stroke-width="1.1"/>
+    <path class="zq-wave-b" d="M-20 192 C170 206, 330 166, 510 190 C650 206, 750 170, 860 190" pathLength="100" stroke="#A78BFA" stroke-opacity="0.48" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="11 89"/>
+  </g>
+  <rect x="1.5" y="1.5" width="837" height="207" rx="20" stroke="url(#zqb-frame)" stroke-width="1.5"/>
+
+  <!-- Left ZYRQUEN Cognitive Core Emblem (cx=122, cy=105) -->
+  <g>
+    <rect x="44" y="27" width="156" height="156" rx="34" fill="#080F20" stroke="url(#zqb-frame)" stroke-width="1.6"/>
+    <circle class="zq-aura" cx="122" cy="105" r="56" fill="url(#zqb-core-glow)"/>
+
+    <!-- Hexagon neural frame -->
+    <polygon points="122,66 155.8,85.5 155.8,124.5 122,144 88.2,124.5 88.2,85.5" stroke="#38BDF8" stroke-opacity="0.24" stroke-width="1.2" stroke-linejoin="round"/>
+    <g stroke="#22D3EE" stroke-opacity="0.22" stroke-width="1">
+      <line x1="122" y1="66" x2="122" y2="85"/>
+      <line x1="122" y1="125" x2="122" y2="144"/>
+    </g>
+
+    <!-- Tilted comet ellipse -->
+    <g transform="rotate(-28 122 105)">
+      <ellipse cx="122" cy="105" rx="66" ry="23" stroke="#22D3EE" stroke-opacity="0.24" stroke-width="0.9"/>
+      <ellipse class="zq-comet" cx="122" cy="105" rx="66" ry="23" pathLength="100" stroke="#67E8F9" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="11 89" filter="url(#zqb-soft-glow)"/>
+    </g>
+
+    <!-- Counter-rotating inner ring -->
+    <g class="zq-orbit-b">
+      <circle cx="122" cy="105" r="46" stroke="url(#zqb-orbit-ccw)" stroke-width="1.2" stroke-linecap="round" pathLength="100" stroke-dasharray="16 26 8 50"/>
+      <circle cx="168" cy="105" r="2.6" fill="#A78BFA" filter="url(#zqb-soft-glow)"/>
+    </g>
+
+    <!-- Outer rotating ring -->
+    <g class="zq-orbit-a">
+      <circle cx="122" cy="105" r="60" stroke="url(#zqb-orbit-cw)" stroke-width="1.5" stroke-linecap="round" pathLength="100" stroke-dasharray="22 22 10 46"/>
+      <circle cx="182" cy="105" r="3.2" fill="#22D3EE" filter="url(#zqb-soft-glow)"/>
+    </g>
+
+    <!-- Nucleus -->
+    <circle class="zq-core-dot" cx="122" cy="105" r="5" fill="#22D3EE" fill-opacity="0.28"/>
+
+    <!-- Z path: soft bloom, base stroke, racing luminous trace & orb -->
+    <path d="M99 85 H145 L99 125 H145" stroke="url(#zqb-z-grad)" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.22" filter="url(#zqb-bloom)"/>
+    <path d="M99 85 H145 L99 125 H145" stroke="url(#zqb-z-grad)" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="zq-z-trace" d="M99 85 H145 L99 125 H145" pathLength="100" stroke="url(#zqb-pulse-grad)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="22 120" filter="url(#zqb-bloom)"/>
+    <circle class="zq-z-orb" cx="0" cy="0" r="3.8" fill="#ECFEFF" filter="url(#zqb-bloom)"/>
+
+    <!-- Vertex ripples synchronized with orb -->
+    <circle class="zq-ripple zq-r1" cx="145" cy="85" r="5" stroke="#22D3EE" stroke-width="1.5"/>
+    <circle class="zq-ripple zq-r2" cx="99" cy="125" r="5" stroke="#A78BFA" stroke-width="1.5"/>
+    <circle class="zq-ripple zq-r3" cx="145" cy="125" r="5" stroke="#22D3EE" stroke-width="1.5"/>
+
+    <!-- Corner terminal nodes -->
+    <circle cx="145" cy="85" r="4.6" fill="#22D3EE"/>
+    <circle cx="145" cy="85" r="2" fill="#ECFEFF"/>
+    <circle cx="99" cy="125" r="4.6" fill="#8B5CF6"/>
+    <circle cx="99" cy="125" r="2" fill="#EDE9FE"/>
+    <circle cx="122" cy="66" r="2.4" fill="#22D3EE" fill-opacity="0.8"/>
+    <circle cx="122" cy="144" r="2.4" fill="#8B5CF6" fill-opacity="0.8"/>
+  </g>
+
+  <!-- Wordmark: ZYRQUEN -->
+  <g stroke="url(#zqb-silver)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <use href="#zqb-g-Z" transform="translate(240 64)"/>
+    <use href="#zqb-g-Y" transform="translate(287 64)"/>
+    <use href="#zqb-g-R" transform="translate(334 64)"/>
+    <use href="#zqb-g-Q" transform="translate(381 64)"/>
+    <use href="#zqb-g-U" transform="translate(428 64)"/>
+    <use href="#zqb-g-E" transform="translate(475 64)"/>
+    <use href="#zqb-g-N" transform="translate(522 64)"/>
+  </g>
+  <g mask="url(#zqb-wordmark-mask)">
+    <path class="zq-sweep" d="M235 50 H282 L262 118 H215 Z" fill="url(#zqb-sweep-grad)"/>
+  </g>
+
+  <!-- Ω∞ Emblem with running infinity photon -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path transform="translate(604 86)" d="M-15 15 H-6 C-12.5 11.4 -15 5.4 -15 -0.6 A15 15 0 0 1 15 -0.6 C15 5.4 12.5 11.4 6 15 H15" stroke="url(#zqb-mark-grad)" stroke-width="3.6" opacity="0.28" filter="url(#zqb-bloom)"/>
+    <path transform="translate(604 86)" d="M-15 15 H-6 C-12.5 11.4 -15 5.4 -15 -0.6 A15 15 0 0 1 15 -0.6 C15 5.4 12.5 11.4 6 15 H15" stroke="url(#zqb-mark-grad)" stroke-width="3.2"/>
+
+    <path transform="translate(668 86)" d="M-21 0 C-21 -10.5 -6 -10.5 0 0 C6 10.5 21 10.5 21 0 C21 -10.5 6 -10.5 0 0 C-6 10.5 -21 10.5 -21 0 Z" stroke="url(#zqb-mark-grad)" stroke-width="3.2" stroke-opacity="0.55"/>
+    <path class="zq-inf-runner" transform="translate(668 86)" d="M-21 0 C-21 -10.5 -6 -10.5 0 0 C6 10.5 21 10.5 21 0 C21 -10.5 6 -10.5 0 0 C-6 10.5 -21 10.5 -21 0 Z" pathLength="100" stroke="#ECFEFF" stroke-width="3.4" stroke-dasharray="20 80" filter="url(#zqb-soft-glow)"/>
+  </g>
+
+  <!-- Running Neural Signal Bus under wordmark -->
+  <g>
+    <line x1="240" y1="128" x2="770" y2="128" stroke="#1E293B" stroke-width="1.6"/>
+    <line class="zq-bus-fwd" x1="240" y1="128" x2="770" y2="128" pathLength="100" stroke="url(#zqb-bus-cyan)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="18 82" filter="url(#zqb-soft-glow)"/>
+    <line class="zq-bus-rev" x1="240" y1="128" x2="770" y2="128" pathLength="100" stroke="url(#zqb-bus-violet)" stroke-width="2" stroke-linecap="round" stroke-dasharray="14 86"/>
+    <circle cx="240" cy="128" r="3" fill="#22D3EE"/>
+    <circle cx="505" cy="128" r="2.4" fill="#60A5FA"/>
+    <circle cx="770" cy="128" r="3" fill="#8B5CF6"/>
+  </g>
+
+  <!-- Subtitle -->
+  <text class="zq-sub" x="240" y="156">NATIVE GENERAL INTELLIGENCE  ·  CONTINUAL NEURAL CORE</text>
+</svg>
