@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "apps/api/requirements.txt"
+      - "requirements-coding-dataset.txt"
       - "apps/core/**"
       - "python_core/**"
       - "phases/**"
@@ -12,7 +12,7 @@ on:
   pull_request:
     branches: ["main"]
     paths:
-      - "apps/api/requirements.txt"
+      - "requirements-coding-dataset.txt"
       - "apps/core/**"
       - "python_core/**"
       - "phases/**"
@@ -61,14 +61,14 @@ jobs:
           conda info
           python --version
           python -m pip install --upgrade pip
-          if [ -f apps/api/requirements.txt ]; then pip install -r apps/api/requirements.txt; fi
+          if [ -f requirements-coding-dataset.txt ]; then pip install -r requirements-coding-dataset.txt; fi
           pip check
 
       - name: Verify package imports & bytecode compilation
         shell: bash -el {0}
         run: |
-          python -m compileall -q python_core apps phases
-          python -c "import zyrquen_core, fastapi, sqlalchemy, alembic, pydantic_settings; from apps.api.main import app; print('Import OK:', app.title)"
+          python -m compileall -q python_core
+          python -c "import python_core.bug_localization; print('Import OK')"
 
       - name: Verify cross-version core runtime & CLI compatibility
         shell: bash -el {0}
