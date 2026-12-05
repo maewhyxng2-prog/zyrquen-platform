@@ -1,0 +1,39 @@
+{
+  "completion_pairs_file": "/tmp/zq_coding_pipeline_v2/coding_completion_pairs.jsonl",
+  "completion_pairs_sha256": "562bd7d476af15f6e0465090eeb6516e4b7730587fc88364724936c10a117bee",
+  "eval_overlap_count": 0,
+  "family_distribution": {
+    "aggregation": 2,
+    "arithmetic": 5,
+    "comparison": 2,
+    "parity": 1,
+    "predicate": 1,
+    "prior_clean_py": 4,
+    "safe_math": 1,
+    "sequence": 3,
+    "string": 2
+  },
+  "full_code_ast_valid_count": 21,
+  "pair_count": 21,
+  "prompt_char_len": {
+    "avg": 31.95,
+    "max": 37,
+    "min": 26
+  },
+  "step10056_standalone_diagnostics_summary": {
+    "ast_valid_count": 0,
+    "exec_pass_count": 0,
+    "failure_reasons": [
+      "line=2 col=20: invalid character '�' (U+FFFD)",
+      "line=2 col=16: invalid syntax",
+      "line=2 col=31: invalid character '�' (U+FFFD)",
+      "line=2 col=12: invalid syntax"
+    ],
+    "total_eval_tasks": 4
+  },
+  "target_char_len": {
+    "avg": 16.76,
+    "max": 44,
+    "min": 6
+  }
+}

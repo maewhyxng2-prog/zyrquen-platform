@@ -1,0 +1,163 @@
+{
+  "created_at_utc": "2026-12-02T05:57:03.869223+00:00",
+  "source_account": "zxsvzv00@gmail.com",
+  "source_folders": [
+    "coding_pipeline_v2_continuous",
+    "coding_exp_step10056_cuda"
+  ],
+  "training_started": false,
+  "resume_status": "VERIFIED_FILES_ONLY_NOT_STARTED",
+  "checkpoint": {
+    "file": "CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz",
+    "size_bytes": 961459,
+    "sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+    "expected_sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+    "match": true
+  },
+  "required_files": [
+    "CODING_PIPELINE_V2/coding_objective.py",
+    "CODING_PIPELINE_V2/gpu_resume_pipeline.py",
+    "CODING_PIPELINE_V2/diverse_clean_train.jsonl",
+    "CODING_PIPELINE_V2/diverse_dataset_manifest.json",
+    "CODING_PIPELINE_V2/standalone_diagnostics_step10056.json",
+    "CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz"
+  ],
+  "files": [
+    {
+      "archive_path": "CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz",
+      "size_bytes": 961459,
+      "sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/bootstrap_cuda_resume.py",
+      "size_bytes": 3020,
+      "sha256": "a867df331980b942c97a9d7ece11507fa7c76d159b4ed5f2052825048147b4a9"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/coding_completion_pairs.jsonl",
+      "size_bytes": 4028,
+      "sha256": "562bd7d476af15f6e0465090eeb6516e4b7730587fc88364724936c10a117bee"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/coding_objective.py",
+      "size_bytes": 7775,
+      "sha256": "9030156a574956a754d115cfbbb072e0f3cdecb988fbf218a12417e5fd327bb5"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/coding_pairs_quality_report.json",
+      "size_bytes": 985,
+      "sha256": "422d355266a7b004af3e1e3d1d83337db3790294d0d6c06c0388f3439d05ca29"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/controller_state.json",
+      "size_bytes": 797,
+      "sha256": "17a545a32cf3a3230166bce08c08f562193cc892f8aab59f1047e75b4c94bb21"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/cuda_launch_gate.json",
+      "size_bytes": 1036,
+      "sha256": "881b68d4cc300b9f5cfbff583611b74740669523f8a450d87e850638a4f4c4da"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/cuda_launch_gate.py",
+      "size_bytes": 4479,
+      "sha256": "c3a4a9bd3e2f9c06eebbbab919e1a96c9eb05e50a861c639662223c1dc68b48c"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/cuda_precheck.py",
+      "size_bytes": 3051,
+      "sha256": "6442735ca1fdb3c9e7cbda936dce9e8cdd4e8b099dfb6dfc157133545db4cfe6"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/cuda_preflight_report.json",
+      "size_bytes": 440,
+      "sha256": "cdb0d1b8f3d1356014272093b240cb75d72402cb1c8a92b90c19a98c2f8a5790"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/diverse_clean_train.jsonl",
+      "size_bytes": 5873,
+      "sha256": "46ceeb3bb0434c9d17d434a31f787bbd58d471a95ec068cf7a86b5acb88b1fd1"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/diverse_dataset_manifest.json",
+      "size_bytes": 6019,
+      "sha256": "eb641ef85c691d623db8582d39d9384e207ef386a6addc250665cc89859614a9"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/drive_manifest_verification.json",
+      "size_bytes": 3004,
+      "sha256": "94157430b653ccc92914f422283ea45f29d5756bcc828ebd06599f7d8c82ec46"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/drive_pipeline_registry.json",
+      "size_bytes": 4139,
+      "sha256": "529da0a20617cd91d84542860b026249406b9f8c805f0e76205bbb51b81240e8"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/gpu_resume_pipeline.py",
+      "size_bytes": 17922,
+      "sha256": "28137850f41c03482438f8344a93e79772c3dec701653d8df1cc73d29882bab3"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/pipeline_readiness.json",
+      "size_bytes": 659,
+      "sha256": "ee2f60aae79c22d6566c3d356981750e948fe1f5bc17ae67ea2b1914b6320ddb"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/standalone_diagnostics_step10056.json",
+      "size_bytes": 1286,
+      "sha256": "31375d70660b8fb3883d54a49694efa949cc07e32d2c1961db9cdbb49939ee51"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/sync_drive_registry.py",
+      "size_bytes": 3848,
+      "sha256": "a1056c8ce191410d97e23ad1ea5f8e91cf2a4dce9291bf368751b18a1e1640f5"
+    },
+    {
+      "archive_path": "CODING_PIPELINE_V2/verify_full_pipeline_suite.py",
+      "size_bytes": 3355,
+      "sha256": "0848650445c1a777e491701bbee8eab488789e5cb6009670b81b95ff9d857370"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/checkpoint_sha256_manifest.json",
+      "size_bytes": 1120,
+      "sha256": "48f26f732277c5d6174e2d4de7e4d3991f327c246864a73fe25f88105bd1373c"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/dataset_manifest.json",
+      "size_bytes": 2638,
+      "sha256": "681aacbb7fd4015d4cf50a6e66dd0067c55dd3cd477f2bdc966a4ff222f28b3f"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/evaluation_results.json",
+      "size_bytes": 10476,
+      "sha256": "64c38de4120bca3c676ffac86ae998e1c08586a0f38cbec9f24414e9e225e129"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/final_report.json",
+      "size_bytes": 614,
+      "sha256": "cf28ee95451466e291c2e4556aafd75d8ecb53169db13451b38f7997b01c2437"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/raw_generations.jsonl",
+      "size_bytes": 6911,
+      "sha256": "eb0f97cc5813909fbfc3426f5fcb297bdb8084755810ed58b55c67724cc3347f"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/source_hashes_before.json",
+      "size_bytes": 963,
+      "sha256": "0d42b5c8903ce13dd2ed33c73316fe8b23f35ff034fa0262f41ac99ae9d4f474"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/syntax_diagnostics.json",
+      "size_bytes": 4079,
+      "sha256": "264be532c817b41df3804b75e53a5f644cc49e7abbdd0367b263a295305e28a5"
+    },
+    {
+      "archive_path": "EXPERIMENT_LOGS/training_log.jsonl",
+      "size_bytes": 1150,
+      "sha256": "a64e4c740fff856a5bd890f902113a6fe3f40ace9b741e7674bfd4fb0e9aeb43"
+    }
+  ],
+  "source_mutation": "NONE_INTENDED_READ_ONLY_DOWNLOAD"
+}

@@ -1,0 +1,325 @@
+{
+  "aborted_reason": null,
+  "history": [
+    {
+      "regression": {
+        "avg_loss": 8.0537,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 19,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "pre_train",
+            "step": 10026,
+            "task_id": "reg_add"
+          },
+          {
+            "ast_col": 20,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "pre_train",
+            "step": 10026,
+            "task_id": "reg_even"
+          }
+        ],
+        "total": 2
+      },
+      "stage": "pre_train",
+      "step": 10026,
+      "unseen": {
+        "avg_loss": 10.3795,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 19,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "pre_train",
+            "step": 10026,
+            "task_id": "unseen_avg"
+          },
+          {
+            "ast_col": 15,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "pre_train",
+            "step": 10026,
+            "task_id": "unseen_dedup_sort"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "regression": {
+        "avg_loss": 6.6465,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 21,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_1",
+            "step": 10036,
+            "task_id": "reg_add"
+          },
+          {
+            "ast_col": 19,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_1",
+            "step": 10036,
+            "task_id": "reg_even"
+          }
+        ],
+        "total": 2
+      },
+      "stage": "stage_1",
+      "step": 10036,
+      "unseen": {
+        "avg_loss": 9.3768,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 17,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_1",
+            "step": 10036,
+            "task_id": "unseen_avg"
+          },
+          {
+            "ast_col": 35,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_1",
+            "step": 10036,
+            "task_id": "unseen_dedup_sort"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "regression": {
+        "avg_loss": 5.894,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 20,
+            "ast_error": "invalid character '�' (U+FFFD) (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid character '�' (U+FFFD) (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_2",
+            "step": 10046,
+            "task_id": "reg_add"
+          },
+          {
+            "ast_col": 15,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_2",
+            "step": 10046,
+            "task_id": "reg_even"
+          }
+        ],
+        "total": 2
+      },
+      "stage": "stage_2",
+      "step": 10046,
+      "unseen": {
+        "avg_loss": 7.9422,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 18,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_2",
+            "step": 10046,
+            "task_id": "unseen_avg"
+          },
+          {
+            "ast_col": 15,
+            "ast_error": "invalid syntax (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_2",
+            "step": 10046,
+            "task_id": "unseen_dedup_sort"
+          }
+        ],
+        "total": 2
+      }
+    },
+    {
+      "regression": {
+        "avg_loss": 5.6161,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 0,
+        "syntax_valid_rate": 0.0,
+        "tasks": [
+          {
+            "ast_col": 17,
+            "ast_error": "invalid character '�' (U+FFFD) (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid character '�' (U+FFFD) (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_3",
+            "step": 10056,
+            "task_id": "reg_add"
+          },
+          {
+            "ast_col": 20,
+            "ast_error": "invalid character '�' (U+FFFD) (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid character '�' (U+FFFD) (line 2)",
+            "sandbox_passed": false,
+            "split": "regression",
+            "stage": "stage_3",
+            "step": 10056,
+            "task_id": "reg_even"
+          }
+        ],
+        "total": 2
+      },
+      "stage": "stage_3",
+      "step": 10056,
+      "unseen": {
+        "avg_loss": 7.7466,
+        "exec_pass_count": 0,
+        "exec_pass_rate": 0.0,
+        "syntax_valid_count": 1,
+        "syntax_valid_rate": 0.5,
+        "tasks": [
+          {
+            "ast_col": 24,
+            "ast_error": "invalid character '�' (U+FFFD) (<unknown>, line 2)",
+            "ast_line": 2,
+            "ast_parse_ok": false,
+            "error_type": "SyntaxError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": "SyntaxError: invalid character '�' (U+FFFD) (line 2)",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_3",
+            "step": 10056,
+            "task_id": "unseen_avg"
+          },
+          {
+            "ast_col": null,
+            "ast_error": null,
+            "ast_line": null,
+            "ast_parse_ok": true,
+            "error_type": "NameError",
+            "root_cause": "A_model_generation",
+            "sandbox_info": ", line 6, in <module>\n    assert distinct_ordered([3, 1, 2, 1]) == [1, 2, 3]\n           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/tmp/tmptco1j6fi.py\", line 2, in distinct_ordered\n    return co\n           ^^\nNameError: name 'co' is not defined",
+            "sandbox_passed": false,
+            "split": "unseen",
+            "stage": "stage_3",
+            "step": 10056,
+            "task_id": "unseen_dedup_sort"
+          }
+        ],
+        "total": 2
+      }
+    }
+  ]
+}

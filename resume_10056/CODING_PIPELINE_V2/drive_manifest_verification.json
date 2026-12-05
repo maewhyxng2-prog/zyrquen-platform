@@ -1,0 +1,87 @@
+{
+  "all_synced_files_matched": true,
+  "controller_ready_when_cuda_available": true,
+  "drive_dir": "/content/drive/MyDrive/ZYRQUEN_BACKUP/coding_pipeline_v2_continuous",
+  "pipeline_dir": "/tmp/zq_coding_pipeline_v2",
+  "protected_checkpoints": [
+    {
+      "exists": true,
+      "name": "step10000",
+      "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_long9000_rng_step10000.json.gz",
+      "sha256": "803942ae5536954a24e9340f3b3e38ba247e054a62a7dfa566dd36caa9c361ed",
+      "size_bytes": 936126
+    },
+    {
+      "exists": true,
+      "name": "step10026",
+      "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_from10000_step10026.json.gz",
+      "sha256": "2ef0df04bb1e9400aa5195a40bcfe5df9f11f9ad9953905421c74cde581d217a",
+      "size_bytes": 960487
+    },
+    {
+      "exists": true,
+      "name": "step11000",
+      "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_long9000_rng_step11000.json.gz",
+      "sha256": "4916dc86a2d53a9d8071124cb329adb49918f07ca7b0f9f1ea9ddbda747ebdcc",
+      "size_bytes": 643196
+    },
+    {
+      "exists": true,
+      "name": "step10056",
+      "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/coding_exp_step10056_cuda/checkpoints/v2_exp_from10026_step10056.json.gz",
+      "sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+      "size_bytes": 961459
+    }
+  ],
+  "synced_files": [
+    {
+      "drive_exists": true,
+      "file": "coding_objective.py",
+      "local_exists": true,
+      "sha256": "9030156a574956a754d115cfbbb072e0f3cdecb988fbf218a12417e5fd327bb5",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "gpu_resume_pipeline.py",
+      "local_exists": true,
+      "sha256": "28137850f41c03482438f8344a93e79772c3dec701653d8df1cc73d29882bab3",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "diverse_clean_train.jsonl",
+      "local_exists": true,
+      "sha256": "46ceeb3bb0434c9d17d434a31f787bbd58d471a95ec068cf7a86b5acb88b1fd1",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "diverse_dataset_manifest.json",
+      "local_exists": true,
+      "sha256": "99d833d37817d4ee43b563dae7482e983a66afe3e4bfc165bd23614c5fcb1a5b",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "standalone_diagnostics_step10056.json",
+      "local_exists": true,
+      "sha256": "5c22a2492b4411c4ece8b89f996a3385a285fc0c26bc71253906e6f54862d74a",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "coding_completion_pairs.jsonl",
+      "local_exists": true,
+      "sha256": "562bd7d476af15f6e0465090eeb6516e4b7730587fc88364724936c10a117bee",
+      "sha256_match": true
+    },
+    {
+      "drive_exists": true,
+      "file": "coding_pairs_quality_report.json",
+      "local_exists": true,
+      "sha256": "6c11007f25617c73d6f41921ed4bc6a643c90b77be92b5675f217ab7afb8001c",
+      "sha256_match": true
+    }
+  ]
+}

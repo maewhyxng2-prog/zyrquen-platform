@@ -1,0 +1,19 @@
+{
+  "backend_mode": "cuda_required_not_available",
+  "best_checkpoint": null,
+  "controller_status": "WAITING FOR CUDA",
+  "cuda_probe": {
+    "cuda_available": false,
+    "gpu_name": null,
+    "reason": "torch_cuda_is_available_false",
+    "vram_gb": 0.0
+  },
+  "dataset_file": "/tmp/zq_coding_pipeline_v2/diverse_clean_train.jsonl",
+  "dataset_sha256": "46ceeb3bb0434c9d17d434a31f787bbd58d471a95ec068cf7a86b5acb88b1fd1",
+  "final_verdict": "WAITING_FOR_CUDA",
+  "seed_checkpoint": "/content/drive/MyDrive/ZYRQUEN_BACKUP/coding_exp_step10056_cuda/checkpoints/v2_exp_from10026_step10056.json.gz",
+  "seed_checkpoint_sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+  "source_checkpoints_unchanged": true,
+  "steps_completed_this_run": 0,
+  "training_executed": false
+}

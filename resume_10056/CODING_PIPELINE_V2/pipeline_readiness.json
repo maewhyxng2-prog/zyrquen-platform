@@ -1,0 +1,16 @@
+{
+  "completion_pairs_count": 21,
+  "completion_pairs_file": "/tmp/zq_coding_pipeline_v2/coding_completion_pairs.jsonl",
+  "completion_pairs_sha256": "562bd7d476af15f6e0465090eeb6516e4b7730587fc88364724936c10a117bee",
+  "controller_ready_for_cuda": true,
+  "cpu_training_executed": false,
+  "cuda_probe": {
+    "cuda_available": false,
+    "gpu_name": null,
+    "reason": "torch_cuda_is_available_false",
+    "vram_gb": 0.0
+  },
+  "drive_dir": "/content/drive/MyDrive/ZYRQUEN_BACKUP/coding_pipeline_v2_continuous",
+  "pipeline_dir": "/tmp/zq_coding_pipeline_v2",
+  "source_dataset_sha256": "46ceeb3bb0434c9d17d434a31f787bbd58d471a95ec068cf7a86b5acb88b1fd1"
+}

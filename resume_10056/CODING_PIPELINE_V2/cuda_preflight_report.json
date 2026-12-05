@@ -1,0 +1,20 @@
+{
+  "cuda": {
+    "cuda_available": false,
+    "device_count": 0,
+    "gpu_name": null,
+    "torch_cuda_version": null,
+    "torch_version": "2.14.1+cpu",
+    "vram_gb": 0.0
+  },
+  "disk": {
+    "disk_ok": true,
+    "drive_free_bytes": 13430247424,
+    "drive_free_gb": 12.51,
+    "min_required_gb": 2.0,
+    "tmp_free_bytes": 115300261888,
+    "tmp_free_gb": 107.38
+  },
+  "ready_to_train_on_cuda": false,
+  "status": "WAITING FOR CUDA"
+}

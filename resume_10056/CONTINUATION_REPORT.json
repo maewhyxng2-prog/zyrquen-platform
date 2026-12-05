@@ -1,0 +1,151 @@
+{
+  "timestamp_utc": "2026-12-05T12:29:06.656222+00:00",
+  "elapsed_total_sec": 117.089,
+  "governance": {
+    "parameter_count": 24024,
+    "max_params_limit": 5000000,
+    "max_seq_len": 256,
+    "max_seq_len_limit": 256,
+    "batch_size": 2,
+    "steps_executed": 60,
+    "max_steps_limit": 500,
+    "lr_config": {
+      "note": "evaluated_from_saved_candidates",
+      "lr": 0.0025,
+      "lr_decay_mode": "cosine"
+    },
+    "sources_unchanged": true,
+    "active_checkpoint_promoted": false
+  },
+  "baselines": {
+    "step8500": {
+      "label": "baseline_step8500",
+      "checkpoint": "v2_long9000_step8500.json.gz",
+      "sha256": "71efbeaa03219b36bb6d3da20cbad16fd06963a3881d342dbee8535cb199a955",
+      "global_step": 8500,
+      "parameter_count": 24024,
+      "max_seq_len": 256,
+      "val_loss": 3.9043,
+      "val_perplexity": 49.613,
+      "val_accuracy": 0.1415,
+      "completion_avg_target_loss": 4.8945,
+      "regression_syntax_rate": 0.0,
+      "regression_exec_rate": 0.0,
+      "regression_loss": 3.0903,
+      "unseen_syntax_rate": 0.0,
+      "unseen_exec_rate": 0.0,
+      "unseen_loss": 3.2831,
+      "r4_unseen_pass_rate": 0.6667,
+      "r4_unseen_pass_count": 2,
+      "r4_unseen_total": 3,
+      "r4_avg_contrastive_margin": 0.03393,
+      "external_models_used": false
+    },
+    "step10056": {
+      "label": "baseline_step10056",
+      "checkpoint": "resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz",
+      "sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+      "global_step": 10056,
+      "parameter_count": 24024,
+      "max_seq_len": 256,
+      "val_loss": 8.1196,
+      "val_perplexity": 3359.524,
+      "val_accuracy": 0.2088,
+      "completion_avg_target_loss": 10.6338,
+      "regression_syntax_rate": 0.0,
+      "regression_exec_rate": 0.0,
+      "regression_loss": 5.476,
+      "unseen_syntax_rate": 0.0,
+      "unseen_exec_rate": 0.0,
+      "unseen_loss": 7.8129,
+      "r4_unseen_pass_rate": 0.6667,
+      "r4_unseen_pass_count": 2,
+      "r4_unseen_total": 3,
+      "r4_avg_contrastive_margin": 0.13067,
+      "external_models_used": false
+    }
+  },
+  "candidate": {
+    "label": "candidate_step8650.json",
+    "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8650.json.gz",
+    "sha256": "959734ad8093383fdf094b6ccbc51707614efe27757c6c9171ea73c35c4cd526",
+    "global_step": 8650,
+    "parameter_count": 24024,
+    "max_seq_len": 256,
+    "val_loss": 2.6459,
+    "val_perplexity": 14.096,
+    "val_accuracy": 0.348,
+    "completion_avg_target_loss": 3.5369,
+    "regression_syntax_rate": 0.0,
+    "regression_exec_rate": 0.0,
+    "regression_loss": 0.8249,
+    "unseen_syntax_rate": 0.5,
+    "unseen_exec_rate": 0.0,
+    "unseen_loss": 1.7294,
+    "r4_unseen_pass_rate": 0.6667,
+    "r4_unseen_pass_count": 2,
+    "r4_unseen_total": 3,
+    "r4_avg_contrastive_margin": 0.06893,
+    "external_models_used": false
+  },
+  "training_chunks": [
+    {
+      "chunk": 1,
+      "global_step": 8520,
+      "val_loss": 2.939,
+      "val_accuracy": 0.2923,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8520.json.gz",
+      "sha256": "5d1856279ca6087a797a3d3b34a7777a4037cba9a9e631a2c3021cd2c60730ec"
+    },
+    {
+      "chunk": 2,
+      "global_step": 8540,
+      "val_loss": 2.7406,
+      "val_accuracy": 0.3039,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8540.json.gz",
+      "sha256": "7224cdc2d1792cdb79fc1acf55befe471da3f1da4c6c59fbe377c25e31beb6b0"
+    },
+    {
+      "chunk": 3,
+      "global_step": 8560,
+      "val_loss": 2.6772,
+      "val_accuracy": 0.3341,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8560.json.gz",
+      "sha256": "7f8883d47ac63c769ebb07bb6b8228cd08e4493faf0d3fcbe341a4378656adc5"
+    },
+    {
+      "chunk": 4,
+      "global_step": 8590,
+      "val_loss": 2.7161,
+      "val_accuracy": 0.3155,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8590.json.gz",
+      "sha256": "de94b8f832f5afdc3eefd12e4f2c04d4968b3883bf1ddf4a34d46a5651a427fc"
+    },
+    {
+      "chunk": 5,
+      "global_step": 8620,
+      "val_loss": 2.6736,
+      "val_accuracy": 0.3364,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8620.json.gz",
+      "sha256": "a042a42dffe7bba39d1f15ac8c3479ac352fc0fdfa4fee893670bf11a3049b21"
+    },
+    {
+      "chunk": 6,
+      "global_step": 8650,
+      "val_loss": 2.6459,
+      "val_accuracy": 0.348,
+      "checkpoint": "resume_10056/CANDIDATE_CHECKPOINTS/v2_cand_from8500_step8650.json.gz",
+      "sha256": "959734ad8093383fdf094b6ccbc51707614efe27757c6c9171ea73c35c4cd526"
+    }
+  ],
+  "deltas_vs_step8500": {
+    "val_loss_delta": -1.2584,
+    "completion_target_loss_delta": -1.3576,
+    "regression_loss_delta": -2.2654,
+    "unseen_loss_delta": -1.5537,
+    "improved_val_loss": true,
+    "improved_completion_loss": true,
+    "full_exec_passed": false
+  },
+  "verdict": "CANDIDATE_IMPROVED_LOSS_NOT_PROMOTED"
+}

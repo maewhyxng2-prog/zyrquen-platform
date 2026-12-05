@@ -1,0 +1,21 @@
+{"id": "clean13_00", "family": "prior_clean_py", "prompt": "def clamp_val(x, lo, hi):\n    return ", "target": "max(lo, min(hi, x))\n", "full_code": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"}
+{"id": "clean13_01", "family": "prior_clean_py", "prompt": "def safe_ratio(a, b):\n    return ", "target": "0.0 if b == 0 else a / b\n", "full_code": "def safe_ratio(a, b):\n    return 0.0 if b == 0 else a / b\n"}
+{"id": "clean13_02", "family": "prior_clean_py", "prompt": "def count_vowels(s):\n    return ", "target": "sum(1 for ch in s.lower() if ch in 'aeiou')\n", "full_code": "def count_vowels(s):\n    return sum(1 for ch in s.lower() if ch in 'aeiou')\n"}
+{"id": "clean13_03", "family": "prior_clean_py", "prompt": "def reverse_words(text):\n    return ", "target": "' '.join(reversed(text.split()))\n", "full_code": "def reverse_words(text):\n    return ' '.join(reversed(text.split()))\n"}
+{"id": "tr_sub", "family": "arithmetic", "prompt": "def sub_nums(a, b):\n    return ", "target": "a - b\n", "full_code": "def sub_nums(a, b):\n    return a - b\n"}
+{"id": "tr_mul", "family": "arithmetic", "prompt": "def mul_nums(a, b):\n    return ", "target": "a * b\n", "full_code": "def mul_nums(a, b):\n    return a * b\n"}
+{"id": "tr_abs_diff", "family": "arithmetic", "prompt": "def abs_diff(a, b):\n    return ", "target": "abs(a - b)\n", "full_code": "def abs_diff(a, b):\n    return abs(a - b)\n"}
+{"id": "tr_safe_div", "family": "safe_math", "prompt": "def safe_div(a, b):\n    return ", "target": "a / b if b != 0 else 0.0\n", "full_code": "def safe_div(a, b):\n    return a / b if b != 0 else 0.0\n"}
+{"id": "tr_is_pos", "family": "predicate", "prompt": "def is_positive(n):\n    return ", "target": "n > 0\n", "full_code": "def is_positive(n):\n    return n > 0\n"}
+{"id": "tr_is_odd", "family": "parity", "prompt": "def is_odd(n):\n    return ", "target": "n % 2 != 0\n", "full_code": "def is_odd(n):\n    return n % 2 != 0\n"}
+{"id": "tr_max_two", "family": "comparison", "prompt": "def max_of_two(a, b):\n    return ", "target": "a if a >= b else b\n", "full_code": "def max_of_two(a, b):\n    return a if a >= b else b\n"}
+{"id": "tr_min_two", "family": "comparison", "prompt": "def min_of_two(a, b):\n    return ", "target": "a if a <= b else b\n", "full_code": "def min_of_two(a, b):\n    return a if a <= b else b\n"}
+{"id": "tr_square", "family": "arithmetic", "prompt": "def square_num(x):\n    return ", "target": "x * x\n", "full_code": "def square_num(x):\n    return x * x\n"}
+{"id": "tr_twice", "family": "arithmetic", "prompt": "def twice_num(x):\n    return ", "target": "x + x\n", "full_code": "def twice_num(x):\n    return x + x\n"}
+{"id": "tr_non_empty", "family": "sequence", "prompt": "def has_items(seq):\n    return ", "target": "len(seq) > 0\n", "full_code": "def has_items(seq):\n    return len(seq) > 0\n"}
+{"id": "tr_first_item", "family": "sequence", "prompt": "def first_or_none(seq):\n    return ", "target": "seq[0] if seq else None\n", "full_code": "def first_or_none(seq):\n    return seq[0] if seq else None\n"}
+{"id": "tr_last_item", "family": "sequence", "prompt": "def last_or_none(seq):\n    return ", "target": "seq[-1] if seq else None\n", "full_code": "def last_or_none(seq):\n    return seq[-1] if seq else None\n"}
+{"id": "tr_trimmed_len", "family": "string", "prompt": "def trimmed_len(s):\n    return ", "target": "len(s.strip())\n", "full_code": "def trimmed_len(s):\n    return len(s.strip())\n"}
+{"id": "tr_lower_strip", "family": "string", "prompt": "def norm_token(s):\n    return ", "target": "s.strip().lower()\n", "full_code": "def norm_token(s):\n    return s.strip().lower()\n"}
+{"id": "tr_total_sum", "family": "aggregation", "prompt": "def total_sum(vals):\n    return ", "target": "sum(vals)\n", "full_code": "def total_sum(vals):\n    return sum(vals)\n"}
+{"id": "tr_count_items", "family": "aggregation", "prompt": "def count_items(vals):\n    return ", "target": "len(vals)\n", "full_code": "def count_items(vals):\n    return len(vals)\n"}

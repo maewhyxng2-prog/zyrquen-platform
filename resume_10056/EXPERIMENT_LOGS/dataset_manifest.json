@@ -1,0 +1,93 @@
+{
+  "dataset_sha256": "a77ad542041a785ed51682ebb5dabf9bbaf47ea87bbc16cc1d03d8debb69e5a1",
+  "eval_task_ids": [
+    "reg_add",
+    "reg_even",
+    "unseen_avg",
+    "unseen_dedup_sort"
+  ],
+  "file": "/tmp/zq_clean_dataset/combined_clean_train.jsonl",
+  "leak_count": 0,
+  "record_count": 13,
+  "records": [
+    {
+      "char_len": 57,
+      "index": 0,
+      "record_id": "clean_rec_00",
+      "text_sha256": "6df4aa3ca10c69b35f9bae0116675f3a4a2cf04cc7d2e06125fbd44a03fe21d0"
+    },
+    {
+      "char_len": 58,
+      "index": 1,
+      "record_id": "clean_rec_01",
+      "text_sha256": "67f1a54a1d1dd3f3ee6376622be2a6a3d3c88b64695aaf4b2ec222ab3f06eafd"
+    },
+    {
+      "char_len": 76,
+      "index": 2,
+      "record_id": "clean_rec_02",
+      "text_sha256": "a924822d4db2cb1908b80a65287e265f8d781fad7b343265159603d0f26620bf"
+    },
+    {
+      "char_len": 69,
+      "index": 3,
+      "record_id": "clean_rec_03",
+      "text_sha256": "ed8b045862eb0974e7aac7d704d028105bfe3239c6b1891f7cf8b5ac46fa3736"
+    },
+    {
+      "char_len": 155,
+      "index": 4,
+      "record_id": "clean_rec_04",
+      "text_sha256": "59ad0f6859f4c399849b7c8c9c84ac4485d7b8237157b46ef1afa638f9ed1b5b"
+    },
+    {
+      "char_len": 171,
+      "index": 5,
+      "record_id": "clean_rec_05",
+      "text_sha256": "cf62196c756f4883f0fe58b9bc86294332392a667103a5c9cd08aac90d6f3cb1"
+    },
+    {
+      "char_len": 154,
+      "index": 6,
+      "record_id": "clean_rec_06",
+      "text_sha256": "620ed2a43282d305d391fb2baaaed995d5b0ffa60f337accaf1fd7c205d76a71"
+    },
+    {
+      "char_len": 179,
+      "index": 7,
+      "record_id": "clean_rec_07",
+      "text_sha256": "f3a4b69d40647624c1ddff6e577f00459a8f76c3e3ab07e64a0a9092b3f88fd7"
+    },
+    {
+      "char_len": 214,
+      "index": 8,
+      "record_id": "clean_rec_08",
+      "text_sha256": "6ff0c4277d7bc6d042c2856992d8aa4c17640c589ee8dbcd4e6f18c10e78dd70"
+    },
+    {
+      "char_len": 214,
+      "index": 9,
+      "record_id": "clean_rec_09",
+      "text_sha256": "3481101713bd03630bb01665af44ede8eca989dcfb27149b1e97cb36df2a206a"
+    },
+    {
+      "char_len": 214,
+      "index": 10,
+      "record_id": "clean_rec_10",
+      "text_sha256": "e930277d58fb5054e7107d06feb749f25698ab4c825e1e438569d3148370abe7"
+    },
+    {
+      "char_len": 214,
+      "index": 11,
+      "record_id": "clean_rec_11",
+      "text_sha256": "e2a2897cb628f2de1a0669c3fd24fc74ca333c6e04383003393b100d4740fa1d"
+    },
+    {
+      "char_len": 214,
+      "index": 12,
+      "record_id": "clean_rec_12",
+      "text_sha256": "747d37b3e2b86a6d644c04a3e91afb46689629d50a7bb6e72968acb74e04572f"
+    }
+  ],
+  "split": "train_clean"
+}

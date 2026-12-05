@@ -60,14 +60,33 @@ from v2.zyrquen_v2_pure import PureContinualTrainerV2  # noqa: E402
 from v2.zyrquen_v2_trainer import ByteTokenizer  # noqa: E402
 from tools.resume_training import configure_training_environment  # noqa: E402
 from tools.training.verify_checkpoints import verify_checkpoints  # noqa: E402
-from apps.core.workflow.resource_guard import (  # noqa: E402
-    MAX_CPU_BATCH_SIZE,
-    MAX_CPU_MODEL_PARAMETERS,
-    MAX_CPU_SEQUENCE_LENGTH,
-    MAX_CPU_THREADS,
-    MAX_V10_STEPS,
-    enforce_cpu_thread_cap,
-)
+try:
+    from apps.core.workflow.resource_guard import (  # noqa: E402
+        MAX_CPU_BATCH_SIZE,
+        MAX_CPU_MODEL_PARAMETERS,
+        MAX_CPU_SEQUENCE_LENGTH,
+        MAX_CPU_THREADS,
+        MAX_V10_STEPS,
+        enforce_cpu_thread_cap,
+    )
+except ImportError:
+    import os as _os
+
+    MAX_CPU_BATCH_SIZE = 4
+    MAX_CPU_MODEL_PARAMETERS = 5_000_000
+    MAX_CPU_SEQUENCE_LENGTH = 256
+    MAX_CPU_THREADS = 2
+    MAX_V10_STEPS = 500
+
+    def enforce_cpu_thread_cap(max_threads: int = MAX_CPU_THREADS, *, torch_mod: Any = None) -> Dict[str, Any]:
+        cap = max(1, min(MAX_CPU_THREADS, int(max_threads)))
+        for env_key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+            _os.environ[env_key] = str(cap)
+        torch_threads: Optional[int] = None
+        if torch_mod is not None and hasattr(torch_mod, "set_num_threads"):
+            torch_mod.set_num_threads(cap)
+            torch_threads = int(torch_mod.get_num_threads()) if hasattr(torch_mod, "get_num_threads") else cap
+        return {"requested_threads": cap, "torch_threads": torch_threads}
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 

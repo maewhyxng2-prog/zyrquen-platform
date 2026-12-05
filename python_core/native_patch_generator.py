@@ -316,7 +316,7 @@ def load_active_native_model(
                     detail=f"V4 checkpoint parameter_count={pcount} exceeds {MAX_MODEL_PARAMS}.",
                 )
             mv4 = StructuralNativeModelV4(pure_mod, ByteTokenizer(), backend="pure_python_3.11_stdlib")
-            core = NativeReasoningCore(mv4, max_new_tokens=MAX_NEW_SYNTHESIS_TOKENS, repair_attempts=1, seed=seed)
+            core = NativeReasoningCore(mv4, max_new_tokens=24, repair_attempts=0, seed=seed)
             return LoadedNativePatchModel(
                 model_kind="native_v4",
                 model=mv4,
@@ -468,9 +468,10 @@ def _score_text_with_loaded_model(loaded: LoadedNativePatchModel, text: str) -> 
         }
 
     # V4 ByteTokenizer + PureNativeTransformerLMV2
-    encoded = loaded.tokenizer.encode(text, add_eos=True)[: min(max_len, 96)]
-    decoded_bounded = loaded.tokenizer.decode(encoded[:-1], stop_at_eos=True) if len(encoded) > 1 else text[:64]
-    res = loaded.model.evaluate_texts_loss([decoded_bounded or text[:64]])
+    score_cap = min(max_len, 224 if loaded.provenance.get("model_trained") else 96)
+    encoded = loaded.tokenizer.encode(text, add_eos=True)[:score_cap]
+    decoded_bounded = loaded.tokenizer.decode(encoded[:-1], stop_at_eos=True) if len(encoded) > 1 else text[:score_cap]
+    res = loaded.model.evaluate_texts_loss([decoded_bounded or text[:score_cap]])
     return {
         "loss": float(res["loss"]),
         "perplexity": float(res["perplexity"]),
@@ -1063,7 +1064,7 @@ def evaluate_native_patch_generation(
     (seen & unseen splits) without touching the workspace or fabricating metrics.
     """
     from bug_localization import build_repository_graph, localize_bug
-    from tool_center.software_engineering import _diagnose_failure
+    from tool_center.software_engineering import _collect_diagnosis_findings
 
     loaded = load_active_native_model(conn, checkpoint_path=checkpoint_path)
     results: list[dict[str, Any]] = []
@@ -1094,16 +1095,18 @@ def evaluate_native_patch_generation(
             stderr = str(pre_test.get("tail") or "")
             graph = build_repository_graph(ws)
             loc = localize_bug(ws, stderr=stderr, query=query, graph=graph, top_k=5)
-            diag = _diagnose_failure(stderr, ws, conn=conn)
+            diag, diag_locs, _, extra_cands = _collect_diagnosis_findings(stderr, ws)
+            loc_cands = list(loc.get("candidates") or []) or diag_locs
             r4_res = generate_and_rank_repo_patches(
                 ws,
-                localized_candidates=loc.get("candidates") or [],
+                localized_candidates=loc_cands,
                 diagnosis=diag,
-                candidate_patches=diag.get("candidate_patches") or [],
+                candidate_patches=extra_cands,
                 stderr=stderr,
                 command=query,
                 conn=conn,
                 checkpoint_path=checkpoint_path,
+                include_native_synthesis=True,
             )
             ranked = r4_res.get("ranked_candidates") or []
             iso = verify_and_refine_in_isolated_workspace(ws, ranked, test_paths, max_candidates=3)
@@ -1120,6 +1123,12 @@ def evaluate_native_patch_generation(
                 if split == "unseen":
                     unseen_pass += 1
 
+            nm_score = ranked[0].get("native_model_score") if ranked else {}
+            sel_margin = (
+                nm_score.get("contrastive_margin")
+                if isinstance(nm_score, dict)
+                else None
+            )
             results.append({
                 "id": case_id,
                 "split": split,
@@ -1128,10 +1137,16 @@ def evaluate_native_patch_generation(
                 "root_cause": diag.get("root_cause"),
                 "generation_mode": r4_res["patch_manifest"]["generation_mode"],
                 "candidates_valid": len(ranked),
+                "selected_margin": sel_margin,
                 "isolated_verify_status": iso.get("status"),
                 "passed": passed,
             })
 
+    valid_margins = [
+        float(r["selected_margin"])
+        for r in results
+        if isinstance(r.get("selected_margin"), (int, float))
+    ]
     return {
         "ok": True,
         "total_cases": total,
@@ -1141,6 +1156,10 @@ def evaluate_native_patch_generation(
         "unseen_total": unseen_total,
         "unseen_pass_count": unseen_pass,
         "unseen_pass_rate": round(unseen_pass / unseen_total, 4) if unseen_total else 0.0,
+        "avg_contrastive_margin": round(sum(valid_margins) / len(valid_margins), 5) if valid_margins else None,
+        "positive_margin_rate": round(
+            sum(1 for m in valid_margins if m > 0.0) / len(valid_margins), 4
+        ) if valid_margins else None,
         "native_model_provenance": loaded.provenance,
         "external_models_used": False,
         "results": results,

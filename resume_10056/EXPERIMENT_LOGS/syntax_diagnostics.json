@@ -1,0 +1,140 @@
+{
+  "details": [
+    {
+      "ast_col": 19,
+      "ast_error": "invalid syntax (<unknown>, line 2)",
+      "ast_line": 2,
+      "ast_parse_ok": false,
+      "error_type": "SyntaxError",
+      "root_cause": "A_model_generation",
+      "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+      "sandbox_passed": false,
+      "split": "regression",
+      "stage": "pre_train",
+      "step": 10026,
+      "task_id": "reg_add"
+    },
+    {
+      "ast_col": 20,
+      "ast_error": "invalid syntax (<unknown>, line 2)",
+      "ast_line": 2,
+      "ast_parse_ok": false,
+      "error_type": "SyntaxError",
+      "root_cause": "A_model_generation",
+      "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+      "sandbox_passed": false,
+      "split": "regression",
+      "stage": "pre_train",
+      "step": 10026,
+      "task_id": "reg_even"
+    },
+    {
+      "ast_col": 19,
+      "ast_error": "invalid syntax (<unknown>, line 2)",
+      "ast_line": 2,
+      "ast_parse_ok": false,
+      "error_type": "SyntaxError",
+      "root_cause": "A_model_generation",
+      "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+      "sandbox_passed": false,
+      "split": "unseen",
+      "stage": "pre_train",
+      "step": 10026,
+      "task_id": "unseen_avg"
+    },
+    {
+      "ast_col": 15,
+      "ast_error": "invalid syntax (<unknown>, line 2)",
+      "ast_line": 2,
+      "ast_parse_ok": false,
+      "error_type": "SyntaxError",
+      "root_cause": "A_model_generation",
+      "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+      "sandbox_passed": false,
+      "split": "unseen",
+      "stage": "pre_train",
+      "step": 10026,
+      "task_id": "unseen_dedup_sort"
+    }
+  ],
+  "pre_train": {
+    "regression": {
+      "avg_loss": 8.0537,
+      "exec_pass_count": 0,
+      "exec_pass_rate": 0.0,
+      "syntax_valid_count": 0,
+      "syntax_valid_rate": 0.0,
+      "tasks": [
+        {
+          "ast_col": 19,
+          "ast_error": "invalid syntax (<unknown>, line 2)",
+          "ast_line": 2,
+          "ast_parse_ok": false,
+          "error_type": "SyntaxError",
+          "root_cause": "A_model_generation",
+          "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+          "sandbox_passed": false,
+          "split": "regression",
+          "stage": "pre_train",
+          "step": 10026,
+          "task_id": "reg_add"
+        },
+        {
+          "ast_col": 20,
+          "ast_error": "invalid syntax (<unknown>, line 2)",
+          "ast_line": 2,
+          "ast_parse_ok": false,
+          "error_type": "SyntaxError",
+          "root_cause": "A_model_generation",
+          "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+          "sandbox_passed": false,
+          "split": "regression",
+          "stage": "pre_train",
+          "step": 10026,
+          "task_id": "reg_even"
+        }
+      ],
+      "total": 2
+    },
+    "stage": "pre_train",
+    "step": 10026,
+    "unseen": {
+      "avg_loss": 10.3795,
+      "exec_pass_count": 0,
+      "exec_pass_rate": 0.0,
+      "syntax_valid_count": 0,
+      "syntax_valid_rate": 0.0,
+      "tasks": [
+        {
+          "ast_col": 19,
+          "ast_error": "invalid syntax (<unknown>, line 2)",
+          "ast_line": 2,
+          "ast_parse_ok": false,
+          "error_type": "SyntaxError",
+          "root_cause": "A_model_generation",
+          "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+          "sandbox_passed": false,
+          "split": "unseen",
+          "stage": "pre_train",
+          "step": 10026,
+          "task_id": "unseen_avg"
+        },
+        {
+          "ast_col": 15,
+          "ast_error": "invalid syntax (<unknown>, line 2)",
+          "ast_line": 2,
+          "ast_parse_ok": false,
+          "error_type": "SyntaxError",
+          "root_cause": "A_model_generation",
+          "sandbox_info": "SyntaxError: invalid syntax (line 2)",
+          "sandbox_passed": false,
+          "split": "unseen",
+          "stage": "pre_train",
+          "step": 10026,
+          "task_id": "unseen_dedup_sort"
+        }
+      ],
+      "total": 2
+    }
+  }
+}

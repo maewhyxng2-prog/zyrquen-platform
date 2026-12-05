@@ -1,0 +1,195 @@
+{
+  "dataset_sha256": "46ceeb3bb0434c9d17d434a31f787bbd58d471a95ec068cf7a86b5acb88b1fd1",
+  "eval_tasks_checked": [
+    "reg_add",
+    "reg_even",
+    "unseen_avg",
+    "unseen_dedup_sort"
+  ],
+  "leak_count": 0,
+  "python_ast_valid_count": 21,
+  "record_count": 30,
+  "records": [
+    {
+      "family": "prior_clean_py",
+      "id": "clean13_00",
+      "is_python_ast_valid": true,
+      "sha256": "6df4aa3ca10c69b35f9bae0116675f3a4a2cf04cc7d2e06125fbd44a03fe21d0"
+    },
+    {
+      "family": "prior_clean_py",
+      "id": "clean13_01",
+      "is_python_ast_valid": true,
+      "sha256": "67f1a54a1d1dd3f3ee6376622be2a6a3d3c88b64695aaf4b2ec222ab3f06eafd"
+    },
+    {
+      "family": "prior_clean_py",
+      "id": "clean13_02",
+      "is_python_ast_valid": true,
+      "sha256": "a924822d4db2cb1908b80a65287e265f8d781fad7b343265159603d0f26620bf"
+    },
+    {
+      "family": "prior_clean_py",
+      "id": "clean13_03",
+      "is_python_ast_valid": true,
+      "sha256": "ed8b045862eb0974e7aac7d704d028105bfe3239c6b1891f7cf8b5ac46fa3736"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_04",
+      "is_python_ast_valid": false,
+      "sha256": "59ad0f6859f4c399849b7c8c9c84ac4485d7b8237157b46ef1afa638f9ed1b5b"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_05",
+      "is_python_ast_valid": false,
+      "sha256": "cf62196c756f4883f0fe58b9bc86294332392a667103a5c9cd08aac90d6f3cb1"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_06",
+      "is_python_ast_valid": false,
+      "sha256": "620ed2a43282d305d391fb2baaaed995d5b0ffa60f337accaf1fd7c205d76a71"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_07",
+      "is_python_ast_valid": false,
+      "sha256": "f3a4b69d40647624c1ddff6e577f00459a8f76c3e3ab07e64a0a9092b3f88fd7"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_08",
+      "is_python_ast_valid": false,
+      "sha256": "6ff0c4277d7bc6d042c2856992d8aa4c17640c589ee8dbcd4e6f18c10e78dd70"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_09",
+      "is_python_ast_valid": false,
+      "sha256": "3481101713bd03630bb01665af44ede8eca989dcfb27149b1e97cb36df2a206a"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_10",
+      "is_python_ast_valid": false,
+      "sha256": "e930277d58fb5054e7107d06feb749f25698ab4c825e1e438569d3148370abe7"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_11",
+      "is_python_ast_valid": false,
+      "sha256": "e2a2897cb628f2de1a0669c3fd24fc74ca333c6e04383003393b100d4740fa1d"
+    },
+    {
+      "family": "prior_clean_text",
+      "id": "clean13_12",
+      "is_python_ast_valid": false,
+      "sha256": "747d37b3e2b86a6d644c04a3e91afb46689629d50a7bb6e72968acb74e04572f"
+    },
+    {
+      "family": "arithmetic",
+      "id": "tr_sub",
+      "is_python_ast_valid": true,
+      "sha256": "b71e30034123430f82684fa36d5eb3c96301e7252d1e015b2959530d621114ac"
+    },
+    {
+      "family": "arithmetic",
+      "id": "tr_mul",
+      "is_python_ast_valid": true,
+      "sha256": "75282384c7b08f2b6ec888e520f38a0c19ba335f81ef44057f97733116ac54a5"
+    },
+    {
+      "family": "arithmetic",
+      "id": "tr_abs_diff",
+      "is_python_ast_valid": true,
+      "sha256": "a1256b1c1cce0944b5bc1b372da045b77c90021473bb3c2b0e383c67b55d806f"
+    },
+    {
+      "family": "safe_math",
+      "id": "tr_safe_div",
+      "is_python_ast_valid": true,
+      "sha256": "9addfa04ff47f30be9f1e0d7edd898a80c15617f7701dedfced478f106972095"
+    },
+    {
+      "family": "predicate",
+      "id": "tr_is_pos",
+      "is_python_ast_valid": true,
+      "sha256": "523fe1ca8a7b90b53dd02e0d9ce4d17c2b183ab8c3aa31bfcfa02fdc6f02b0bc"
+    },
+    {
+      "family": "parity",
+      "id": "tr_is_odd",
+      "is_python_ast_valid": true,
+      "sha256": "5bb819db11540b20d8bd7eb0dd043954569359d52105a3f5fd80a70aa04c61ae"
+    },
+    {
+      "family": "comparison",
+      "id": "tr_max_two",
+      "is_python_ast_valid": true,
+      "sha256": "dcba70e5ef7f859b0a35498661f7e515f8e17eabeb21361b9611a903f7c364e4"
+    },
+    {
+      "family": "comparison",
+      "id": "tr_min_two",
+      "is_python_ast_valid": true,
+      "sha256": "ed35da60012e47ba71a65d341d9d268b5799c3f33f923c344c298cdfaa4fef94"
+    },
+    {
+      "family": "arithmetic",
+      "id": "tr_square",
+      "is_python_ast_valid": true,
+      "sha256": "d19bcecf7c558d45351b70e3d92dd0e93a195d449f4fd713f400f2f542e38acd"
+    },
+    {
+      "family": "arithmetic",
+      "id": "tr_twice",
+      "is_python_ast_valid": true,
+      "sha256": "16979f6d83c60347f4a1648d032cd1ba75ff7a20880d0977e4cce39e4057d72f"
+    },
+    {
+      "family": "sequence",
+      "id": "tr_non_empty",
+      "is_python_ast_valid": true,
+      "sha256": "214b2c9cb5018f24a3b429b16516a9d4a8afdb691779c0e58248b0b9d0456d2e"
+    },
+    {
+      "family": "sequence",
+      "id": "tr_first_item",
+      "is_python_ast_valid": true,
+      "sha256": "7e42e38e923194e0f2ae7350354f431bb1d1b2726ab174b95fe9e93945fe3dd3"
+    },
+    {
+      "family": "sequence",
+      "id": "tr_last_item",
+      "is_python_ast_valid": true,
+      "sha256": "973f11f693a823bafa03b5de227e88852165f333ae10e7ab7c0d3e3acfa546af"
+    },
+    {
+      "family": "string",
+      "id": "tr_trimmed_len",
+      "is_python_ast_valid": true,
+      "sha256": "c842081371539c30cfd2b7d3be5f66c6f465df497ae419d4b1284df928bcf50c"
+    },
+    {
+      "family": "string",
+      "id": "tr_lower_strip",
+      "is_python_ast_valid": true,
+      "sha256": "dd369c74b6fa9397c49365243accb2ee3ed0c3e351427c06ec6910b280cf9af0"
+    },
+    {
+      "family": "aggregation",
+      "id": "tr_total_sum",
+      "is_python_ast_valid": true,
+      "sha256": "6b69bed0203a962a88114c88d972327ae30df9e07c0cfd41be2f76b331021e46"
+    },
+    {
+      "family": "aggregation",
+      "id": "tr_count_items",
+      "is_python_ast_valid": true,
+      "sha256": "973b089e3fa5a61e6f92bb5c0fb2c93c1a4189c578a4c4205f4aedadaa2e5c92"
+    }
+  ],
+  "schema": "zyrquen.v2.diverse_clean_dataset.v1"
+}

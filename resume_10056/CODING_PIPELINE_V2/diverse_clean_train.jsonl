@@ -1,0 +1,30 @@
+{"id": "clean13_00", "family": "prior_clean_py", "is_python_ast_valid": true, "text": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"}
+{"id": "clean13_01", "family": "prior_clean_py", "is_python_ast_valid": true, "text": "def safe_ratio(a, b):\n    return 0.0 if b == 0 else a / b\n"}
+{"id": "clean13_02", "family": "prior_clean_py", "is_python_ast_valid": true, "text": "def count_vowels(s):\n    return sum(1 for ch in s.lower() if ch in 'aeiou')\n"}
+{"id": "clean13_03", "family": "prior_clean_py", "is_python_ast_valid": true, "text": "def reverse_words(text):\n    return ' '.join(reversed(text.split()))\n"}
+{"id": "clean13_04", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ sort_desc(xs) ให้คืน list เรียงมากไปน้อย\n\n# Buggy code:\ndef sort_desc(xs):\n    return sorted(xs)\ndef sort_desc(xs):\n    return sorted(xs, reverse=True)"}
+{"id": "clean13_05", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ find_max(xs) ให้คืนค่ามากสุด, ถ้าว่างคืน None\n\n# Buggy code:\ndef find_max(xs):\n    return xs[0]\ndef find_max(xs):\n    if not xs:\n        return None\n    return max(xs)"}
+{"id": "clean13_06", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ count_even(xs) ให้นับเฉพาะเลขคู่\n\n# Buggy code:\ndef count_even(xs):\n    return len(xs)\ndef count_even(xs):\n    return sum(1 for x in xs if x % 2 == 0)"}
+{"id": "clean13_07", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ is_sorted(xs) ให้คืน True ถ้าเรียงน้อยไปมากแล้ว\n\n# Buggy code:\ndef is_sorted(xs):\n    return True\ndef is_sorted(xs):\n    return all(xs[i] <= xs[i+1] for i in range(len(xs)-1))"}
+{"id": "clean13_08", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ helper.double(x) ให้คืน x*2, solution.calc(x) = double(x)+1 ต้องถูก\n\n# Buggy code:\nfrom helper import double\ndef calc(x):\n    return double(x) + 1\nfrom helper import double\ndef calc(x):\n    return double(x) + 1"}
+{"id": "clean13_09", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ helper.double(x) ให้คืน x*2, solution.calc(x) = double(x)+2 ต้องถูก\n\n# Buggy code:\nfrom helper import double\ndef calc(x):\n    return double(x) + 2\nfrom helper import double\ndef calc(x):\n    return double(x) + 2"}
+{"id": "clean13_10", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ helper.double(x) ให้คืน x*2, solution.calc(x) = double(x)+3 ต้องถูก\n\n# Buggy code:\nfrom helper import double\ndef calc(x):\n    return double(x) + 3\nfrom helper import double\ndef calc(x):\n    return double(x) + 3"}
+{"id": "clean13_11", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ helper.double(x) ให้คืน x*2, solution.calc(x) = double(x)+4 ต้องถูก\n\n# Buggy code:\nfrom helper import double\ndef calc(x):\n    return double(x) + 4\nfrom helper import double\ndef calc(x):\n    return double(x) + 4"}
+{"id": "clean13_12", "family": "prior_clean_text", "is_python_ast_valid": false, "text": "แก้ helper.double(x) ให้คืน x*2, solution.calc(x) = double(x)+5 ต้องถูก\n\n# Buggy code:\nfrom helper import double\ndef calc(x):\n    return double(x) + 5\nfrom helper import double\ndef calc(x):\n    return double(x) + 5"}
+{"id": "tr_sub", "family": "arithmetic", "is_python_ast_valid": true, "text": "def sub_nums(a, b):\n    return a - b\n"}
+{"id": "tr_mul", "family": "arithmetic", "is_python_ast_valid": true, "text": "def mul_nums(a, b):\n    return a * b\n"}
+{"id": "tr_abs_diff", "family": "arithmetic", "is_python_ast_valid": true, "text": "def abs_diff(a, b):\n    return abs(a - b)\n"}
+{"id": "tr_safe_div", "family": "safe_math", "is_python_ast_valid": true, "text": "def safe_div(a, b):\n    return a / b if b != 0 else 0.0\n"}
+{"id": "tr_is_pos", "family": "predicate", "is_python_ast_valid": true, "text": "def is_positive(n):\n    return n > 0\n"}
+{"id": "tr_is_odd", "family": "parity", "is_python_ast_valid": true, "text": "def is_odd(n):\n    return n % 2 != 0\n"}
+{"id": "tr_max_two", "family": "comparison", "is_python_ast_valid": true, "text": "def max_of_two(a, b):\n    return a if a >= b else b\n"}
+{"id": "tr_min_two", "family": "comparison", "is_python_ast_valid": true, "text": "def min_of_two(a, b):\n    return a if a <= b else b\n"}
+{"id": "tr_square", "family": "arithmetic", "is_python_ast_valid": true, "text": "def square_num(x):\n    return x * x\n"}
+{"id": "tr_twice", "family": "arithmetic", "is_python_ast_valid": true, "text": "def twice_num(x):\n    return x + x\n"}
+{"id": "tr_non_empty", "family": "sequence", "is_python_ast_valid": true, "text": "def has_items(seq):\n    return len(seq) > 0\n"}
+{"id": "tr_first_item", "family": "sequence", "is_python_ast_valid": true, "text": "def first_or_none(seq):\n    return seq[0] if seq else None\n"}
+{"id": "tr_last_item", "family": "sequence", "is_python_ast_valid": true, "text": "def last_or_none(seq):\n    return seq[-1] if seq else None\n"}
+{"id": "tr_trimmed_len", "family": "string", "is_python_ast_valid": true, "text": "def trimmed_len(s):\n    return len(s.strip())\n"}
+{"id": "tr_lower_strip", "family": "string", "is_python_ast_valid": true, "text": "def norm_token(s):\n    return s.strip().lower()\n"}
+{"id": "tr_total_sum", "family": "aggregation", "is_python_ast_valid": true, "text": "def total_sum(vals):\n    return sum(vals)\n"}
+{"id": "tr_count_items", "family": "aggregation", "is_python_ast_valid": true, "text": "def count_items(vals):\n    return len(vals)\n"}

@@ -1,0 +1,34 @@
+{"id": "clean13_00", "kind": "coding_completion", "text": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"}
+{"id": "clean13_01", "kind": "coding_completion", "text": "def safe_ratio(a, b):\n    return 0.0 if b == 0 else a / b\n"}
+{"id": "clean13_02", "kind": "coding_completion", "text": "def count_vowels(s):\n    return sum(1 for ch in s.lower() if ch in 'aeiou')\n"}
+{"id": "clean13_03", "kind": "coding_completion", "text": "def reverse_words(text):\n    return ' '.join(reversed(text.split()))\n"}
+{"id": "tr_sub", "kind": "coding_completion", "text": "def sub_nums(a, b):\n    return a - b\n"}
+{"id": "tr_mul", "kind": "coding_completion", "text": "def mul_nums(a, b):\n    return a * b\n"}
+{"id": "tr_abs_diff", "kind": "coding_completion", "text": "def abs_diff(a, b):\n    return abs(a - b)\n"}
+{"id": "tr_safe_div", "kind": "coding_completion", "text": "def safe_div(a, b):\n    return a / b if b != 0 else 0.0\n"}
+{"id": "tr_is_pos", "kind": "coding_completion", "text": "def is_positive(n):\n    return n > 0\n"}
+{"id": "tr_is_odd", "kind": "coding_completion", "text": "def is_odd(n):\n    return n % 2 != 0\n"}
+{"id": "tr_max_two", "kind": "coding_completion", "text": "def max_of_two(a, b):\n    return a if a >= b else b\n"}
+{"id": "tr_min_two", "kind": "coding_completion", "text": "def min_of_two(a, b):\n    return a if a <= b else b\n"}
+{"id": "tr_square", "kind": "coding_completion", "text": "def square_num(x):\n    return x * x\n"}
+{"id": "tr_twice", "kind": "coding_completion", "text": "def twice_num(x):\n    return x + x\n"}
+{"id": "tr_non_empty", "kind": "coding_completion", "text": "def has_items(seq):\n    return len(seq) > 0\n"}
+{"id": "tr_first_item", "kind": "coding_completion", "text": "def first_or_none(seq):\n    return seq[0] if seq else None\n"}
+{"id": "tr_last_item", "kind": "coding_completion", "text": "def last_or_none(seq):\n    return seq[-1] if seq else None\n"}
+{"id": "tr_trimmed_len", "kind": "coding_completion", "text": "def trimmed_len(s):\n    return len(s.strip())\n"}
+{"id": "tr_lower_strip", "kind": "coding_completion", "text": "def norm_token(s):\n    return s.strip().lower()\n"}
+{"id": "tr_total_sum", "kind": "coding_completion", "text": "def total_sum(vals):\n    return sum(vals)\n"}
+{"id": "tr_count_items", "kind": "coding_completion", "text": "def count_items(vals):\n    return len(vals)\n"}
+{"id": "tr_sum_ab", "kind": "coding_completion", "text": "def combine_ab(a, b):\n    return a + b + 1\n"}
+{"id": "tr_mod_three", "kind": "coding_completion", "text": "def is_mult3(n):\n    return n % 3 == 0\n"}
+{"id": "tr_avg_pair", "kind": "coding_completion", "text": "def mid_pair(a, b):\n    return (a + b) / 2.0\n"}
+{"id": "tr_nonneg_bool", "kind": "coding_completion", "text": "def is_nonneg(n):\n    return n >= 0\n"}
+{"id": "r4_tr_zero_guard", "kind": "r4_repair", "text": "FIX: billing/tax.py::compute_rate | CAUSE: zero_division_unguarded\ndef compute_rate(amount: float, units: int) -> float:\n    if units == 0:\n        return 0.0\n    return amount / units\n"}
+{"id": "r4_tr_zero_raise", "kind": "r4_repair", "text": "FIX: metrics/ratio.py::strict_share | CAUSE: zero_division_unguarded\ndef strict_share(part: float, total: float) -> float:\n    if total == 0:\n        raise ValueError('total cannot be zero')\n    return part / total\n"}
+{"id": "r4_tr_missing_math_import", "kind": "r4_repair", "text": "FIX: geom/circle.py::circumference | CAUSE: missing_import\nimport math\ndef circumference(radius: float) -> float:\n    return 2.0 * math.pi * radius\n"}
+{"id": "r4_tr_dict_get", "kind": "r4_repair", "text": "FIX: auth/headers.py::extract_scope | CAUSE: key_error_unguarded\ndef extract_scope(meta: dict) -> str:\n    return str(meta.get('scope', 'read'))\n"}
+{"id": "r4_tr_empty_seq", "kind": "r4_repair", "text": "FIX: stats/bounds.py::head_item | CAUSE: index_error_empty\ndef head_item(items: list):\n    if not items:\n        return None\n    return items[0]\n"}
+{"id": "r4_tr_kwarg_fix", "kind": "r4_repair", "text": "FIX: cli/options.py::open_session | CAUSE: kwarg_mismatch\ndef build_opts(retries: int = 3) -> dict:\n    return {'retries': retries}\ndef open_session():\n    return build_opts(retries=5)\n"}
+{"id": "r4_tr_attr_typo", "kind": "r4_repair", "text": "FIX: jobs/worker.py::run_step | CAUSE: attribute_typo\nclass Engine:\n    def execute_task(self) -> int:\n        return 1\ndef run_step():\n    return Engine().execute_task()\n"}
+{"id": "r4_tr_json_import", "kind": "r4_repair", "text": "FIX: codec/payload.py::to_wire | CAUSE: missing_import\nimport json\ndef to_wire(data: dict) -> str:\n    return json.dumps(data, sort_keys=True)\n"}
+{"id": "r4_tr_zero_den", "kind": "r4_repair", "text": "FIX: calc/ratio.py::safe_frac | CAUSE: zero_division_unguarded\ndef safe_frac(num: float, den: float) -> float:\n    if den == 0:\n        return 0.0\n    return num / den\n"}

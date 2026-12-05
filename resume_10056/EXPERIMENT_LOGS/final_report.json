@@ -1,0 +1,18 @@
+{
+  "aborted_reason": null,
+  "backend": "pure",
+  "base_checkpoint": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_from10000_step10026.json.gz",
+  "dataset_records": 13,
+  "device": "pure_python",
+  "elapsed_sec": 80.881,
+  "evidence_directory": "/tmp/zq_coding_exp_step10026",
+  "experiment_checkpoint": "/tmp/zq_coding_exp_step10026/checkpoints/v2_exp_from10026_step10056.json.gz",
+  "final_verdict": "FAIL",
+  "leak_count": 0,
+  "regression_exec": 0.0,
+  "regression_syntax": 0.0,
+  "source_checkpoints_unchanged": true,
+  "steps_completed": 30,
+  "unseen_exec": 0.0,
+  "unseen_syntax": 0.5
+}

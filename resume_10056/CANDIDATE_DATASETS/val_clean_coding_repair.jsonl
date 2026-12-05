@@ -1,0 +1,4 @@
+{"id": "val_py_clip", "kind": "coding_completion", "text": "def clip_nonneg(val):\n    return val if val >= 0 else 0\n"}
+{"id": "val_py_merge_keys", "kind": "coding_completion", "text": "def sorted_keys(mapping):\n    return sorted(mapping.keys())\n"}
+{"id": "val_r4_re_import", "kind": "r4_repair", "text": "FIX: text/slug.py::only_digits | CAUSE: missing_import\nimport re\ndef only_digits(raw: str) -> str:\n    return re.sub(r'[^0-9]', '', raw)\n"}
+{"id": "val_r4_zero_guard", "kind": "r4_repair", "text": "FIX: perf/throughput.py::ops_per_sec | CAUSE: zero_division_unguarded\ndef ops_per_sec(ops: int, secs: float) -> float:\n    if secs == 0:\n        return 0.0\n    return ops / secs\n"}

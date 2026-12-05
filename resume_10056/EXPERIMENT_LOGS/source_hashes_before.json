@@ -1,0 +1,24 @@
+{
+  "expected_step10026_sha256": "2ef0df04bb1e9400aa5195a40bcfe5df9f11f9ad9953905421c74cde581d217a",
+  "step10000": {
+    "exists": true,
+    "mtime_ns": 1796031583000000000,
+    "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_long9000_rng_step10000.json.gz",
+    "sha256": "803942ae5536954a24e9340f3b3e38ba247e054a62a7dfa566dd36caa9c361ed",
+    "size": 936126
+  },
+  "step10026": {
+    "exists": true,
+    "mtime_ns": 1796184021000000000,
+    "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_from10000_step10026.json.gz",
+    "sha256": "2ef0df04bb1e9400aa5195a40bcfe5df9f11f9ad9953905421c74cde581d217a",
+    "size": 960487
+  },
+  "step11000": {
+    "exists": true,
+    "mtime_ns": 1796159844000000000,
+    "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_long9000_rng_step11000.json.gz",
+    "sha256": "4916dc86a2d53a9d8071124cb329adb49918f07ca7b0f9f1ea9ddbda747ebdcc",
+    "size": 643196
+  }
+}

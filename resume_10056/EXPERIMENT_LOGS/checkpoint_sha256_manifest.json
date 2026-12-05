@@ -1,0 +1,32 @@
+{
+  "source_step10026": {
+    "exists": true,
+    "mtime_ns": 1796184021000000000,
+    "path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_9000_rng/v2_from10000_step10026.json.gz",
+    "sha256": "2ef0df04bb1e9400aa5195a40bcfe5df9f11f9ad9953905421c74cde581d217a",
+    "size": 960487
+  },
+  "staged_checkpoints": [
+    {
+      "global_step": 10036,
+      "path": "/tmp/zq_coding_exp_step10026/checkpoints/v2_exp_from10026_step10036.json.gz",
+      "sha256": "e5eb2e8f4d362d1072bf6070f7c6dfc5ebeac84860353dbb1cdbfd511cdff1d7",
+      "size": 961345,
+      "stage": "stage_1"
+    },
+    {
+      "global_step": 10046,
+      "path": "/tmp/zq_coding_exp_step10026/checkpoints/v2_exp_from10026_step10046.json.gz",
+      "sha256": "e8e36ca6986f7b86541a5d4e5bc620a7c943c9dad427e6fac061c5c11337a46e",
+      "size": 961358,
+      "stage": "stage_2"
+    },
+    {
+      "global_step": 10056,
+      "path": "/tmp/zq_coding_exp_step10026/checkpoints/v2_exp_from10026_step10056.json.gz",
+      "sha256": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
+      "size": 961459,
+      "stage": "stage_3"
+    }
+  ]
+}

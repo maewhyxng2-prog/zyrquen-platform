@@ -1,0 +1,38 @@
+[
+  {
+    "ast_error": "line=2 col=20: invalid character '�' (U+FFFD)",
+    "ast_ok": false,
+    "exec_msg": "SyntaxError: invalid character '�' (U+FFFD) (<string>, line 2)",
+    "exec_ok": false,
+    "raw_output": "def add_nums(a, b):\n    return ute r in�  boutedeblode:",
+    "split": "regression",
+    "task_id": "reg_add"
+  },
+  {
+    "ast_error": "line=2 col=16: invalid syntax",
+    "ast_ok": false,
+    "exec_msg": "SyntaxError: invalid syntax (<string>, line 2)",
+    "exec_ok": false,
+    "raw_output": "def is_even(n):\n    return dor deb:\n   rn dorn Tnor",
+    "split": "regression",
+    "task_id": "reg_even"
+  },
+  {
+    "ast_error": "line=2 col=31: invalid character '�' (U+FFFD)",
+    "ast_ok": false,
+    "exec_msg": "SyntaxError: invalid character '�' (U+FFFD) (<string>, line 2)",
+    "exec_ok": false,
+    "raw_output": "def avg_or_zero(vals):\n    return c_nggr iiitr itedes��ede",
+    "split": "unseen",
+    "task_id": "unseen_avg"
+  },
+  {
+    "ast_error": "line=2 col=12: invalid syntax",
+    "ast_ok": false,
+    "exec_msg": "SyntaxError: invalid syntax (<string>, line 2)",
+    "exec_ok": false,
+    "raw_output": "def distinct_ordered(seq):\n    return in caiteblaleroutr debor",
+    "split": "unseen",
+    "task_id": "unseen_dedup_sort"
+  }
+]
