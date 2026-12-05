@@ -1369,6 +1369,8 @@ export default function App() {
               <RepositoryRepairView
                 screen={screen}
                 nativeReady={nativeReady}
+                token={token}
+                userRole={user.role}
                 onNavigate={(next) => pushRoute(next, null, settingsTab)}
               />
             )}

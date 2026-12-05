@@ -540,8 +540,10 @@ def init_db() -> None:
         init_tools_schema(conn, DATA_DIR)
         init_dataset_pipeline_schema(conn)
         from tool_center import init_tool_center_schema
+        from intelligence_workflow import init_workflow_intelligence_schema
 
         init_tool_center_schema(conn)
+        init_workflow_intelligence_schema(conn)
         cols = {
             r["name"]
             for r in conn.execute("PRAGMA table_info(tool_invocations)").fetchall()
@@ -7178,6 +7180,67 @@ def dispatch_command(cmd: str, payload: dict) -> dict:
             admin_id=str(payload.get("admin_id", "admin")),
             reason=payload.get("reason"),
         )
+        conn.close()
+        return res
+    if cmd == "iw_overview":
+        from intelligence_workflow import get_intelligence_workflow_overview
+
+        conn = get_db()
+        res = get_intelligence_workflow_overview(
+            conn,
+            external_runtime_status=payload.get("external_runtime_status"),
+        )
+        conn.close()
+        return res
+    if cmd == "iw_get_run":
+        from intelligence_workflow import get_intelligence_run
+
+        conn = get_db()
+        run = get_intelligence_run(conn, str(payload.get("run_id") or ""))
+        conn.close()
+        if not run:
+            return {"ok": False, "error": "Workflow run not found."}
+        return {"ok": True, "run": run}
+    if cmd == "iw_submit_command":
+        from intelligence_workflow import submit_intelligence_command
+
+        conn = get_db()
+        res = submit_intelligence_command(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+    if cmd == "iw_approve_run":
+        from intelligence_workflow import approve_intelligence_run
+
+        conn = get_db()
+        res = approve_intelligence_run(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+    if cmd == "iw_verify_run":
+        from intelligence_workflow import verify_intelligence_run
+
+        conn = get_db()
+        res = verify_intelligence_run(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+    if cmd == "iw_curate_learning":
+        from intelligence_workflow import curate_verified_learning_item
+
+        conn = get_db()
+        res = curate_verified_learning_item(conn, payload)
+        conn.close()
+        return res
+    if cmd == "iw_train_candidate":
+        from intelligence_workflow import train_candidate_checkpoint_tier2
+
+        conn = get_db()
+        res = train_candidate_checkpoint_tier2(conn, CHECKPOINT_DIR, payload)
+        conn.close()
+        return res
+    if cmd == "iw_promote_checkpoint":
+        from intelligence_workflow import promote_candidate_checkpoint_tier2
+
+        conn = get_db()
+        res = promote_candidate_checkpoint_tier2(conn, payload)
         conn.close()
         return res
     return {"ok": False, "error": f"Unknown command '{cmd}'"}

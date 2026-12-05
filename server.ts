@@ -923,6 +923,106 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
   next();
 }
 
+// Optional External Runtime Adapter (DISABLED BY DEFAULT; never auto-invoked, never fallback when Native fails)
+function isExternalRuntimeEnabledByOperator(): boolean {
+  return ['1', 'true', 'yes'].includes(
+    String(process.env.ZYRQUEN_ENABLE_EXTERNAL_RUNTIME || '')
+      .trim()
+      .toLowerCase()
+  );
+}
+
+function getGeminiExternalRuntimeStatus(overrides: Record<string, unknown> = {}) {
+  const advisoryUrl = (process.env.ZYRQUEN_EXTERNAL_ADVISORY_URL || '').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const enabled = isExternalRuntimeEnabledByOperator();
+  const configured = Boolean(enabled && apiKey && advisoryUrl.startsWith('https://'));
+  return {
+    enabled,
+    enabled_by_default: false,
+    auto_invoke: false,
+    fallback_allowed: false,
+    primary_intelligence: 'ZYRQUEN Native Model',
+    configured,
+    used: false,
+    status: configured ? 'STANDBY_OPT_IN' : 'DISABLED_BY_DEFAULT',
+    verified_as_ground_truth: false,
+    used_for_native_evaluation: false,
+    used_as_learning_evidence: false,
+    ...overrides,
+  };
+}
+
+async function invokeGeminiExternalAdvisory(command: string, requested: boolean) {
+  const advisoryUrl = (process.env.ZYRQUEN_EXTERNAL_ADVISORY_URL || '').trim();
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  const enabled = isExternalRuntimeEnabledByOperator();
+  if (!enabled || !apiKey || !advisoryUrl.startsWith('https://')) {
+    return getGeminiExternalRuntimeStatus({
+      used: false,
+      status: 'DISABLED_BY_DEFAULT',
+      note: 'Optional External Runtime is DISABLED BY DEFAULT; ZYRQUEN Native Model runs as primary intelligence with zero external fallback.',
+    });
+  }
+  if (!requested) {
+    return getGeminiExternalRuntimeStatus({
+      used: false,
+      status: 'STANDBY_OPT_IN',
+      note: 'Optional External Runtime is on opt-in standby and is never auto-invoked or used as fallback.',
+    });
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const resp = await fetch(advisoryUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              {
+                text: `Provide a concise technical analysis hint (max 4 bullets, advisory only, never claim verification) for engineering task: ${command.slice(0, 600)}`,
+              },
+            ],
+          },
+        ],
+      }),
+    });
+    clearTimeout(timer);
+    if (!resp.ok) {
+      return getGeminiExternalRuntimeStatus({
+        used: false,
+        status: 'UNAVAILABLE',
+        note: `Optional External Runtime returned HTTP ${resp.status}; Native-First Workflow Engine continues without external fallback.`,
+      });
+    }
+    const data = (await resp.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+    return getGeminiExternalRuntimeStatus({
+      used: Boolean(text),
+      status: text ? 'ADVISORY_ONLY' : 'EMPTY',
+      verified_as_ground_truth: false,
+      used_for_native_evaluation: false,
+      used_as_learning_evidence: false,
+      advisory_preview: text ? text.slice(0, 600) : null,
+      note: 'Optional external advisory provenance recorded; excluded from Ground Truth, Native Evaluation, and learning evidence.',
+    });
+  } catch {
+    return getGeminiExternalRuntimeStatus({
+      used: false,
+      status: 'UNAVAILABLE',
+      note: 'Optional External Runtime request failed or timed out; Native-First Workflow Engine continues without external fallback.',
+    });
+  }
+}
+
 export async function createApp(options: { attachVite?: boolean } = {}) {
   await runPythonScript('zyrquen_core.py', { cmd: 'init', payload: {} });
   await refreshManualOAuthConfigs();
@@ -3946,6 +4046,231 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       });
       if (!result.ok) {
         res.status(400).json(result);
+        return;
+      }
+      res.json(result);
+    }
+  );
+
+  app.get('/api/intelligence-workflow/overview', requireAuth, async (_req: AuthedRequest, res: Response) => {
+    const extStatus = getGeminiExternalRuntimeStatus();
+    const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {
+      action: 'iw_overview',
+      payload: { external_runtime_status: extStatus },
+    });
+    res.json(result);
+  });
+
+  app.get('/api/intelligence-workflow/runs/:id', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const result = await runPythonScript<{ ok: boolean; run?: unknown; error?: string }>('db_bridge.py', {
+      action: 'iw_get_run',
+      payload: { run_id: req.params.id },
+    });
+    if (!result.ok || !result.run) {
+      res.status(404).json({ ok: false, error: result.error || 'Workflow run not found.' });
+      return;
+    }
+    res.json(result);
+  });
+
+  app.post('/api/intelligence-workflow/commands', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const command = String(body.command || '').trim().slice(0, 2000);
+    if (!command) {
+      res.status(400).json({ ok: false, status: 'BLOCKED', error: 'command is required.' });
+      return;
+    }
+    const useExternalAdvisory = Boolean(body.useExternalAdvisory ?? body.use_external_advisory ?? false);
+    const extStatus = await invokeGeminiExternalAdvisory(command, useExternalAdvisory);
+    const result = await runPythonScript<{ ok: boolean; status?: string; error?: string; run?: unknown }>(
+      'db_bridge.py',
+      {
+        action: 'iw_submit_command',
+        payload: {
+          command,
+          mode: String(body.mode || 'auto').slice(0, 32),
+          permission_policy: String(body.permissionPolicy ?? body.permission_policy ?? 'approval_required').slice(0, 32),
+          target_path: String(body.targetPath ?? body.target_path ?? 'python_core').slice(0, 200),
+          workspace: String(body.workspace || 'default').slice(0, 64),
+          sandbox_files: body.sandboxFiles ?? body.sandbox_files ?? null,
+          candidate_edits: body.candidateEdits ?? body.candidate_edits ?? null,
+          apply_repair: Boolean(body.applyRepair ?? body.apply_repair ?? false),
+          stderr: typeof body.stderr === 'string' ? body.stderr.slice(0, 8000) : undefined,
+          skip_verify: Boolean(body.skipVerify ?? body.skip_verify ?? false),
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+          external_runtime_status: extStatus,
+        },
+      }
+    );
+    if (!result.ok) {
+      res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+      return;
+    }
+    if (extStatus.used) {
+      await runPythonScript('db_bridge.py', {
+        action: 'log_audit',
+        payload: {
+          actor_id: req.user!.id,
+          actor_email: req.user!.email,
+          action: 'EXTERNAL_RUNTIME_ADVISORY_USED',
+          target: String((result.run as { id?: string } | undefined)?.id || 'run'),
+          outcome: 'ADVISORY_PROVENANCE_RECORDED',
+        },
+      });
+    }
+    res.status(201).json(result);
+  });
+
+  app.post(
+    '/api/intelligence-workflow/runs/:id/approve',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const decision = req.body?.decision === 'reject' ? 'reject' : 'approve';
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'iw_approve_run',
+        payload: {
+          run_id: req.params.id,
+          decision,
+          admin_id: req.user!.id,
+          admin_email: req.user!.email,
+          user_role: req.user!.role,
+        },
+      });
+      if (!result.ok) {
+        res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+        return;
+      }
+      await runPythonScript('db_bridge.py', {
+        action: 'log_audit',
+        payload: {
+          actor_id: req.user!.id,
+          actor_email: req.user!.email,
+          action: `IW_APPROVAL_${decision.toUpperCase()}`,
+          target: req.params.id,
+          outcome: 'RECORDED',
+        },
+      });
+      res.json(result);
+    }
+  );
+
+  app.post('/api/intelligence-workflow/runs/:id/verify', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const action = req.body?.action === 'claim_success' ? 'claim_success' : 'reverify';
+    const result = await runPythonScript<{ ok: boolean; rejected?: boolean; status?: string; error?: string }>(
+      'db_bridge.py',
+      {
+        action: 'iw_verify_run',
+        payload: {
+          run_id: req.params.id,
+          action,
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+        },
+      }
+    );
+    if (!result.ok) {
+      res.status(result.rejected ? 422 : 400).json(result);
+      return;
+    }
+    res.json(result);
+  });
+
+  app.post('/api/intelligence-workflow/learning/curate', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+      action: 'iw_curate_learning',
+      payload: {
+        run_id: body.runId ?? body.run_id ?? null,
+        record_kind: body.recordKind ?? body.record_kind ?? 'verified_example',
+        input_text: body.inputText ?? body.input_text ?? '',
+        expected_output: body.expectedOutput ?? body.expected_output ?? '',
+        actual_output: body.actualOutput ?? body.actual_output ?? null,
+        root_cause: body.rootCause ?? body.root_cause ?? null,
+        source_origin: body.sourceOrigin ?? body.source_origin ?? 'Workflow Engine',
+        verified_by_runner: Boolean(body.verifiedByRunner ?? body.verified_by_runner ?? false),
+        independent_verification_passed: Boolean(
+          body.independentVerificationPassed ?? body.independent_verification_passed ?? false
+        ),
+        evidence_sha256: body.evidenceSha256 ?? body.evidence_sha256 ?? null,
+        preferred_split: body.preferredSplit ?? body.preferred_split ?? null,
+        hardness_hint: Number(body.hardnessHint ?? body.hardness_hint ?? 1.0),
+        build_manifest: Boolean(body.buildManifest ?? body.build_manifest ?? false),
+        user_id: req.user!.id,
+      },
+    });
+    if (!result.ok) {
+      res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+      return;
+    }
+    res.status(201).json(result);
+  });
+
+  app.post(
+    '/api/intelligence-workflow/learning/train',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const tier2Authorized = Boolean(body.tier2Authorized ?? body.tier2_authorized ?? false);
+      if (!tier2Authorized) {
+        res.status(403).json({
+          ok: false,
+          status: 'BLOCKED',
+          reason: 'TIER2_AUTHORIZATION_REQUIRED',
+          error: 'Tier-2 explicit authorization confirmation (tier2Authorized=true) is required for candidate checkpoint training.',
+        });
+        return;
+      }
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'iw_train_candidate',
+        payload: {
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+          actor_email: req.user!.email,
+          tier2_authorized: true,
+          dataset_name: body.datasetName ?? body.dataset_name ?? 'verified-ohem-manifest',
+          epochs: Number(body.epochs ?? 5),
+          seed: Number(body.seed ?? 42),
+        },
+      });
+      if (!result.ok) {
+        res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+        return;
+      }
+      res.status(201).json(result);
+    }
+  );
+
+  app.post(
+    '/api/intelligence-workflow/learning/promote',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const tier2Authorized = Boolean(body.tier2Authorized ?? body.tier2_authorized ?? false);
+      if (!tier2Authorized) {
+        res.status(403).json({
+          ok: false,
+          status: 'BLOCKED',
+          reason: 'TIER2_AUTHORIZATION_REQUIRED',
+          error: 'Tier-2 explicit authorization confirmation (tier2Authorized=true) is required to promote Active Weights.',
+        });
+        return;
+      }
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'iw_promote_checkpoint',
+        payload: {
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+          actor_email: req.user!.email,
+          tier2_authorized: true,
+          candidate_checkpoint_id: body.candidateCheckpointId ?? body.candidate_checkpoint_id ?? null,
+        },
+      });
+      if (!result.ok) {
+        res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
         return;
       }
       res.json(result);

@@ -62,11 +62,13 @@ export const MODEL_VARIANTS: ReadonlyArray<{
   },
 ];
 
+export type UserRole = 'admin' | 'user';
+
 export interface User {
   id: string;
   email: string;
   display_name: string;
-  role: 'admin' | 'user';
+  role: UserRole;
   created_at: string;
   email_verified?: boolean;
   email_verified_at?: string | null;
@@ -1324,4 +1326,255 @@ export interface GpuThermalToastItem {
   utilizationPct: number | null;
   createdAt: number;
   isPreview?: boolean;
+}
+
+export type IntelligenceStageName = 'UNDERSTAND' | 'REASON' | 'ACT' | 'VERIFY' | 'LEARN';
+
+export type HonestVerificationStatus =
+  | 'PASS'
+  | 'VERIFIED'
+  | 'FAIL'
+  | 'BLOCKED'
+  | 'PENDING_APPROVAL'
+  | 'UNVERIFIED'
+  | 'NO_EVIDENCE'
+  | 'NO EVIDENCE'
+  | 'NOT RUN'
+  | 'REJECTED';
+
+export interface IntelligenceCycleItem {
+  stage: IntelligenceStageName;
+  status: string;
+  intelligence_source: string;
+  intelligence_class: string;
+  summary: string;
+  started_at: string;
+  finished_at: string;
+  evidence_hash: string | null;
+}
+
+export interface IntelligencePlanStep {
+  step_id: string;
+  title: string;
+  depends_on: string[];
+  tool_id: string;
+  mutating: boolean;
+  rationale: string;
+}
+
+export interface IntelligenceWorkflowPlan {
+  goal: string;
+  intent: string;
+  decomposition: IntelligencePlanStep[];
+  dependency_analysis: {
+    nodes: string[];
+    edges: string[][];
+    acyclic: boolean;
+    critical_path: string[];
+  };
+  error_detection: {
+    count: number;
+    findings: Array<Record<string, unknown>>;
+  };
+  root_cause_analysis: Array<{
+    root_cause?: string;
+    target_file?: string;
+    detail?: string;
+    repairable?: boolean;
+    [key: string]: unknown;
+  }>;
+  capability_honesty_audit: {
+    native_model_supports_verified: string[];
+    native_model_unverified: string[];
+    has_active_neural_checkpoint: boolean;
+    rule: string;
+  };
+}
+
+export interface IntelligenceToolActivityItem {
+  tool_id: string;
+  status: string;
+  permission_required: boolean;
+  approved_by: string | null;
+  latency_ms: number;
+  summary: string;
+  evidence_sha256: string | null;
+  output: Record<string, unknown>;
+}
+
+export interface IntelligenceVerificationCheck {
+  status: string;
+  [key: string]: unknown;
+}
+
+export interface IntelligenceVerificationReport {
+  overall_status: string;
+  can_claim_success: boolean;
+  syntax: IntelligenceVerificationCheck;
+  ast: IntelligenceVerificationCheck;
+  typecheck: IntelligenceVerificationCheck;
+  unit_tests: IntelligenceVerificationCheck;
+  integration_tests: IntelligenceVerificationCheck;
+  regression: IntelligenceVerificationCheck;
+  runtime_results: IntelligenceVerificationCheck;
+  evidence_integrity: {
+    status: string;
+    verified_count?: number;
+    total_count?: number;
+    mismatches?: string[];
+    detail?: string;
+  };
+  blockers?: string[];
+}
+
+export interface IntelligenceEvidenceItem {
+  id: string;
+  kind: string;
+  label: string;
+  source: string;
+  sha256: string;
+  verified: boolean;
+  payload: unknown;
+  created_at: string;
+}
+
+export interface IntelligenceSourceEntry {
+  source_name: string;
+  intelligence_class: string;
+  is_primary?: boolean;
+  primary_role?: string;
+  enabled_by_default?: boolean;
+  auto_invoke?: boolean;
+  fallback_allowed?: boolean;
+  fallback_to_external_allowed?: boolean;
+  enabled?: boolean;
+  active_on_stage: string[];
+  status: string;
+  note?: string;
+  configured?: boolean;
+  used?: boolean;
+  verified_as_ground_truth?: boolean;
+  used_for_native_evaluation?: boolean;
+  used_as_learning_evidence?: boolean;
+  verified_records_used?: number;
+  active_checkpoint_id?: string | null;
+  candidate_checkpoint_id?: string | null;
+  verified_capabilities?: string[];
+  unverified_capabilities?: string[];
+  advisory_preview?: string | null;
+}
+
+export interface IntelligenceProvenanceSummary {
+  primary_intelligence: string;
+  execution_mode: string;
+  external_runtime_default: string;
+  fallback_to_external_forbidden: boolean;
+  sources_invoked: string[];
+  external_output_excluded_from_ground_truth: boolean;
+  external_output_excluded_from_native_eval: boolean;
+  external_output_excluded_from_learning_evidence: boolean;
+}
+
+export interface IntelligenceSourceSeparation {
+  native_model: IntelligenceSourceEntry;
+  workflow_engine: IntelligenceSourceEntry;
+  verified_memory: IntelligenceSourceEntry;
+  external_runtime?: IntelligenceSourceEntry;
+  provenance?: IntelligenceProvenanceSummary;
+}
+
+export interface IntelligenceWorkflowRun {
+  id: string;
+  command: string;
+  mode: string;
+  permission_policy: 'read_only' | 'approval_required' | 'tier2_authorized';
+  target_path: string;
+  workspace_name: string;
+  status: string;
+  active_stage: IntelligenceStageName;
+  cycle: IntelligenceCycleItem[];
+  plan: IntelligenceWorkflowPlan;
+  tool_activity: IntelligenceToolActivityItem[];
+  verification: IntelligenceVerificationReport;
+  evidence: IntelligenceEvidenceItem[];
+  source_attribution: IntelligenceSourceSeparation;
+  pending_action: Record<string, unknown> | null;
+  created_by: string;
+  approved_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VerifiedLearningQueueItem {
+  id: string;
+  run_id: string | null;
+  record_kind: 'verified_example' | 'failure_case';
+  input_text: string;
+  expected_output: string;
+  actual_output: string | null;
+  root_cause: string | null;
+  verification_status: 'VERIFIED' | 'UNVERIFIED' | 'REJECTED';
+  source_origin: string;
+  split_assignment: 'train' | 'validation' | 'unseen_test' | 'blocked_quarantine';
+  ohem_weight: number;
+  dedup_hash: string;
+  near_dup_score: number;
+  leakage_blocked: number;
+  evidence_sha256: string | null;
+  dataset_id: string | null;
+  created_by: string;
+  created_at: string;
+}
+
+export interface NativeModelStatusSummary {
+  total_checkpoints: number;
+  active_checkpoint: Record<string, unknown> | null;
+  candidate_checkpoint: Record<string, unknown> | null;
+  checkpoints: Array<Record<string, unknown>>;
+  latest_evaluation: Record<string, unknown> | null;
+  verified_capabilities: string[];
+  unverified_capabilities: string[];
+  has_active_neural_checkpoint: boolean;
+  last_retention_eval: {
+    mode?: string;
+    retention_score?: number;
+    forgetting_loss_delta?: number;
+    forgetting_acc_drop?: number;
+    catastrophic_forgetting_detected?: boolean;
+    passed?: boolean;
+    evaluated_at?: string;
+  } | null;
+  honesty_guard: string;
+}
+
+export interface IntelligenceWorkflowOverview {
+  ok: boolean;
+  runs: IntelligenceWorkflowRun[];
+  latest_run: IntelligenceWorkflowRun | null;
+  learning_queue: {
+    items: VerifiedLearningQueueItem[];
+    verified_count: number;
+    failure_cases_count: number;
+    leakage_blocked_count: number;
+    split_counts: {
+      train: number;
+      validation: number;
+      unseen_test: number;
+      blocked_quarantine: number;
+    };
+  };
+  dataset_manifests: Array<{
+    id: string;
+    name: string;
+    manifest_hash: string;
+    total_records: number;
+    train_count: number;
+    val_count: number;
+    test_count: number;
+    leakage_detected: number;
+    status: string;
+    created_at: string;
+  }>;
+  native_model_status: NativeModelStatusSummary;
+  source_separation: IntelligenceSourceSeparation;
 }

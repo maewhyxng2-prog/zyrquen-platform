@@ -1,9 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Activity,
-  CheckCircle2,
   Folder,
-  GitBranch,
   Globe,
   Mail,
   MessageSquare,
@@ -13,9 +10,6 @@ import {
   PenTool,
   Send,
   Sparkles,
-  ShieldAlert,
-  Search,
-  TestTube2,
   Wrench,
   X,
 } from 'lucide-react';
@@ -32,6 +26,7 @@ import {
   type User,
 } from '../types';
 import { CopyButton } from './CopyButton';
+import { IntelligenceCommandCenter } from './IntelligenceCommandCenter';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { ZyrquenInfinityMark } from './ZyrquenEmblem';
 
@@ -306,46 +301,12 @@ export function HomeView({
           viewport.keyboardOpen ? 'py-2' : 'py-5 sm:py-6'
         }`}
       >
-        <section aria-labelledby="engineering-console-title" className="mb-5 w-full max-w-6xl rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]/95 p-4 shadow-[0_12px_40px_rgb(0_0_0/14%)] sm:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--color-accent)]">VERIFIED ENGINEERING CONSOLE</p>
-              <h2 id="engineering-console-title" className="mt-1 text-xl font-bold tracking-tight text-[var(--color-text)] sm:text-2xl">Repository repair, with evidence</h2>
-              <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--color-text-secondary)]">ภาพรวมนี้อ่านจาก ZYRQUEN API จริง หาก backend ยังไม่มีข้อมูล repository หรือผลทดสอบ ระบบจะแสดงสถานะ BLOCKED/NO EVIDENCE แทนการเติมข้อมูล</p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-[11px]">
-              <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${nativeReady ? 'border-[var(--color-success)]/30 bg-[var(--color-success-bg)] text-[var(--color-success)]' : 'border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] text-[var(--color-danger)]'}`}>
-                {nativeReady ? <CheckCircle2 className="h-3.5 w-3.5" /> : <ShieldAlert className="h-3.5 w-3.5" />}
-                Core {nativeReady ? 'PASS' : 'BLOCKED'}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] px-2.5 py-1 font-semibold text-[var(--color-warning)]"><GitBranch className="h-3.5 w-3.5" /> Repository UNVERIFIED</span>
-            </div>
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { label: 'Conversations', value: homeSummary ? String(homeSummary.recent_conversations.length) : '—', detail: 'recent API records', icon: Activity },
-              { label: 'Checkpoints', value: homeSummary ? String(homeSummary.counts.checkpoints) : '—', detail: 'backend-reported', icon: GitBranch },
-              { label: 'Datasets', value: homeSummary ? String(homeSummary.counts.datasets) : '—', detail: 'backend-reported', icon: Folder },
-              { label: 'Pending approvals', value: homeSummary ? String(homeSummary.counts.pending_approvals) : '—', detail: 'backend-reported', icon: TestTube2 },
-            ].map((metric) => {
-              const MetricIcon = metric.icon;
-              return (
-                <div key={metric.label} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
-                  <div className="flex items-center justify-between gap-2"><span className="text-[11px] font-medium text-[var(--color-text-secondary)]">{metric.label}</span><MetricIcon className="h-4 w-4 text-[var(--color-accent)]" /></div>
-                  <p className="mt-2 font-mono text-2xl font-semibold tabular-nums text-[var(--color-text)]">{metric.value}</p>
-                  <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">{metric.detail}</p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border)]/70 pt-4">
-            <button type="button" onClick={() => onNavigate('projects')} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[var(--color-primary)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"><GitBranch className="h-4 w-4" /> Repository Center</button>
-            <button type="button" onClick={() => onNavigate('inspect')} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-accent)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"><Search className="h-4 w-4 text-[var(--color-accent)]" /> Inspect</button>
-            <button type="button" onClick={() => onNavigate('workspace')} className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-xs font-semibold text-[var(--color-text)] hover:border-[var(--color-accent)]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"><Wrench className="h-4 w-4 text-[var(--color-accent)]" /> Repair Workspace</button>
-          </div>
-        </section>
+        <IntelligenceCommandCenter
+          token={token}
+          userRole={user.role}
+          nativeReady={nativeReady}
+          onNavigate={(next) => onNavigate(next)}
+        />
 
         {/* Email Verification Notice (strictly functional, only rendered when unverified) */}
         {user.email_verified === false && (

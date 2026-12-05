@@ -13,6 +13,7 @@ import sys
 import time
 import uuid
 from zyrquen_core import (
+    CHECKPOINT_DIR,
     DATA_DIR,
     WORKFLOW_GROUPS,
     _calc_any_for_tool,
@@ -26,6 +27,16 @@ from zyrquen_core import (
     resume_autonomous_mission,
     summarize_conversation,
     tokenize,
+)
+from intelligence_workflow import (
+    approve_intelligence_run,
+    curate_verified_learning_item,
+    get_intelligence_run,
+    get_intelligence_workflow_overview,
+    promote_candidate_checkpoint_tier2,
+    submit_intelligence_command,
+    train_candidate_checkpoint_tier2,
+    verify_intelligence_run,
 )
 from tools_engine import (
     format_tool_markdown,
@@ -2751,6 +2762,51 @@ def handle_action(action: str, payload: dict) -> dict:
         conn.commit()
         conn.close()
         return {"ok": True, "provider": provider}
+
+    if action == "iw_overview":
+        res = get_intelligence_workflow_overview(
+            conn,
+            external_runtime_status=payload.get("external_runtime_status"),
+        )
+        conn.close()
+        return res
+
+    if action == "iw_get_run":
+        run = get_intelligence_run(conn, str(payload.get("run_id") or ""))
+        conn.close()
+        if not run:
+            return {"ok": False, "error": "Workflow run not found."}
+        return {"ok": True, "run": run}
+
+    if action == "iw_submit_command":
+        res = submit_intelligence_command(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+
+    if action == "iw_approve_run":
+        res = approve_intelligence_run(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+
+    if action == "iw_verify_run":
+        res = verify_intelligence_run(conn, {**payload, "data_dir": str(DATA_DIR)})
+        conn.close()
+        return res
+
+    if action == "iw_curate_learning":
+        res = curate_verified_learning_item(conn, payload)
+        conn.close()
+        return res
+
+    if action == "iw_train_candidate":
+        res = train_candidate_checkpoint_tier2(conn, CHECKPOINT_DIR, payload)
+        conn.close()
+        return res
+
+    if action == "iw_promote_checkpoint":
+        res = promote_candidate_checkpoint_tier2(conn, payload)
+        conn.close()
+        return res
 
     conn.close()
     return {"ok": False, "error": f"Unknown bridge action '{action}'"}

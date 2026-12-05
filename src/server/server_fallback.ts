@@ -1840,6 +1840,109 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
     };
   }
 
+  if (action === 'iw_overview') {
+    const ext = (payload.external_runtime_status as AnyRecord) || {};
+    return {
+      ok: true,
+      runs: [],
+      latest_run: null,
+      learning_queue: {
+        items: [],
+        verified_count: 0,
+        failure_cases_count: 0,
+        leakage_blocked_count: 0,
+        split_counts: { train: 0, validation: 0, unseen_test: 0, blocked_quarantine: 0 },
+      },
+      dataset_manifests: store.datasets,
+      native_model_status: {
+        total_checkpoints: store.checkpoints.length,
+        active_checkpoint: null,
+        candidate_checkpoint: null,
+        checkpoints: store.checkpoints,
+        latest_evaluation: null,
+        verified_capabilities: [],
+        unverified_capabilities: ['native_sequence_modeling', 'autonomous_code_repair_weights'],
+        has_active_neural_checkpoint: false,
+        last_retention_eval: null,
+        honesty_guard: 'Python runtime unavailable in Node fallback; Native Model unverified.',
+      },
+      source_separation: {
+        native_model: {
+          source_name: 'ZYRQUEN Native Model',
+          intelligence_class: 'Native Intelligence',
+          is_primary: true,
+          primary_role: 'PRIMARY_INTELLIGENCE',
+          active_on_stage: [],
+          status: 'UNVERIFIED',
+          fallback_to_external_allowed: false,
+          note: 'No verified Python checkpoint runtime in Node-only fallback.',
+        },
+        workflow_engine: {
+          source_name: 'Workflow Engine',
+          intelligence_class: 'Orchestration and Execution',
+          is_primary: false,
+          active_on_stage: [],
+          status: 'BLOCKED',
+          note: 'Python verification & sandbox execution requires Python 3.11+ core.',
+        },
+        verified_memory: {
+          source_name: 'Verified Memory',
+          intelligence_class: 'Validated Context and Knowledge',
+          is_primary: false,
+          active_on_stage: [],
+          status: store.triples.length > 0 ? 'ACTIVE' : 'NO_MATCHES',
+          verified_records_used: store.triples.length,
+        },
+        external_runtime: {
+          source_name: 'Gemini External Runtime',
+          intelligence_class: 'External Intelligence',
+          is_primary: false,
+          enabled_by_default: false,
+          auto_invoke: false,
+          fallback_allowed: false,
+          enabled: false,
+          active_on_stage: [],
+          configured: Boolean(ext.configured),
+          used: false,
+          status: String(ext.status || 'DISABLED_BY_DEFAULT'),
+          verified_as_ground_truth: false,
+          used_for_native_evaluation: false,
+          used_as_learning_evidence: false,
+          note: String(ext.note || 'Optional External Runtime is DISABLED BY DEFAULT; Native-First execution with zero external fallback.'),
+        },
+        provenance: {
+          primary_intelligence: 'ZYRQUEN Native Model',
+          execution_mode: 'NATIVE_FIRST',
+          external_runtime_default: 'DISABLED_BY_DEFAULT',
+          fallback_to_external_forbidden: true,
+          sources_invoked: ['ZYRQUEN Native Model', 'Workflow Engine'],
+          external_output_excluded_from_ground_truth: true,
+          external_output_excluded_from_native_eval: true,
+          external_output_excluded_from_learning_evidence: true,
+        },
+      },
+    };
+  }
+
+  if (action === 'iw_get_run') {
+    return { ok: false, error: 'Workflow run not found.' };
+  }
+
+  if (
+    action === 'iw_submit_command' ||
+    action === 'iw_approve_run' ||
+    action === 'iw_verify_run' ||
+    action === 'iw_curate_learning' ||
+    action === 'iw_train_candidate' ||
+    action === 'iw_promote_checkpoint'
+  ) {
+    return {
+      ok: false,
+      status: 'BLOCKED',
+      error: 'Intelligence Workflow verification & Tier-2 learning pipeline require Python 3.11+ Native Core.',
+    };
+  }
+
   return { ok: false, error: `Unknown bridge action '${action}'` };
 }
 
