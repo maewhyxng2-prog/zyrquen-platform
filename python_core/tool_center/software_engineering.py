@@ -160,6 +160,20 @@ def _get_localization_tools():
         return build_repository_graph, localize_bug
 
 
+def _get_native_patch_tools():
+    try:
+        from native_patch_generator import generate_and_rank_repo_patches
+        return generate_and_rank_repo_patches
+    except ImportError:
+        import sys as _sys
+
+        py_core = str(Path(__file__).resolve().parent.parent)
+        if py_core not in _sys.path:
+            _sys.path.insert(0, py_core)
+        from native_patch_generator import generate_and_rank_repo_patches
+        return generate_and_rank_repo_patches
+
+
 def _scoped_impl_files(workspace_root: Path, scope_rel: str | None) -> list[Path]:
     all_py = _iter_workspace_py(workspace_root)
     impl_files = [
@@ -255,13 +269,92 @@ def _diagnose_failure(
     workspace_root: Path,
     *,
     scope_rel: str | None = None,
+    conn: Any = None,
+    checkpoint_path: str | Path | None = None,
+    command: str = "",
 ) -> dict[str, Any]:
     """
-    Inspect real runtime test stderr + R3 localization graph of workspace modules to
-    diagnose root cause and formulate a deterministic AST-validated repair patch.
+    R2 + R3 + R4 Entrypoint:
+      1. Separates confirmed findings (observed syntax/traceback/localization evidence)
+         from hypotheses (candidate root cause & minimal repairs).
+      2. Delegates candidate synthesis, minimal-diff validation, and native scoring
+         to R4 (`native_patch_generator.generate_and_rank_repo_patches`).
     """
     err = str(stderr or "")
     ws_root = Path(workspace_root).resolve()
+    diag, loc_candidates, trace_locs, extra_candidates = _collect_diagnosis_findings(
+        err, ws_root, scope_rel=scope_rel
+    )
+
+    confirmed_findings: list[dict[str, Any]] = []
+    if trace_locs:
+        confirmed_findings.append({
+            "kind": "traceback_frames",
+            "frames": [{"file": f, "line": ln} for f, ln in trace_locs[:6]],
+        })
+    if loc_candidates:
+        confirmed_findings.append({
+            "kind": "bug_localization",
+            "top_candidates": [
+                {"file": c.get("file"), "score": c.get("score"), "symbols": c.get("symbols", [])}
+                for c in loc_candidates[:3]
+            ],
+        })
+    for exc_line in err.splitlines():
+        if re.search(r"\b(Error|Exception|AssertionError):", exc_line):
+            confirmed_findings.append({"kind": "observed_exception", "line": exc_line.strip()[:240]})
+            break
+
+    generate_and_rank_repo_patches = _get_native_patch_tools()
+    r4_res = generate_and_rank_repo_patches(
+        ws_root,
+        localized_candidates=loc_candidates,
+        diagnosis=diag,
+        candidate_patches=extra_candidates,
+        stderr=err,
+        command=command or str(diag.get("detail") or ""),
+        scope_rel=scope_rel,
+        conn=conn,
+        checkpoint_path=checkpoint_path,
+    )
+
+    ranked = r4_res.get("ranked_candidates") or []
+    if r4_res.get("ok") and r4_res.get("selected_patch"):
+        diag["patch"] = r4_res["selected_patch"]
+        diag["repairable"] = True
+        if not diag.get("target_file") and ranked:
+            diag["target_file"] = ranked[0]["target_files"][0]
+
+    diag["confirmed_findings"] = confirmed_findings
+    diag["hypotheses"] = [
+        {
+            "root_cause": c.get("root_cause"),
+            "target_files": c.get("target_files"),
+            "origin": c.get("origin"),
+            "generation_mode": c.get("generation_mode"),
+            "combined_score": c.get("combined_score"),
+            "verified": False,
+        }
+        for c in ranked
+    ]
+    diag["candidate_patches"] = ranked
+    diag["patch_manifest"] = r4_res.get("patch_manifest")
+    diag["native_model_provenance"] = r4_res.get("native_model_provenance")
+    diag["generation_mode"] = (r4_res.get("patch_manifest") or {}).get("generation_mode")
+    diag["external_models_used"] = False
+    return diag
+
+
+def _collect_diagnosis_findings(
+    err: str,
+    ws_root: Path,
+    *,
+    scope_rel: str | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[tuple[str, int]], list[dict[str, Any]]]:
+    """
+    Inspect real runtime test stderr + R3 localization graph of workspace modules to
+    identify root cause findings and structural repair hypotheses.
+    """
     validator = PythonSyntaxValidator()
     all_py = _iter_workspace_py(ws_root)
     impl_files = _scoped_impl_files(ws_root, scope_rel)
@@ -276,6 +369,7 @@ def _diagnose_failure(
     repo_graph = build_repository_graph(ws_root)
     loc_res = localize_bug(ws_root, stderr=err, graph=repo_graph, top_k=8)
     loc_candidates = loc_res.get("candidates") or []
+    extra_candidates: list[dict[str, Any]] = []
 
     def _to_ws_rel(cand_rel: str) -> str:
         return cand_rel
@@ -286,6 +380,9 @@ def _diagnose_failure(
         impl_files,
         key=lambda p: rank_order.get(p.relative_to(ws_root).as_posix(), 10**6),
     )
+
+    def _ret(d: dict[str, Any], tlocs: list[tuple[str, int]] | None = None):
+        return d, loc_candidates, list(tlocs or []), extra_candidates
 
     # 1. Check for SyntaxError in any workspace module
     for pyf in ordered_impl_files:
@@ -304,21 +401,21 @@ def _diagnose_failure(
                     repaired_lines.append(line)
             candidate = "\n".join(repaired_lines) + ("\n" if src.endswith("\n") else "")
             if changed and validator.validate(candidate).get("status") == "valid":
-                return {
+                return _ret({
                     "root_cause": "syntax_error_missing_colon",
                     "target_file": rel,
                     "localized_candidates": loc_candidates[:3],
                     "repairable": True,
                     "patch": {rel: candidate},
                     "detail": f"Detected SyntaxError in {rel}; missing trailing colon on block header.",
-                }
-            return {
+                })
+            return _ret({
                 "root_cause": "syntax_error_unrepaired",
                 "target_file": rel,
                 "localized_candidates": loc_candidates[:3],
                 "repairable": False,
                 "detail": f"SyntaxError in {rel}: {sv.get('problems')}",
-            }
+            })
 
     # 2. Check for ZeroDivisionError / AssertionError across localized implementation modules
     trace_locs = _parse_trace_locations(err, ws_root)
@@ -335,21 +432,36 @@ def _diagnose_failure(
             )
             if m_len_div:
                 indent, num_expr, seq_var = m_len_div.group(1), m_len_div.group(2), m_len_div.group(3)
-                fallback_stmt = (
+                fallback_val_err = (
                     f"{indent}if not {seq_var}:\n"
-                    + (f"{indent}    raise ValueError('input collection must not be empty')\n" if expects_value_error else f"{indent}    return 0.0\n")
-                    + f"{indent}return {num_expr} / len({seq_var})"
+                    f"{indent}    raise ValueError('input collection must not be empty')\n"
+                    f"{indent}return {num_expr} / len({seq_var})"
                 )
-                fixed = src.replace(m_len_div.group(0), fallback_stmt, 1)
+                fallback_zero = (
+                    f"{indent}if not {seq_var}:\n"
+                    f"{indent}    return 0.0\n"
+                    f"{indent}return {num_expr} / len({seq_var})"
+                )
+                primary_stmt = fallback_val_err if expects_value_error else fallback_zero
+                alt_stmt = fallback_zero if expects_value_error else fallback_val_err
+                fixed = src.replace(m_len_div.group(0), primary_stmt, 1)
+                alt_fixed = src.replace(m_len_div.group(0), alt_stmt, 1)
+                if alt_fixed != src and validator.validate(alt_fixed).get("status") == "valid":
+                    extra_candidates.append({
+                        "origin": "native_ranked_structural_candidate",
+                        "root_cause": "zero_division_empty_collection",
+                        "detail": f"Alternative empty-collection guard for '{seq_var}' in {rel}.",
+                        "patch": {rel: alt_fixed},
+                    })
                 if fixed != src and validator.validate(fixed).get("status") == "valid":
-                    return {
+                    return _ret({
                         "root_cause": "zero_division_empty_collection",
                         "target_file": rel,
                         "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: fixed},
                         "detail": f"ZeroDivisionError on empty '{seq_var}' in {rel}; added explicit emptiness guard.",
-                    }
+                    }, trace_locs)
 
             m_div = re.search(
                 r"^(\s*)return\s+([A-Za-z_][A-Za-z0-9_]*)\s*/\s*([A-Za-z_][A-Za-z0-9_]*)\s*$",
@@ -358,21 +470,34 @@ def _diagnose_failure(
             )
             if m_div:
                 indent, num_var, den_var = m_div.group(1), m_div.group(2), m_div.group(3)
-                guard = (
+                guard_err = (
                     f"{indent}if {den_var} == 0:\n"
                     f"{indent}    raise ValueError('divisor must be non-zero')\n"
                     f"{indent}return {num_var} / {den_var}"
                 )
-                fixed = src.replace(m_div.group(0), guard, 1)
+                guard_zero = (
+                    f"{indent}if {den_var} == 0:\n"
+                    f"{indent}    return 0.0\n"
+                    f"{indent}return {num_var} / {den_var}"
+                )
+                fixed = src.replace(m_div.group(0), guard_err if expects_value_error else guard_err, 1)
+                alt_fixed = src.replace(m_div.group(0), guard_zero, 1)
+                if alt_fixed != src and validator.validate(alt_fixed).get("status") == "valid":
+                    extra_candidates.append({
+                        "origin": "native_ranked_structural_candidate",
+                        "root_cause": "zero_division_unguarded",
+                        "detail": f"Alternative zero-return guard on '{den_var}' in {rel}.",
+                        "patch": {rel: alt_fixed},
+                    })
                 if fixed != src and validator.validate(fixed).get("status") == "valid":
-                    return {
+                    return _ret({
                         "root_cause": "zero_division_unguarded",
                         "target_file": rel,
                         "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: fixed},
                         "detail": f"ZeroDivisionError in {rel}; added explicit non-zero guard on '{den_var}'.",
-                    }
+                    }, trace_locs)
 
             # Exact traceback line assignment division guard inside localized file (e.g. `avg = total / len(items)` or `rate = a / b`)
             file_lines = src.splitlines(keepends=True)
@@ -401,14 +526,14 @@ def _diagnose_failure(
                     )
                     candidate = "".join(file_lines[: t_ln - 1] + [guard_block] + file_lines[t_ln:])
                     if validator.validate(candidate).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "zero_division_localized_empty_collection",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: candidate},
                             "detail": f"ZeroDivisionError at {rel}:{t_ln}; guarded empty '{seq_var}'.",
-                        }
+                        }, trace_locs)
                 m_assign_den = re.match(
                     r"^(\s*)([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+?)\s*/\s*([A-Za-z_][A-Za-z0-9_]*)\s*$",
                     raw_ln,
@@ -422,14 +547,14 @@ def _diagnose_failure(
                     )
                     candidate = "".join(file_lines[: t_ln - 1] + [guard_block] + file_lines[t_ln:])
                     if validator.validate(candidate).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "zero_division_localized_line",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: candidate},
                             "detail": f"ZeroDivisionError at {rel}:{t_ln}; added explicit non-zero check on '{den_var}'.",
-                        }
+                        }, trace_locs)
 
         if "AssertionError" in err:
             m_func = re.search(
@@ -456,14 +581,14 @@ def _diagnose_failure(
                 if expected_expr:
                     fixed = src.replace(f"return {expr}", f"return {expected_expr}", 1)
                     if fixed != src and validator.validate(fixed).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "logic_operator_defect",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: fixed},
                             "detail": f"Function '{fn_name}' in {rel} returned '{expr}' instead of '{expected_expr}'.",
-                        }
+                        }, trace_locs)
 
     # 3. Missing package __init__.py or cross-file ImportError symbol typo/relocation
     m_imp_name = re.search(
@@ -494,14 +619,14 @@ def _diagnose_failure(
                         count=1,
                     )
                     if fixed != src and validator.validate(fixed).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "cross_file_import_module_mismatch",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: fixed},
                             "detail": f"Relocated import of '{bad_sym}' in {rel} from '{from_mod}' to '{real_mod}'.",
-                        }
+                        }, trace_locs)
             # Otherwise check if bad_sym is a close typo of a symbol actually exported by target_dep
             if target_dep and target_dep in repo_graph["files"]:
                 dep_syms = [s["name"] for s in repo_graph["files"][target_dep]["symbols"] if s["kind"] != "method"]
@@ -509,14 +634,14 @@ def _diagnose_failure(
                 if match:
                     fixed = re.sub(rf"\b{re.escape(bad_sym)}\b", match, src)
                     if fixed != src and validator.validate(fixed).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "cross_file_import_symbol_typo",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: fixed},
                             "detail": f"Fixed cross-file imported symbol typo '{bad_sym}' -> '{match}' in {rel}.",
-                        }
+                        }, trace_locs)
 
     m_mod = re.search(r"(?:ModuleNotFoundError|ImportError):\s*No module named ['\"]([A-Za-z_][A-Za-z0-9_.]*)['\"]", err)
     if m_mod:
@@ -530,14 +655,14 @@ def _diagnose_failure(
             and any(pkg_dir.glob("*.py"))
         ):
             rel_init = f"{top_pkg}/__init__.py"
-            return {
+            return _ret({
                 "root_cause": "missing_package_init",
                 "target_file": rel_init,
                 "localized_candidates": loc_candidates[:3],
                 "repairable": True,
                 "patch": {rel_init: f'"""Package initializer for {top_pkg}."""\n'},
                 "detail": f"Missing package marker '{rel_init}' for local workspace package '{top_pkg}'.",
-            }
+            }, trace_locs)
 
     # 4. NameError: missing safe stdlib import, cross-file missing repo import, or localized typo
     safe_stdlib_imports = {
@@ -560,14 +685,14 @@ def _diagnose_failure(
                     and inspect_sandbox_code_policy(candidate).get("ok")
                 ):
                     rel = pyf.relative_to(ws_root).as_posix()
-                    return {
+                    return _ret({
                         "root_cause": "missing_safe_stdlib_import",
                         "target_file": rel,
                         "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {rel: candidate},
                         "detail": f"Added missing safe stdlib import 'import {missing_sym}' in {rel}.",
-                    }
+                    }, trace_locs)
 
         # Check cross-file repository symbol_index for unambiguous missing import
         repo_defs = [
@@ -589,14 +714,14 @@ def _diagnose_failure(
                         continue
                     candidate = _insert_import_line(src, f"from {def_mod} import {missing_sym}")
                     if validator.validate(candidate).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "missing_cross_file_import",
                             "target_file": rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {rel: candidate},
                             "detail": f"Added missing cross-file import 'from {def_mod} import {missing_sym}' in {rel}.",
-                        }
+                        }, trace_locs)
 
         # Check local/imported identifier typo inside the exact traceback line
         for t_rel, t_ln in reversed(trace_locs):
@@ -630,14 +755,14 @@ def _diagnose_failure(
                 new_line = re.sub(rf"\b{re.escape(missing_sym)}\b", match, lines[t_ln - 1], count=1)
                 candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
                 if candidate != src and validator.validate(candidate).get("status") == "valid":
-                    return {
+                    return _ret({
                         "root_cause": "localized_identifier_typo",
                         "target_file": t_rel,
                         "localized_candidates": loc_candidates[:3],
                         "repairable": True,
                         "patch": {t_rel: candidate},
                         "detail": f"Fixed identifier typo '{missing_sym}' -> '{match}' at {t_rel}:{t_ln}.",
-                    }
+                    }, trace_locs)
 
     # 5. AttributeError: attribute/method typo on localized class or traceback line
     m_attr = re.search(r"has no attribute ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", err)
@@ -664,14 +789,14 @@ def _diagnose_failure(
                     new_line = re.sub(rf"\.{re.escape(bad_attr)}\b", f".{good_attr}", lines[t_ln - 1], count=1)
                     candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
                     if candidate != src and validator.validate(candidate).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "localized_attribute_typo",
                             "target_file": t_rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {t_rel: candidate},
                             "detail": f"Fixed attribute typo '.{bad_attr}' -> '.{good_attr}' at {t_rel}:{t_ln}.",
-                        }
+                        }, trace_locs)
 
     # 6. TypeError: unexpected keyword argument mismatch across caller and callee AST signature
     m_kw = re.search(r"TypeError:\s*(?:[A-Za-z_][A-Za-z0-9_.]*\.)?([A-Za-z_][A-Za-z0-9_]*)\(\)\s*got an unexpected keyword argument ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"]", err)
@@ -704,21 +829,21 @@ def _diagnose_failure(
                     new_line = re.sub(rf"\b{re.escape(bad_kw)}(\s*=)", rf"{good_kw}\1", lines[t_ln - 1], count=1)
                     candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
                     if candidate != src and validator.validate(candidate).get("status") == "valid":
-                        return {
+                        return _ret({
                             "root_cause": "cross_file_kwarg_mismatch",
                             "target_file": t_rel,
                             "localized_candidates": loc_candidates[:3],
                             "repairable": True,
                             "patch": {t_rel: candidate},
                             "detail": f"Fixed call-site keyword typo '{bad_kw}=' -> '{good_kw}=' for '{callee_name}()' at {t_rel}:{t_ln}.",
-                        }
+                        }, trace_locs)
 
-    return {
+    return _ret({
         "root_cause": "unclassified_runtime_failure",
         "localized_candidates": loc_candidates[:3],
         "repairable": False,
         "detail": err[:400] or "Tests failed without an automatically determinable safe patch.",
-    }
+    }, trace_locs)
 
 
 def run_autonomous_repair_loop(
@@ -804,23 +929,56 @@ def run_autonomous_repair_loop(
             "external_models_used": False,
         }
 
-    # 4. Diagnose -> Repair -> Retest bounded loop
+    # 4. Diagnose -> Generate/Rank Native Patch -> Repair -> Retest bounded loop
     latest_test = initial_test
     rounds_used = 0
+    tried_sigs: set[str] = set()
+    alt_candidates_queue: list[dict[str, Any]] = []
+    last_manifest: dict[str, Any] | None = None
     for round_idx in range(1, bounded_rounds + 1):
         rounds_used = round_idx
-        diag = _diagnose_failure(latest_test.get("stderr") or "", ws)
+        diag = _diagnose_failure(latest_test.get("stderr") or "", ws, command=goal)
+        if diag.get("patch_manifest"):
+            last_manifest = diag["patch_manifest"]
         stages.append({
             "stage": f"diagnose_round_{round_idx}",
             "status": "COMPLETED",
             "root_cause": diag.get("root_cause"),
             "repairable": diag.get("repairable"),
+            "generation_mode": diag.get("generation_mode"),
             "detail": diag.get("detail"),
         })
-        if not diag.get("repairable") or not diag.get("patch"):
+
+        chosen_patch: dict[str, str] | None = diag.get("patch") if diag.get("repairable") else None
+        if chosen_patch:
+            sig = hashlib.sha256(str(sorted(chosen_patch.items())).encode("utf-8")).hexdigest()
+            if sig in tried_sigs:
+                chosen_patch = None
+            else:
+                tried_sigs.add(sig)
+                for cand in (diag.get("candidate_patches") or [])[1:]:
+                    alt_edits = cand.get("edits")
+                    if alt_edits:
+                        alt_sig = hashlib.sha256(str(sorted(alt_edits.items())).encode("utf-8")).hexdigest()
+                        if alt_sig not in tried_sigs:
+                            alt_candidates_queue.append(cand)
+
+        if not chosen_patch and alt_candidates_queue:
+            next_alt = alt_candidates_queue.pop(0)
+            alt_edits = next_alt.get("edits")
+            if alt_edits:
+                # Restore before trying alternative hypothesis cleanly
+                tx.rollback()
+                tx = WorkspaceTransaction(ws)
+                if candidate_patch:
+                    tx.apply_edits(candidate_patch)
+                chosen_patch = alt_edits
+                tried_sigs.add(hashlib.sha256(str(sorted(chosen_patch.items())).encode("utf-8")).hexdigest())
+
+        if not chosen_patch:
             break
 
-        patch_res = tx.apply_edits(diag["patch"])
+        patch_res = tx.apply_edits(chosen_patch)
         if not patch_res["ok"]:
             stages.append({"stage": f"repair_round_{round_idx}", "status": "BLOCKED", "detail": patch_res.get("error")})
             break
@@ -829,6 +987,7 @@ def run_autonomous_repair_loop(
             "stage": f"repair_round_{round_idx}",
             "status": "COMPLETED",
             "changed_files": patch_res["changed_files"],
+            "generation_mode": diag.get("generation_mode"),
         })
 
         latest_test = run_workspace_unittest(ws, pattern=test_pattern, timeout_s=6.0)
@@ -849,6 +1008,7 @@ def run_autonomous_repair_loop(
                 "changed_files": list(tx.changed_files),
                 "diffs": dict(tx.diffs),
                 "test_evidence": latest_test,
+                "patch_manifest": last_manifest,
                 "stages": stages,
                 "duration_ms": total_ms,
                 "external_models_used": False,

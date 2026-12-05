@@ -45,14 +45,20 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+_PYTHON_CORE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = _PYTHON_CORE_DIR.parent
+for _sys_p in (str(REPO_ROOT), str(_PYTHON_CORE_DIR)):
+    if _sys_p not in sys.path:
+        sys.path.insert(0, _sys_p)
 
 from bug_localization import localize_bug
 from continual_learning import run_continual_learning_round
 from legacy_compat import PythonSyntaxValidator
 from native_neural import train_neural_model
+from native_patch_generator import (
+    generate_and_rank_repo_patches,
+    verify_and_refine_in_isolated_workspace,
+)
 import repo_repair
 from tool_center import get_tool_center_registry
 from tool_center.sandbox import inspect_sandbox_code_policy, run_workspace_unittest
@@ -514,6 +520,7 @@ def _reason_and_plan(
     candidate_edits: dict[str, str] | None,
     stderr_input: str | None,
     data_dir: Path,
+    precomputed_repo_diag: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     intent = understand["intent"]
     has_mutations = bool(candidate_edits) or (intent == "code_repair_and_verify" and bool(stderr_input))
@@ -598,7 +605,12 @@ def _reason_and_plan(
 
     if workspace_dir and workspace_dir.exists() and (stderr_input or any(workspace_dir.rglob("*.py"))):
         if stderr_input:
-            diag = _diagnose_failure(stderr_input, workspace_dir)
+            diag = _diagnose_failure(
+                stderr_input,
+                workspace_dir,
+                conn=conn,
+                command=understand["command"],
+            )
             root_causes.append(diag)
             detected_errors.append({
                 "file": diag.get("target_file") or workspace_dir.name,
@@ -620,10 +632,23 @@ def _reason_and_plan(
                         "kind": "SyntaxError",
                         "problems": sv.get("problems"),
                     })
-                    diag = _diagnose_failure(f"SyntaxError in {rel_ws}", workspace_dir)
+                    diag = _diagnose_failure(
+                        f"SyntaxError in {rel_ws}",
+                        workspace_dir,
+                        conn=conn,
+                        command=understand["command"],
+                    )
                     root_causes.append(diag)
-    elif stderr_input and target_obj and target_obj != REPO_ROOT and target_obj.exists():
-        diag = _diagnose_failure(stderr_input, REPO_ROOT, scope_rel=understand["target_path"])
+    elif precomputed_repo_diag is not None:
+        root_causes.append(precomputed_repo_diag)
+    elif stderr_input and target_obj and target_obj.exists():
+        diag = _diagnose_failure(
+            stderr_input,
+            REPO_ROOT,
+            scope_rel=understand["target_path"],
+            conn=conn,
+            command=understand["command"],
+        )
         root_causes.append(diag)
 
     dependency_analysis = {
@@ -652,6 +677,28 @@ def _reason_and_plan(
         else {"ok": True, "status": "NOT_RUN", "candidates": [], "signals_used": []}
     )
 
+    native_patch_summary: dict[str, Any] = {
+        "status": "NOT_RUN",
+        "external_models_used": False,
+    }
+    for rc in root_causes:
+        if isinstance(rc.get("patch_manifest"), dict):
+            pm = rc["patch_manifest"]
+            native_patch_summary = {
+                "status": "READY" if rc.get("repairable") else "UNREPAIRABLE",
+                "generation_mode": pm.get("generation_mode"),
+                "selected_origin": pm.get("selected_origin"),
+                "candidates_evaluated": pm.get("candidates_evaluated", 0),
+                "candidates_valid": pm.get("candidates_valid", 0),
+                "target_files": pm.get("target_files", []),
+                "symbols_touched": pm.get("symbols_touched", []),
+                "native_model_provenance": pm.get("native_model_provenance"),
+                "confirmed_findings": rc.get("confirmed_findings", []),
+                "hypotheses": rc.get("hypotheses", []),
+                "external_models_used": False,
+            }
+            break
+
     return {
         "goal": understand["command"],
         "intent": intent,
@@ -667,6 +714,7 @@ def _reason_and_plan(
             "candidates": bug_loc.get("candidates", []),
             "signals_used": bug_loc.get("signals_used", []),
         },
+        "native_patch_generation": native_patch_summary,
         "capability_honesty_audit": {
             "native_model_supports_verified": native_honesty.get("verified_capabilities", []),
             "native_model_unverified": native_honesty.get("unverified_capabilities", []),
@@ -770,16 +818,31 @@ def _run_verification_suite(
     user_role: str,
     data_dir: Path,
     run_unittest_flag: bool = True,
+    repo_verify_tests: list[str] | None = None,
 ) -> dict[str, Any]:
     syntax_res, ast_res, type_res = _collect_ast_and_syntax_checks(
         target_obj=target_obj,
         workspace_dir=workspace_dir,
     )
 
-    # Unit test runner: run inside confined sandbox workspace if test_*.py exists, or run self-contained test probe
+    # Unit test runner: run repo_verify_tests if scoped repo verification requested, else workspace unittest or probe
     unit_res: dict[str, Any] = {"status": "NOT RUN", "passed": 0, "failed": 0, "duration_ms": 0.0, "detail": "No workspace test suite executed."}
     ws_tests = sorted(workspace_dir.rglob("test_*.py")) if (workspace_dir and workspace_dir.exists()) else []
-    if run_unittest_flag and ws_tests and workspace_dir is not None:
+    if run_unittest_flag and repo_verify_tests:
+        rt = repo_repair.run_repo_tests(REPO_ROOT, repo_verify_tests)
+        unit_ok = rt.get("status") == "PASS"
+        unit_res = {
+            "status": "PASS" if unit_ok else "FAIL",
+            "workspace": "repository",
+            "test_files": list(repo_verify_tests),
+            "returncode": rt.get("returncode"),
+            "command": rt.get("command"),
+            "tail": str(rt.get("tail") or "")[-1500:],
+        }
+        evidence_items.append(
+            _make_evidence("unit_tests", "Repository Unittest Run", "Workflow Engine", unit_res)
+        )
+    elif run_unittest_flag and ws_tests and workspace_dir is not None:
         ut = run_workspace_unittest(workspace_dir, timeout_s=6.0)
         unit_ok = bool(ut.get("ok"))
         unit_res = {
@@ -1306,6 +1369,11 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     repo_edits_raw = payload.get("repo_edits") if isinstance(payload.get("repo_edits"), dict) else None
     repo_verify_tests_raw = payload.get("repo_verify_tests") if isinstance(payload.get("repo_verify_tests"), list) else None
     repo_plan: dict[str, Any] | None = None
+    clean_verify_tests: list[str] = []
+    auto_isolated_verification: dict[str, Any] | None = None
+    auto_patch_manifest: dict[str, Any] | None = None
+    auto_diag: dict[str, Any] | None = None
+
     if repo_edits_raw:
         # Real-repository patches are only possible through the Admin ApprovalGate (never read_only, never tier2 bypass).
         if permission_policy != "approval_required":
@@ -1317,14 +1385,14 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         repo_plan = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, repo_edits_raw, repo_verify_tests_raw)
         if not repo_plan.get("ok"):
             return {"ok": False, "status": "BLOCKED", "error": repo_plan.get("error") or "Repository patch rejected."}
-    elif apply_repair and repo_verify_tests_raw and target_rel not in {".", ""}:
+        clean_verify_tests = list(repo_plan.get("test_paths") or [])
+    elif apply_repair and repo_verify_tests_raw:
         if permission_policy != "approval_required":
             return {
                 "ok": False,
                 "status": "BLOCKED",
                 "error": f"Permission policy '{permission_policy}' cannot patch the repository; use 'approval_required'.",
             }
-        clean_verify_tests: list[str] = []
         for raw_t in repo_verify_tests_raw:
             tp, tn, terr = repo_repair._resolve_scoped(REPO_ROOT, ".", str(raw_t))
             if terr or tp is None or not tn.endswith(".py") or not tp.is_file():
@@ -1335,11 +1403,33 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             if probe.get("status") == "FAIL":
                 stderr_input = str(probe.get("tail") or "").strip() or None
         if stderr_input:
-            auto_diag = _diagnose_failure(stderr_input, REPO_ROOT, scope_rel=target_rel)
-            if auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
-                planned = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, auto_diag["patch"], clean_verify_tests)
-                if planned.get("ok"):
-                    repo_plan = planned
+            auto_diag = _diagnose_failure(
+                stderr_input,
+                REPO_ROOT,
+                scope_rel=target_rel,
+                conn=conn,
+                command=command,
+            )
+            auto_patch_manifest = auto_diag.get("patch_manifest")
+            candidates = list(auto_diag.get("candidate_patches") or [])
+            if not candidates and auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
+                candidates = [{"origin": "diagnosis_patch", "edits": auto_diag["patch"], "root_cause": auto_diag.get("root_cause")}]
+            if candidates:
+                auto_isolated_verification = verify_and_refine_in_isolated_workspace(
+                    REPO_ROOT,
+                    candidates,
+                    clean_verify_tests,
+                    scope_rel=target_rel,
+                    max_candidates=3,
+                )
+                if auto_isolated_verification.get("ok") and auto_isolated_verification.get("verified_candidate"):
+                    chosen_edits = auto_isolated_verification["verified_candidate"]["edits"]
+                    planned = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, chosen_edits, clean_verify_tests)
+                    if planned.get("ok"):
+                        planned["patch_manifest"] = auto_patch_manifest
+                        planned["isolated_verification"] = auto_isolated_verification
+                        planned["native_model_provenance"] = auto_diag.get("native_model_provenance")
+                        repo_plan = planned
     external_runtime_status = payload.get("external_runtime_status") if isinstance(payload.get("external_runtime_status"), dict) else None
 
     run_id = str(uuid.uuid4())
@@ -1371,19 +1461,32 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         candidate_edits=candidate_edits,
         stderr_input=stderr_input,
         data_dir=data_dir,
+        precomputed_repo_diag=auto_diag,
     )
-    # If auto-repair requested & no explicit candidate_edits supplied, see if root-cause analyzer synthesized a safe patch
+    if auto_isolated_verification is not None:
+        plan_out["isolated_pre_approval_verification"] = auto_isolated_verification
+    # If auto-repair requested & no explicit candidate_edits supplied, see if root-cause analyzer + R4 synthesized a safe patch
     proposed_edits: dict[str, str] | None = candidate_edits
     if not proposed_edits and apply_repair and not repo_verify_tests_raw:
         for rc in plan_out.get("root_cause_analysis") or []:
             if rc.get("repairable") and isinstance(rc.get("patch"), dict):
                 proposed_edits = {str(k): str(v) for k, v in rc["patch"].items()}
+                auto_patch_manifest = rc.get("patch_manifest")
                 break
 
     t2_end = _now_iso()
     ev_reason = _make_evidence("reasoning_plan", "Multi-Step Plan & Root Cause Analysis", "Workflow Engine", plan_out)
 
     evidence_items: list[dict[str, Any]] = [ev_understand, ev_reason]
+    if auto_isolated_verification is not None:
+        evidence_items.append(
+            _make_evidence(
+                "isolated_pre_approval_verification",
+                "Isolated Pre-Approval Patch Verification & Refinement",
+                "Workflow Engine",
+                auto_isolated_verification,
+            )
+        )
     tool_activity: list[dict[str, Any]] = []
     reg = get_tool_center_registry()
 
@@ -1495,11 +1598,27 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
                     return {"ok": False, "status": "BLOCKED", "error": f"Path '{rel_p}' escapes confined workspace."}
                 before = confined.read_text(encoding="utf-8", errors="replace") if confined.exists() else ""
                 diff_previews[str(rel_p)] = compute_unified_diff(str(rel_p), before, str(body))
+        diff_ev_payload: dict[str, Any] = {
+            "workspace": ws_name,
+            "scope": "repository" if repo_plan else "sandbox",
+            "diffs": diff_previews,
+            "files": sorted(edits_to_preview.keys()),
+        }
+        if repo_plan and repo_plan.get("patch_manifest"):
+            diff_ev_payload["patch_manifest"] = repo_plan["patch_manifest"]
+        elif auto_patch_manifest:
+            diff_ev_payload["patch_manifest"] = auto_patch_manifest
+        if repo_plan and repo_plan.get("isolated_verification"):
+            diff_ev_payload["isolated_verification"] = {
+                "ok": repo_plan["isolated_verification"].get("ok"),
+                "status": repo_plan["isolated_verification"].get("status"),
+                "rounds_used": repo_plan["isolated_verification"].get("rounds_used"),
+            }
         diff_ev = _make_evidence(
             "diff_preview",
             f"Pending Patch Diff Preview ({'repository' if repo_plan else ws_name})",
             "Workflow Engine",
-            {"workspace": ws_name, "scope": "repository" if repo_plan else "sandbox", "diffs": diff_previews, "files": sorted(edits_to_preview.keys())},
+            diff_ev_payload,
         )
         evidence_items.append(diff_ev)
         t3_end = _now_iso()
@@ -1509,15 +1628,16 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "permission_required": True,
             "approved_by": None,
             "latency_ms": 0.0,
-            "summary": f"Awaiting Admin ApprovalGate before mutating {len(edits_to_preview)} file(s) in sandbox '{ws_name}'.",
+            "summary": f"Awaiting Admin ApprovalGate before mutating {len(edits_to_preview)} file(s) in {'repository' if repo_plan else f'sandbox {ws_name!r}'}.",
             "evidence_sha256": diff_ev["sha256"],
-            "output": {"workspace": ws_name, "diffs": diff_previews},
+            "output": {"workspace": ws_name, "diffs": diff_previews, "patch_manifest": diff_ev_payload.get("patch_manifest")},
         })
         pending_action = {
             "kind": "confined_workspace_patch",
             "workspace": ws_name,
             "edits": edits_to_preview,
             "diff_evidence_sha256": diff_ev["sha256"],
+            "patch_manifest": auto_patch_manifest,
         }
         if repo_plan:
             pending_action = {
@@ -1527,6 +1647,8 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
                 "base_sha256": repo_plan["base_sha256"],
                 "test_paths": repo_plan["test_paths"],
                 "diff_evidence_sha256": diff_ev["sha256"],
+                "patch_manifest": repo_plan.get("patch_manifest"),
+                "native_model_provenance": repo_plan.get("native_model_provenance"),
             }
         cycle = [
             {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Parsed intent '{understand_out['intent']}' ({len(matched_memory)} verified memory hits)", "started_at": t1_start, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
@@ -1635,6 +1757,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             user_role=user_role,
             data_dir=data_dir,
             run_unittest_flag=True,
+            repo_verify_tests=clean_verify_tests or None,
         )
     t4_end = _now_iso()
 
@@ -1820,8 +1943,14 @@ def _approve_repository_patch(
 
     ev_applied = _make_evidence(
         "applied_diff", "Approved Repository Patch", "Workflow Engine",
-        {"changed_files": applied["changed_files"], "after_sha256": applied["after_sha256"],
-         "base_sha256": pending_action.get("base_sha256"), "diffs_evidence_sha256": pending_action.get("diff_evidence_sha256")},
+        {
+            "changed_files": applied["changed_files"],
+            "after_sha256": applied["after_sha256"],
+            "base_sha256": pending_action.get("base_sha256"),
+            "diffs_evidence_sha256": pending_action.get("diff_evidence_sha256"),
+            "patch_manifest": pending_action.get("patch_manifest"),
+            "native_model_provenance": pending_action.get("native_model_provenance"),
+        },
     )
     evidence_items.append(ev_applied)
 
