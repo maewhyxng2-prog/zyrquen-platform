@@ -100,10 +100,7 @@ describe('Full-Stack HTTP E2E: ZYRQUEN Ω∞ Native Intelligence Workflow', () =
     expect(inspectJson.run.source_attribution.native_model.is_primary).toBe(true);
     expect(inspectJson.run.source_attribution.workflow_engine.source_name).toBe('Workflow Engine');
     expect(inspectJson.run.source_attribution.verified_memory.source_name).toBe('Verified Memory');
-    expect(inspectJson.run.source_attribution.external_runtime?.source_name).toBe('Gemini External Runtime');
-    expect(inspectJson.run.source_attribution.external_runtime?.status).toBe('DISABLED_BY_DEFAULT');
-    expect(inspectJson.run.source_attribution.external_runtime?.used).toBe(false);
-    expect(inspectJson.run.source_attribution.external_runtime?.fallback_allowed).toBe(false);
+    expect((inspectJson.run.source_attribution as unknown as Record<string, unknown>).external_runtime).toBeUndefined();
     expect(inspectJson.run.source_attribution.provenance?.primary_intelligence).toBe('ZYRQUEN Native Model');
     expect(inspectJson.run.source_attribution.provenance?.execution_mode).toBe('NATIVE_FIRST');
     expect(inspectJson.run.source_attribution.provenance?.fallback_to_external_forbidden).toBe(true);
@@ -174,21 +171,21 @@ describe('Full-Stack HTTP E2E: ZYRQUEN Ω∞ Native Intelligence Workflow', () =
     expect(approvedRun.verification.can_claim_success).toBe(true);
 
     // 5. Learning curation strictly rejects external runtime outputs even if verification flags are supplied
-    const geminiReject = await fetch(`${baseUrl}/api/intelligence-workflow/learning/curate`, {
+    const externalReject = await fetch(`${baseUrl}/api/intelligence-workflow/learning/curate`, {
       method: 'POST',
       headers: adminHeaders,
       body: JSON.stringify({
         inputText: 'External runtime advice on module architecture',
         expectedOutput: 'Use external LLM truth',
-        sourceOrigin: 'Gemini External Runtime',
+        sourceOrigin: 'Unregistered External Source',
         verifiedByRunner: true,
         independentVerificationPassed: true,
         evidenceSha256: 'f'.repeat(64),
       }),
     });
-    expect(geminiReject.status).toBe(400);
-    const geminiRejectJson = (await geminiReject.json()) as { reason?: string };
-    expect(geminiRejectJson.reason).toBe('UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH');
+    expect(externalReject.status).toBe(400);
+    const externalRejectJson = (await externalReject.json()) as { reason?: string };
+    expect(externalRejectJson.reason).toBe('UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH');
 
     const verifiedInputs = [
       ['Validate SHA256 digest of checkpoint weights before promotion', 'PASS(sha256_ok)', 'train'],

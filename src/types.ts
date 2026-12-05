@@ -1461,13 +1461,11 @@ export interface IntelligenceSourceEntry {
   candidate_checkpoint_id?: string | null;
   verified_capabilities?: string[];
   unverified_capabilities?: string[];
-  advisory_preview?: string | null;
 }
 
 export interface IntelligenceProvenanceSummary {
   primary_intelligence: string;
   execution_mode: string;
-  external_runtime_default: string;
   fallback_to_external_forbidden: boolean;
   sources_invoked: string[];
   external_output_excluded_from_ground_truth: boolean;
@@ -1479,7 +1477,6 @@ export interface IntelligenceSourceSeparation {
   native_model: IntelligenceSourceEntry;
   workflow_engine: IntelligenceSourceEntry;
   verified_memory: IntelligenceSourceEntry;
-  external_runtime?: IntelligenceSourceEntry;
   provenance?: IntelligenceProvenanceSummary;
 }
 

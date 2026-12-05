@@ -29,7 +29,7 @@ import sys
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 _PYTHON_CORE = Path(__file__).resolve().parent.parent
 _REPO_ROOT = _PYTHON_CORE.parent

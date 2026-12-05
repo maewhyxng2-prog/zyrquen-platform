@@ -684,7 +684,7 @@ def register_automation_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="รัน Workflow กลาง, ประกอบแผน, แตกเป้าหมาย, วิเคราะห์สาเหตุเชิงเหตุผล, เปรียบเทียบกลยุทธ์, ประเมินความไม่แน่นอน, ปรับแผน และเรียนรู้จากผลลัพธ์จริง",
         category="automation",
-        dependencies=("python_core.zyrquen_core", "apps.core.workflow.governance"),
+        dependencies=("python_core.zyrquen_core",),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
@@ -692,7 +692,6 @@ def register_automation_toolkit(registry: Any) -> None:
             "python_core/dag_executor.py",
             "python_core/tool_center/orchestrator.py",
             "python_core/tool_center/task_memory.py",
-            "apps/core/workflow/governance.py",
         ),
         documentation="ประสานงานผ่าน Workflow Engine กลางเพียงตัวเดียวและสนับสนุน Intelligence Core ในการวางแผน ตัดสินใจ และเรียนรู้จากผลลัพธ์จริง",
     )

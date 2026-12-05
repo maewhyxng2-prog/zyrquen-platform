@@ -2766,7 +2766,6 @@ def handle_action(action: str, payload: dict) -> dict:
     if action == "iw_overview":
         res = get_intelligence_workflow_overview(
             conn,
-            external_runtime_status=payload.get("external_runtime_status"),
         )
         conn.close()
         return res

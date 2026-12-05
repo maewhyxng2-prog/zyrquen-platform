@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-pass # legacy removed
+from research_url import validate_research_url
 import tools_engine as te
 
 from ..contracts import CapabilitySpec, ToolkitManifest

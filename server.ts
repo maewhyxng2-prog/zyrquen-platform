@@ -12,6 +12,8 @@ import {
   runFallbackCoreCommand,
   runFallbackDbBridge,
 } from './src/server/server_fallback.ts';
+import { fallbackStorePersistence } from './src/server/server_fallback.ts';
+import { initPgPersistence, pgStatus, schedulePersist } from './src/server/pg_persistence.ts';
 import { getAdminGitSyncStatus } from './src/server/server_git_status.ts';
 
 dotenv.config();
@@ -311,16 +313,20 @@ async function runPythonScript<T = Record<string, unknown>>(
     }
   }
 
+  let fallbackResult: unknown;
   if (scriptName === 'db_bridge.py') {
-    return runFallbackDbBridge(
+    fallbackResult = runFallbackDbBridge(
       String(input.action || ''),
       (input.payload as Record<string, unknown>) || {}
-    ) as unknown as T;
+    );
+  } else {
+    fallbackResult = runFallbackCoreCommand(
+      String(input.cmd || ''),
+      (input.payload as Record<string, unknown>) || {}
+    );
   }
-  return runFallbackCoreCommand(
-    String(input.cmd || ''),
-    (input.payload as Record<string, unknown>) || {}
-  ) as unknown as T;
+  schedulePersist();
+  return fallbackResult as T;
 }
 
 function hashPassword(password: string): string {
@@ -923,108 +929,15 @@ function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction) {
   next();
 }
 
-// Optional External Runtime Adapter (DISABLED BY DEFAULT; never auto-invoked, never fallback when Native fails)
-function isExternalRuntimeEnabledByOperator(): boolean {
-  return ['1', 'true', 'yes'].includes(
-    String(process.env.ZYRQUEN_ENABLE_EXTERNAL_RUNTIME || '')
-      .trim()
-      .toLowerCase()
-  );
-}
-
-function getGeminiExternalRuntimeStatus(overrides: Record<string, unknown> = {}) {
-  const advisoryUrl = (process.env.ZYRQUEN_EXTERNAL_ADVISORY_URL || '').trim();
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const enabled = isExternalRuntimeEnabledByOperator();
-  const configured = Boolean(enabled && apiKey && advisoryUrl.startsWith('https://'));
-  return {
-    enabled,
-    enabled_by_default: false,
-    auto_invoke: false,
-    fallback_allowed: false,
-    primary_intelligence: 'ZYRQUEN Native Model',
-    configured,
-    used: false,
-    status: configured ? 'STANDBY_OPT_IN' : 'DISABLED_BY_DEFAULT',
-    verified_as_ground_truth: false,
-    used_for_native_evaluation: false,
-    used_as_learning_evidence: false,
-    ...overrides,
-  };
-}
-
-async function invokeGeminiExternalAdvisory(command: string, requested: boolean) {
-  const advisoryUrl = (process.env.ZYRQUEN_EXTERNAL_ADVISORY_URL || '').trim();
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const enabled = isExternalRuntimeEnabledByOperator();
-  if (!enabled || !apiKey || !advisoryUrl.startsWith('https://')) {
-    return getGeminiExternalRuntimeStatus({
-      used: false,
-      status: 'DISABLED_BY_DEFAULT',
-      note: 'Optional External Runtime is DISABLED BY DEFAULT; ZYRQUEN Native Model runs as primary intelligence with zero external fallback.',
-    });
-  }
-  if (!requested) {
-    return getGeminiExternalRuntimeStatus({
-      used: false,
-      status: 'STANDBY_OPT_IN',
-      note: 'Optional External Runtime is on opt-in standby and is never auto-invoked or used as fallback.',
-    });
-  }
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    const resp = await fetch(advisoryUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              {
-                text: `Provide a concise technical analysis hint (max 4 bullets, advisory only, never claim verification) for engineering task: ${command.slice(0, 600)}`,
-              },
-            ],
-          },
-        ],
-      }),
-    });
-    clearTimeout(timer);
-    if (!resp.ok) {
-      return getGeminiExternalRuntimeStatus({
-        used: false,
-        status: 'UNAVAILABLE',
-        note: `Optional External Runtime returned HTTP ${resp.status}; Native-First Workflow Engine continues without external fallback.`,
-      });
-    }
-    const data = (await resp.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
-    return getGeminiExternalRuntimeStatus({
-      used: Boolean(text),
-      status: text ? 'ADVISORY_ONLY' : 'EMPTY',
-      verified_as_ground_truth: false,
-      used_for_native_evaluation: false,
-      used_as_learning_evidence: false,
-      advisory_preview: text ? text.slice(0, 600) : null,
-      note: 'Optional external advisory provenance recorded; excluded from Ground Truth, Native Evaluation, and learning evidence.',
-    });
-  } catch {
-    return getGeminiExternalRuntimeStatus({
-      used: false,
-      status: 'UNAVAILABLE',
-      note: 'Optional External Runtime request failed or timed out; Native-First Workflow Engine continues without external fallback.',
-    });
-  }
-}
-
 export async function createApp(options: { attachVite?: boolean } = {}) {
   await runPythonScript('zyrquen_core.py', { cmd: 'init', payload: {} });
+  if (pythonUnavailable) {
+    try {
+      await initPgPersistence(fallbackStorePersistence);
+    } catch (err) {
+      console.error('[ZYRQUEN] PostgreSQL persistence unavailable:', err instanceof Error ? err.message : err);
+    }
+  }
   await refreshManualOAuthConfigs();
 
   const app = express();
@@ -1131,6 +1044,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         nativeCore: nativeReady ? 'ready' : 'degraded',
         nativeTrainingReady,
         pythonVersion: pyHealth.metrics?.python_version,
+        postgresPersistence: pgStatus(),
         counts: pyHealth.counts,
         timestamp: new Date().toISOString(),
       });
@@ -4053,10 +3967,9 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   );
 
   app.get('/api/intelligence-workflow/overview', requireAuth, async (_req: AuthedRequest, res: Response) => {
-    const extStatus = getGeminiExternalRuntimeStatus();
     const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {
       action: 'iw_overview',
-      payload: { external_runtime_status: extStatus },
+      payload: {},
     });
     res.json(result);
   });
@@ -4080,8 +3993,6 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       res.status(400).json({ ok: false, status: 'BLOCKED', error: 'command is required.' });
       return;
     }
-    const useExternalAdvisory = Boolean(body.useExternalAdvisory ?? body.use_external_advisory ?? false);
-    const extStatus = await invokeGeminiExternalAdvisory(command, useExternalAdvisory);
     const result = await runPythonScript<{ ok: boolean; status?: string; error?: string; run?: unknown }>(
       'db_bridge.py',
       {
@@ -4099,25 +4010,12 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           skip_verify: Boolean(body.skipVerify ?? body.skip_verify ?? false),
           user_id: req.user!.id,
           user_role: req.user!.role,
-          external_runtime_status: extStatus,
         },
       }
     );
     if (!result.ok) {
       res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
       return;
-    }
-    if (extStatus.used) {
-      await runPythonScript('db_bridge.py', {
-        action: 'log_audit',
-        payload: {
-          actor_id: req.user!.id,
-          actor_email: req.user!.email,
-          action: 'EXTERNAL_RUNTIME_ADVISORY_USED',
-          target: String((result.run as { id?: string } | undefined)?.id || 'run'),
-          outcome: 'ADVISORY_PROVENANCE_RECORDED',
-        },
-      });
     }
     res.status(201).json(result);
   });

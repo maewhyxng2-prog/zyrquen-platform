@@ -15,7 +15,7 @@ Implements:
      Integration Tests, Regression, Runtime Probe, SHA-256 Evidence Integrity)
      with fail-closed anti-fake-success enforcement.
   5. Verified Learning Pipeline:
-     - Rejects unverified Gemini/External outputs from Ground Truth
+     - Rejects unverified external outputs from Ground Truth
      - Exact & near-duplicate detection + Data Leakage quarantine
      - Train / Validation / Unseen Test separation
      - OHEM weighting strictly on verified examples & failure root causes
@@ -26,7 +26,6 @@ Implements:
      - ZYRQUEN Native Model (Native Intelligence)
      - Workflow Engine (Orchestration and Execution)
      - Verified Memory (Validated Context and Knowledge)
-     - Gemini External Runtime (External Intelligence)
 """
 
 from __future__ import annotations
@@ -49,7 +48,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from ast import parse
+from static_validation import PythonSyntaxValidator
 from continual_learning import run_continual_learning_round
 from native_neural import train_neural_model
 import repo_repair
@@ -67,7 +66,6 @@ ALLOWED_SOURCE_ORIGINS = frozenset({
     "ZYRQUEN Native Model",
     "Workflow Engine",
     "Verified Memory",
-    "Gemini External Runtime",
 })
 
 _IGNORED_SCAN_DIRS = frozenset({
@@ -346,17 +344,10 @@ def _build_source_attribution(
     *,
     native_status: dict[str, Any],
     memory_hits: int,
-    external_runtime_status: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    ext = external_runtime_status if isinstance(external_runtime_status, dict) else {}
-    ext_enabled = bool(ext.get("enabled", False))
-    ext_configured = bool(ext.get("configured", False))
-    ext_used = bool(ext.get("used", False))
     sources_invoked = ["ZYRQUEN Native Model", "Workflow Engine"]
     if memory_hits > 0:
         sources_invoked.append("Verified Memory")
-    if ext_used:
-        sources_invoked.append("Gemini External Runtime")
 
     return {
         "native_model": {
@@ -390,38 +381,9 @@ def _build_source_attribution(
             "verified_records_used": memory_hits,
             "note": "Only corroborated knowledge_triples (confidence >= 0.8) and verified_learning_queue entries.",
         },
-        "external_runtime": {
-            "source_name": "Gemini External Runtime",
-            "intelligence_class": "External Intelligence",
-            "is_primary": False,
-            "enabled_by_default": False,
-            "auto_invoke": False,
-            "fallback_allowed": False,
-            "enabled": ext_enabled,
-            "active_on_stage": ["REASON"] if ext_used else [],
-            "configured": ext_configured,
-            "used": ext_used,
-            "status": str(
-                ext.get("status")
-                or ("STANDBY_OPT_IN" if (ext_enabled and ext_configured) else "DISABLED_BY_DEFAULT")
-            ),
-            "verified_as_ground_truth": False,
-            "used_for_native_evaluation": False,
-            "used_as_learning_evidence": False,
-            "note": str(
-                ext.get("note")
-                or (
-                    "Optional advisory output only; excluded from Ground Truth, Native Evaluation, and learning evidence."
-                    if ext_used
-                    else "Optional External Runtime is DISABLED BY DEFAULT; Native-First execution with zero external fallback."
-                )
-            ),
-            "advisory_preview": ext.get("advisory_preview") if ext_used else None,
-        },
         "provenance": {
             "primary_intelligence": "ZYRQUEN Native Model",
             "execution_mode": "NATIVE_FIRST",
-            "external_runtime_default": "DISABLED_BY_DEFAULT",
             "fallback_to_external_forbidden": True,
             "sources_invoked": sources_invoked,
             "external_output_excluded_from_ground_truth": True,
@@ -938,7 +900,7 @@ def _insert_learning_record(
     clean_rc = str(root_cause or "").strip() or None
 
     # Rule 1: Strictly forbid external runtime outputs from Ground Truth, Native Evaluation, or verified learning evidence
-    if source_origin == "Gemini External Runtime":
+    if source_origin and source_origin not in ALLOWED_SOURCE_ORIGINS:
         return {
             "ok": False,
             "status": "REJECTED",
@@ -1288,7 +1250,6 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         repo_plan = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, repo_edits_raw, payload.get("repo_verify_tests"))
         if not repo_plan.get("ok"):
             return {"ok": False, "status": "BLOCKED", "error": repo_plan.get("error") or "Repository patch rejected."}
-    external_runtime_status = payload.get("external_runtime_status") if isinstance(payload.get("external_runtime_status"), dict) else None
 
     run_id = str(uuid.uuid4())
     started_ts = _now_iso()
@@ -1401,7 +1362,6 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         source_attr = _build_source_attribution(
             native_status=native_honesty,
             memory_hits=len(matched_memory),
-            external_runtime_status=external_runtime_status,
         )
         with conn:
             conn.execute(
@@ -1497,7 +1457,6 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
         source_attr = _build_source_attribution(
             native_status=native_honesty,
             memory_hits=len(matched_memory),
-            external_runtime_status=external_runtime_status,
         )
         with conn:
             conn.execute(
@@ -1663,7 +1622,6 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     source_attr = _build_source_attribution(
         native_status=native_honesty,
         memory_hits=len(matched_memory),
-        external_runtime_status=external_runtime_status,
     )
 
     with conn:
@@ -2088,20 +2046,17 @@ def curate_verified_learning_item(conn: sqlite3.Connection, payload: dict[str, A
     init_workflow_intelligence_schema(conn)
     source_origin = str(payload.get("source_origin") or "Workflow Engine").strip()
     if source_origin not in ALLOWED_SOURCE_ORIGINS:
-        return {"ok": False, "status": "REJECTED", "error": f"Unknown intelligence source '{source_origin}'."}
+        return {
+            "ok": False,
+            "status": "REJECTED",
+            "reason": "UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH",
+            "error": f"Unknown or external intelligence source '{source_origin}' cannot be Ground Truth, Native Evaluation, or verified learning evidence.",
+        }
 
     verified_by_runner = bool(payload.get("verified_by_runner", False))
     independent_pass = bool(payload.get("independent_verification_passed", False))
     evidence_sha = str(payload.get("evidence_sha256") or "").strip() or None
 
-    # Strictly enforce: External runtime outputs are NEVER accepted as Ground Truth, Native Evaluation, or verified learning evidence
-    if source_origin == "Gemini External Runtime":
-        return {
-            "ok": False,
-            "status": "REJECTED",
-            "reason": "UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH",
-            "error": "Rejected: External runtime output cannot be used as Ground Truth, Native Evaluation, or verified learning evidence.",
-        }
     v_status = "VERIFIED" if (verified_by_runner and independent_pass) else (
         "VERIFIED" if payload.get("record_kind") == "failure_case" and payload.get("root_cause") else "UNVERIFIED"
     )
@@ -2447,8 +2402,6 @@ def get_intelligence_run(conn: sqlite3.Connection, run_id: str) -> dict[str, Any
 
 def get_intelligence_workflow_overview(
     conn: sqlite3.Connection,
-    *,
-    external_runtime_status: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     init_workflow_intelligence_schema(conn)
     run_rows = conn.execute(
@@ -2488,7 +2441,6 @@ def get_intelligence_workflow_overview(
     source_sep = _build_source_attribution(
         native_status=native_status,
         memory_hits=verified_count,
-        external_runtime_status=external_runtime_status,
     )
     return {
         "ok": True,
@@ -2505,12 +2457,3 @@ def get_intelligence_workflow_overview(
         "native_model_status": native_status,
         "source_separation": source_sep,
     }
-
-
-class PythonSyntaxValidator:
-    def validate(self, code_str: str):
-        try:
-            parse(code_str)
-            return True
-        except Exception:
-            return False

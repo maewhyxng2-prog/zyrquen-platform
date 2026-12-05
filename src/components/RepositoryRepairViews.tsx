@@ -580,12 +580,6 @@ export function RepositoryRepairView({
                   {activeRun.source_attribution.provenance?.execution_mode || 'NATIVE_FIRST'}
                 </dd>
               </div>
-              {activeRun.source_attribution.external_runtime?.used && (
-                <div className="flex items-center justify-between py-2">
-                  <dt className="text-[var(--color-text-muted)]">External Advisory</dt>
-                  <dd className="font-mono text-[var(--color-warning)]">ADVISORY_ONLY</dd>
-                </div>
-              )}
             </dl>
           </div>
         </section>

@@ -69,7 +69,6 @@ function makeSampleRun(overrides?: Partial<IntelligenceWorkflowRun>): Intelligen
       native_model: { source_name: 'ZYRQUEN Native Model', intelligence_class: 'Native Intelligence', active_on_stage: ['LEARN'], status: 'UNVERIFIED' },
       workflow_engine: { source_name: 'Workflow Engine', intelligence_class: 'Orchestration and Execution', active_on_stage: ['UNDERSTAND', 'REASON', 'ACT', 'VERIFY'], status: 'ACTIVE' },
       verified_memory: { source_name: 'Verified Memory', intelligence_class: 'Validated Context and Knowledge', active_on_stage: ['UNDERSTAND', 'LEARN'], status: 'ACTIVE' },
-      external_runtime: { source_name: 'Gemini External Runtime', intelligence_class: 'External Intelligence', active_on_stage: [], status: 'UNCONFIGURED', used: false },
     },
     pending_action: { kind: 'confined_workspace_patch' },
     created_by: 'u-1',

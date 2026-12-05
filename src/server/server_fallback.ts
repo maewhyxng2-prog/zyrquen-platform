@@ -250,6 +250,24 @@ const store = {
   orchestrations: [] as AnyRecord[],
 };
 
+export const fallbackStorePersistence = {
+  snapshot(): Record<string, unknown> {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(store)) {
+      out[k] = v instanceof Map ? Array.from(v.entries()) : v;
+    }
+    return out;
+  },
+  hydrate(data: Record<string, unknown>): void {
+    const target = store as unknown as Record<string, unknown>;
+    for (const [k, v] of Object.entries(data)) {
+      if (!(k in target) || v === null || v === undefined) continue;
+      if (target[k] instanceof Map) target[k] = new Map(v as Array<[string, never]>);
+      else if (Array.isArray(target[k]) && Array.isArray(v)) target[k] = v;
+    }
+  },
+};
+
 function nowIso(): string {
   return new Date().toISOString();
 }
@@ -1841,7 +1859,6 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
   }
 
   if (action === 'iw_overview') {
-    const ext = (payload.external_runtime_status as AnyRecord) || {};
     return {
       ok: true,
       runs: [],
@@ -1893,27 +1910,9 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
           status: store.triples.length > 0 ? 'ACTIVE' : 'NO_MATCHES',
           verified_records_used: store.triples.length,
         },
-        external_runtime: {
-          source_name: 'Gemini External Runtime',
-          intelligence_class: 'External Intelligence',
-          is_primary: false,
-          enabled_by_default: false,
-          auto_invoke: false,
-          fallback_allowed: false,
-          enabled: false,
-          active_on_stage: [],
-          configured: Boolean(ext.configured),
-          used: false,
-          status: String(ext.status || 'DISABLED_BY_DEFAULT'),
-          verified_as_ground_truth: false,
-          used_for_native_evaluation: false,
-          used_as_learning_evidence: false,
-          note: String(ext.note || 'Optional External Runtime is DISABLED BY DEFAULT; Native-First execution with zero external fallback.'),
-        },
         provenance: {
           primary_intelligence: 'ZYRQUEN Native Model',
           execution_mode: 'NATIVE_FIRST',
-          external_runtime_default: 'DISABLED_BY_DEFAULT',
           fallback_to_external_forbidden: true,
           sources_invoked: ['ZYRQUEN Native Model', 'Workflow Engine'],
           external_output_excluded_from_ground_truth: true,

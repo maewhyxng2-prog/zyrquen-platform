@@ -12,10 +12,15 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-pass # legacy removed
-pass # legacy removed
-pass # legacy removed
-from ast import parse, StaticValidationInterface
+from code_validation import (
+    BuildValidationInterface,
+    BuildValidationUnavailable,
+    ProgrammingLanguageRegistry,
+    StaticValidationInterface,
+    analyze_code_output,
+    analyze_code_task,
+)
+from static_validation import PythonSyntaxValidator
 import tools_engine as te
 
 from ..app_builder import (
@@ -1424,14 +1429,12 @@ def register_development_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="วิเคราะห์โค้ด, แก้ไข/สร้าง/Refactor ใน Sandbox, วินิจฉัย Error, ตรวจ Migration/Dependency/API/Frontend A11y",
         category="engineering",
-        dependencies=("apps.core.intelligence.static_validation", "apps.core.intelligence.code_contract", "python_core.tools_engine"),
+        dependencies=("python_core.static_validation", "python_core.code_validation", "python_core.tools_engine"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
-            "apps/core/intelligence/static_validation.py",
-            "apps/core/intelligence/code_contract.py",
-            "apps/core/intelligence/language_registry.py",
-            "apps/core/intelligence/build_validation.py",
+            "python_core/static_validation.py",
+            "python_core/code_validation.py",
             "python_core/tools_engine.py",
             "python_core/tool_center/software_engineering.py",
         ),
@@ -1458,11 +1461,11 @@ def register_development_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["mode"]},
-                dependencies=("apps.core.intelligence.static_validation",),
+                dependencies=("python_core.static_validation",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/static_validation.py",),
+                bound_modules=("python_core/static_validation.py",),
                 documentation="ส่ง source+language เพื่อตรวจโค้ดโดยตรง หรือส่ง repository='current_project' เพื่อตรวจโครงสร้างโปรเจกต์",
                 example_input={"repository": "current_project", "task": "inspect_architecture"},
                 keywords=("code", "architecture", "project", "ast", "python", "พัฒนา", "ระบบ", "โค้ด", "โครงสร้าง"),
@@ -1486,11 +1489,11 @@ def register_development_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["valid", "status", "problems"]},
-                dependencies=("apps.core.intelligence.code_contract", "apps.core.intelligence.language_registry"),
+                dependencies=("python_core.code_validation", "python_core.code_validation"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/code_contract.py", "apps/core/intelligence/language_registry.py"),
+                bound_modules=("python_core/code_validation.py", "python_core/code_validation.py"),
                 documentation="ตรวจสอบ task (task_id, objective, language, requirements) หรือ output (task_id, language, files)",
                 example_input={
                     "kind": "task",
@@ -1539,14 +1542,14 @@ def register_development_toolkit(registry: Any) -> None:
                 toolkit_id="development",
                 name="Build Validation Interface (อยู่ระหว่างพัฒนา)",
                 version="0.1.0",
-                description="อินเทอร์เฟซ Build Validation แบบ Fail-Closed จาก apps/core (ยังไม่มี Build Runner จริงเชื่อมต่อ)",
+                description="อินเทอร์เฟซ Build Validation แบบ Fail-Closed (ยังไม่มี Build Runner จริงเชื่อมต่อ)",
                 input_schema={"type": "object", "required": [], "properties": {"specification": {"type": "object"}, "manifest": {"type": "object"}}},
                 output_schema={"type": "object", "required": ["implemented"]},
-                dependencies=("apps.core.intelligence.build_validation",),
+                dependencies=("python_core.code_validation",),
                 permission_mode="admin_only",
                 risk_tier="governance",
                 lifecycle_status="IN_DEVELOPMENT",
-                bound_modules=("apps/core/intelligence/build_validation.py",),
+                bound_modules=("python_core/code_validation.py",),
                 documentation="โมดูลนี้ยังอยู่ในสถานะ IN_DEVELOPMENT และจะตอบ BLOCKED แบบซื่อสัตย์จนกว่าจะมี Build Runner จริง",
                 example_input={"specification": {}, "manifest": {}},
                 keywords=("build", "compile"),

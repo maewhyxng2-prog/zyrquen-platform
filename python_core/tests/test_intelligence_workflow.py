@@ -5,9 +5,9 @@ Covers:
 2. Multi-step Reasoning Engine & Capability Honesty Guard
 3. Permission Control (read_only, approval_required Fail-Closed ApprovalGate, admin approval)
 4. Verification Engine & Anti-Fake-Success Enforcement (NO_EVIDENCE / tampering / failing tests)
-5. Verified Learning Pipeline (OHEM, splits, dedup, near-dup, leakage quarantine, Gemini Ground Truth block)
+5. Verified Learning Pipeline (OHEM, splits, dedup, near-dup, leakage quarantine, external-source Ground Truth block)
 6. Tier-2 Authorization, Candidate vs Active Checkpoint Separation, Retention & Non-Overwrite Preservation
-7. Intelligence Source Separation (Native Model, Workflow Engine, Verified Memory, Gemini External Runtime)
+7. Intelligence Source Separation (Native Model, Workflow Engine, Verified Memory)
 """
 
 from __future__ import annotations
@@ -95,13 +95,7 @@ class IntelligenceWorkflowTests(unittest.TestCase):
         self.assertFalse(src["native_model"]["fallback_to_external_allowed"])
         self.assertEqual(src["workflow_engine"]["source_name"], "Workflow Engine")
         self.assertEqual(src["verified_memory"]["source_name"], "Verified Memory")
-        self.assertEqual(src["external_runtime"]["source_name"], "Gemini External Runtime")
-        self.assertEqual(src["external_runtime"]["status"], "DISABLED_BY_DEFAULT")
-        self.assertFalse(src["external_runtime"]["enabled_by_default"])
-        self.assertFalse(src["external_runtime"]["auto_invoke"])
-        self.assertFalse(src["external_runtime"]["fallback_allowed"])
-        self.assertFalse(src["external_runtime"]["used"])
-        self.assertFalse(src["external_runtime"]["verified_as_ground_truth"])
+        self.assertNotIn("external_runtime", src)
         self.assertEqual(src["provenance"]["primary_intelligence"], "ZYRQUEN Native Model")
         self.assertEqual(src["provenance"]["execution_mode"], "NATIVE_FIRST")
         self.assertTrue(src["provenance"]["fallback_to_external_forbidden"])
@@ -271,22 +265,22 @@ class IntelligenceWorkflowTests(unittest.TestCase):
         self.assertTrue(tamper_claim["rejected"])
 
     def test_learning_pipeline_ground_truth_leakage_dedup_ohem_and_tier2_checkpoints(self) -> None:
-        # 1. Gemini External Runtime output MUST be rejected as Ground Truth / learning evidence even if verification flags are passed
+        # 1. Unregistered External Source output MUST be rejected as Ground Truth / learning evidence even if verification flags are passed
         for v_flag in (False, True):
-            rejected_gemini = curate_verified_learning_item(
+            rejected_external = curate_verified_learning_item(
                 self.conn,
                 {
                     "input_text": f"What is AST invariant for binary ops? ({v_flag})",
                     "expected_output": "External runtime guess",
-                    "source_origin": "Gemini External Runtime",
+                    "source_origin": "Unregistered External Source",
                     "verified_by_runner": v_flag,
                     "independent_verification_passed": v_flag,
                     "evidence_sha256": "a" * 64 if v_flag else None,
                     "user_id": "u-admin",
                 },
             )
-            self.assertFalse(rejected_gemini["ok"])
-            self.assertEqual(rejected_gemini["reason"], "UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH")
+            self.assertFalse(rejected_external["ok"])
+            self.assertEqual(rejected_external["reason"], "UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH")
 
         # 2. Curate verified unseen_test anchor item, then verify exact & near-duplicate leakage quarantine
         unseen_item = curate_verified_learning_item(

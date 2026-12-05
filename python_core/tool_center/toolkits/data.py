@@ -15,7 +15,7 @@ import statistics
 import xml.etree.ElementTree as ET
 from typing import Any
 
-pass # removed
+from leakage_detector import DatasetLeakageDetector
 import tools_engine as te
 import zyrquen_core as zc
 
@@ -742,11 +742,11 @@ def register_data_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ประมวลผล CSV/JSON/XML, อนุมาน Schema, ตรวจซ้ำ/ผิดปกติ/กฎ Semantic, เปรียบเทียบเวอร์ชัน, Lineage และ AST/Leakage",
         category="data",
-        dependencies=("apps.core.dataset_leakage_detector", "python_core.zyrquen_core"),
+        dependencies=("python_core.leakage_detector", "python_core.zyrquen_core"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
-            "apps/core/dataset_leakage_detector.py",
+            "python_core/leakage_detector.py",
             "python_core/dataset_ingestion.py",
             "python_core/zyrquen_core.py",
         ),
@@ -771,11 +771,11 @@ def register_data_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["leakage_detected", "cross_split_match_count", "counts"]},
-                dependencies=("apps.core.dataset_leakage_detector",),
+                dependencies=("python_core.leakage_detector",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/dataset_leakage_detector.py",),
+                bound_modules=("python_core/leakage_detector.py",),
                 documentation="ส่งอาร์เรย์ train, validation, test เพื่อตรวจหา Exact Duplicate และ Near-Duplicate ข้าม Split",
                 example_input={
                     "train": ["alpha sample record one", "beta sample record two"],

@@ -5270,10 +5270,7 @@ def check_training_pipeline_prerequisites(
 
 
 def _load_stage_aware_sampler():
-    repo_root = str(Path(__file__).resolve().parent.parent)
-    if repo_root not in sys.path:
-        sys.path.insert(0, repo_root)
-    from apps.core.native.train.StageAwareSampler import StageAwareSampler
+    from stage_sampler import StageAwareSampler
 
     return StageAwareSampler
 
@@ -7188,7 +7185,6 @@ def dispatch_command(cmd: str, payload: dict) -> dict:
         conn = get_db()
         res = get_intelligence_workflow_overview(
             conn,
-            external_runtime_status=payload.get("external_runtime_status"),
         )
         conn.close()
         return res

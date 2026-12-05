@@ -23,7 +23,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from ast import parse
+from static_validation import PythonSyntaxValidator
 
 from .resource_manager import get_resource_manager
 from .sandbox import inspect_sandbox_code_policy, run_workspace_unittest

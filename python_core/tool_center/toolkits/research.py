@@ -11,8 +11,8 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
-pass # legacy removed
-pass # legacy removed
+from research_url import validate_research_url
+from research_verifier import ResearchSource, ResearchVerifier, VerifiedKnowledgeStore
 import memory_learning as ml
 import tools_engine as te
 import zyrquen_core as zc
@@ -482,11 +482,11 @@ def register_research_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ค้นคืนกราฟความรู้ ตรวจสอบ URL/Provenance, ทวนสอบข้ออ้าง, วิเคราะห์เวลา, ช่องว่างความรู้ และแก้ความขัดแย้งหลักฐาน",
         category="research",
-        dependencies=("apps.core.intelligence.research", "python_core.tools_engine", "python_core.zyrquen_core"),
+        dependencies=("python_core.research_verifier", "python_core.tools_engine", "python_core.zyrquen_core"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
-            "apps/core/intelligence/research.py",
+            "python_core/research_verifier.py",
             "python_core/research_pipeline.py",
             "python_core/tools_engine.py",
             "python_core/zyrquen_core.py",
@@ -535,11 +535,11 @@ def register_research_toolkit(registry: Any) -> None:
                     "properties": {"url": {"type": "string"}},
                 },
                 output_schema={"type": "object", "required": ["safe", "url"]},
-                dependencies=("apps.core.intelligence.research", "python_core.tools_engine"),
+                dependencies=("python_core.research_verifier", "python_core.tools_engine"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/research.py", "python_core/tools_engine.py"),
+                bound_modules=("python_core/research_verifier.py", "python_core/tools_engine.py"),
                 documentation="ตรวจสอบ URL ก่อนดึงเอกสารเพื่อป้องกัน SSRF และโฮสต์ต้องห้าม",
                 example_input={"url": "https://en.wikipedia.org/wiki/SQLite"},
                 keywords=("url", "ssrf", "research", "link", "วิจัย", "ตรวจสอบลิงก์"),
@@ -562,11 +562,11 @@ def register_research_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["verdict", "sources_used", "rejected_reasons"]},
-                dependencies=("apps.core.intelligence.research", "apps.core.intelligence.memory_layers"),
+                dependencies=("python_core.research_verifier", "python_core.research_verifier"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/research.py", "apps/core/intelligence/memory_layers.py"),
+                bound_modules=("python_core/research_verifier.py"),
                 documentation="ส่ง topic และรายการ sources [{url, provider, claim, raw_text}] เพื่อประเมินความน่าเชื่อถือ",
                 example_input={
                     "topic": "SQLite WAL",
@@ -648,7 +648,7 @@ def register_research_toolkit(registry: Any) -> None:
                     "properties": {"sources": {"type": "array"}},
                 },
                 output_schema={"type": "object", "required": ["source_count", "rejected_count", "audited_sources"]},
-                dependencies=("apps.core.intelligence.research",),
+                dependencies=("python_core.research_verifier",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
@@ -675,7 +675,7 @@ def register_research_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["claim", "classification", "supporting_sources", "contradicting_sources"]},
-                dependencies=("apps.core.intelligence.research", "python_core.zyrquen_core"),
+                dependencies=("python_core.research_verifier", "python_core.zyrquen_core"),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",

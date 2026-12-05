@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-pass # legacy removed
+from ..policy import (
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
     PROHIBITED_PYTHON_LLM_MODULES,
     PROHIBITED_WEB_LLM_PACKAGES,
@@ -130,7 +130,7 @@ def _handle_native_policy_audit(payload: dict[str, Any], _ctx: dict[str, Any]) -
         rel = "/".join(parts)
         # Skip tool_center/security.py and tools_engine.py's blocklist definitions
         file_findings = _scan_python_text(text, rel)
-        if rel in {"python_core/tools_engine.py", "apps/core/intelligence/cognitive_core.py", "apps/core/intelligence/research.py"}:
+        if rel in {"python_core/tools_engine.py", "python_core/tool_center/policy.py", "python_core/research_verifier.py"}:
             file_findings = [f for f in file_findings if f["rule"] != "blocked_external_ai_host"]
         findings.extend(file_findings)
 
@@ -566,13 +566,12 @@ def register_security_toolkit(registry: Any) -> None:
         version="1.2.0",
         description="ตรวจสอบการฝังโมเดล AI ภายนอก, SBOM, License Compliance, Threat Model, Permission Audit, Artifact Integrity และ Secret/Path Scan",
         category="security",
-        dependencies=("apps.core.intelligence.cognitive_core", "python_core.tools_engine"),
+        dependencies=("python_core.tool_center.policy", "python_core.tools_engine"),
         default_permission="auto",
         lifecycle_status="READY",
         bound_modules=(
-            "apps/core/intelligence/cognitive_core.py",
+            "python_core/tool_center/policy.py",
             "python_core/tools_engine.py",
-            "apps/core/workflow/governance.py",
         ),
         documentation="ใช้สแกนความปลอดภัยเชิงสถิต, Supply Chain (SBOM/License), Threat Model, Permission Audit และตรวจ Audit Logs",
     )
@@ -594,11 +593,11 @@ def register_security_toolkit(registry: Any) -> None:
                     },
                 },
                 output_schema={"type": "object", "required": ["policy_compliant", "scanned_files", "findings"]},
-                dependencies=("apps.core.intelligence.cognitive_core",),
+                dependencies=("python_core.tool_center.policy",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/cognitive_core.py",),
+                bound_modules=("python_core/tool_center/policy.py",),
                 documentation="ส่ง source เพื่อตรวจโค้ดโดยตรง หรือระบุ target_path (เช่น 'python_core') เพื่อสแกนทั้งโฟลเดอร์",
                 example_input={"target_path": "python_core"},
                 keywords=("security", "policy", "native", "audit", "llm", "ความปลอดภัย", "ตรวจสอบสิทธิ์"),
@@ -614,11 +613,11 @@ def register_security_toolkit(registry: Any) -> None:
                 description="ตรวจสอบ package.json และ requirements.txt เพื่อหาแพ็กเกจโมเดล AI ภายนอกต้องห้าม",
                 input_schema={"type": "object", "required": [], "properties": {}},
                 output_schema={"type": "object", "required": ["clean", "checked_files", "prohibited_dependencies"]},
-                dependencies=("apps.core.intelligence.cognitive_core",),
+                dependencies=("python_core.tool_center.policy",),
                 permission_mode="auto",
                 risk_tier="local_readonly",
                 lifecycle_status="READY",
-                bound_modules=("apps/core/intelligence/cognitive_core.py",),
+                bound_modules=("python_core/tool_center/policy.py",),
                 documentation="ตรวจสอบรายการแพ็กเกจของโปรเจกต์เพื่อรักษาข้อกำหนด No External Models",
                 example_input={},
                 keywords=("dependency", "audit", "package", "security", "ความปลอดภัย"),
@@ -669,7 +668,7 @@ def register_security_toolkit(registry: Any) -> None:
                 permission_mode="admin_only",
                 risk_tier="governance",
                 lifecycle_status="READY",
-                bound_modules=("python_core/tools_engine.py", "apps/core/workflow/governance.py"),
+                bound_modules=("python_core/tools_engine.py"),
                 documentation="สงวนสิทธิ์เฉพาะ role='admin' เท่านั้น ผู้ใช้ทั่วไปจะถูกปฏิเสธ (BLOCKED)",
                 example_input={"limit": 10},
                 keywords=("governance", "rbac", "audit", "admin", "สิทธิ์", "ความปลอดภัย"),
