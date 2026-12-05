@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import fs from 'fs';
 import os from 'os';
 
 type AnyRecord = Record<string, unknown>;
@@ -248,6 +249,8 @@ const store = {
   toolCenterInvocations: [] as AnyRecord[],
   improvementProposals: [] as AnyRecord[],
   orchestrations: [] as AnyRecord[],
+  datasetContents: [] as Array<{ dataset_id: string; lines: string[] }>,
+  datasetLineHashes: [] as Array<{ dataset_id: string; hashes: string[] }>,
 };
 
 export const fallbackStorePersistence = {
@@ -276,6 +279,19 @@ function sha256(text: string): string {
   return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 }
 
+function getDiskMetrics(): { disk_free_gb: number | null; disk_total_gb: number | null } {
+  try {
+    const st = fs.statfsSync(process.cwd());
+    const gb = 1024 ** 3;
+    return {
+      disk_free_gb: Math.round((Number(st.bavail) * Number(st.bsize) / gb) * 100) / 100,
+      disk_total_gb: Math.round((Number(st.blocks) * Number(st.bsize) / gb) * 100) / 100,
+    };
+  } catch {
+    return { disk_free_gb: null, disk_total_gb: null };
+  }
+}
+
 function getSystemMetrics() {
   const cpus = os.cpus();
   const totalMb = Math.round(os.totalmem() / (1024 * 1024));
@@ -288,8 +304,7 @@ function getSystemMetrics() {
     load_1m: Math.round((load[0] || 0) * 100) / 100,
     mem_total_mb: totalMb,
     mem_available_mb: freeMb,
-    disk_free_gb: 10,
-    disk_total_gb: 20,
+    ...getDiskMetrics(),
     sqlite_db_kb: 0,
   };
 }
@@ -553,11 +568,11 @@ function handleInferFallback(payload: AnyRecord) {
   const attachment = String(payload.attachment || '').trim();
   const started = performance.now();
 
-  if (/^(สวัสดี|hello|hi|hey)\b/i.test(prompt)) {
+  if (mode !== 'model' && mode !== 'plan' && /^(สวัสดี|hello|hi|hey)\b/i.test(prompt)) {
     const latency = Math.max(0.5, Math.round((performance.now() - started) * 100) / 100);
     return {
       ok: true,
-      status: 'VERIFIED',
+      status: 'UNVERIFIED',
       content:
         'สวัสดีครับ ขณะนี้ระบบทำงานบน Node.js Runtime (ไม่มี Python Native Core ในคอนเทนเนอร์นี้) รองรับการคำนวณ AST คณิตศาสตร์และการค้นหากราฟความรู้ครับ',
       trace: {
@@ -566,7 +581,7 @@ function handleInferFallback(payload: AnyRecord) {
         engine_path: ['node_greeting_router'],
         latency_ms: latency,
         external_models_used: false,
-        task_timings: [{ order: 1, task: 'greeting_intent', duration_ms: latency, matched: true, status: 'VERIFIED' }],
+        task_timings: [{ order: 1, task: 'greeting_intent', duration_ms: latency, matched: true, status: 'UNVERIFIED' }],
         bottleneck_task: { task: 'greeting_intent', duration_ms: latency, share_pct: 100 },
       },
     };
@@ -642,15 +657,17 @@ function handleInferFallback(payload: AnyRecord) {
     const s = t.subject.toLowerCase();
     const r = t.relation.toLowerCase();
     const o = t.object.toLowerCase();
-    return lowerPrompt.includes(s) || lowerPrompt.includes(o) || lowerPrompt.includes(r);
+    void r;
+    return (s.length >= 3 && lowerPrompt.includes(s)) || (o.length >= 3 && lowerPrompt.includes(o));
   });
 
   if (matchedTriples.length > 0) {
     const latency = Math.max(0.5, Math.round((performance.now() - started) * 100) / 100);
     const lines = matchedTriples.slice(0, 5).map((t) => `- ${t.subject} ${t.relation} ${t.object}`);
+    const allCorroborated = matchedTriples.every((t) => t.confidence >= 0.8);
     return {
       ok: true,
-      status: 'VERIFIED',
+      status: allCorroborated ? 'VERIFIED' : 'UNVERIFIED',
       content: `พบข้อมูลที่เกี่ยวข้องในกราฟความรู้:\n${lines.join('\n')}`,
       trace: {
         mode,
@@ -659,7 +676,7 @@ function handleInferFallback(payload: AnyRecord) {
         latency_ms: latency,
         external_models_used: false,
         matched_triples: matchedTriples.slice(0, 10),
-        task_timings: [{ order: 1, task: 'knowledge_graph_lookup', duration_ms: latency, matched: true, status: 'VERIFIED' }],
+        task_timings: [{ order: 1, task: 'knowledge_graph_lookup', duration_ms: latency, matched: true, status: allCorroborated ? 'VERIFIED' : 'UNVERIFIED' }],
         bottleneck_task: { task: 'knowledge_graph_lookup', duration_ms: latency, share_pct: 100 },
       },
     };
@@ -701,6 +718,17 @@ function handleInferFallback(payload: AnyRecord) {
   };
 }
 
+function runCalcTool(input: unknown): { ok: boolean; value?: number; error?: string } {
+  const expr = String((input as AnyRecord | null)?.expression ?? (input as AnyRecord | null)?.expr ?? '');
+  try {
+    const r = safeEvalArithmetic(expr);
+    if (!r.ok || r.value === undefined || !Number.isFinite(r.value)) return { ok: false, error: 'Invalid or non-finite arithmetic expression.' };
+    return { ok: true, value: r.value };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 function handleRunWorkflowFallback(payload: AnyRecord) {
   const groupId = String(payload.group_id || 'system_ops');
   const userId = String(payload.user_id || 'system');
@@ -717,21 +745,37 @@ function handleRunWorkflowFallback(payload: AnyRecord) {
     };
   }
 
+  if (groupId !== 'system_ops') {
+    return {
+      ok: false,
+      status: 'BLOCKED',
+      error: `Workflow '${groupId}' requires the Python Native Core; the Node.js fallback only implements real 'system_ops' checks.`,
+    };
+  }
+
   const ts = nowIso();
-  const stages = group.stages.map((stage) => ({
-    stage,
-    status: 'COMPLETED',
-    detail: 'Executed in Node.js runtime',
-  }));
+  const m = getSystemMetrics();
+  const diskOk = m.disk_free_gb !== null && m.disk_free_gb > 0.5;
+  const memOk = m.mem_available_mb > 128;
+  const stageResults = [
+    { stage: 'health_probe', status: 'COMPLETED', detail: `node ${process.version}, uptime ${Math.round(process.uptime())}s, native_core_ready=false` },
+    { stage: 'resource_audit', status: memOk ? 'COMPLETED' : 'FAILED', detail: `cpu=${m.cpu_count} load1m=${m.load_1m} mem_available_mb=${m.mem_available_mb}` },
+    { stage: 'storage_check', status: diskOk ? 'COMPLETED' : 'FAILED', detail: `disk_free_gb=${m.disk_free_gb} disk_total_gb=${m.disk_total_gb}` },
+  ];
+  const overall = stageResults.every((r) => r.status === 'COMPLETED') ? 'COMPLETED' : 'FAILED';
+  const stages = [
+    ...stageResults,
+    { stage: 'status_report', status: overall, detail: `${stageResults.filter((r) => r.status === 'COMPLETED').length}/${stageResults.length} checks passed (measured, Node fallback)` },
+  ];
 
   const run: WorkflowRunRow = {
     id: crypto.randomUUID(),
     group_id: groupId,
-    status: 'COMPLETED',
+    status: overall,
     requires_approval: 0,
     triggered_by: userId,
     approved_by: null,
-    summary: `Workflow ${groupId} completed in Node.js runtime.`,
+    summary: `system_ops ${overall} in Node fallback (measured values; Python Native Core unavailable).`,
     stages_json: JSON.stringify(stages),
     created_at: ts,
     updated_at: ts,
@@ -1733,21 +1777,31 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
     const toolId = String(payload.tool_id || '').trim();
     const tool = store.externalTools.find((t) => t.id === toolId);
     if (!tool) return { ok: false, error: `Unknown tool '${toolId}'` };
+    if (toolId !== 'calc_compute') {
+      return {
+        ok: false,
+        status: 'BLOCKED',
+        error: `Tool '${toolId}' has no executor in the Node.js fallback (requires Python Native Core).`,
+      };
+    }
+    const needsApproval = tool.permission_mode === 'approval_required';
+    const started = performance.now();
+    const outcome = needsApproval ? null : runCalcTool(payload.input);
     const inv = {
       id: crypto.randomUUID(),
       tool_id: toolId,
       conversation_id: payload.conversation_id || null,
       user_id: String(payload.user_id || ''),
-      status: tool.permission_mode === 'approval_required' ? 'PENDING_APPROVAL' : 'COMPLETED',
+      status: needsApproval ? 'PENDING_APPROVAL' : outcome!.ok ? 'COMPLETED' : 'FAILED',
       input_json: JSON.stringify(payload.input || {}),
-      output_json: tool.permission_mode === 'approval_required' ? null : JSON.stringify({ ok: true, note: 'Executed in Node runtime' }),
-      analysis_summary: tool.permission_mode === 'approval_required' ? 'รออนุมัติจากผู้ดูแลระบบ' : 'ดำเนินการสำเร็จใน Node runtime',
+      output_json: outcome ? JSON.stringify(outcome) : null,
+      analysis_summary: needsApproval ? 'รออนุมัติจากผู้ดูแลระบบ' : outcome!.ok ? 'คำนวณด้วย safe arithmetic parser' : String(outcome!.error),
       approved_by: null,
-      latency_ms: 1.5,
+      latency_ms: Math.round((performance.now() - started) * 100) / 100,
       created_at: nowIso(),
     };
     store.toolInvocations.unshift(inv);
-    return { ok: true, status: inv.status, invocation: inv };
+    return { ok: inv.status !== 'FAILED', status: inv.status, invocation: inv };
   }
 
   if (action === 'admin_tools_update') {
@@ -1770,10 +1824,17 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
     const adminEmail = String(payload.admin_email || '');
     const inv = store.toolInvocations.find((i) => i.id === invId);
     if (!inv) return { ok: false, error: 'Tool invocation not found' };
-    inv.status = decision === 'reject' ? 'REJECTED' : 'COMPLETED';
+    if (decision === 'reject') {
+      inv.status = 'REJECTED';
+      inv.analysis_summary = `ปฏิเสธโดย ${adminEmail}`;
+    } else {
+      const outcome = runCalcTool(JSON.parse(String(inv.input_json || '{}')));
+      inv.status = outcome.ok ? 'COMPLETED' : 'FAILED';
+      inv.output_json = JSON.stringify(outcome);
+      inv.analysis_summary = outcome.ok ? `อนุมัติโดย ${adminEmail} และคำนวณแล้ว` : String(outcome.error);
+    }
     inv.approved_by = adminEmail;
-    inv.analysis_summary = decision === 'reject' ? `ปฏิเสธโดย ${adminEmail}` : `อนุมัติโดย ${adminEmail}`;
-    return { ok: true, status: inv.status, invocation: inv };
+    return { ok: inv.status !== 'FAILED', status: inv.status, invocation: inv };
   }
 
   if (action === 'missions_list') {
@@ -1801,9 +1862,13 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
     const isAdmin = String(payload.user_role || '').toLowerCase() === 'admin';
     return {
       ok: true,
-      toolkits: DEFAULT_TOOLKITS,
-      inventory: { total_toolkits: DEFAULT_TOOLKITS.length, total_capabilities: 6 },
-      dependency_environment: { runtime: 'node-22', status: 'ready' },
+      toolkits: DEFAULT_TOOLKITS.map((tk) => ({ ...tk, execution_available: false, status: 'BLOCKED_NODE_FALLBACK' })),
+      inventory: {
+        total_toolkits: DEFAULT_TOOLKITS.length,
+        total_capabilities: DEFAULT_TOOLKITS.reduce((n, tk) => n + ((tk.capabilities as unknown[]) || []).length, 0),
+        executable_capabilities: 0,
+      },
+      dependency_environment: { runtime: `node-${process.version}`, status: 'degraded', python_core: 'unavailable', note: 'Catalog only; no toolkit capability can execute without the Python Native Core.' },
       resource_snapshot: getSystemMetrics(),
       failure_patterns: [],
       invocations: store.toolCenterInvocations.filter((i) => isAdmin || i.user_id === uid).slice(0, 25),
@@ -1973,47 +2038,84 @@ export function runFallbackCoreCommand(cmd: string, payload: AnyRecord = {}): An
     const content = String(payload.content || '');
     const redactPii = Boolean(payload.redact_pii ?? true);
     const { clean, counts } = redactPii ? redactPiiText(content) : { clean: content, counts: { email: 0, thai_id: 0, card_number: 0, phone: 0, total_redacted: 0 } };
-    const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
-    const total = Math.max(lines.length, 1);
-    const trainCount = Math.max(1, Math.floor(total * 0.7));
-    const valCount = Math.max(0, Math.floor(total * 0.15));
-    const testCount = Math.max(0, total - trainCount - valCount);
+    const norm = (l: string) => l.toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    let duplicatesRemoved = 0;
+    for (const l of clean.split(/\r?\n/).filter((x) => x.trim().length > 0)) {
+      const h = sha256(norm(l));
+      if (seen.has(h)) {
+        duplicatesRemoved++;
+        continue;
+      }
+      seen.add(h);
+      unique.push(l);
+    }
+    if (unique.length === 0) return { ok: false, error: 'Dataset has no non-empty records.' };
+    // Deterministic hash-based split (70/15/15); no randomness.
+    const splits: Record<'train' | 'val' | 'test', string[]> = { train: [], val: [], test: [] };
+    for (const l of unique) {
+      const bucket = parseInt(sha256(norm(l)).slice(0, 8), 16) % 100;
+      splits[bucket < 70 ? 'train' : bucket < 85 ? 'val' : 'test'].push(l);
+    }
+    // Exact-match leakage check against every previously ingested dataset.
+    const priorHashes = new Set<string>();
+    for (const e of store.datasetLineHashes) for (const h of e.hashes) priorHashes.add(h);
+    const overlap = Array.from(seen).filter((h) => priorHashes.has(h)).length;
+    const leakage = overlap > 0 ? 1 : 0;
+    const datasetId = crypto.randomUUID();
     const dataset: DatasetRow = {
-      id: crypto.randomUUID(),
+      id: datasetId,
       name,
       manifest_hash: sha256(`${name}:${clean}`),
-      total_records: total,
-      train_count: trainCount,
-      val_count: valCount,
-      test_count: testCount,
-      leakage_detected: 0,
-      status: 'READY',
+      total_records: unique.length,
+      train_count: splits.train.length,
+      val_count: splits.val.length,
+      test_count: splits.test.length,
+      leakage_detected: leakage,
+      status: leakage ? 'LEAKAGE_BLOCKED' : 'READY',
       created_at: nowIso(),
       source_name: String(payload.source_name || 'developer_manual_corpus'),
       license: String(payload.license || 'INTERNAL_VERIFIED'),
       provenance: String(payload.provenance || 'developer_manual_corpus'),
       source_format: String(payload.format || 'text'),
-      content_sha256: sha256(clean),
+      content_sha256: sha256(unique.join('\n')),
     };
     store.datasets.unshift(dataset);
-    return { ok: true, dataset, kg_proposal: null, pii_redaction_summary: counts };
+    store.datasetContents.push({ dataset_id: datasetId, lines: unique });
+    store.datasetLineHashes.push({ dataset_id: datasetId, hashes: Array.from(seen) });
+    return {
+      ok: true,
+      dataset,
+      kg_proposal: null,
+      deduplicated_removed: duplicatesRemoved,
+      leakage_report: { method: 'exact_normalized_match_vs_prior_datasets', overlapping_records: overlap, semantic_check: 'NOT_RUN_NODE_FALLBACK' },
+      pii_redaction_summary: counts,
+    };
   }
 
   if (cmd === 'verify_dataset') {
     const did = String(payload.dataset_id || '');
     const ds = store.datasets.find((d) => d.id === did);
     if (!ds) return { ok: false, error: 'Dataset not found' };
+    const stored = store.datasetContents.find((c) => c.dataset_id === did);
+    const errors: string[] = [];
+    if (!stored) {
+      errors.push('Dataset content not retained (ingested before content persistence); cannot recompute SHA-256.');
+    } else if (sha256(stored.lines.join('\n')) !== ds.content_sha256) {
+      errors.push('SHA-256 mismatch: stored content does not match recorded content_sha256.');
+    }
     return {
       ok: true,
       dataset_id: ds.id,
       name: ds.name,
-      verified: true,
+      verified: errors.length === 0,
       disk_verified: false,
-      storage_mode: 'in-memory-node-fallback',
+      storage_mode: 'postgres-or-memory-node-fallback',
       content_sha256: ds.content_sha256,
       manifest_sha256: ds.manifest_hash,
       leakage_detected: ds.leakage_detected,
-      errors: [],
+      errors,
     };
   }
 

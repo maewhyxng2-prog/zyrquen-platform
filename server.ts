@@ -13,7 +13,7 @@ import {
   runFallbackDbBridge,
 } from './src/server/server_fallback.ts';
 import { fallbackStorePersistence } from './src/server/server_fallback.ts';
-import { initPgPersistence, pgStatus, schedulePersist } from './src/server/pg_persistence.ts';
+import { closePgPersistence, getOrCreatePersistentSecret, initPgPersistence, pgStatus, schedulePersist } from './src/server/pg_persistence.ts';
 import { getAdminGitSyncStatus } from './src/server/server_git_status.ts';
 
 dotenv.config();
@@ -21,8 +21,10 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
-const SESSION_SECRET =
+let SESSION_SECRET =
   process.env.ZYRQUEN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+let sessionSecretSource: 'env' | 'postgres' | 'ephemeral' = process.env.ZYRQUEN_SESSION_SECRET ? 'env' : 'ephemeral';
+let persistedSessionSecret: string | null = null;
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
 let pythonUnavailable = process.env.ZYRQUEN_NODE_FALLBACK === '1';
@@ -566,6 +568,9 @@ function getOAuthEncryptionKey(): Buffer {
   if (envSecret) {
     return crypto.createHash('sha256').update(`zyrquen-oauth-enc-v1:${envSecret}`).digest();
   }
+  if (persistedSessionSecret) {
+    return crypto.createHash('sha256').update(`zyrquen-oauth-enc-v1:${persistedSessionSecret}`).digest();
+  }
   const dataDir = resolveServerDataDir();
   fs.mkdirSync(dataDir, { recursive: true });
   const keyPath = path.join(dataDir, '.oauth_master_key');
@@ -933,7 +938,15 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   await runPythonScript('zyrquen_core.py', { cmd: 'init', payload: {} });
   if (pythonUnavailable) {
     try {
-      await initPgPersistence(fallbackStorePersistence);
+      const enabled = await initPgPersistence(fallbackStorePersistence);
+      if (enabled && !process.env.ZYRQUEN_SESSION_SECRET) {
+        const persisted = await getOrCreatePersistentSecret('session_secret');
+        if (persisted) {
+          SESSION_SECRET = persisted;
+          persistedSessionSecret = persisted;
+          sessionSecretSource = 'postgres';
+        }
+      }
     } catch (err) {
       console.error('[ZYRQUEN] PostgreSQL persistence unavailable:', err instanceof Error ? err.message : err);
     }
@@ -1045,6 +1058,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         nativeTrainingReady,
         pythonVersion: pyHealth.metrics?.python_version,
         postgresPersistence: pgStatus(),
+        sessionSecretSource,
         counts: pyHealth.counts,
         timestamp: new Date().toISOString(),
       });
@@ -5114,9 +5128,24 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
 
 async function startServer() {
   const app = await createApp();
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`ZYRQUEN server listening on http://0.0.0.0:${PORT}`);
   });
+  if (sessionSecretSource === 'ephemeral') {
+    console.warn('[ZYRQUEN] Session secret is EPHEMERAL: sessions are invalidated on restart. Set ZYRQUEN_SESSION_SECRET or enable PostgreSQL persistence.');
+  }
+  let shuttingDown = false;
+  const shutdown = (sig: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[ZYRQUEN] ${sig} received; flushing persistence.`);
+    server.close();
+    closePgPersistence()
+      .catch((e) => console.error('[ZYRQUEN] flush on shutdown failed:', e))
+      .finally(() => process.exit(0));
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 const isDirectEntry =

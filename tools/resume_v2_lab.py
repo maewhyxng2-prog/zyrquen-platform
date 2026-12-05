@@ -60,7 +60,7 @@ from v2.zyrquen_v2_pure import PureContinualTrainerV2  # noqa: E402
 from v2.zyrquen_v2_trainer import ByteTokenizer  # noqa: E402
 from tools.resume_training import configure_training_environment  # noqa: E402
 from tools.training.verify_checkpoints import verify_checkpoints  # noqa: E402
-from apps.core.workflow.resource_guard import (  # noqa: E402
+from resource_guard import (  # noqa: E402
     MAX_CPU_BATCH_SIZE,
     MAX_CPU_MODEL_PARAMETERS,
     MAX_CPU_SEQUENCE_LENGTH,
