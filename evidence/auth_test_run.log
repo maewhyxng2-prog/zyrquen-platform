@@ -1,0 +1,17 @@
+Running Auth Tests...
+
+--- Test: Valid Key + External LLM ---
+HTTP Status: 200
+Response: {"status":"FAILED","message":"Repair attempted but failed verification.","log":"🤖 [Real LLM] Starting repair for: case_01_syntax_error\n🧠 Calling Real OpenAI API...\n❌ API Error: Error code: 429 - You have no credits remaining. Add credits to continue using the API at https://platform.openai.com/settings/organization/billing/.\n"}
+
+--- Test: Valid Key + Native Model ---
+HTTP Status: 503
+Response: {"detail":"Native Model is not yet trained. No fabrication allowed."}
+
+--- Test: No Key ---
+HTTP Status: 401
+Response: {"detail":"Missing X-API-Key header"}
+
+--- Test: Wrong Key ---
+HTTP Status: 403
+Response: {"detail":"Invalid ZYRQUEN API Key"}
