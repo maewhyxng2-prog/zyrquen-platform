@@ -68,6 +68,10 @@ def _build_registry_fixtures(tmp_dir: Path) -> tuple[Path, Path, Path, Path]:
     return ckpt_dir, tok_path, ds_dir, reg_root
 
 
+@unittest.skip(
+    "Legacy apps.core.native ModelRegistry and FastAPI router were removed; "
+    "no equivalent current-architecture registry API is present."
+)
 class TestRegistrySha256Verification(unittest.TestCase):
     def test_register_creates_sidecar_and_verify_checkpoint_integrity_returns_verified(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
