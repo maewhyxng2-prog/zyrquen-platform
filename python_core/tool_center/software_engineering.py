@@ -26,7 +26,7 @@ from typing import Any
 from .legacy_compat import PythonSyntaxValidator
 
 from .resource_manager import get_resource_manager
-from .sandbox import inspect_sandbox_code_policy, run_workspace_unittest
+from .sandbox import inspect_patch_delta_policy, inspect_sandbox_code_policy, run_workspace_unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -347,6 +347,67 @@ def _diagnose_failure(
     return diag
 
 
+def _repair_missing_colon_at_reported_lines(src: str, max_fixes: int = 4) -> str | None:
+    """Append ':' only on the block-header line(s) the parser reports (never blanket-edit)."""
+    lines = src.splitlines(keepends=True)
+    header = re.compile(r"^\s*(?:async\s+)?(?:def|class|if|elif|else|for|while|try|except|finally|with)\b")
+    fixed = 0
+    for _ in range(max_fixes):
+        try:
+            ast.parse("".join(lines))
+            return "".join(lines) if fixed else None
+        except SyntaxError as e:
+            ln = e.lineno or 0
+            if "expected ':'" not in str(e.msg) and "invalid syntax" not in str(e.msg):
+                return None
+            if not (1 <= ln <= len(lines)):
+                return None
+            body = lines[ln - 1].rstrip("\r\n")
+            core = body.split("#", 1)[0].rstrip()
+            if not header.match(core) or core.endswith(":"):
+                return None
+            eol = lines[ln - 1][len(body):]
+            lines[ln - 1] = core + ":" + body[len(core):].lstrip() * 0 + eol
+            fixed += 1
+    return None
+
+
+def _replace_unbound_name_on_line(tree: ast.AST, line: str, lineno: int, bad: str, good: str) -> str | None:
+    """Rename the occurrence of `bad` on `lineno` that is really unbound.
+
+    A name that a comprehension/lambda binds itself (e.g. `part` in `part.x for part in parts`)
+    is valid, so only occurrences not bound by an enclosing comprehension target or lambda
+    argument are candidates. The first generator's iterable is evaluated outside the
+    comprehension scope, so it counts as unbound. Returns None unless exactly one such
+    occurrence exists (caller then falls back to the old behaviour).
+    """
+    comp_types = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    bound_ids: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, comp_types):
+            targets = {n.id for g in node.generators for n in ast.walk(g.target) if isinstance(n, ast.Name)}
+            if bad in targets:
+                skip = {id(n) for n in ast.walk(node.generators[0].iter)}
+                for n in ast.walk(node):
+                    if isinstance(n, ast.Name) and n.id == bad and id(n) not in skip:
+                        bound_ids.add(id(n))
+        elif isinstance(node, ast.Lambda):
+            if bad in {a.arg for a in node.args.posonlyargs + node.args.args + node.args.kwonlyargs}:
+                for n in ast.walk(node.body):
+                    if isinstance(n, ast.Name) and n.id == bad:
+                        bound_ids.add(id(n))
+    hits = [n for n in ast.walk(tree)
+            if isinstance(n, ast.Name) and n.id == bad and isinstance(n.ctx, ast.Load)
+            and n.lineno == lineno and id(n) not in bound_ids]
+    if len(hits) != 1:
+        return None
+    raw = line.encode("utf-8")
+    c0, c1 = hits[0].col_offset, hits[0].end_col_offset
+    if raw[c0:c1].decode("utf-8", "replace") != bad:
+        return None
+    return (raw[:c0] + good.encode("utf-8") + raw[c1:]).decode("utf-8")
+
+
 def _collect_diagnosis_findings(
     err: str,
     ws_root: Path,
@@ -392,6 +453,16 @@ def _collect_diagnosis_findings(
         sv = validator.validate(src)
         if sv.get("status") != "valid":
             rel = pyf.relative_to(ws_root).as_posix()
+            targeted = _repair_missing_colon_at_reported_lines(src)
+            if targeted is not None and validator.validate(targeted).get("status") == "valid":
+                return _ret({
+                    "root_cause": "syntax_error_missing_colon",
+                    "target_file": rel,
+                    "localized_candidates": loc_candidates[:3],
+                    "repairable": True,
+                    "patch": {rel: targeted},
+                    "detail": f"Detected SyntaxError in {rel}; added missing colon only at the line(s) Python reported.",
+                })
             repaired_lines: list[str] = []
             changed = False
             for line in src.splitlines():
@@ -670,6 +741,9 @@ def _collect_diagnosis_findings(
     safe_stdlib_imports = {
         "json", "math", "re", "hashlib", "statistics",
         "argparse", "datetime", "uuid", "collections",
+        "base64", "string", "itertools", "functools", "operator", "textwrap",
+        "decimal", "fractions", "bisect", "heapq", "copy",
+        "ast", "typing", "dataclasses", "enum",
         # pure, side-effect-free stdlib only (no os/sys/subprocess/socket/shutil/pathlib/random/time)
         "base64", "string", "itertools", "functools", "operator", "textwrap",
         "decimal", "fractions", "bisect", "heapq", "copy",
@@ -687,7 +761,7 @@ def _collect_diagnosis_findings(
                 candidate = _insert_import_line(src, f"import {missing_sym}")
                 if (
                     validator.validate(candidate).get("status") == "valid"
-                    and inspect_sandbox_code_policy(candidate).get("ok")
+                    and inspect_patch_delta_policy(src, candidate).get("ok")
                 ):
                     rel = pyf.relative_to(ws_root).as_posix()
                     return _ret({
@@ -757,7 +831,9 @@ def _collect_diagnosis_findings(
                     local_names.append(node.id)
             match = _unique_close_match(missing_sym, local_names, cutoff=0.78)
             if match:
-                new_line = re.sub(rf"\b{re.escape(missing_sym)}\b", match, lines[t_ln - 1], count=1)
+                new_line = _replace_unbound_name_on_line(tree, lines[t_ln - 1], t_ln, missing_sym, match)
+                if new_line is None:
+                    new_line = re.sub(rf"\b{re.escape(missing_sym)}\b", match, lines[t_ln - 1], count=1)
                 candidate = "".join(lines[: t_ln - 1] + [new_line] + lines[t_ln:])
                 if candidate != src and validator.validate(candidate).get("status") == "valid":
                     return _ret({
