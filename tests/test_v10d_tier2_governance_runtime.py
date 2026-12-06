@@ -56,6 +56,37 @@ def _create_pending(store: WorkflowStore, governance: WorkflowGovernance, *, ttl
 
 
 class TestV10DTier2GovernanceRuntime(unittest.TestCase):
+
+    def _create_pending(self, store, governance, ttl_minutes=120):
+        from apps.core.workflow.models import WorkflowStepSpec
+        
+        step = WorkflowStepSpec(
+            step_key="execute_v10d_training", 
+            handler_key="v10d.train_execute", 
+            description="Test-only gated step", 
+            tier="tier2_approval"
+        )
+        
+        run, created = store.create_run(
+            workflow_key="training.v10d_closure_run",
+            workflow_version="1.0.0",
+            trigger_type="manual",
+            trigger_payload={"test_only": True},
+            steps=[step.to_dict()],
+            requested_by_user_id="requester-test"
+        )
+        
+        if not created:
+            raise AssertionError("Test workflow run unexpectedly deduplicated")
+            
+        approval = governance.ensure_pending_approval(
+            run_id=run["id"],
+            step=step,
+            requested_by_user_id="requester-test",
+            ttl_minutes=ttl_minutes
+        )
+        return run, approval
+
     def test_authenticated_admin_gate_rejects_non_admin(self):
         with self.assertRaises(HTTPException) as exc:
             require_admin(SimpleNamespace(role="user"))
@@ -70,7 +101,7 @@ class TestV10DTier2GovernanceRuntime(unittest.TestCase):
             api_governance = WorkflowGovernance(api_store, secret=SECRET)
             runner_governance = WorkflowGovernance(runner_store, secret=SECRET)
 
-            run, approval = _create_pending(api_store, api_governance)
+            run, approval = self._create_pending(api_store, api_governance)
             decided = api_governance.decide_approval(
                 approval["id"],
                 approve=True,
@@ -107,7 +138,7 @@ class TestV10DTier2GovernanceRuntime(unittest.TestCase):
             api_governance = WorkflowGovernance(api_store, secret=SECRET)
             wrong_runner_governance = WorkflowGovernance(runner_store, secret="wrong-secret")
 
-            run, approval = _create_pending(api_store, api_governance)
+            run, approval = self._create_pending(api_store, api_governance)
             api_governance.decide_approval(
                 approval["id"],
                 approve=True,
@@ -128,7 +159,7 @@ class TestV10DTier2GovernanceRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             store = WorkflowStore(Path(td) / "approval.db")
             governance = WorkflowGovernance(store, secret=SECRET)
-            _, approval = _create_pending(store, governance)
+            _, approval = self._create_pending(store, governance)
             with self.assertRaises(ApprovalViolationError):
                 governance.decide_approval(
                     approval["id"],
@@ -142,7 +173,7 @@ class TestV10DTier2GovernanceRuntime(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             store = WorkflowStore(Path(td) / "approval.db")
             governance = WorkflowGovernance(store, secret=SECRET)
-            _, approval = _create_pending(store, governance, ttl_minutes=-1)
+            _, approval = self._create_pending(store, governance, ttl_minutes=-1)
             with self.assertRaises(ApprovalViolationError):
                 governance.decide_approval(
                     approval["id"],

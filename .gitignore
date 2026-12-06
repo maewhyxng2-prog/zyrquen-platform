@@ -60,3 +60,4 @@ tokenizers/
 dist/
 test-results/
 playwright-report/
+evidence/
