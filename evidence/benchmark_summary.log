@@ -1,0 +1,47 @@
+TOTAL: 5 | PASSED: 5 | FAILED: 0
+
+Case: case_01_syntax_error | Status: PASS
+--- Evaluating case_01_syntax_error ---
+1. Running Public & Hidden Tests...
+...                                                                      [100%]
+3 passed in 0.01s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_02_name_error | Status: PASS
+--- Evaluating case_02_name_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.02s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_03_logic_error | Status: PASS
+--- Evaluating case_03_logic_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.01s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_04_import_error | Status: PASS
+--- Evaluating case_04_import_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.03s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_05_regression | Status: PASS
+--- Evaluating case_05_regression ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.01s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
