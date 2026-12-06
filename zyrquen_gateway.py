@@ -7,7 +7,7 @@ import subprocess
 import sys
 from datetime import datetime
 
-app = FastAPI(title="ZYRQUEN API Gateway", version="1.0")
+app = FastAPI(title="ZYRQUEN API Gateway", version="1.1")
 KEY_DB_FILE = "evidence/keys_db.json"
 AUDIT_LOG_FILE = "evidence/audit_log.jsonl"
 
@@ -20,14 +20,11 @@ def verify_api_key(x_api_key: str = Header(None)):
         raise HTTPException(status_code=401, detail="Missing X-API-Key header")
     if not os.path.exists(KEY_DB_FILE):
         raise HTTPException(status_code=500, detail="Key database not found")
-        
     with open(KEY_DB_FILE, "r") as f:
         db = json.load(f)
-        
     key_hash = hashlib.sha256(x_api_key.encode()).hexdigest()
     if key_hash not in db:
         raise HTTPException(status_code=403, detail="Invalid ZYRQUEN API Key")
-        
     return db[key_hash]
 
 def log_audit(user, role, case_name, provider, status, detail):
@@ -43,31 +40,49 @@ def log_audit(user, role, case_name, provider, status, detail):
 
 @app.post("/api/v1/repair")
 def request_repair(req: RepairRequest, user_info: dict = Depends(verify_api_key)):
-    # 1. ตรวจสอบ Native Model
+    # 1. Gate: Native Model
     if req.provider == "native_model":
         log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "BLOCKED", "Native Model not trained")
         raise HTTPException(status_code=503, detail="Native Model is not yet trained. No fabrication allowed.")
         
-    # 2. เส้นทาง External LLM (เรียก Harness จริง)
+    # 2. Gate: External LLM (Core Workflow)
     if req.provider == "external_llm":
         log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "PROCESSING", "Started external repair")
         
-        # เรียกใช้ agent_harness.py
-        try:
-            result = subprocess.run(
-                [sys.executable, "agent_harness.py", req.case_name],
-                capture_output=True, text=True, timeout=120 # Timeout 2 นาที
-            )
-            stdout = result.stdout
-            stderr = result.stderr
+        evidence_path = f"evidence/agent_runs/{req.case_name}_run.json"
+        # ลบหลักฐานเก่าทิ้งก่อน (ถ้ามี) เพื่อไม่ให้อ่านค่าผิดพลาด
+        if os.path.exists(evidence_path):
+            os.remove(evidence_path)
             
-            if "🏆 SUCCESS" in stdout:
+        try:
+            # สั่งรัน Core Workflow (agent_harness)
+            subprocess.run(
+                [sys.executable, "agent_harness.py", req.case_name],
+                capture_output=True, text=True, timeout=120
+            )
+            
+            # ---------------------------------------------------------
+            # กฎเหล็ก: ห้ามเชื่อ stdout ให้เชื่อไฟล์ Evidence จาก Evaluator เท่านั้น!
+            # ---------------------------------------------------------
+            if not os.path.exists(evidence_path):
+                log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "FAILED", "No evidence file generated.")
+                raise HTTPException(status_code=500, detail="Core failed to generate evidence.")
+                
+            with open(evidence_path, "r") as f:
+                evidence = json.load(f)
+                
+            # ตรวจสอบ Verdict จาก Evaluator
+            verdict = evidence.get("verdict", "FAIL")
+            
+            if verdict == "PASS":
                 log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "VERIFIED_REPAIR", "Patch passed all tests")
-                return {"status": "VERIFIED_REPAIR", "message": "Repair successful and verified.", "log": stdout}
+                return {"status": "VERIFIED_REPAIR", "evidence": evidence}
             else:
-                log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "FAILED", "Patch failed tests or API error")
-                return {"status": "FAILED", "message": "Repair attempted but failed verification.", "log": stdout + stderr}
+                log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "FAILED", "Evaluator rejected the patch")
+                return {"status": "FAILED", "message": "Evaluator rejected the patch.", "evidence": evidence}
                 
         except subprocess.TimeoutExpired:
-            log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "TIMEOUT", "Repair process timed out")
-            raise HTTPException(status_code=504, detail="Gateway timeout during repair execution.")
+            log_audit(user_info["user"], user_info["role"], req.case_name, req.provider, "TIMEOUT", "Core workflow timed out")
+            raise HTTPException(status_code=504, detail="Gateway timeout.")
+
+    raise HTTPException(status_code=400, detail="Invalid provider")
