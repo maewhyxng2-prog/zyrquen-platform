@@ -53,7 +53,7 @@ from legacy_compat import PythonSyntaxValidator
 from native_neural import NativeTransformerLM
 from native_tokenizer import NativeBPETokenizer
 import repo_repair
-from tool_center.sandbox import inspect_sandbox_code_policy
+from tool_center.sandbox import inspect_patch_delta_policy, inspect_sandbox_code_policy
 from v2.zyrquen_v2_pure import PureNativeTransformerLMV2, PureZyrquenV2Config
 from v2.zyrquen_v2_trainer import ByteTokenizer
 from v4.core.ast_validator import ASTValidator
@@ -641,9 +641,9 @@ def _validate_minimal_patch_candidate(
             sv = validator.validate(new_text)
             if sv.get("status") != "valid":
                 return {"ok": False, "reason": f"INVALID_PYTHON_AST:{norm}", "problems": sv.get("problems")}
-            pol = inspect_sandbox_code_policy(new_text)
+            pol = inspect_patch_delta_policy(before, new_text) if exists else inspect_sandbox_code_policy(new_text)
             if not pol.get("ok"):
-                return {"ok": False, "reason": f"SANDBOX_POLICY_BLOCKED:{pol.get('reason')}"}
+                return {"ok": False, "reason": f"SANDBOX_POLICY_BLOCKED:{'; '.join(pol.get('violations') or []) or pol.get('reason')}"}
 
             if exists and root_cause != "syntax_error_missing_colon":
                 before_syms = _extract_top_symbols(before)

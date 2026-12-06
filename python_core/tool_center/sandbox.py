@@ -99,6 +99,43 @@ def inspect_sandbox_code_policy(source: str) -> dict[str, Any]:
     }
 
 
+def inspect_patch_delta_policy(before: str, after: str) -> dict[str, Any]:
+    """Policy check for an edit to an EXISTING file: only violations the edit adds are blocked.
+
+    Violations already present in `before` are tolerated (the file was already in the repo);
+    anything new (a new banned import/call/method) is still refused. Line numbers are ignored
+    when matching, so shifting code does not hide or invent violations.
+    """
+    import re
+    from collections import Counter
+
+    after_pol = inspect_sandbox_code_policy(after)
+    if after_pol.get("ok"):
+        return after_pol
+    if "SyntaxError" in " ".join(after_pol.get("violations") or []):
+        return after_pol
+    if inspect_sandbox_code_policy(before).get("syntax", {}).get("status") != "valid":
+        # The original cannot be parsed, so there is no violation baseline. Accept only a
+        # punctuation-only edit (the two texts are identical once every ':' is removed): it
+        # cannot add an import, call or attribute, so it cannot add a policy violation.
+        if after.replace(":", "") == before.replace(":", "") and after.count(":") > before.count(":"):
+            return {"ok": True, "violations": [], "preexisting_tolerated": 0, "syntax": after_pol.get("syntax"),
+                    "note": "colon-only edit of an unparseable file"}
+        return after_pol
+    norm = lambda v: re.sub(r"\s*\(line \d+\)", "", str(v))
+    before_pol = inspect_sandbox_code_policy(before)
+    base = Counter(norm(v) for v in (before_pol.get("violations") or []))
+    new = []
+    for v in after_pol.get("violations") or []:
+        k = norm(v)
+        if base.get(k, 0) > 0:
+            base[k] -= 1
+        else:
+            new.append(v)
+    return {"ok": not new, "violations": new, "preexisting_tolerated": len(after_pol.get("violations") or []) - len(new),
+            "syntax": after_pol.get("syntax")}
+
+
 def _build_preexec_limiter(cpu_seconds: int, max_mem_mb: int, max_fsize_bytes: int):
     def _limit() -> None:
         try:
