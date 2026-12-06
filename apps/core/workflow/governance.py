@@ -74,6 +74,9 @@ def _scope_matches(approval_scope: str, expected_scope: str) -> bool:
     return False
 
 
+MIN_EXPLICIT_SECRET_LEN = 16
+
+
 class WorkflowGovernance:
     """Signs, validates, and consumes Tier-2 Approval Gate tickets backed by WorkflowStore."""
 
@@ -83,10 +86,16 @@ class WorkflowGovernance:
         *,
         secret: str | None = None,
         approval_secret: str | None = None,
+        require_explicit_secret: bool = False,
     ) -> None:
         self.store = store
         effective_secret = approval_secret if approval_secret is not None else secret
         raw_secret = (effective_secret or "").strip()
+        if require_explicit_secret and len(raw_secret) < MIN_EXPLICIT_SECRET_LEN:
+            raise ValueError(
+                "Tier-2 governance requires an explicit approval secret of at least "
+                f"{MIN_EXPLICIT_SECRET_LEN} characters"
+            )
         self._has_explicit_secret = bool(raw_secret)
         self._secret = raw_secret if raw_secret else secrets.token_hex(32)
 
