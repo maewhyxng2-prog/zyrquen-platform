@@ -6,6 +6,7 @@ from pathlib import Path
 
 ASSET_DIR = Path(__file__).parents[1] / "public" / "brand"
 SVG_FILES = (
+    "zyrquen-banner.svg",
     "zyrquen-logo.svg",
     "zyrquen-icon.svg",
     "zyrquen-wordmark.svg",
@@ -14,6 +15,7 @@ SVG_FILES = (
     "zyrquen-wordmark-mono.svg",
 )
 ANIMATED_FILES = (
+    "zyrquen-banner.svg",
     "zyrquen-logo.svg",
     "zyrquen-icon.svg",
     "zyrquen-logo-mono.svg",

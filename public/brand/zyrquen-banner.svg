@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="220" viewBox="0 0 840 220" role="img" aria-label="ZYRQUEN Omega Infinity - Native General Intelligence">
+  <title>ZYRQUEN Omega Infinity</title>
+  <style>
+  .zq-orbit-a { transform-origin: 110px 110px; animation: zq-spin 18s linear infinite; }
+  .zq-orbit-b { transform-origin: 110px 110px; animation: zq-spin-rev 24s linear infinite; }
+  .zq-pulse { transform-origin: 110px 110px; animation: zq-pulse 3.6s ease-in-out infinite; }
+  @keyframes zq-spin { to { transform: rotate(360deg); } }
+  @keyframes zq-spin-rev { to { transform: rotate(-360deg); } }
+  @keyframes zq-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) {
+    .zq-orbit-a, .zq-orbit-b, .zq-pulse { animation: none !important; }
+  }
+  </style>
+  <defs>
+    <linearGradient id="zb-brand" x1="20" y1="20" x2="790" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.52" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <radialGradient id="zb-core" cx="110" cy="110" r="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.62"/>
+      <stop offset="0.58" stop-color="#3B82F6" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g>
+    <path d="M36 110 C36 69 69 36 110 36 C151 36 184 69 184 110 C184 151 151 184 110 184 C69 184 36 151 36 110 Z"
+      fill="#0B1325" stroke="url(#zb-brand)" stroke-width="3"/>
+    <circle class="zq-pulse" cx="110" cy="110" r="70" fill="url(#zb-core)"/>
+    <g class="zq-orbit-a">
+      <ellipse cx="110" cy="110" rx="92" ry="34" transform="rotate(35 110 110)"
+        fill="none" stroke="#22D3EE" stroke-width="2" stroke-opacity="0.72"/>
+      <circle cx="185" cy="151" r="5" fill="#22D3EE"/>
+    </g>
+    <g class="zq-orbit-b">
+      <ellipse cx="110" cy="110" rx="92" ry="34" transform="rotate(-35 110 110)"
+        fill="none" stroke="#A78BFA" stroke-width="2" stroke-opacity="0.72"/>
+      <circle cx="35" cy="151" r="5" fill="#A78BFA"/>
+    </g>
+    <path d="M78 78 H142 L78 142 H142"
+      fill="none" stroke="url(#zb-brand)" stroke-width="12"
+      stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <text x="220" y="112"
+      fill="url(#zb-brand)"
+      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 800; letter-spacing: 0.045em; font-size: 68px;">ZYRQUEN</text>
+    <text x="224" y="166"
+      fill="#A78BFA"
+      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.16em; font-size: 36px;">Ω∞  NATIVE GENERAL INTELLIGENCE</text>
+  </g>
+</svg>

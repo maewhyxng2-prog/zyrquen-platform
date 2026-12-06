@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/zyrquen-banner.svg" alt="ZYRQUEN Ω∞ — Native General Intelligence" width="840" />
+  <img src="public/brand/zyrquen-banner.svg" alt="ZYRQUEN Ω∞ — Native General Intelligence" width="840" />
 </div>
 
 # ZYRQUEN Ω∞
@@ -109,8 +109,8 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 | **Python App Builder & Tool Center** (`python3 -m unittest python_core/tests/test_app_builder_e2e.py python_core/tests/test_tool_center.py -v`) | **`PASS`** | 24/24 tests ผ่าน (9 tests ใน `test_app_builder_e2e.py` + 15 tests ใน `test_tool_center.py` รวม path traversal/symlink/sandbox) |
 | **Pure-Python Native Runtime** (`python3 -m apps.core.test_native_runtime`) | **`PASS` (Partial Skip)** | `passed=14`, `skipped_no_runtime_deps=6` (ไม่มี `torch`) |
 | **Phase 13 & 16 Unittest** (`tests_phases/test_phase13.py`, `test_phase16.py`) | **`PASS`** | 12/12 tests ผ่านผ่าน `unittest` |
-| **Branding SVG Tests** (`python3 tests/test_branding_svgs.py`) | **`FAIL`** | ล้มเหลว 2 จุด (`polygon` ใน `apps/web/public/zyrquen-logo.svg` และ `zyrquen-icon.svg` ไม่อยู่ใน `ALLOWED_ELEMENTS`) |
-| **Python `tests/` Discovery** (`python3 -m unittest discover -s tests -p "test_*.py"`) | **`FAIL`** | รัน 285 tests: `failures=2` (SVG), `errors=5` (ขาด `fastapi`, `sqlalchemy` และ `STRICT_BLOCK_SIZE`/`resolve_amp_dtype`), `skipped=5` |
+| **Branding SVG Tests** (`python3 tests/test_branding_svgs.py`) | **`PASS`** | 3/3 tests ผ่าน |
+| **Python `tests/` Discovery** (`PYTHONPATH="$PWD:$PWD/apps/api" python3 -m unittest discover -s tests -p "test_*.py"`) | **`FAIL`** | รัน 86 tests: `errors=47`, `skipped=3`, `failures=0`; ส่วนใหญ่เป็น module ที่ไม่มีใน workspace (`apps.core.native`, `apps.core.intelligence`, `apps.core.workflow.*`) และ dependency ที่ขาด (`torch`, `numpy`) |
 | **FastAPI `pytest` (`apps/api/`)** | **`BLOCKED / NOT RUN`** | ไม่มี `pytest`, `fastapi`, `sqlalchemy` และ `pip` ใน Container ปัจจุบัน (รวม `apps/api/test_workflow_logs.py` ที่เพิ่มใหม่) |
 | **Next.js `tsc --noEmit`, `next build`, Playwright E2E (`apps/web/`)** | **`BLOCKED / NOT RUN`** | ไม่มี `apps/web/node_modules` (`next` และ `@playwright/test` ยังไม่ถูกติดตั้ง) |
 | **Phase 11, 12, 14, 15, 17–20 Tests (`tests_phases/`)** | **`BLOCKED / NOT RUN`** | ใช้รูปแบบ `pytest` functions; ไม่สามารถรันด้วย `unittest` และไม่มี `pytest` ในเครื่อง |
