@@ -192,5 +192,28 @@ class TestExpiry(GateCase):
         self.assertIn("expired", str(ctx.exception))
 
 
+class TestRequireExplicitSecret(GateCase):
+    def test_missing_or_blank_secret_is_refused_when_required(self):
+        for bad in (None, "", "   "):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                WorkflowGovernance(self.store, secret=bad, require_explicit_secret=True)
+
+    def test_short_secret_is_refused_when_required(self):
+        with self.assertRaises(ValueError):
+            WorkflowGovernance(self.store, secret="short", require_explicit_secret=True)
+
+    def test_approval_secret_alias_is_checked_too(self):
+        with self.assertRaises(ValueError):
+            WorkflowGovernance(self.store, approval_secret="x", require_explicit_secret=True)
+        WorkflowGovernance(self.store, approval_secret=SECRET, require_explicit_secret=True)
+
+    def test_strict_instance_signs_and_verifies(self):
+        gov = WorkflowGovernance(self.store, secret=SECRET, require_explicit_secret=True)
+        a = gov.ensure_pending_approval(run_id=self.run_id, step=STEP, scope=SCOPE)
+        gov.decide_approval(a["id"], approve=True, approver_user_id="admin-1", approver_role="admin")
+        got = gov.verify_and_consume_by_id(a["id"], expected_action_type="training.execute", expected_scope=SCOPE)
+        self.assertEqual(got["status"], "consumed")
+
+
 if __name__ == "__main__":
     unittest.main()
