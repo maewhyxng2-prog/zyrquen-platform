@@ -1,4 +1,4 @@
-TOTAL: 5 | PASSED: 5 | FAILED: 0
+TOTAL: 10 | PASSED: 10 | FAILED: 0
 
 Case: case_01_syntax_error | Status: PASS
 --- Evaluating case_01_syntax_error ---
@@ -13,7 +13,7 @@ Case: case_02_name_error | Status: PASS
 --- Evaluating case_02_name_error ---
 1. Running Public & Hidden Tests...
 ..                                                                       [100%]
-2 passed in 0.02s
+2 passed in 0.01s
 
 ✅ Verdict: PASS (Public and Hidden tests passed)
 
@@ -31,7 +31,7 @@ Case: case_04_import_error | Status: PASS
 --- Evaluating case_04_import_error ---
 1. Running Public & Hidden Tests...
 ..                                                                       [100%]
-2 passed in 0.03s
+2 passed in 0.01s
 
 ✅ Verdict: PASS (Public and Hidden tests passed)
 
@@ -40,7 +40,52 @@ Case: case_05_regression | Status: PASS
 --- Evaluating case_05_regression ---
 1. Running Public & Hidden Tests...
 ..                                                                       [100%]
+2 passed in 0.03s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_06_index_error | Status: PASS
+--- Evaluating case_06_index_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.03s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_07_type_error | Status: PASS
+--- Evaluating case_07_type_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.04s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_08_attribute_error | Status: PASS
+--- Evaluating case_08_attribute_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
 2 passed in 0.01s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_09_key_error | Status: PASS
+--- Evaluating case_09_key_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.01s
+
+✅ Verdict: PASS (Public and Hidden tests passed)
+
+----------------------------------------
+Case: case_10_value_error | Status: PASS
+--- Evaluating case_10_value_error ---
+1. Running Public & Hidden Tests...
+..                                                                       [100%]
+2 passed in 0.02s
 
 ✅ Verdict: PASS (Public and Hidden tests passed)
 
