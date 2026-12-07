@@ -7,11 +7,6 @@ import fs from 'fs';
 import path from 'path';
 import readline from 'readline';
 import { fileURLToPath } from 'url';
-import {
-  runFallbackBenchmark,
-  runFallbackCoreCommand,
-  runFallbackDbBridge,
-} from './src/server/server_fallback.ts';
 import { getAdminGitSyncStatus } from './src/server/server_git_status.ts';
 
 dotenv.config();
@@ -31,7 +26,39 @@ const SESSION_SECRET =
   process.env.ZYRQUEN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
-let pythonUnavailable = process.env.ZYRQUEN_NODE_FALLBACK === '1';
+
+export class PythonBackendUnavailableError extends Error {
+  readonly statusCode = 503;
+  readonly code = 'PYTHON_BACKEND_UNAVAILABLE';
+
+  constructor(
+    message = 'Python Native Core worker is unavailable (fail-closed: 503 Service Unavailable).'
+  ) {
+    super(message);
+    this.name = 'PythonBackendUnavailableError';
+  }
+}
+
+function sendRouteError(
+  res: Response,
+  err: unknown,
+  fallbackStatus: number,
+  fallbackMessage: string
+): void {
+  if (err instanceof PythonBackendUnavailableError) {
+    res.status(503).json({
+      ok: false,
+      error: err.message,
+      code: err.code,
+      nativeCore: 'offline',
+    });
+    return;
+  }
+  res.status(fallbackStatus).json({
+    ok: false,
+    error: err instanceof Error ? err.message : fallbackMessage,
+  });
+}
 
 export interface AuthUser {
   id: string;
@@ -64,9 +91,11 @@ class PythonWorkerClient {
   private rl: readline.Interface | null = null;
   private stderrTail = '';
   readonly dataDir: string;
+  readonly pythonBin: string;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, pythonBin: string) {
     this.dataDir = dataDir;
+    this.pythonBin = pythonBin;
   }
 
   private ensureStarted(): Promise<void> {
@@ -76,7 +105,7 @@ class PythonWorkerClient {
 
     this.readyPromise = new Promise<void>((resolve, reject) => {
       const workerPath = path.resolve(__dirname, 'python_core', 'worker.py');
-      const child = spawn('python3', [workerPath], {
+      const child = spawn(this.pythonBin, [workerPath], {
         cwd: __dirname,
         stdio: ['pipe', 'pipe', 'pipe'],
         env: {
@@ -282,14 +311,22 @@ export async function probeNvidiaThermalStatus(): Promise<GpuThermalProbeRespons
 let activeWorker: PythonWorkerClient | null = null;
 let exitHookRegistered = false;
 
+function getPythonBin(): string {
+  return (process.env.ZYRQUEN_PYTHON_BIN || '').trim() || 'python3';
+}
+
 function getPythonWorker(): PythonWorkerClient {
   const currentDataDir = process.env.ZYRQUEN_DATA_DIR || '';
-  if (activeWorker && activeWorker.dataDir !== currentDataDir) {
+  const currentPythonBin = getPythonBin();
+  if (
+    activeWorker &&
+    (activeWorker.dataDir !== currentDataDir || activeWorker.pythonBin !== currentPythonBin)
+  ) {
     activeWorker.dispose();
     activeWorker = null;
   }
   if (!activeWorker) {
-    activeWorker = new PythonWorkerClient(currentDataDir);
+    activeWorker = new PythonWorkerClient(currentDataDir, currentPythonBin);
   }
   if (!exitHookRegistered) {
     exitHookRegistered = true;
@@ -300,35 +337,39 @@ function getPythonWorker(): PythonWorkerClient {
   return activeWorker;
 }
 
+function isWorkerUnavailableError(err: unknown): boolean {
+  if (err instanceof PythonBackendUnavailableError) return true;
+  const code = (err as NodeJS.ErrnoException | undefined)?.code;
+  const message = err instanceof Error ? err.message : String(err);
+  return (
+    code === 'ENOENT' ||
+    code === 'EACCES' ||
+    /spawn .* (ENOENT|EACCES)|Python worker unavailable|Python worker exited|Python worker disposed/i.test(
+      message
+    )
+  );
+}
+
 async function runPythonScript<T = Record<string, unknown>>(
   scriptName: 'zyrquen_core.py' | 'db_bridge.py',
   input: Record<string, unknown>
 ): Promise<T> {
-  if (!pythonUnavailable) {
-    try {
-      return await getPythonWorker().call<T>(scriptName, input);
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException | undefined)?.code;
-      const message = err instanceof Error ? err.message : String(err);
-      if (code === 'ENOENT' || code === 'EACCES' || /spawn python3 ENOENT/i.test(message)) {
-        pythonUnavailable = true;
-        console.warn('[ZYRQUEN] python3 unavailable in this container; switching to Node.js runtime fallback.');
-      } else {
-        throw err;
-      }
+  if (process.env.ZYRQUEN_NODE_FALLBACK === '1') {
+    throw new PythonBackendUnavailableError(
+      'Node.js in-memory fallback is disabled; Python Native Core worker is required (503 Service Unavailable).'
+    );
+  }
+  try {
+    return await getPythonWorker().call<T>(scriptName, input);
+  } catch (err) {
+    if (isWorkerUnavailableError(err)) {
+      const detail = err instanceof Error ? err.message : String(err);
+      throw new PythonBackendUnavailableError(
+        `Python Native Core worker is unavailable: ${detail}`
+      );
     }
+    throw err;
   }
-
-  if (scriptName === 'db_bridge.py') {
-    return runFallbackDbBridge(
-      String(input.action || ''),
-      (input.payload as Record<string, unknown>) || {}
-    ) as unknown as T;
-  }
-  return runFallbackCoreCommand(
-    String(input.cmd || ''),
-    (input.payload as Record<string, unknown>) || {}
-  ) as unknown as T;
 }
 
 function hashPassword(password: string): string {
@@ -918,7 +959,16 @@ async function requireAuth(req: AuthedRequest, res: Response, next: NextFunction
     req.tokenJti = decoded.jti;
     req.tokenExp = decoded.exp;
     next();
-  } catch {
+  } catch (err) {
+    if (err instanceof PythonBackendUnavailableError) {
+      res.status(503).json({
+        ok: false,
+        error: err.message,
+        code: err.code,
+        nativeCore: 'offline',
+      });
+      return;
+    }
     res.status(500).json({ error: 'Session verification failed' });
   }
 }
@@ -1032,10 +1082,53 @@ async function invokeGeminiExternalAdvisory(command: string, requested: boolean)
 }
 
 export async function createApp(options: { attachVite?: boolean } = {}) {
-  await runPythonScript('zyrquen_core.py', { cmd: 'init', payload: {} });
+  try {
+    await runPythonScript('zyrquen_core.py', { cmd: 'init', payload: {} });
+  } catch (err) {
+    if (err instanceof PythonBackendUnavailableError) {
+      console.error(
+        '[ZYRQUEN] Python worker unavailable during startup; API routes will fail closed with HTTP 503.'
+      );
+    } else {
+      throw err;
+    }
+  }
   await refreshManualOAuthConfigs();
 
   const app = express();
+  const wrapAsyncHandler = (fn: unknown): unknown => {
+    if (typeof fn !== 'function' || fn.length === 4) return fn;
+    return function wrappedAsyncHandler(req: Request, res: Response, next: NextFunction) {
+      try {
+        const out = (fn as (req: Request, res: Response, next: NextFunction) => unknown)(
+          req,
+          res,
+          next
+        );
+        if (out && typeof (out as Promise<unknown>).catch === 'function') {
+          (out as Promise<unknown>).catch(next);
+        }
+      } catch (err) {
+        next(err);
+      }
+    };
+  };
+  for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+    const original = app[method].bind(app) as (...args: unknown[]) => unknown;
+    (app as unknown as Record<string, (...args: unknown[]) => unknown>)[method] = (
+      ...args: unknown[]
+    ) => {
+      if (method === 'get' && args.length === 1) {
+        return original(...args);
+      }
+      const wrappedArgs = args.map((arg, idx) => {
+        if (idx === 0) return arg;
+        if (Array.isArray(arg)) return arg.map(wrapAsyncHandler);
+        return wrapAsyncHandler(arg);
+      });
+      return original(...wrappedArgs);
+    };
+  }
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '2mb' }));
 
@@ -1083,9 +1176,9 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         metrics: Record<string, unknown>;
         counts: Record<string, number>;
       }>('zyrquen_core.py', { cmd: 'health', payload: {} });
-      const nativeReady = !pythonUnavailable && pyHealth.ok && pyHealth.native_core_ready !== false;
+      const nativeReady = pyHealth.ok && pyHealth.native_core_ready !== false;
       const nativeTrainingReady =
-        !pythonUnavailable && pyHealth.ok && pyHealth.native_training_ready !== false;
+        pyHealth.ok && pyHealth.native_training_ready !== false;
       res.json({
         platform: 'ZYRQUEN',
         tagline: 'Autonomous Foundational Intelligence',
@@ -1131,9 +1224,9 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         metrics: Record<string, unknown>;
         counts: Record<string, number>;
       }>('zyrquen_core.py', { cmd: 'health', payload: {} });
-      const nativeReady = !pythonUnavailable && pyHealth.ok && pyHealth.native_core_ready !== false;
+      const nativeReady = pyHealth.ok && pyHealth.native_core_ready !== false;
       const nativeTrainingReady =
-        !pythonUnavailable && pyHealth.ok && pyHealth.native_training_ready !== false;
+        pyHealth.ok && pyHealth.native_training_ready !== false;
       res.json({
         ok: true,
         nativeCore: nativeReady ? 'ready' : 'degraded',
@@ -1159,8 +1252,8 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         userCount: status.user_count,
         envPasscodeConfigured,
       });
-    } catch {
-      res.status(500).json({ error: 'Unable to check auth status' });
+    } catch (err) {
+      sendRouteError(res, err, 500, 'Unable to check auth status');
     }
   });
 
@@ -2262,9 +2355,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(201).json(saved);
     } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Native inference failed',
-      });
+      sendRouteError(res, err, 500, 'Native inference failed');
     }
   });
 
@@ -2382,9 +2473,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       res.end();
     } catch (err) {
       if (!res.headersSent) {
-        res.status(500).json({
-          error: err instanceof Error ? err.message : 'Native streaming inference failed',
-        });
+        sendRouteError(res, err, 500, 'Native streaming inference failed');
       } else {
         res.write(
           `event: error\ndata: ${JSON.stringify({ error: err instanceof Error ? err.message : 'Native streaming inference failed' })}\n\n`
@@ -2683,9 +2772,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         polled_at: new Date().toISOString(),
       });
     } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Unable to fetch workflow logs.',
-      });
+      sendRouteError(res, err, 500, 'Unable to fetch workflow logs.');
     }
   };
 
@@ -3555,10 +3642,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     }
 
     try {
-      if (pythonUnavailable) {
-        const blocked = runFallbackBenchmark(requestedModel);
-        res.status(503).json(blocked);
-        return;
+      if (process.env.ZYRQUEN_NODE_FALLBACK === '1') {
+        throw new PythonBackendUnavailableError(
+          'Node.js in-memory fallback is disabled; native capability benchmark requires Python 3.11+ Native Core.'
+        );
       }
 
       let report: Record<string, unknown>;
@@ -3569,7 +3656,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
             'from tests.benchmark_suite import run_capability_benchmark',
             'print(json.dumps(run_capability_benchmark(model_version=sys.argv[1], persist_baseline=True), ensure_ascii=False))',
           ].join('; ');
-          const child = spawn('python3', ['-c', pyCode, requestedModel], {
+          const child = spawn(getPythonBin(), ['-c', pyCode, requestedModel], {
             cwd: __dirname,
             stdio: ['ignore', 'pipe', 'pipe'],
             env: {
@@ -3610,13 +3697,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           });
         });
       } catch (spawnErr) {
-        const code = (spawnErr as NodeJS.ErrnoException | undefined)?.code;
-        const msg = spawnErr instanceof Error ? spawnErr.message : String(spawnErr);
-        if (code === 'ENOENT' || code === 'EACCES' || /spawn python3 ENOENT/i.test(msg)) {
-          pythonUnavailable = true;
-          const blocked = runFallbackBenchmark(requestedModel);
-          res.status(503).json(blocked);
-          return;
+        if (isWorkerUnavailableError(spawnErr)) {
+          throw new PythonBackendUnavailableError(
+            'Native capability benchmark requires Python 3.11+ Native Core (unavailable).'
+          );
         }
         throw spawnErr;
       }
@@ -3639,9 +3723,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         report,
       });
     } catch (err) {
-      res.status(500).json({
-        error: err instanceof Error ? err.message : 'Native capability benchmark failed',
-      });
+      sendRouteError(res, err, 500, 'Native capability benchmark failed');
     }
   });
 
@@ -3768,6 +3850,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(result.status === 'PENDING_APPROVAL' ? 202 : 201).json(result);
     } catch (err) {
+      if (err instanceof PythonBackendUnavailableError) {
+        sendRouteError(res, err, 503, err.message);
+        return;
+      }
       res.status(500).json({
         ok: false,
         status: 'FAILED',
@@ -3803,6 +3889,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.json(result);
     } catch (err) {
+      if (err instanceof PythonBackendUnavailableError) {
+        sendRouteError(res, err, 503, err.message);
+        return;
+      }
       res.status(500).json({
         ok: false,
         status: 'FAILED',
@@ -3865,6 +3955,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(201).json(result);
     } catch (err) {
+      if (err instanceof PythonBackendUnavailableError) {
+        sendRouteError(res, err, 503, err.message);
+        return;
+      }
       res.status(500).json({
         ok: false,
         status: 'FAILED',
@@ -3909,6 +4003,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(200).json(result);
     } catch (err) {
+      if (err instanceof PythonBackendUnavailableError) {
+        sendRouteError(res, err, 503, err.message);
+        return;
+      }
       res.status(500).json({
         ok: false,
         status: 'FAILED',
@@ -3964,6 +4062,10 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(200).json(result);
     } catch (err) {
+      if (err instanceof PythonBackendUnavailableError) {
+        sendRouteError(res, err, 503, err.message);
+        return;
+      }
       res.status(500).json({
         ok: false,
         status: 'FAILED',
@@ -5008,13 +5110,6 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res: Response,
     successStatus = 200
   ): Promise<void> {
-    if (pythonUnavailable) {
-      res.status(503).json({
-        ok: false,
-        error: 'Python isolated verification worker is unavailable (fail-closed: UNVERIFIED).',
-      });
-      return;
-    }
     try {
       const result = await runPythonScript<RestoreProofBridgeResult>('db_bridge.py', {
         action,
@@ -5030,10 +5125,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
       res.status(successStatus).json(result);
     } catch (err) {
-      res.status(500).json({
-        ok: false,
-        error: err instanceof Error ? err.message : 'RestoreProof bridge failure',
-      });
+      sendRouteError(res, err, 500, 'RestoreProof bridge failure');
     }
   }
 
@@ -5328,6 +5420,26 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       );
     }
   );
+
+  app.use('/api', (err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    if (err instanceof PythonBackendUnavailableError) {
+      res.status(503).json({
+        ok: false,
+        error: err.message,
+        code: err.code,
+        nativeCore: 'offline',
+      });
+      return;
+    }
+    res.status(500).json({
+      ok: false,
+      error: err instanceof Error ? err.message : 'Internal server error',
+    });
+  });
 
   const isProductionEnv =
     process.env.NODE_ENV === 'production' ||
