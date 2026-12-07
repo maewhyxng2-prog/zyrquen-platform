@@ -176,12 +176,14 @@ class StructuralNativeModelV4:
         temperature: float = 0.0,
         use_constraints: bool = True,
         seed: int = 42,
+        syntax_prefix: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         prompt_text = str(prompt or "")
+        code_prefix = prompt_text if syntax_prefix is None else str(syntax_prefix)
         prompt_ids = self.tokenizer.encode(prompt_text, add_eos=False)
         cur_ids = list(prompt_ids)
         tracker = StructuralStateTracker()
-        tracker.feed_text(prompt_text)
+        tracker.feed_text(code_prefix)
 
         rng = random.Random(int(seed))
         steps_budget = max(0, int(max_new_tokens))
@@ -234,16 +236,19 @@ class StructuralNativeModelV4:
                 elif 128 <= next_id <= 255:
                     suffix = self.tokenizer.decode(cur_ids[len(prompt_ids) :], stop_at_eos=True)
                     tracker = StructuralStateTracker()
-                    tracker.feed_text(prompt_text + suffix)
+                    tracker.feed_text(code_prefix + suffix)
         finally:
             if self.backend == "pytorch" and TORCH_AVAILABLE:
                 self.model.train(was_training)
 
         gen_suffix = self.tokenizer.decode(cur_ids[len(prompt_ids) :], stop_at_eos=True)
-        generated_text = prompt_text + gen_suffix
+        generated_text = code_prefix + gen_suffix
         _, ast_meta = ASTValidator.validate_code(generated_text)
         ast_meta["constraints_used"] = bool(use_constraints)
         ast_meta["tokens_generated"] = len(cur_ids) - len(prompt_ids)
+        ast_meta["prompt_tokens"] = len(prompt_ids)
+        ast_meta["generation_budget"] = steps_budget
+        ast_meta["token_unit"] = "byte_token"
         ast_meta["backend"] = self.backend
         return generated_text, ast_meta
 

@@ -178,6 +178,7 @@ class NativeReasoningCore:
         max_new_tokens: Optional[int] = None,
         repair_attempts: Optional[int] = None,
         temperature: float = 0.0,
+        syntax_prefix: Optional[str] = None,
     ) -> Tuple[str, Dict[str, Any]]:
         """Run native constrained generation + AST verification + optional native self-repair.
 
@@ -186,7 +187,7 @@ class NativeReasoningCore:
         """
         toks = max_new_tokens if max_new_tokens is not None else self.max_new_tokens
         repairs = repair_attempts if repair_attempts is not None else self.repair_attempts
-        plan = self.analyze_problem(prompt)
+        plan = self.analyze_problem(syntax_prefix if syntax_prefix is not None else prompt)
 
         best_code, ast_meta = self.model_v4.generate_structured(
             prompt,
@@ -194,6 +195,7 @@ class NativeReasoningCore:
             temperature=temperature,
             use_constraints=True,
             seed=self.seed,
+            syntax_prefix=syntax_prefix,
         )
         best_graph = StructuralProgramGraph.from_code(best_code)
         attempts = [
@@ -215,6 +217,7 @@ class NativeReasoningCore:
                     temperature=0.35,
                     use_constraints=True,
                     seed=self.seed + r_idx * 17,
+                    syntax_prefix=syntax_prefix,
                 )
                 cand_graph = StructuralProgramGraph.from_code(cand_code)
                 cand_ok = bool(cand_meta.get("valid") and cand_meta.get("compilable"))

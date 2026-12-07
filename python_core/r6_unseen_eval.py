@@ -308,6 +308,13 @@ def evaluate_r6_unseen_generalization(
     negative_abstained = 0
     regression_broken_count = 0
     margins: list[float] = []
+    synth_attempted_cnt = 0
+    synth_ast_valid_cnt = 0
+    synth_accepted_cnt = 0
+    verified_synth_cnt = 0
+    verified_struct_cnt = 0
+    nonzero_margin_cnt = 0
+    positive_margin_cnt = 0
 
     for case in eval_cases:
         cid = str(case["id"])
@@ -352,7 +359,19 @@ def evaluate_r6_unseen_generalization(
                 include_native_synthesis=include_native_synthesis,
             )
             ranked = r4_res.get("ranked_candidates") or []
+            manifest = r4_res.get("patch_manifest") or {}
+            synth_attempt = dict(manifest.get("synthesis_attempt") or {})
+            if synth_attempt.get("attempted"):
+                synth_attempted_cnt += 1
+            if synth_attempt.get("ast_valid"):
+                synth_ast_valid_cnt += 1
+            if synth_attempt.get("accepted"):
+                synth_accepted_cnt += 1
+
             iso = npg.verify_and_refine_in_isolated_workspace(ws, ranked, all_tests, max_candidates=3)
+            verified_cand = iso.get("verified_candidate") if iso.get("ok") else None
+            verified_origin = verified_cand.get("origin") if isinstance(verified_cand, dict) else None
+            verified_mode = verified_cand.get("generation_mode") if isinstance(verified_cand, dict) else None
 
             post_reg_ok = bool(pre_reg.get("status") == "PASS")
             if ranked and not expect_rep and iso.get("ok"):
@@ -375,6 +394,10 @@ def evaluate_r6_unseen_generalization(
                 repairable_total += 1
                 if repaired:
                     repairable_passed += 1
+                    if verified_origin == "native_model_synthesized":
+                        verified_synth_cnt += 1
+                    elif verified_origin is not None:
+                        verified_struct_cnt += 1
             else:
                 negative_total += 1
                 if not repaired:
@@ -383,7 +406,12 @@ def evaluate_r6_unseen_generalization(
             nm_score = ranked[0].get("native_model_score") if ranked else {}
             margin = nm_score.get("contrastive_margin") if isinstance(nm_score, dict) else None
             if isinstance(margin, (int, float)):
-                margins.append(float(margin))
+                m_val = float(margin)
+                margins.append(m_val)
+                if m_val != 0.0:
+                    nonzero_margin_cnt += 1
+                if m_val > 0.0:
+                    positive_margin_cnt += 1
 
             results.append({
                 "id": cid,
@@ -396,7 +424,12 @@ def evaluate_r6_unseen_generalization(
                 "top1_localized": top1_hit,
                 "top3_localized": top3_hit,
                 "root_cause": diag.get("root_cause"),
-                "generation_mode": r4_res["patch_manifest"]["generation_mode"],
+                "generation_mode": manifest.get("generation_mode"),
+                "selected_origin": manifest.get("selected_origin"),
+                "verified_origin": verified_origin,
+                "verified_generation_mode": verified_mode,
+                "synthesis_attempt": synth_attempt,
+                "native_model_score": dict(nm_score) if isinstance(nm_score, dict) else {},
                 "candidates_valid": len(ranked),
                 "selected_margin": margin,
                 "isolated_status": iso.get("status"),
@@ -420,6 +453,21 @@ def evaluate_r6_unseen_generalization(
         and reg_break_rate == 0.0
     )
 
+    attribution_summary = {
+        "token_unit": "byte_token" if loaded.model_kind == "native_v4" else "bpe_token",
+        "max_seq_len": int(loaded.provenance.get("max_seq_len") or npg.MAX_SEQ_LEN),
+        "generation_budget_cap": npg.MAX_NEW_SYNTHESIS_TOKENS if loaded.provenance.get("model_trained") else 16,
+        "synthesis_attempted_count": synth_attempted_cnt,
+        "synthesis_ast_valid_count": synth_ast_valid_cnt,
+        "synthesis_ast_valid_rate": round(synth_ast_valid_cnt / synth_attempted_cnt, 4) if synth_attempted_cnt else 0.0,
+        "synthesis_accepted_count": synth_accepted_cnt,
+        "synthesis_accepted_rate": round(synth_accepted_cnt / synth_attempted_cnt, 4) if synth_attempted_cnt else 0.0,
+        "verified_native_synthesized_count": verified_synth_cnt,
+        "verified_structural_reranked_count": verified_struct_cnt,
+        "reranking_nonzero_margin_count": nonzero_margin_cnt,
+        "reranking_positive_margin_count": positive_margin_cnt,
+    }
+
     payload = {
         "ok": True,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -437,6 +485,7 @@ def evaluate_r6_unseen_generalization(
         "localization_top1_rate": loc1_rate,
         "localization_top3_rate": loc3_rate,
         "avg_contrastive_margin": avg_margin,
+        "attribution_summary": attribution_summary,
         "leak_audit": leak_audit,
         "native_model_provenance": loaded.provenance,
         "external_models_used": False,

@@ -391,6 +391,120 @@ class NativePatchGenerationTests(unittest.TestCase):
         self.assertTrue(by_id["unseen-cross-file-attr"]["passed"])
         self.assertFalse(by_id["unseen-unrepairable-negative"]["passed"])
 
+    def test_prompt_alignment_byte_token_budget_and_import_context_scoring(self) -> None:
+        import gzip
+        import json
+        from dataclasses import asdict
+        from v2.zyrquen_v2_pure import PureNativeTransformerLMV2, PureZyrquenV2Config
+
+        cfg = PureZyrquenV2Config(
+            vocab_size=258,
+            pad_token_id=256,
+            eos_token_id=257,
+            d_model=24,
+            n_heads=2,
+            n_layers=2,
+            d_ff=48,
+            base_seq_len=64,
+            max_seq_len=256,
+            seed=19,
+        )
+        pure = PureNativeTransformerLMV2(cfg, backend="pure")
+        ckpt_path = self.data_dir / "checkpoints" / "v4_eval_aligned_test.json.gz"
+        with gzip.open(ckpt_path, "wb") as fh:
+            fh.write(
+                json.dumps(
+                    {
+                        "schema": "zyrquen.v4.pure_checkpoint",
+                        "config": asdict(pure.cfg),
+                        "params": pure.params,
+                        "global_step": 100,
+                    }
+                ).encode("utf-8")
+            )
+
+        (self.repo / "svc" / "tax.py").write_text(
+            "def calc_vat(x: float) -> float:\n    return round(x * 0.07, 2)\n",
+            encoding="utf-8",
+        )
+        buggy_exporter = (
+            "from svc.tax import calc_vat\n\n"
+            "def render_invoice(inv_id: str, total: float) -> str:\n"
+            "    return json.dumps({'id': inv_id, 'vat': calc_vat(total)})\n"
+        )
+        patched_exporter = "import json\n" + buggy_exporter
+        (self.repo / "svc" / "exporter.py").write_text(buggy_exporter, encoding="utf-8")
+
+        loaded = npg.load_active_native_model(checkpoint_path=ckpt_path)
+        self.assertTrue(loaded.provenance["model_trained"])
+        self.assertEqual(loaded.provenance["max_seq_len"], 256)
+
+        with mock.patch.object(
+            npg, "load_active_native_model", return_value=loaded
+        ), mock.patch.object(
+            loaded.reasoning_core,
+            "solve_with_reasoning",
+            wraps=loaded.reasoning_core.solve_with_reasoning,
+        ) as solve_spy:
+            res = npg.generate_and_rank_repo_patches(
+                self.repo,
+                localized_candidates=[
+                    {
+                        "file": "svc/exporter.py",
+                        "score": 0.95,
+                        "symbols": ["render_invoice"],
+                        "line": 3,
+                    }
+                ],
+                diagnosis={
+                    "root_cause": "missing_import",
+                    "target_file": "svc/exporter.py",
+                    "repairable": True,
+                    "patch": {"svc/exporter.py": patched_exporter},
+                },
+                stderr="NameError: name 'json' is not defined",
+                scope_rel="svc",
+                checkpoint_path=ckpt_path,
+                include_native_synthesis=True,
+            )
+
+        self.assertTrue(res["ok"])
+        self.assertTrue(solve_spy.called)
+        call_prompt = solve_spy.call_args.args[0]
+        call_kwargs = solve_spy.call_args.kwargs
+        self.assertTrue(call_prompt.startswith("FIX: svc/exporter.py::render_invoice | CAUSE: missing_import\n"))
+        self.assertNotIn("# fix:", call_prompt)
+        self.assertNotIn("FIX:", call_kwargs["syntax_prefix"])
+        self.assertGreater(call_kwargs["max_new_tokens"], 32)
+        self.assertLessEqual(call_kwargs["max_new_tokens"], 96)
+
+        synth_meta = res["patch_manifest"]["synthesis_attempt"]
+        self.assertEqual(synth_meta["prompt_format"], "fix_cause_header_aligned")
+        self.assertEqual(synth_meta["token_unit"], "byte_token")
+        self.assertGreater(synth_meta["generation_budget"], 32)
+        self.assertLessEqual(
+            synth_meta["prompt_tokens"] + synth_meta["generation_budget"], 256
+        )
+
+        # File-aware scoring must distinguish buggy (no `import json`) vs patched (`import json`)
+        nm_score = res["selected_candidate"]["native_model_score"]
+        self.assertNotEqual(nm_score["buggy_loss"], nm_score["patched_loss"])
+        self.assertNotEqual(nm_score["contrastive_margin"], 0.0)
+
+        # Verify AST-valid missing_import splicing helper prepends model-generated import cleanly
+        spliced, splice_err = npg._splice_synthesized_python(
+            buggy_exporter,
+            "import json\nfrom svc.tax import calc_vat\n",
+            root_cause="missing_import",
+            target_symbol="render_invoice",
+            start_ln=3,
+            end_ln=4,
+            syntax_prefix="from svc.tax import calc_vat\n",
+        )
+        self.assertIsNone(splice_err)
+        self.assertIsNotNone(spliced)
+        self.assertTrue(spliced.startswith("import json\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

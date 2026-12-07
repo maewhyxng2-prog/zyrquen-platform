@@ -1,0 +1,16 @@
+{"id": "val_py_clip", "kind": "coding_completion", "cause": "seed_val", "text": "def clip_nonneg(val):\n    return val if val >= 0 else 0\n"}
+{"id": "val_py_merge_keys", "kind": "coding_completion", "cause": "seed_val", "text": "def sorted_keys(mapping):\n    return sorted(mapping.keys())\n"}
+{"id": "val_r4_re_import", "kind": "r4_repair", "cause": "seed_val", "text": "FIX: text/slug.py::only_digits | CAUSE: missing_import\nimport re\ndef only_digits(raw: str) -> str:\n    return re.sub(r'[^0-9]', '', raw)\n"}
+{"id": "val_r4_zero_guard", "kind": "r4_repair", "cause": "seed_val", "text": "FIX: perf/throughput.py::ops_per_sec | CAUSE: zero_division_unguarded\ndef ops_per_sec(ops: int, secs: float) -> float:\n    if secs == 0:\n        return 0.0\n    return ops / secs\n"}
+{"id": "val_rep_math_sqrt", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: num/rt.py::rt | CAUSE: missing_import\nimport math\ndef rt(x):\n    return math.sqrt(x)\n# TEST: assert rt(9.0) == 3.0 -> PASS\n"}
+{"id": "val_rep_zd_share", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: fin/sh.py::share | CAUSE: zero_division_unguarded\ndef share(a, b):\n    return a / b if b != 0 else 0.0\n# TEST: assert share(5, 0) == 0.0 and share(5, 2) == 2.5 -> PASS\n"}
+{"id": "val_rep_ke_role", "kind": "repo_repair", "cause": "key_error_unguarded", "text": "FIX: auth/r.py::role_of | CAUSE: key_error_unguarded\ndef role_of(u):\n    return u.get('role', 'guest')\n# TEST: assert role_of({}) == 'guest' -> PASS\n"}
+{"id": "val_rep_ie_last", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: log/l.py::last_msg | CAUSE: index_error_empty\ndef last_msg(xs):\n    return xs[-1] if xs else ''\n# TEST: assert last_msg([]) == '' -> PASS\n"}
+{"id": "val_rep_kw_step", "kind": "repo_repair", "cause": "kwarg_mismatch", "text": "FIX: run/s.py::go | CAUSE: kwarg_mismatch\ndef run(step_cap=10):\n    return step_cap\ndef go():\n    return run(step_cap=5)\n# TEST: assert go() == 5 -> PASS\n"}
+{"id": "val_rep_at_ping", "kind": "repo_repair", "cause": "attribute_typo", "text": "FIX: net/p.py::ping | CAUSE: attribute_typo\nclass Cli:\n    def send_ping(self):\n        return 'ok'\ndef ping():\n    return Cli().send_ping()\n# TEST: assert ping() == 'ok' -> PASS\n"}
+{"id": "val_rep_lg_desc2", "kind": "repo_repair", "cause": "sort_order", "text": "FIX: ord/r.py::high_first | CAUSE: sort_order\ndef high_first(xs):\n    return sorted(xs, reverse=True)\n# TEST: assert high_first([2, 8, 5]) == [8, 5, 2] -> PASS\n"}
+{"id": "val_rep_lg_none2", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: txt/u.py::safe_up | CAUSE: none_unguarded\ndef safe_up(s):\n    return '' if s is None else s.upper()\n# TEST: assert safe_up(None) == '' and safe_up('ab') == 'AB' -> PASS\n"}
+{"id": "val_cmp_sum_sq2", "kind": "coding_completion", "cause": "none", "text": "def sum_of_squares(vals):\n    return sum(v * v for v in vals)\n"}
+{"id": "val_cmp_only_pos", "kind": "coding_completion", "cause": "none", "text": "def keep_positive(vals):\n    return [v for v in vals if v > 0]\n"}
+{"id": "val_cmp_trim_cnt", "kind": "coding_completion", "cause": "none", "text": "def stripped_len(text):\n    return len(text.strip())\n"}
+{"id": "val_cmp_div3", "kind": "coding_completion", "cause": "none", "text": "def is_div3(num):\n    return num % 3 == 0\n"}

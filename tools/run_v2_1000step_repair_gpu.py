@@ -106,10 +106,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--checkpoint-every", type=int, default=DEFAULT_CHECKPOINT_EVERY)
     parser.add_argument("--batch-size", type=int, default=2)
     parser.add_argument("--replay-ratio", type=float, default=0.25)
+    parser.add_argument("--lr", type=float, default=None, help="Optional resume learning rate override (e.g. 0.0012)")
+    parser.add_argument("--lr-decay", choices=("legacy", "none", "cosine", "linear"), default=None)
+    parser.add_argument("--lr-decay-steps", type=int, default=None)
+    parser.add_argument("--min-lr-ratio", type=float, default=None)
     parser.add_argument(
         "--dataset-preset",
-        default="scaled_coding_repair",
-        choices=("scaled_coding_repair", "clean_coding_repair", "diverse_clean_train", "coding_completion_pairs"),
+        default="repo_repair_expanded",
+        choices=(
+            "repo_repair_expanded",
+            "scaled_coding_repair",
+            "clean_coding_repair",
+            "diverse_clean_train",
+            "coding_completion_pairs",
+        ),
     )
     parser.add_argument("--resume-checkpoint", type=str, default=None, help="Explicit Round 2 seed checkpoint path")
     parser.add_argument("--data-dir", type=Path, default=Path(os.environ.get("ZYRQUEN_DATA_DIR") or (REPO_ROOT / "data")))
@@ -131,8 +141,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.preflight_only:
         status = inspect_v2_step10056_status(data_dir)
-        train_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "train_scaled_coding_repair.jsonl"
-        val_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "val_scaled_coding_repair.jsonl"
+        train_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "train_repo_repair_v2_expanded.jsonl"
+        val_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "val_repo_repair_v2_expanded.jsonl"
         leak_audit = audit_repair_dataset_zero_leakage(
             load_texts_from_file(train_p),
             load_texts_from_file(val_p),
@@ -142,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "preflight": True,
                     "status": status,
-                    "scaled_coding_repair_leak_audit": leak_audit,
+                    "repo_repair_expanded_leak_audit": leak_audit,
                 },
                 indent=2,
                 ensure_ascii=False,
@@ -203,6 +213,10 @@ def main(argv: list[str] | None = None) -> int:
                     "checkpoint_every": args.checkpoint_every,
                     "batch_size": args.batch_size,
                     "replay_ratio": args.replay_ratio,
+                    **({"lr": args.lr} if args.lr is not None else {}),
+                    **({"lr_decay": args.lr_decay} if args.lr_decay is not None else {}),
+                    **({"lr_decay_steps": args.lr_decay_steps} if args.lr_decay_steps is not None else {}),
+                    **({"min_lr_ratio": args.min_lr_ratio} if args.min_lr_ratio is not None else {}),
                     "run_unseen_eval": not args.skip_r6,
                     "require_cuda": True,
                 },

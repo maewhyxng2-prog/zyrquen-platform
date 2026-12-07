@@ -4407,6 +4407,16 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           steps: Number(body.steps ?? 500),
           batch_size: Number(body.batchSize ?? body.batch_size ?? 2),
           replay_ratio: Number(body.replayRatio ?? body.replay_ratio ?? 0.25),
+          ...(body.lr !== undefined ? { lr: Number(body.lr) } : {}),
+          ...(typeof (body.lrDecay ?? body.lr_decay) === 'string'
+            ? { lr_decay: String(body.lrDecay ?? body.lr_decay).trim().slice(0, 24) }
+            : {}),
+          ...((body.lrDecaySteps ?? body.lr_decay_steps) !== undefined
+            ? { lr_decay_steps: Number(body.lrDecaySteps ?? body.lr_decay_steps) }
+            : {}),
+          ...((body.minLrRatio ?? body.min_lr_ratio) !== undefined
+            ? { min_lr_ratio: Number(body.minLrRatio ?? body.min_lr_ratio) }
+            : {}),
           require_cuda: true,
         },
       });

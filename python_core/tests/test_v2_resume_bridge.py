@@ -108,6 +108,36 @@ class V2Step10056ResumeBridgeTests(unittest.TestCase):
         self.assertEqual(audit["r6_leak_count"], 0)
         self.assertGreaterEqual(audit["train_count"], 50)
 
+    def test_repo_repair_expanded_dataset_verified_and_zero_leakage(self) -> None:
+        from tools.build_expanded_repo_repair_dataset import MAX_RECORD_UTF8_BYTES, build_expanded_records
+
+        built_train, built_val = build_expanded_records()
+        self.assertGreaterEqual(len(built_train), 160)
+        self.assertGreaterEqual(len(built_val), 15)
+
+        train_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "train_repo_repair_v2_expanded.jsonl"
+        val_p = REPO_ROOT / "resume_10056" / "CANDIDATE_DATASETS" / "val_repo_repair_v2_expanded.jsonl"
+        self.assertTrue(train_p.is_file())
+        self.assertTrue(val_p.is_file())
+
+        train_texts = load_texts_from_file(train_p)
+        val_texts = load_texts_from_file(val_p)
+        self.assertEqual(len(train_texts), len(built_train))
+        self.assertEqual(len(val_texts), len(built_val))
+        self.assertLessEqual(max(len(t.encode("utf-8")) for t in train_texts), MAX_RECORD_UTF8_BYTES)
+        self.assertLessEqual(max(len(t.encode("utf-8")) for t in val_texts), MAX_RECORD_UTF8_BYTES)
+
+        audit = audit_repair_dataset_zero_leakage(train_texts, val_texts)
+        self.assertTrue(audit["isolation_pass"])
+        self.assertEqual(audit["r6_leak_count"], 0)
+
+        os.environ["ZYRQUEN_APPROVAL_SECRET"] = "zyrquen-tier2-test-hmac-secret-2026"
+        req = request_v2_step10056_approval(
+            self.data_dir,
+            {"user_id": "u-admin", "round_number": 1, "dataset_preset": "repo_repair_expanded"},
+        )
+        self.assertTrue(req["ok"], msg=str(req))
+
     def test_architecture_mutation_and_verified_improvement_helpers(self) -> None:
         mutated_trainer = SimpleNamespace(
             model=SimpleNamespace(

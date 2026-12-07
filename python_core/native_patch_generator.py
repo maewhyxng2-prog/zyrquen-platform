@@ -64,7 +64,7 @@ MAX_MODEL_PARAMS = 5_000_000
 MAX_SEQ_LEN = 256
 MAX_BATCH_SIZE = 4
 MAX_STEPS_PER_EXPERIMENT = 500
-MAX_NEW_SYNTHESIS_TOKENS = 64
+MAX_NEW_SYNTHESIS_TOKENS = 96
 
 _ISOLATED_COPY_IGNORED = frozenset({
     ".git",
@@ -396,6 +396,69 @@ def _find_target_symbol_ast_span(src: str, symbol_hint: str | None = None, line_
     }
 
 
+def _extract_module_imports(src: str, *, max_chars: int = 72) -> str:
+    """Extract top-level import/from-import statements bounded within `max_chars`."""
+    lines = src.splitlines()
+    import_lines: list[str] = []
+    try:
+        tree = ast.parse(src)
+        for node in tree.body:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                st = max(1, int(getattr(node, "lineno", 1)))
+                en = max(st, int(getattr(node, "end_lineno", st)))
+                stmt_text = "\n".join(lines[st - 1 : en]).strip()
+                if stmt_text:
+                    import_lines.append(stmt_text)
+    except SyntaxError:
+        for raw in lines[:20]:
+            stripped = raw.strip()
+            if stripped.startswith(("import ", "from ")):
+                import_lines.append(stripped)
+
+    if not import_lines:
+        return ""
+
+    kept: list[str] = []
+    used = 0
+    for imp in import_lines:
+        add_len = len(imp) + 1
+        if used + add_len > max_chars:
+            break
+        kept.append(imp)
+        used += add_len
+    return ("\n".join(kept) + "\n") if kept else ""
+
+
+def _strip_trailing_test_marker(code: str) -> str:
+    lines = str(code or "").splitlines()
+    while lines and (not lines[-1].strip() or lines[-1].lstrip().startswith("# TEST:")):
+        lines.pop()
+    return ("\n".join(lines) + "\n") if lines else ""
+
+
+def _build_file_aware_symbol_context(
+    file_src: str,
+    *,
+    file_rel: str,
+    symbol_hint: str | None = None,
+    line_hint: int | None = None,
+    root_cause: str = "code_repair",
+    max_total_chars: int = 240,
+) -> str:
+    """
+    Build training-aligned `FIX: file::sym | CAUSE: cause` text that preserves
+    top-level imports alongside the localized symbol body so file-level import
+    edits remain visible to native scoring.
+    """
+    span = _find_target_symbol_ast_span(file_src, symbol_hint=symbol_hint, line_hint=line_hint)
+    sym_name = (span or {}).get("name") or symbol_hint or "fn"
+    fix_header = f"FIX: {file_rel}::{sym_name} | CAUSE: {root_cause}\n"
+    imports_block = _extract_module_imports(file_src, max_chars=72)
+    remaining = max(32, int(max_total_chars) - len(fix_header) - len(imports_block))
+    snippet = (span["snippet"] if span else file_src)[:remaining]
+    return (fix_header + imports_block + snippet)[:max_total_chars]
+
+
 def extract_localized_context(
     workspace_root: Path,
     localized_candidates: Sequence[dict[str, Any]],
@@ -420,31 +483,35 @@ def extract_localized_context(
             break
 
     if not chosen_file:
-        return {"file": None, "symbol": None, "bounded_context": "", "ast_valid": False}
+        return {"file": None, "symbol": None, "module_imports": "", "bounded_context": "", "ast_valid": False}
 
     fpath = (ws / chosen_file).resolve()
     if not fpath.is_file() or not fpath.is_relative_to(ws):
-        return {"file": chosen_file, "symbol": sym_hint, "bounded_context": "", "ast_valid": False}
+        return {"file": chosen_file, "symbol": sym_hint, "module_imports": "", "bounded_context": "", "ast_valid": False}
 
     src = fpath.read_text(encoding="utf-8", errors="replace")
+    module_imports = _extract_module_imports(src, max_chars=72)
     span = _find_target_symbol_ast_span(src, symbol_hint=sym_hint, line_hint=line_hint)
     if span is None:
-        bounded = src[:max_chars]
+        bounded = (module_imports + src)[:max_chars]
         return {
             "file": chosen_file,
             "symbol": sym_hint,
             "header": src.splitlines()[0] if src.splitlines() else "",
+            "module_imports": module_imports,
             "bounded_context": bounded,
             "start_line": 1,
             "end_line": min(len(src.splitlines()), 12),
             "ast_valid": False,
         }
 
-    bounded = span["snippet"][:max_chars]
+    body_cap = max(48, max_chars - len(module_imports))
+    bounded = (module_imports + span["snippet"][:body_cap])[:max_chars]
     return {
         "file": chosen_file,
         "symbol": span["name"],
         "header": span["header"],
+        "module_imports": module_imports,
         "snippet": span["snippet"],
         "bounded_context": bounded,
         "start_line": span["start_line"],
@@ -480,6 +547,80 @@ def _score_text_with_loaded_model(loaded: LoadedNativePatchModel, text: str) -> 
     }
 
 
+def _splice_synthesized_python(
+    before_src: str,
+    gen_code: str,
+    *,
+    root_cause: str,
+    target_symbol: str,
+    start_ln: int,
+    end_ln: int,
+    syntax_prefix: str,
+) -> tuple[str | None, str | None]:
+    """
+    Splice AST-valid synthesized Python cleanly into `before_src` without
+    hardcoding fixes or corrupting unrelated symbols.
+    """
+    cleaned = _strip_trailing_test_marker(gen_code)
+    if not cleaned.strip():
+        return None, "synthesized_empty"
+
+    try:
+        gen_tree = ast.parse(cleaned)
+    except SyntaxError:
+        return None, "synthesized_code_incomplete_or_invalid_ast"
+
+    cleaned_lines = cleaned.splitlines()
+    new_imports: list[str] = []
+    existing_import_lines = {ln.strip() for ln in before_src.splitlines() if ln.strip().startswith(("import ", "from "))}
+    for node in gen_tree.body:
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            st = max(1, int(getattr(node, "lineno", 1)))
+            en = max(st, int(getattr(node, "end_lineno", st)))
+            imp_stmt = "\n".join(cleaned_lines[st - 1 : en]).strip()
+            if imp_stmt and imp_stmt not in existing_import_lines:
+                new_imports.append(imp_stmt)
+
+    # Extract synthesized target function span if present
+    target_span = _find_target_symbol_ast_span(cleaned, symbol_hint=target_symbol)
+    has_matching_fn = bool(target_span and target_span.get("name") == target_symbol)
+
+    if root_cause == "missing_import":
+        if not new_imports and not has_matching_fn:
+            return None, "synthesized_missing_import_no_import"
+        updated = before_src
+        if has_matching_fn and target_span is not None:
+            orig_lines = updated.splitlines()
+            updated = "\n".join(
+                orig_lines[: start_ln - 1]
+                + target_span["snippet"].rstrip().splitlines()
+                + orig_lines[end_ln:]
+            )
+            if before_src.endswith("\n"):
+                updated += "\n"
+        if new_imports:
+            updated = "\n".join(new_imports) + "\n" + updated
+        return (updated if updated != before_src else None), (None if updated != before_src else "synthesized_no_op")
+
+    if not has_matching_fn or target_span is None:
+        return None, "synthesized_symbol_mismatch"
+
+    if len(target_span["snippet"].strip()) <= len(syntax_prefix.splitlines()[-1].strip()) if syntax_prefix.strip() else False:
+        return None, "synthesized_code_incomplete_or_invalid_ast"
+
+    orig_lines = before_src.splitlines()
+    new_file_src = "\n".join(
+        orig_lines[: start_ln - 1]
+        + target_span["snippet"].rstrip().splitlines()
+        + orig_lines[end_ln:]
+    )
+    if before_src.endswith("\n"):
+        new_file_src += "\n"
+    if new_file_src == before_src:
+        return None, "synthesized_no_op"
+    return new_file_src, None
+
+
 def _attempt_native_constrained_synthesis(
     loaded: LoadedNativePatchModel,
     workspace_root: Path,
@@ -506,54 +647,80 @@ def _attempt_native_constrained_synthesis(
         return None, {"attempted": False, "reason": "target_file_missing", "ast_valid": False}
 
     before_src = fpath.read_text(encoding="utf-8", errors="replace")
-    # Build a compact valid Python prompt bounded well under MAX_SEQ_LEN (<= 96 chars prompt + <= 64 generated)
-    cue_comment = f"    # fix: {root_cause[:40]}\n"
-    prompt = f"{header}\n{cue_comment}"
+    sym_name = str(loc_ctx.get("symbol") or "fn")
+    imports_block = _extract_module_imports(before_src, max_chars=64)
+    fix_header = f"FIX: {rel_file}::{sym_name} | CAUSE: {root_cause}\n"
+
+    # Match training format (`FIX: file::sym | CAUSE: cause\n[imports\n]def ...`)
+    # while keeping `ConstrainedSyntaxDecoder` focused strictly on pure Python syntax.
+    if root_cause == "missing_import":
+        prompt = f"{fix_header}{imports_block}"
+        syntax_prefix = imports_block
+    else:
+        prompt = f"{fix_header}{imports_block}{header}\n"
+        syntax_prefix = f"{imports_block}{header}\n"
+
+    max_seq = min(MAX_SEQ_LEN, int(loaded.provenance.get("max_seq_len") or MAX_SEQ_LEN))
+    start_ln = int(loc_ctx.get("start_line") or 1)
+    end_ln = int(loc_ctx.get("end_line") or start_ln)
 
     if loaded.model_kind == "native_v4" and loaded.reasoning_core is not None:
-        max_new = min(
-            32 if loaded.provenance["model_trained"] else 16,
-            max(8, MAX_SEQ_LEN - len(prompt) - 8),
-        )
+        prompt_tok_len = len(loaded.tokenizer.encode(prompt, add_eos=False))
+        budget_cap = MAX_NEW_SYNTHESIS_TOKENS if loaded.provenance["model_trained"] else 16
+        max_new = min(budget_cap, max(8, max_seq - prompt_tok_len - 4))
         gen_code, gen_meta = loaded.reasoning_core.solve_with_reasoning(
             prompt,
             max_new_tokens=max_new,
             repair_attempts=1 if loaded.provenance["model_trained"] else 0,
             temperature=0.0,
+            syntax_prefix=syntax_prefix,
         )
         ok_ast, ast_meta = ASTValidator.validate_code(gen_code)
-        attempt_info = {
+        attempt_info: dict[str, Any] = {
             "attempted": True,
             "architecture": loaded.provenance["model_architecture"],
             "model_trained": loaded.provenance["model_trained"],
+            "prompt_format": "fix_cause_header_aligned",
+            "token_unit": str(gen_meta.get("token_unit") or "byte_token"),
+            "prompt_tokens": int(gen_meta.get("prompt_tokens") or prompt_tok_len),
+            "generation_budget": int(gen_meta.get("generation_budget") or max_new),
+            "tokens_generated": int(gen_meta.get("tokens_generated") or 0),
             "ast_valid": bool(ok_ast),
-            "tokens_generated": gen_meta.get("tokens_generated", 0),
             "error_type": ast_meta.get("error_type"),
+            "generated_preview": gen_code[:120],
         }
-        if not ok_ast or len(gen_code.strip()) <= len(prompt.strip()):
+        if not ok_ast or len(gen_code.strip()) <= len(syntax_prefix.strip()):
             attempt_info["accepted"] = False
             attempt_info["rejection_reason"] = "synthesized_code_incomplete_or_invalid_ast"
             return None, attempt_info
 
-        # Splice ONLY the synthesized function into the target file span
-        start_ln = int(loc_ctx.get("start_line") or 1)
-        end_ln = int(loc_ctx.get("end_line") or start_ln)
-        orig_lines = before_src.splitlines()
-        new_file_src = "\n".join(orig_lines[: start_ln - 1] + gen_code.rstrip().splitlines() + orig_lines[end_ln:])
-        if before_src.endswith("\n"):
-            new_file_src += "\n"
-        if new_file_src == before_src:
+        new_file_src, splice_err = _splice_synthesized_python(
+            before_src,
+            gen_code,
+            root_cause=root_cause,
+            target_symbol=sym_name,
+            start_ln=start_ln,
+            end_ln=end_ln,
+            syntax_prefix=syntax_prefix,
+        )
+        if splice_err or new_file_src is None:
             attempt_info["accepted"] = False
-            attempt_info["rejection_reason"] = "synthesized_no_op"
+            attempt_info["rejection_reason"] = splice_err or "synthesized_rejected"
             return None, attempt_info
         attempt_info["accepted"] = True
         return {rel_file: new_file_src}, attempt_info
 
     # Native V1 continuation path
+    v1_prompt = prompt if root_cause == "missing_import" else f"{header}\n"
+    prompt_tok_len = len(loaded.tokenizer.encode(v1_prompt, add_bos=True, add_eos=False))
+    v1_budget = min(
+        MAX_NEW_SYNTHESIS_TOKENS if loaded.provenance["model_trained"] else 16,
+        max(8, max_seq - prompt_tok_len - 4),
+    )
     cont = loaded.model.generate_continuation(
         loaded.tokenizer,
-        prompt,
-        max_new_tokens=32,
+        v1_prompt,
+        max_new_tokens=v1_budget,
         min_confidence=0.04,
     )
     gen_suffix = cont.get("generated")
@@ -562,34 +729,47 @@ def _attempt_native_constrained_synthesis(
             "attempted": True,
             "architecture": "NativeTransformerLM",
             "model_trained": loaded.provenance["model_trained"],
+            "prompt_format": "fix_cause_header_aligned",
+            "token_unit": "bpe_token",
+            "prompt_tokens": prompt_tok_len,
+            "generation_budget": v1_budget,
+            "tokens_generated": 0,
             "ast_valid": False,
             "accepted": False,
             "rejection_reason": cont.get("reason") or "empty_generation",
         }
-    gen_code = prompt + "    " + str(gen_suffix).lstrip()
+    gen_code = (syntax_prefix if root_cause == "missing_import" else f"{header}\n    ") + str(gen_suffix).lstrip()
     ok_ast, ast_meta = ASTValidator.validate_code(gen_code)
     attempt_info = {
         "attempted": True,
         "architecture": "NativeTransformerLM",
         "model_trained": loaded.provenance["model_trained"],
-        "ast_valid": bool(ok_ast),
+        "prompt_format": "fix_cause_header_aligned",
+        "token_unit": "bpe_token",
+        "prompt_tokens": prompt_tok_len,
+        "generation_budget": v1_budget,
         "tokens_generated": cont.get("tokens_generated", 0),
+        "ast_valid": bool(ok_ast),
         "error_type": ast_meta.get("error_type"),
+        "generated_preview": gen_code[:120],
     }
     if not ok_ast:
         attempt_info["accepted"] = False
         attempt_info["rejection_reason"] = "synthesized_invalid_ast"
         return None, attempt_info
 
-    start_ln = int(loc_ctx.get("start_line") or 1)
-    end_ln = int(loc_ctx.get("end_line") or start_ln)
-    orig_lines = before_src.splitlines()
-    new_file_src = "\n".join(orig_lines[: start_ln - 1] + gen_code.rstrip().splitlines() + orig_lines[end_ln:])
-    if before_src.endswith("\n"):
-        new_file_src += "\n"
-    if new_file_src == before_src:
+    new_file_src, splice_err = _splice_synthesized_python(
+        before_src,
+        gen_code,
+        root_cause=root_cause,
+        target_symbol=sym_name,
+        start_ln=start_ln,
+        end_ln=end_ln,
+        syntax_prefix=syntax_prefix,
+    )
+    if splice_err or new_file_src is None:
         attempt_info["accepted"] = False
-        attempt_info["rejection_reason"] = "synthesized_no_op"
+        attempt_info["rejection_reason"] = splice_err or "synthesized_rejected"
         return None, attempt_info
     attempt_info["accepted"] = True
     return {rel_file: new_file_src}, attempt_info
@@ -785,12 +965,32 @@ def generate_and_rank_repo_patches(
                 "edits": diag_edits,
             })
 
-    # Compute buggy context baseline loss for contrastive preference
-    buggy_ctx_text = (
-        f"FIX: {loc_ctx.get('file') or 'module'}::{loc_ctx.get('symbol') or 'fn'} | "
-        f"CAUSE: {root_cause}\n{loc_ctx.get('bounded_context') or ''}"
-    )[:250]
-    buggy_score = _score_text_with_loaded_model(loaded, buggy_ctx_text)
+    # Cache file-aware buggy baseline score (includes top-level imports + target symbol)
+    buggy_score_cache: dict[tuple[str, str], dict[str, float]] = {}
+
+    def _get_buggy_score(rel_path: str, cause_key: str) -> dict[str, float]:
+        ck = (rel_path, cause_key)
+        if ck in buggy_score_cache:
+            return buggy_score_cache[ck]
+        fp = (ws / rel_path).resolve()
+        if fp.is_file() and fp.is_relative_to(ws):
+            raw_before = fp.read_text(encoding="utf-8", errors="replace")
+            ctx_txt = _build_file_aware_symbol_context(
+                raw_before,
+                file_rel=rel_path,
+                symbol_hint=loc_ctx.get("symbol"),
+                line_hint=loc_ctx.get("start_line"),
+                root_cause=cause_key,
+                max_total_chars=240,
+            )
+        else:
+            ctx_txt = (
+                f"FIX: {rel_path or 'module'}::{loc_ctx.get('symbol') or 'fn'} | "
+                f"CAUSE: {cause_key}\n{loc_ctx.get('bounded_context') or ''}"
+            )[:240]
+        sc = _score_text_with_loaded_model(loaded, ctx_txt)
+        buggy_score_cache[ck] = sc
+        return sc
 
     ranked: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
@@ -820,18 +1020,18 @@ def generate_and_rank_repo_patches(
             })
             continue
 
-        # Extract patched bounded region for native scoring
+        # Extract file-aware patched region (imports + localized symbol) for native scoring
         first_file = guard["target_files"][0]
-        patched_span = _find_target_symbol_ast_span(
+        item_cause = str(item.get("root_cause") or root_cause)
+        buggy_score = _get_buggy_score(first_file, item_cause)
+        patched_text = _build_file_aware_symbol_context(
             edits[first_file],
+            file_rel=first_file,
             symbol_hint=loc_ctx.get("symbol"),
             line_hint=loc_ctx.get("start_line"),
+            root_cause=item_cause,
+            max_total_chars=240,
         )
-        patched_snippet = (patched_span["snippet"] if patched_span else edits[first_file])[:180]
-        patched_text = (
-            f"FIX: {first_file}::{(patched_span or {}).get('name') or loc_ctx.get('symbol') or 'fn'} | "
-            f"CAUSE: {item.get('root_cause')}\n{patched_snippet}"
-        )[:250]
         patch_score = _score_text_with_loaded_model(loaded, patched_text)
         contrastive_margin = round(buggy_score["loss"] - patch_score["loss"], 5)
 

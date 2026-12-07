@@ -81,6 +81,10 @@ _STEP10056_CANDIDATE_PATHS = (
 )
 
 _REPAIR_DATASET_PRESETS: dict[str, dict[str, str]] = {
+    "repo_repair_expanded": {
+        "train": "resume_10056/CANDIDATE_DATASETS/train_repo_repair_v2_expanded.jsonl",
+        "val": "resume_10056/CANDIDATE_DATASETS/val_repo_repair_v2_expanded.jsonl",
+    },
     "scaled_coding_repair": {
         "train": "resume_10056/CANDIDATE_DATASETS/train_scaled_coding_repair.jsonl",
         "val": "resume_10056/CANDIDATE_DATASETS/val_scaled_coding_repair.jsonl",
@@ -1001,6 +1005,25 @@ def execute_v2_step10056_resume_training(
         if replay_ratio < 0.0 or replay_ratio > 1.0:
             raise ValueError("replay_ratio must be between 0.0 and 1.0")
 
+        lr_override = float(payload["lr"]) if payload.get("lr") is not None else None
+        lr_decay_override = (
+            str(payload["lr_decay"]).strip() if payload.get("lr_decay") is not None else None
+        )
+        lr_decay_steps_override = (
+            int(payload["lr_decay_steps"])
+            if payload.get("lr_decay_steps") is not None
+            else (additional_steps if lr_decay_override in ("cosine", "linear") else None)
+        )
+        min_lr_ratio_override = (
+            float(payload["min_lr_ratio"]) if payload.get("min_lr_ratio") is not None else None
+        )
+        if lr_override is not None and lr_override <= 0.0:
+            raise ValueError(f"lr must be > 0, got {lr_override}")
+        if lr_decay_override is not None and lr_decay_override not in ("legacy", "none", "cosine", "linear"):
+            raise ValueError(f"Unsupported lr_decay={lr_decay_override!r}")
+        if min_lr_ratio_override is not None and not (0.0 <= min_lr_ratio_override <= 1.0):
+            raise ValueError(f"min_lr_ratio must be in [0, 1], got {min_lr_ratio_override}")
+
         max_seq = max(
             len(tokenizer.encode(t, add_eos=True))
             for t in (train_texts + val_texts + list(trainer.replay_buffer))
@@ -1047,6 +1070,19 @@ def execute_v2_step10056_resume_training(
         val_texts=val_texts,
         run_r6=run_unseen_eval,
     )
+
+    lr_schedule_info: dict[str, Any] | None = None
+    if any(
+        val is not None
+        for val in (lr_override, lr_decay_override, lr_decay_steps_override, min_lr_ratio_override)
+    ):
+        lr_schedule_info = trainer.configure_resume_lr(
+            lr=lr_override,
+            lr_decay=lr_decay_override,
+            decay_steps=lr_decay_steps_override,
+            min_lr_ratio=min_lr_ratio_override,
+            start_step=start_step,
+        )
 
     checkpoint_dir.mkdir(parents=True, exist_ok=True)
     cand_id = f"ckpt_v2_r{round_number}_{str(uuid.uuid4())[:8]}"
@@ -1141,6 +1177,7 @@ def execute_v2_step10056_resume_training(
         "model_class": type(trainer.model).__name__,
         "architecture_invariant": arch_invariant,
         "dataset_preset": dataset_preset,
+        "lr_schedule": lr_schedule_info,
         "leak_audit": leak_audit,
         "seed_checkpoint": {
             "path": str(ckpt_path),
@@ -1286,6 +1323,7 @@ def execute_v2_step10056_resume_training(
         "active_checkpoint_id": active_ckpt_id,
         "active_weights_untouched": True,
         "dataset_preset": dataset_preset,
+        "lr_schedule": lr_schedule_info,
         "leak_audit": leak_audit,
         "training_stats": last_train_stats,
         "pre_evaluation": pre_eval,
