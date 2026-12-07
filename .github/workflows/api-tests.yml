@@ -60,8 +60,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install web dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install web dependencies (reproducible npm ci)
+        run: npm ci --no-audit --no-fund
 
       - name: Run Vitest (including full-stack HTTP + Python E2E)
         run: npm test
@@ -74,3 +74,6 @@ jobs:
 
       - name: Build web application
         run: npm run build
+
+      - name: Production start smoke test (Express + Python worker)
+        run: node scripts/verify_production_readiness.mjs --skip-build --skip-lint

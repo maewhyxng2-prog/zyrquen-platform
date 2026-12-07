@@ -1,16 +1,8 @@
-name: Next.js
+# Legacy workflow for retired apps/web (Next.js) directory.
+# Separated from automatic push/PR checks because active runtime is Root Vite+React -> Express -> Python 3.11.
+name: Legacy Next.js (Archived)
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "apps/web/**"
-      - ".github/workflows/nextjs.yml"
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "apps/web/**"
-      - ".github/workflows/nextjs.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,11 +10,12 @@ permissions:
 
 concurrency:
   group: nextjs-web-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
-    name: Next.js Web Build & Checks (apps/web)
+    name: Legacy Next.js Web Build & Checks (apps/web, if present)
+    if: ${{ hashFiles('apps/web/package.json') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -43,7 +36,7 @@ jobs:
           node-version: "22"
 
       - name: Install apps/web dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Run TypeScript typecheck
         run: npm run typecheck

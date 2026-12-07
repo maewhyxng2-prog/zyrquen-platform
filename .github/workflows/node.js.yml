@@ -5,22 +5,28 @@ on:
     branches: ["main"]
     paths:
       - "server.ts"
-      - "src/server/server_fallback.ts"
+      - "scripts/verify_reproducible_npm_ci.mjs"
+      - "scripts/verify_production_readiness.mjs"
       - "package.json"
+      - "package-lock.json"
       - "tsconfig.json"
       - "vitest.config.ts"
       - "src/test/e2e_server.test.ts"
+      - "src/test/fail_closed_503.test.ts"
       - "python_core/worker.py"
       - ".github/workflows/node.js.yml"
   pull_request:
     branches: ["main"]
     paths:
       - "server.ts"
-      - "src/server/server_fallback.ts"
+      - "scripts/verify_reproducible_npm_ci.mjs"
+      - "scripts/verify_production_readiness.mjs"
       - "package.json"
+      - "package-lock.json"
       - "tsconfig.json"
       - "vitest.config.ts"
       - "src/test/e2e_server.test.ts"
+      - "src/test/fail_closed_503.test.ts"
       - "python_core/worker.py"
       - ".github/workflows/node.js.yml"
   workflow_dispatch:
@@ -57,8 +63,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install npm dependencies
-        run: npm install --no-audit --no-fund
+      - name: Install npm dependencies (reproducible npm ci)
+        run: npm ci --no-audit --no-fund
 
-      - name: Run Node.js Backend & Python E2E tests
-        run: npx vitest run src/test/e2e_server.test.ts
+      - name: Run Node.js Backend, Fail-Closed 503 & Python E2E tests
+        run: npx vitest run src/test/e2e_server.test.ts src/test/fail_closed_503.test.ts

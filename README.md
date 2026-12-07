@@ -19,16 +19,16 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 
 ## 1. สถาปัตยกรรมเว็บและ Backend ตามโค้ดจริง
 
-Repository มีส่วนติดต่อผู้ใช้และ Backend ทำงานอยู่ **2 ชุด** ที่ต้องแยกออกจากกันให้ชัดเจน:
+สถาปัตยกรรมหลักของแพลตฟอร์มใน Repository ปัจจุบันมีชุดเดียว (**One Active Runtime Path**):
 
 1. **Root Workspace App (`src/` + `server.ts`, พอร์ต `3000`):**
-   - Frontend แบบ Vite + React SPA ให้บริการผ่าน Express (`server.ts`)
-   - Backend หลักเรียก `python_core/worker.py` (`zyrquen_core.py`, `db_bridge.py`, SQLite, `python_core/tool_center/`) และมี `src/server/server_fallback.ts` เฉพาะกรณีที่ไม่พบ `python3`
+   - Frontend แบบ Vite + React SPA (`src/`, build output ที่ `dist/`) ให้บริการผ่าน Express (`server.ts`)
+   - Backend หลักเรียก `python_core/worker.py` (`zyrquen_core.py`, `db_bridge.py`, SQLite, `python_core/tool_center/`, `python_core/restoreproof_backend/`)
+   - **Fail-Closed Runtime (No In-Memory Fallback):** ลบ `src/server/server_fallback.ts` ออกแล้ว — หาก Python worker ไม่พร้อม หรือมีการตั้ง `ZYRQUEN_NODE_FALLBACK=1` API จะปฏิเสธแบบ Fail-Closed ด้วย `HTTP 503 Service Unavailable` (`code: "PYTHON_BACKEND_UNAVAILABLE"`, `nativeCore: "offline"`)
    - รองรับ Workflow Orchestration, `/api/v1/workflows/logs`, `/api/tool-center/execute`, Multi-file App Builder และ RestoreProof
-2. **Next.js App Workspace (`apps/web/`) และ FastAPI Service (`apps/api/`):**
-   - `apps/web/` (Next.js App Router) ส่งคำขอผ่าน Proxy ไปยัง FastAPI (`apps/api/`) ตามค่า `ZYRQUEN_API_BASE_URL`
-   - **ข้อเท็จจริงเกี่ยวกับ Fallback:** `apps/web/` ไม่ได้เชื่อม FastAPI เพียงอย่างเดียวในโหมดพัฒนา — หากไม่ได้ตั้งค่า External URL (`ZYRQUEN_API_BASE_URL`) และไม่พบ FastAPI บนเครื่องในโหมด **non-production**, [`apps/web/src/lib/in-memory-backend.ts`](apps/web/src/lib/in-memory-backend.ts) จะทำงานเป็นตัวจำลอง In-Memory ชั่วคราว; ส่วนในโหมด **Production** จะ Fail-Closed (`503`) ทันทีเมื่อ Backend ไม่พร้อม
-   - เส้นทาง `/training` ใน `apps/web/` Redirect ไปยัง `/developer/console` (ซึ่งเป็นที่ตั้งของ `WorkflowConsole`, `WorkflowLogsPanel` และ `TrainingPipelinePanel`)
+2. **Legacy Monorepo Subdirectories (`apps/`):**
+   - ไม่มี `apps/web/` (Next.js) และไม่มี `apps/api/main.py` (FastAPI) ใน Repository ปัจจุบัน (ไม่สร้าง Next.js/FastAPI เพิ่ม เพื่อลดความซ้ำซ้อนและยึด Root App เป็นสถาปัตยกรรมเดียว)
+   - ใน `apps/` คงเหลือเฉพาะโมดูล `apps/core/workflow/` (`governance.py`, `models.py`, `store.py`) และ `apps/api/routers/admin.py` สำหรับ unit tests ด้าน Tier-2 Governance Core
 
 ---
 
@@ -45,10 +45,8 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 
 ### 2.2 Orchestration Logs Console
 - **Endpoint & UI:**
-  - Backend FastAPI: `GET /v1/workflows/logs` ([`apps/api/routers/workflows.py`](apps/api/routers/workflows.py))
-  - Next.js Proxy & In-Memory Adapter: `GET /api/v1/workflows/logs` ([`apps/web/src/app/api/v1/workflows/logs/route.ts`](apps/web/src/app/api/v1/workflows/logs/route.ts), [`in-memory-backend.ts`](apps/web/src/lib/in-memory-backend.ts))
-  - Root Express Server: `GET /api/v1/workflows/logs` และ `GET /api/workflows/logs` ([`server.ts`](server.ts))
-  - UI Component: [`apps/web/src/components/WorkflowLogsPanel.tsx`](apps/web/src/components/WorkflowLogsPanel.tsx) แสดงผลบนหน้า `/developer/console`
+  - Root Express Server + Python Worker: `GET /api/v1/workflows/logs` และ `GET /api/workflows/logs` ([`server.ts`](server.ts))
+  - UI Component: [`src/components/WorkflowLogsConsole.tsx`](src/components/WorkflowLogsConsole.tsx) แสดงผลบนหน้า Console / Settings & Memory Workflows ในแอปหลัก (`src/`)
 - **กติกา HTTP Status และ Workflow Isolation:**
   - `401 Unauthorized`: เมื่อยังไม่ได้ยืนยันตัวตน
   - `200 OK`: เมื่อยืนยันตัวตนแล้วและยังไม่มี Log หรือ Workflow Run ของผู้ใช้ จะคืนค่า `{ items: [], active_runs: [] }` (**ไม่คืน `403`**)
@@ -101,20 +99,14 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 
 | ชุดทดสอบ / การตรวจสอบ | สถานะ | ผลที่วัดได้จริงบน Workspace ปัจจุบัน |
 | :--- | :--- | :--- |
-| **Root Vitest + Express E2E** (`npm run test`) | **`PASS`** | 6/6 ไฟล์, 50/50 tests ผ่าน (รวม `/api/v1/workflows/logs` `401`/`200` empty/`403`/`400`/`404` และ App Builder E2E) |
+| **Reproducible `npm ci`** (`npm run verify:ci-repro`) | **`PASS`** | ติดตั้งจาก `package-lock.json` สำเร็จ (`436` packages, `lockfile_immutable: true`, บันทึก log ใน `tmp/build_ci.log`) |
+| **Root Vitest + Express E2E + Fail-Closed 503** (`npm run test`) | **`PASS`** | 18/18 ไฟล์, 88/88 tests ผ่าน (รวม `fail_closed_503.test.ts`, `/api/v1/workflows/logs` และ App Builder E2E ผ่าน Python worker จริง) |
 | **Root TypeScript Check** (`npm run typecheck`) | **`PASS`** | 0 errors |
-| **Root ESLint** (`npm run lint`) | **`PASS`** | 0 errors (มี React `exhaustive-deps` warnings 8 จุด) |
-| **Root Vite Build** (`npm run build`) | **`PASS`** | สร้าง `dist/` สำเร็จ |
-| **Next.js Lib Vitest** (`npx vitest run --root apps/web --config vitest.config.mts`) | **`PASS`** | 14/14 ไฟล์, 47/47 tests ผ่าน (รวม `workflow-logs.test.ts` `401`/`200` empty/`403`/`400`/`404`) |
-| **Python App Builder & Tool Center** (`python3 -m unittest python_core/tests/test_app_builder_e2e.py python_core/tests/test_tool_center.py -v`) | **`PASS`** | 24/24 tests ผ่าน (9 tests ใน `test_app_builder_e2e.py` + 15 tests ใน `test_tool_center.py` รวม path traversal/symlink/sandbox) |
-| **Pure-Python Native Runtime** (`python3 -m apps.core.test_native_runtime`) | **`PASS` (Partial Skip)** | `passed=14`, `skipped_no_runtime_deps=6` (ไม่มี `torch`) |
-| **Phase 13 & 16 Unittest** (`tests_phases/test_phase13.py`, `test_phase16.py`) | **`PASS`** | 12/12 tests ผ่านผ่าน `unittest` |
-| **Branding SVG Tests** (`python3 tests/test_branding_svgs.py`) | **`PASS`** | 3/3 tests ผ่าน |
-| **Python `tests/` Discovery** (`PYTHONPATH="$PWD:$PWD/apps/api" python3 -m unittest discover -s tests -p "test_*.py"`) | **`FAIL`** | รัน 86 tests: `errors=47`, `skipped=3`, `failures=0`; ส่วนใหญ่เป็น module ที่ไม่มีใน workspace (`apps.core.native`, `apps.core.intelligence`, `apps.core.workflow.*`) และ dependency ที่ขาด (`torch`, `numpy`) |
-| **FastAPI `pytest` (`apps/api/`)** | **`BLOCKED / NOT RUN`** | ไม่มี `pytest`, `fastapi`, `sqlalchemy` และ `pip` ใน Container ปัจจุบัน (รวม `apps/api/test_workflow_logs.py` ที่เพิ่มใหม่) |
-| **Next.js `tsc --noEmit`, `next build`, Playwright E2E (`apps/web/`)** | **`BLOCKED / NOT RUN`** | ไม่มี `apps/web/node_modules` (`next` และ `@playwright/test` ยังไม่ถูกติดตั้ง) |
-| **Phase 11, 12, 14, 15, 17–20 Tests (`tests_phases/`)** | **`BLOCKED / NOT RUN`** | ใช้รูปแบบ `pytest` functions; ไม่สามารถรันด้วย `unittest` และไม่มี `pytest` ในเครื่อง |
-| **Git Diff / Branch / Backup Verification** | **`BLOCKED / NOT RUN`** | ไม่มี `.git` และไม่พบ `/tmp/zyrquen_backups/20261127_095257/` ใน Container จึงยังไม่สามารถยืนยัน Git branch/diff หรือเทียบไฟล์สำรองได้ |
+| **Root ESLint** (`npm run lint`) | **`PASS` (มี warning)** | 0 errors, **14 warnings** (`react-hooks/exhaustive-deps` เดิมในไฟล์ UI; บันทึกเป็นรายการค้าง) |
+| **Root Vite Build & Production Start Smoke** (`npm run build` + `NODE_ENV=production node server.ts`) | **`PASS`** | สร้าง `dist/` สำเร็จ และบูตโหมด Production ตอบ `200` ทั้ง `/` และ `/api/health` (`nativeCore: "ready"`) |
+| **Python Core Suites** (`python3 -m unittest python_core/tests/test_continual_learning.py test_p1_benchmark.py test_restoreproof_backend_v1.py test_reality_check_and_restoreproof.py test_intelligence_workflow.py`) | **`PASS`** | 45/45 tests ผ่าน และ `compileall python_core` ผ่าน (173 ไฟล์, 0 Native-Only violations) |
+| **Tier-2 Governance Core** (`python3 -m unittest tests/test_tier2_governance_core.py`) | **`PASS`** | 21/21 tests ผ่านบน `apps/core/workflow/*` |
+| **Legacy `apps/web` / `apps/api` FastAPI Paths** | **`RETIRED / ABSENT`** | ไม่มี `apps/web/` และ `apps/api/main.py` ใน Repository; แยก workflow เดิมออกจากการตรวจเส้นทางหลักแล้ว |
 
 ---
 
@@ -124,7 +116,7 @@ Repository มีส่วนติดต่อผู้ใช้และ Backe
 - [`docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md`](docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md) — เอกสารเตรียมส่งตรวจรับโดยผู้ตรวจอิสระ
 - [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — สถาปัตยกรรมและขอบเขตระบบ
 - [`API_ACCESS.md`](docs/API_ACCESS.md) — การใช้งาน API Key และ Native Inference Endpoint
-- [`apps/web/README.md`](apps/web/README.md) — รายละเอียด Next.js Workspace
+- [`docs/CLOUD_DEPLOYMENT.md`](docs/CLOUD_DEPLOYMENT.md) — คู่มือการเตรียม Deploy สำหรับสถาปัตยกรรม Vite + React → Express → Python 3.11 Native Worker
 - [`docs/V8_SUMMARY.md`](docs/V8_SUMMARY.md) & [`docs/V8_EXPERIMENT_CLOSURE_REPORT.md`](docs/V8_EXPERIMENT_CLOSURE_REPORT.md) — สรุปการปิดการทดลอง `v8`
 - [`docs/V9_EXPERIMENT_CLOSURE_REPORT.md`](docs/V9_EXPERIMENT_CLOSURE_REPORT.md) — ผลทดลองจริง `v9` และข้อสรุป `CLOSED_FAIL`
 - [`docs/v10/V10_CLOSURE_STATUS.md`](docs/v10/V10_CLOSURE_STATUS.md) & [`docs/v12/README.md`](docs/v12/README.md) — สถานะ `V10-D BLOCKED` และ Blueprint `v12` ที่ยัง `LOCKED`

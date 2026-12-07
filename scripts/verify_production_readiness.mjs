@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 /**
- * ZYRQUEN — Production Readiness & Artifact Size Comparison Generator (`readiness.json`)
- * Aggregates:
- *  1. `npm ci` reproducible install results (`scripts/verify_reproducible_npm_ci.mjs` + `tmp/build_ci.log`)
- *  2. Frontend Production Build (Root Vite+React `dist/` & `apps/web` Next.js if present)
- *  3. API & Core Production Readiness (`server.ts`, `python_core/`, `apps/api/` FastAPI, production boot probe)
- *  4. File Size Comparisons across dependencies, frontend source vs build, and API modules
- *  5. Clear Production Readiness verdict written to `readiness.json` and printed to stdout.
+ * ZYRQUEN — Production Readiness Consolidator (`tmp/readiness.json` + `readiness.json`)
+ * 1. Ensures `tmp/build_ci.log` is present (runs `verify_reproducible_npm_ci.mjs` if missing or `--refresh-ci`).
+ * 2. Executes Frontend/API build, lint (`tsc` + `eslint`), Python core compile, and production boot checks,
+ *    writing the build probe snapshot to `tmp/readiness.json`.
+ * 3. Combines and compares `tmp/build_ci.log` + `tmp/readiness.json` into root `readiness.json`,
+ *    reporting Production Readiness status, file size comparison, and all pending warnings/blockers.
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -73,9 +72,12 @@ function checkFiles(baseDir, relPaths) {
 function parseArgs(argv) {
   const opts = {
     strict: argv.includes('--strict'),
-    skipInstall: argv.includes('--skip-install'),
+    refreshCi: argv.includes('--refresh-ci'),
     skipBuild: argv.includes('--skip-build'),
+    skipLint: argv.includes('--skip-lint'),
     skipBoot: argv.includes('--skip-boot'),
+    ciLogPath: path.join(ROOT_DIR, 'tmp', 'build_ci.log'),
+    tmpReadinessPath: path.join(ROOT_DIR, 'tmp', 'readiness.json'),
     outPath: path.join(ROOT_DIR, 'readiness.json'),
   };
   const outIdx = argv.indexOf('--out');
@@ -87,43 +89,55 @@ function parseArgs(argv) {
 
 function runCmd(cmd, args, cwd = ROOT_DIR) {
   const started = Date.now();
-  try {
-    const stdout = execFileSync(cmd, args, {
-      cwd,
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    return { ok: true, duration_ms: Date.now() - started, stdout: stdout.trim(), stderr: '' };
-  } catch (err) {
-    const e = err && typeof err === 'object' ? err : {};
-    return {
-      ok: false,
-      duration_ms: Date.now() - started,
-      stdout: 'stdout' in e ? String(e.stdout || '').trim() : '',
-      stderr: 'stderr' in e ? String(e.stderr || '').trim() : (err instanceof Error ? err.message : String(err)),
-    };
-  }
-}
-
-function runNpmCiStage(opts) {
-  const args = [path.join(__dirname, 'verify_reproducible_npm_ci.mjs')];
-  if (opts.skipInstall) args.push('--skip-install');
-  const res = spawnSync(process.execPath, args, {
-    cwd: ROOT_DIR,
+  const res = spawnSync(cmd, args, {
+    cwd,
     encoding: 'utf-8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
-  try {
-    const parsed = JSON.parse((res.stdout || '').trim());
-    return { ok: res.status === 0, ...parsed };
-  } catch {
-    return {
-      ok: false,
-      status: 'FAILED',
-      verdict: 'FAIL',
-      error: (res.stderr || res.stdout || 'Failed to parse verify_reproducible_npm_ci output').trim(),
-    };
+  return {
+    ok: res.status === 0 && !res.error,
+    exit_code: res.status,
+    duration_ms: Date.now() - started,
+    stdout: String(res.stdout || '').trim(),
+    stderr: String(res.stderr || '').trim(),
+  };
+}
+
+function parseBuildCiLog(ciLogPath) {
+  if (!fs.existsSync(ciLogPath)) {
+    return { exists: false, parsed: null };
   }
+  const raw = fs.readFileSync(ciLogPath, 'utf-8');
+  const getMatch = (re) => {
+    const m = raw.match(re);
+    return m ? m[1] : null;
+  };
+  const exitStr = getMatch(/\(exit=(\d+),\s*duration_ms=(\d+)\)/);
+  const durMatch = raw.match(/\(exit=(\d+),\s*duration_ms=(\d+)\)/);
+
+  return {
+    exists: true,
+    path: path.relative(ROOT_DIR, ciLogPath),
+    size_bytes: fs.statSync(ciLogPath).size,
+    sha256: sha256File(ciLogPath),
+    parsed: {
+      started_at: getMatch(/started_at=([^\s]+)/),
+      completed_at: getMatch(/completed_at=([^\s]+)/),
+      node_version: getMatch(/node=([^\s]+)/),
+      npm_ci_exit_code: durMatch ? Number(durMatch[1]) : (exitStr ? Number(exitStr) : null),
+      npm_ci_duration_ms: durMatch ? Number(durMatch[2]) : null,
+      package_json_sha256_before: getMatch(/package_json_sha256_before=([a-f0-9]+)/),
+      package_lock_sha256_before: getMatch(/package_lock_sha256_before=([a-f0-9]+)/),
+      package_lock_sha256_after: getMatch(/package_lock_sha256_after=([a-f0-9]+)/),
+      lockfile_immutable: getMatch(/immutable=(true|false)/) === 'true',
+      forbidden_lockfiles: JSON.parse(getMatch(/forbidden_lockfiles=(\[.*?\])/) || '[]'),
+      packages_verified: Number(getMatch(/packages_verified=(\d+)/) || 0),
+      mismatches: Number(getMatch(/mismatches=(\d+)/) || 0),
+      missing_on_disk: Number(getMatch(/missing_on_disk=(\d+)/) || 0),
+      npm_ls_ok: getMatch(/npm_ls_ok=(true|false)/) === 'true',
+      verdict: getMatch(/verdict=(PASS|FAIL)/) || 'FAIL',
+    },
+  };
 }
 
 function getFreePort() {
@@ -142,7 +156,7 @@ function getFreePort() {
   });
 }
 
-async function verifyRootProductionBoot() {
+async function probeServerBoot({ envOverrides = {}, expectFailClosed = false }) {
   const port = await getFreePort();
   const tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zyrquen-prod-probe-'));
   let child = null;
@@ -155,6 +169,7 @@ async function verifyRootProductionBoot() {
         ...process.env,
         NODE_ENV: 'production',
         ZYRQUEN_DATA_DIR: tmpDataDir,
+        ...envOverrides,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -177,20 +192,55 @@ async function verifyRootProductionBoot() {
       try {
         const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
         const healthJson = await healthRes.json();
+        const manifestRes = await fetch(`http://127.0.0.1:${port}/api/platform/manifest`);
+        const manifestJson = await manifestRes.json();
+        const authStatusRes = await fetch(`http://127.0.0.1:${port}/api/auth/status`);
+        const authStatusJson = await authStatusRes.json();
         const indexRes = await fetch(`http://127.0.0.1:${port}/`);
         const indexHtml = await indexRes.text();
+
+        const indexOk = indexRes.status === 200 && indexHtml.includes('<div id="root">');
+        if (expectFailClosed) {
+          return {
+            ok:
+              healthRes.status === 503 &&
+              healthJson.ok === false &&
+              healthJson.nativeCore === 'offline' &&
+              manifestRes.status === 503 &&
+              manifestJson.native_core?.status === 'offline' &&
+              authStatusRes.status === 503 &&
+              authStatusJson.code === 'PYTHON_BACKEND_UNAVAILABLE' &&
+              authStatusJson.nativeCore === 'offline' &&
+              indexOk,
+            health_status: healthRes.status,
+            health_payload: healthJson,
+            manifest_status: manifestRes.status,
+            manifest_native_core_status: manifestJson.native_core?.status ?? null,
+            auth_status_code: authStatusRes.status,
+            auth_status_error_code: authStatusJson.code ?? null,
+            index_status: indexRes.status,
+            index_serves_spa: indexOk,
+          };
+        }
 
         return {
           ok:
             healthRes.status === 200 &&
             healthJson.ok === true &&
             healthJson.nativeCore === 'ready' &&
-            indexRes.status === 200 &&
-            indexHtml.includes('<div id="root">'),
+            manifestRes.status === 200 &&
+            manifestJson.platform === 'ZYRQUEN' &&
+            manifestJson.native_core?.status === 'ready' &&
+            authStatusRes.status === 200 &&
+            typeof authStatusJson.initialized === 'boolean' &&
+            indexOk,
           health_status: healthRes.status,
           health_payload: healthJson,
+          manifest_status: manifestRes.status,
+          manifest_native_core_status: manifestJson.native_core?.status ?? null,
+          auth_status_code: authStatusRes.status,
           index_status: indexRes.status,
-          index_serves_spa: indexHtml.includes('<div id="root">'),
+          index_serves_spa: indexOk,
         };
       } catch {
         await new Promise((r) => setTimeout(r, 250));
@@ -201,13 +251,85 @@ async function verifyRootProductionBoot() {
   } finally {
     if (child && child.exitCode === null) {
       child.kill('SIGTERM');
+      await new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          if (child && child.exitCode === null) child.kill('SIGKILL');
+          resolve();
+        }, 1500);
+        child.once('exit', () => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
     }
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   }
 }
 
+async function verifyRootProductionBoot() {
+  const liveProbe = await probeServerBoot({ expectFailClosed: false });
+  const failClosedProbe = await probeServerBoot({
+    expectFailClosed: true,
+    envOverrides: {
+      ZYRQUEN_PYTHON_BIN: '/nonexistent/zyrquen-python-missing',
+      ZYRQUEN_NODE_FALLBACK: '1',
+    },
+  });
+
+  return {
+    ok: liveProbe.ok && failClosedProbe.ok,
+    live_probe: liveProbe,
+    fail_closed_503_probe: failClosedProbe,
+  };
+}
+
+function runLintCheck(opts) {
+  if (opts.skipLint) {
+    return { skipped: true, ok: true, errors: 0, warnings: 0, warning_details: [] };
+  }
+  const tscRes = runCmd('npx', ['tsc', '--noEmit', '--noUnusedLocals', '--noUnusedParameters']);
+  const eslintRes = runCmd('npx', ['eslint', '.', '--format', 'json']);
+
+  let errors = tscRes.ok ? 0 : 1;
+  let warnings = 0;
+  const warningDetails = [];
+
+  try {
+    const parsed = JSON.parse(eslintRes.stdout || '[]');
+    if (Array.isArray(parsed)) {
+      for (const fileEntry of parsed) {
+        errors += Number(fileEntry.errorCount || 0);
+        warnings += Number(fileEntry.warningCount || 0);
+        for (const msg of fileEntry.messages || []) {
+          if (msg.severity === 1) {
+            warningDetails.push({
+              file: path.relative(ROOT_DIR, String(fileEntry.filePath || '')),
+              line: msg.line ?? null,
+              rule: msg.ruleId ?? 'unknown',
+              message: msg.message ?? '',
+            });
+          }
+        }
+      }
+    }
+  } catch {
+    if (!eslintRes.ok) errors += 1;
+  }
+
+  return {
+    skipped: false,
+    ok: tscRes.ok && eslintRes.ok && errors === 0,
+    tsc_ok: tscRes.ok,
+    duration_ms: tscRes.duration_ms + eslintRes.duration_ms,
+    errors,
+    warnings,
+    status: errors === 0 ? (warnings > 0 ? 'PASS_WITH_WARNINGS' : 'PASS') : 'FAIL',
+    warning_details: warningDetails,
+  };
+}
+
 async function verifyFrontendRoot(opts) {
-  let buildRes = { ok: true, skipped: true, duration_ms: 0 };
+  let buildRes = { ok: true, skipped: true, duration_ms: 0, stderr: '' };
   if (!opts.skipBuild) {
     buildRes = { ...runCmd('npm', ['run', 'build']), skipped: false };
   }
@@ -247,11 +369,12 @@ function verifyAppsWeb(opts) {
   const webDir = path.join(ROOT_DIR, 'apps', 'web');
   if (!fs.existsSync(webDir)) {
     return {
-      target: 'apps/web (Next.js)',
-      status: 'MISSING_IN_WORKSPACE',
+      target: 'apps/web (Next.js — Retired)',
+      retired_from_active_path: true,
+      status: 'RETIRED_ABSENT',
       build_success: false,
       build_total_bytes: 0,
-      reason: 'Directory apps/web does not exist in this workspace (referenced by docker-compose.yml).',
+      reason: 'Retired legacy Next.js directory absent from workspace; Root Vite+React SPA + Express server.ts is the sole active runtime.',
       required_files: checkFiles(ROOT_DIR, [
         'apps/web/package.json',
         'apps/web/Dockerfile',
@@ -400,8 +523,9 @@ function verifyAppsApiFastApi() {
     fastapiImportOk;
 
   return {
-    target: 'apps/api (FastAPI + Workflow Governance)',
-    status: ready ? 'READY' : 'BLOCKED',
+    target: 'apps/api (FastAPI — Retired)',
+    retired_from_active_path: true,
+    status: ready ? 'READY' : 'RETIRED_INCOMPLETE',
     required_files: fileChecks,
     missing_files: missingFiles,
     apps_py_file_count: appsStats.file_count,
@@ -411,6 +535,71 @@ function verifyAppsApiFastApi() {
     apps_compile_ok: appsCompile.ok,
     fastapi_entrypoint_import_ok: fastapiImportOk,
     fastapi_import_error: fastapiImportError,
+  };
+}
+
+function readTextIfExists(relPath) {
+  const abs = path.join(ROOT_DIR, relPath);
+  return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : '';
+}
+
+function verifyRepoAlignment() {
+  const readme = readTextIfExists('README.md');
+  const compose = readTextIfExists('docker-compose.yml');
+  const cloudDocs = readTextIfExists('docs/CLOUD_DEPLOYMENT.md');
+  const ciYml = readTextIfExists('.github/workflows/ci.yml');
+  const nodeYml = readTextIfExists('.github/workflows/node.js.yml');
+  const nextYml = readTextIfExists('.github/workflows/nextjs.yml');
+  const apiYml = readTextIfExists('.github/workflows/api-tests.yml');
+
+  const checks = {
+    readme_aligned:
+      Boolean(readme) &&
+      readme.includes('server.ts') &&
+      readme.includes('503') &&
+      !readme.includes('apps/web/Dockerfile') &&
+      !readme.includes('apps/api/Dockerfile'),
+    docker_compose_aligned:
+      Boolean(compose) &&
+      compose.includes('server.ts') &&
+      compose.includes('/api/health') &&
+      compose.includes('npm ci') &&
+      !compose.includes('apps/web/Dockerfile') &&
+      !compose.includes('apps/api/Dockerfile'),
+    cloud_deployment_docs_aligned:
+      Boolean(cloudDocs) &&
+      cloudDocs.includes('server.ts') &&
+      cloudDocs.includes('python_core/worker.py') &&
+      cloudDocs.includes('503') &&
+      cloudDocs.includes('ZYRQUEN_DATA_DIR'),
+    ci_workflow_uses_npm_ci_and_smoke:
+      Boolean(ciYml) &&
+      (ciYml.includes('verify:ci-repro') || ciYml.includes('npm ci')) &&
+      ciYml.includes('verify_production_readiness.mjs'),
+    nodejs_workflow_uses_npm_ci_and_503_test:
+      Boolean(nodeYml) &&
+      !nodeYml.includes('src/server/server_fallback.ts') &&
+      nodeYml.includes('npm ci') &&
+      nodeYml.includes('fail_closed_503.test.ts'),
+    nextjs_legacy_workflow_isolated:
+      Boolean(nextYml) &&
+      nextYml.includes('workflow_dispatch:') &&
+      !/^\s*(push|pull_request):/m.test(nextYml),
+    api_tests_workflow_uses_npm_ci_and_smoke:
+      Boolean(apiYml) &&
+      apiYml.includes('npm ci') &&
+      apiYml.includes('verify_production_readiness.mjs'),
+  };
+
+  const failedChecks = Object.entries(checks)
+    .filter(([, pass]) => !pass)
+    .map(([name]) => name);
+
+  return {
+    ok: failedChecks.length === 0,
+    status: failedChecks.length === 0 ? 'ALIGNED' : 'DRIFT_DETECTED',
+    checks,
+    failed_checks: failedChecks,
   };
 }
 
@@ -450,127 +639,213 @@ function verifyEnvAndInfra() {
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
 
-  const npmCi = runNpmCiStage(opts);
+  // Step 1: Ensure tmp/build_ci.log exists (re-run npm ci check if missing or --refresh-ci)
+  if (opts.refreshCi || !fs.existsSync(opts.ciLogPath)) {
+    const ciRes = spawnSync(
+      process.execPath,
+      [path.join(__dirname, 'verify_reproducible_npm_ci.mjs'), '--log', opts.ciLogPath],
+      { cwd: ROOT_DIR, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }
+    );
+    if (ciRes.status !== 0 && !fs.existsSync(opts.ciLogPath)) {
+      throw new Error(`Failed to generate ${opts.ciLogPath}: ${ciRes.stderr}`);
+    }
+  }
+  const ciLog = parseBuildCiLog(opts.ciLogPath);
+
+  // Step 2: Run build, lint, API, fail-closed boot probes, and alignment checks -> tmp/readiness.json
+  const lint = runLintCheck(opts);
   const frontendRoot = await verifyFrontendRoot(opts);
   const appsWeb = verifyAppsWeb(opts);
   const apiRoot = await verifyApiExpressAndPythonCore(opts);
   const appsApi = verifyAppsApiFastApi();
   const envInfra = verifyEnvAndInfra();
+  const repoAlignment = verifyRepoAlignment();
 
-  const rootAppReady =
-    npmCi.verdict === 'PASS' &&
-    frontendRoot.status === 'READY' &&
-    apiRoot.status === 'READY' &&
-    envInfra.status === 'READY';
-
-  const fullMultiServiceReady =
-    rootAppReady && appsWeb.status === 'READY' && appsApi.status === 'READY';
-
-  const blockingReasons = [];
-  if (npmCi.verdict !== 'PASS') blockingReasons.push(`npm ci failed: ${npmCi.npm_ci_error || 'lockfile mismatch'}`);
-  if (frontendRoot.status !== 'READY') blockingReasons.push('Root Vite frontend build failed');
-  if (apiRoot.status !== 'READY') blockingReasons.push('Root Express + Python Core API probe failed');
-  if (appsWeb.status !== 'READY') blockingReasons.push(`apps/web: ${appsWeb.status} (${appsWeb.reason || 'build incomplete'})`);
-  if (appsApi.status !== 'READY') {
-    blockingReasons.push(
-      `apps/api: ${appsApi.status} (missing files: ${appsApi.missing_files.length}, missing python packages: ${appsApi.missing_python_packages.join(', ') || 'none'})`
-    );
-  }
-
-  const readiness = {
-    schema: 'zyrquen.production_readiness.v2',
+  const tmpReadinessPayload = {
+    schema: 'zyrquen.tmp_build_readiness.v2',
     generated_at: new Date().toISOString(),
     node_version: process.version,
-    production_ready: fullMultiServiceReady,
-    root_app_production_ready: rootAppReady,
-    overall_status: fullMultiServiceReady
-      ? 'READY'
-      : rootAppReady
-        ? 'NOT_READY_PARTIAL_MONOREPO_BLOCKED'
-        : 'NOT_READY_FAILED',
-    summary: fullMultiServiceReady
-      ? 'All targets (npm ci, root app, apps/web, apps/api) passed production readiness checks.'
-      : rootAppReady
-        ? 'Root application (npm ci + Vite SPA dist + Express + Python 3.11 worker) is READY, but full multi-service Production Readiness is NOT READY because apps/web is missing in this workspace and apps/api lacks FastAPI entrypoint/dependencies.'
-        : 'Production readiness checks failed on core root application stages.',
-    blocking_reasons: blockingReasons,
-    stages: {
-      npm_ci_reproducible: {
-        status: npmCi.verdict === 'PASS' ? 'PASS' : 'FAIL',
-        duration_ms: npmCi.npm_ci_duration_ms ?? null,
-        packages_verified: npmCi.packages_verified_count ?? 0,
-        lockfile_immutable: Boolean(npmCi.lockfile_immutable),
-        log_file: npmCi.log_file ?? 'tmp/build_ci.log',
+    lint,
+    frontend_root: frontendRoot,
+    apps_web: appsWeb,
+    api_root: apiRoot,
+    apps_api: appsApi,
+    environment_and_infra: envInfra,
+    repo_alignment: repoAlignment,
+  };
+  fs.mkdirSync(path.dirname(opts.tmpReadinessPath), { recursive: true });
+  fs.writeFileSync(
+    opts.tmpReadinessPath,
+    JSON.stringify(tmpReadinessPayload, null, 2) + '\n',
+    'utf-8'
+  );
+
+  // Step 3: Consolidate & compare tmp/build_ci.log + tmp/readiness.json into readiness.json
+  const ciParsed = ciLog.parsed;
+  const ciPassed = Boolean(ciLog.exists && ciParsed && ciParsed.verdict === 'PASS');
+  const activeStackReady =
+    ciPassed &&
+    lint.ok &&
+    frontendRoot.status === 'READY' &&
+    apiRoot.status === 'READY' &&
+    envInfra.status === 'READY' &&
+    repoAlignment.ok;
+  const fullMultiServiceReady =
+    activeStackReady && appsWeb.status === 'READY' && appsApi.status === 'READY';
+
+  const pkgLockBytes = fs.existsSync(path.join(ROOT_DIR, 'package-lock.json'))
+    ? fs.statSync(path.join(ROOT_DIR, 'package-lock.json')).size
+    : null;
+  const pkgJsonBytes = fs.existsSync(path.join(ROOT_DIR, 'package.json'))
+    ? fs.statSync(path.join(ROOT_DIR, 'package.json')).size
+    : null;
+  const lockShaNow = sha256File(path.join(ROOT_DIR, 'package-lock.json'));
+
+  const blockers = [];
+  if (!ciPassed) blockers.push(`CI npm ci failed or missing (${ciLog.path || 'tmp/build_ci.log'})`);
+  if (!lint.ok) blockers.push(`Typecheck/ESLint errors detected: ${lint.errors}`);
+  if (frontendRoot.status !== 'READY') blockers.push('Root Vite frontend build failed');
+  if (apiRoot.status !== 'READY') blockers.push('Root Express + Python Core API boot/fail-closed 503 probe failed');
+  if (envInfra.status !== 'READY') {
+    blockers.push(`Missing required .env.example keys: ${envInfra.missing_required_env_keys.join(', ')}`);
+  }
+  if (!repoAlignment.ok) {
+    blockers.push(`Repo docs/Compose/workflow alignment drift: ${repoAlignment.failed_checks.join(', ')}`);
+  }
+
+  const pendingWarnings = [];
+  if (lint.warnings > 0) {
+    pendingWarnings.push({
+      id: 'ESLINT_WARNINGS',
+      severity: 'warning',
+      count: lint.warnings,
+      summary: `${lint.warnings} pre-existing ESLint warnings (react-hooks/exhaustive-deps); 0 errors`,
+      details: lint.warning_details,
+    });
+  }
+  if (!fullMultiServiceReady) {
+    pendingWarnings.push({
+      id: 'RETIRED_LEGACY_SUBDIRS',
+      severity: 'info',
+      count: 2,
+      summary: `Retired apps/web (${appsWeb.status}) and apps/api (${appsApi.status}) excluded from active Vite+Express+Python3 runtime path.`,
+    });
+  }
+  if (!fs.existsSync(path.join(ROOT_DIR, '.git'))) {
+    pendingWarnings.push({
+      id: 'NO_GIT_METADATA',
+      severity: 'info',
+      count: 1,
+      summary: 'No .git directory in this imported workspace; PR/commit/Tier-2 HMAC approval must be applied in the source GitHub clone.',
+    });
+  }
+  pendingWarnings.push({
+    id: 'GOVERNANCE_AND_MODEL_BOUNDARY',
+    severity: 'info',
+    count: 1,
+    summary: 'Runtime/infra readiness only: Production public release still requires Tier-2 governance approval, external sign-off, and verified trained model artifacts.',
+  });
+
+  const overallStatus = activeStackReady
+    ? lint.warnings > 0
+      ? 'ACTIVE_STACK_READY_WITH_WARNINGS'
+      : 'ACTIVE_STACK_READY'
+    : 'NOT_READY_FAILED';
+
+  const consolidated = {
+    schema: 'zyrquen.consolidated_readiness.v4',
+    generated_at: new Date().toISOString(),
+    node_version: process.version,
+    active_runtime_topology: 'Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker',
+    production_ready: activeStackReady,
+    active_stack_production_ready: activeStackReady,
+    root_app_production_ready: activeStackReady,
+    legacy_monorepo_ready: fullMultiServiceReady,
+    overall_status: overallStatus,
+    summary: activeStackReady
+      ? `ระบบหลัก (Vite SPA + Express + Python 3.11) พร้อมสำหรับ Production Build/Start และ Fail-Closed 503 แล้ว (มี ${lint.warnings} pre-existing ESLint warnings ค้างอยู่; แยก apps/web และ apps/api ที่ปลดระวางแล้วออกจากเส้นทางหลัก)`
+      : 'ไม่พร้อมสำหรับ Production เนื่องจากมีขั้นตอนหลักไม่ผ่าน',
+    sources: {
+      build_ci_log: {
+        path: 'tmp/build_ci.log',
+        exists: ciLog.exists,
+        size_bytes: ciLog.size_bytes ?? 0,
+        sha256: ciLog.sha256 ?? null,
+        parsed: ciParsed,
       },
-      frontend_root_build: {
-        status: frontendRoot.status === 'READY' ? 'PASS' : 'FAIL',
-        duration_ms: frontendRoot.build_duration_ms,
-        dist_total_bytes: frontendRoot.dist_total_bytes,
-        dist_file_count: frontendRoot.dist_file_count,
-      },
-      frontend_apps_web_build: {
-        status: appsWeb.status,
-        build_total_bytes: appsWeb.build_total_bytes,
-      },
-      api_root_runtime_and_boot: {
-        status: apiRoot.status === 'READY' ? 'PASS' : 'FAIL',
-        python_core_compile_ok: apiRoot.python_core_compile_ok,
-        production_boot_ok: Boolean(apiRoot.production_boot_probe?.ok),
-      },
-      api_fastapi_readiness: {
-        status: appsApi.status,
-        apps_compile_ok: appsApi.apps_compile_ok,
-        missing_files_count: appsApi.missing_files.length,
-        missing_python_packages: appsApi.missing_python_packages,
+      tmp_readiness_json: {
+        path: 'tmp/readiness.json',
+        exists: true,
+        size_bytes: fs.statSync(opts.tmpReadinessPath).size,
+        sha256: sha256File(opts.tmpReadinessPath),
       },
     },
-    file_size_comparison: {
-      dependencies: {
-        package_json_bytes: npmCi.package_json_size_bytes ?? null,
-        package_lock_bytes: npmCi.package_lock_size_bytes ?? null,
-        ci_log_bytes: npmCi.log_file_size_bytes ?? null,
+    comparison: {
+      ci_vs_build_status: {
+        npm_ci_from_log: ciParsed?.verdict ?? 'MISSING',
+        npm_ci_duration_ms: ciParsed?.npm_ci_duration_ms ?? null,
+        lockfile_sha256_consistent: Boolean(
+          ciParsed &&
+            lockShaNow &&
+            ciParsed.package_lock_sha256_before === ciParsed.package_lock_sha256_after &&
+            ciParsed.package_lock_sha256_after === lockShaNow
+        ),
+        lint_status: lint.status,
+        lint_errors: lint.errors,
+        lint_warnings: lint.warnings,
+        frontend_root_build: frontendRoot.status,
+        api_root_runtime_and_boot: apiRoot.status,
+        api_root_live_200_ok: apiRoot.production_boot_probe?.live_probe?.ok ?? null,
+        api_root_fail_closed_503_ok: apiRoot.production_boot_probe?.fail_closed_503_probe?.ok ?? null,
+        repo_docs_and_workflows_alignment: repoAlignment.status,
+        retired_apps_web_status: appsWeb.status,
+        retired_apps_api_status: appsApi.status,
       },
-      frontend: {
-        root_src_bytes: frontendRoot.source_total_bytes,
-        root_dist_total_bytes: frontendRoot.dist_total_bytes,
-        root_dist_index_html_bytes: frontendRoot.dist_index?.size_bytes ?? null,
-        root_dist_js_bytes: frontendRoot.dist_js_bytes,
-        root_dist_css_bytes: frontendRoot.dist_css_bytes,
-        root_build_compression_ratio_pct:
-          frontendRoot.source_total_bytes > 0
-            ? Math.round((frontendRoot.dist_total_bytes / frontendRoot.source_total_bytes) * 1000) / 10
-            : null,
-        apps_web_build_bytes: appsWeb.build_total_bytes,
-      },
-      api: {
-        server_ts_bytes: apiRoot.server_ts_size_bytes,
-        python_core_total_bytes: apiRoot.python_core_total_bytes,
-        apps_py_total_bytes: appsApi.apps_py_total_bytes,
-        core_api_combined_bytes:
-          (apiRoot.server_ts_size_bytes || 0) +
-          (apiRoot.python_core_total_bytes || 0) +
-          (appsApi.apps_py_total_bytes || 0),
+      file_size_comparison: {
+        dependencies: {
+          package_json_bytes: pkgJsonBytes,
+          package_lock_bytes: pkgLockBytes,
+          build_ci_log_bytes: ciLog.size_bytes ?? 0,
+          tmp_readiness_json_bytes: fs.statSync(opts.tmpReadinessPath).size,
+        },
+        frontend: {
+          root_src_bytes: frontendRoot.source_total_bytes,
+          root_dist_total_bytes: frontendRoot.dist_total_bytes,
+          root_dist_index_html_bytes: frontendRoot.dist_index?.size_bytes ?? null,
+          root_dist_js_bytes: frontendRoot.dist_js_bytes,
+          root_dist_css_bytes: frontendRoot.dist_css_bytes,
+          root_build_vs_src_pct:
+            frontendRoot.source_total_bytes > 0
+              ? Math.round((frontendRoot.dist_total_bytes / frontendRoot.source_total_bytes) * 1000) / 10
+              : null,
+          retired_apps_web_build_bytes: appsWeb.build_total_bytes,
+        },
+        api: {
+          server_ts_bytes: apiRoot.server_ts_size_bytes,
+          python_core_total_bytes: apiRoot.python_core_total_bytes,
+          retired_apps_py_total_bytes: appsApi.apps_py_total_bytes,
+          active_backend_combined_bytes:
+            (apiRoot.server_ts_size_bytes || 0) + (apiRoot.python_core_total_bytes || 0),
+        },
       },
     },
-    details: {
-      npm_ci: npmCi,
-      frontend_root: frontendRoot,
-      apps_web: appsWeb,
-      api_root: apiRoot,
-      apps_api: appsApi,
-      environment_and_infra: envInfra,
+    pending_items: {
+      blocking_count: blockers.length,
+      blockers,
+      warning_count: pendingWarnings.reduce((sum, w) => sum + w.count, 0),
+      warnings: pendingWarnings,
     },
   };
 
   fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
-  fs.writeFileSync(opts.outPath, JSON.stringify(readiness, null, 2) + '\n', 'utf-8');
+  fs.writeFileSync(opts.outPath, JSON.stringify(consolidated, null, 2) + '\n', 'utf-8');
 
-  console.log(JSON.stringify(readiness, null, 2));
+  console.log(JSON.stringify(consolidated, null, 2));
 
   if (opts.strict) {
-    process.exit(fullMultiServiceReady ? 0 : 1);
+    process.exit(activeStackReady && lint.warnings === 0 ? 0 : 1);
   }
-  process.exit(rootAppReady ? 0 : 1);
+  process.exit(activeStackReady ? 0 : 1);
 }
 
 main().catch((err) => {

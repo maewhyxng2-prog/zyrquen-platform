@@ -1,0 +1,382 @@
+{
+  "schema": "zyrquen.tmp_build_readiness.v2",
+  "generated_at": "2026-12-07T07:13:38.463Z",
+  "node_version": "v22.23.5",
+  "lint": {
+    "skipped": false,
+    "ok": true,
+    "tsc_ok": true,
+    "duration_ms": 25056,
+    "errors": 0,
+    "warnings": 14,
+    "status": "PASS_WITH_WARNINGS",
+    "warning_details": [
+      {
+        "file": "src/App.tsx",
+        "line": 480,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'user'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 526,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'conversations'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 669,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'messages'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/App.tsx",
+        "line": 718,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useEffect has a missing dependency: 'cleanupVerification'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/AuthGate.tsx",
+        "line": 126,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/AuthGate.tsx",
+        "line": 163,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/IntelligenceWorkspaceViews.tsx",
+        "line": 451,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', and 'runs'. Either include them or remove the dependency array."
+      },
+      {
+        "file": "src/components/IntelligenceWorkspaceViews.tsx",
+        "line": 1425,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useEffect has a missing dependency: 'triples'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/IntelligenceWorkspaceViews.tsx",
+        "line": 1931,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'missions'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/MemoryWorkflowsView.tsx",
+        "line": 581,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', 'runs', and 'triples'. Either include them or remove the dependency array."
+      },
+      {
+        "file": "src/components/MultiFileAppBuilder.tsx",
+        "line": 223,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'snapshots'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/MultiFileAppBuilder.tsx",
+        "line": 252,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'workspaces'. Either include it or remove the dependency array."
+      },
+      {
+        "file": "src/components/SettingsView.tsx",
+        "line": 369,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useEffect has missing dependencies: 'error' and 'user'. Either include them or remove the dependency array."
+      },
+      {
+        "file": "src/components/WorkflowLogsConsole.tsx",
+        "line": 53,
+        "rule": "react-hooks/exhaustive-deps",
+        "message": "React Hook useCallback has a missing dependency: 'error'. Either include it or remove the dependency array."
+      }
+    ]
+  },
+  "frontend_root": {
+    "target": "frontend_root (Vite + React SPA)",
+    "status": "READY",
+    "build_success": true,
+    "build_duration_ms": 1912,
+    "build_error": null,
+    "source_file_count": 65,
+    "source_total_bytes": 2423466,
+    "dist_exists": true,
+    "dist_file_count": 27,
+    "dist_total_bytes": 2745118,
+    "dist_index": {
+      "path": "dist/index.html",
+      "exists": true,
+      "size_bytes": 3009,
+      "sha256": "5e6ec86c2cdd75963afa421fa342ccb5acf26bc8e2df364fa4d2bae2d0f13f95"
+    },
+    "dist_js_bytes": 2011093,
+    "dist_css_bytes": 77361,
+    "dist_top_bundles": [
+      {
+        "path": "dist/assets/vendor-recharts-H6_dzG7l.js",
+        "size_bytes": 489992
+      },
+      {
+        "path": "dist/assets/vendor-react-DQFtK9AJ.js",
+        "size_bytes": 404378
+      },
+      {
+        "path": "dist/assets/SettingsView-CKnqJCSO.js",
+        "size_bytes": 276704
+      },
+      {
+        "path": "dist/assets/index-BXZetq_k.js",
+        "size_bytes": 268822
+      },
+      {
+        "path": "dist/assets/IntelligenceWorkspaceViews-BafZtHV5.js",
+        "size_bytes": 163441
+      },
+      {
+        "path": "dist/assets/vendor-motion-BSl0ynLM.js",
+        "size_bytes": 132838
+      },
+      {
+        "path": "dist/assets/index-CMwOg18B.css",
+        "size_bytes": 77361
+      },
+      {
+        "path": "dist/assets/MemoryWorkflowsView-CCB89W98.js",
+        "size_bytes": 65968
+      }
+    ]
+  },
+  "apps_web": {
+    "target": "apps/web (Next.js — Retired)",
+    "retired_from_active_path": true,
+    "status": "RETIRED_ABSENT",
+    "build_success": false,
+    "build_total_bytes": 0,
+    "reason": "Retired legacy Next.js directory absent from workspace; Root Vite+React SPA + Express server.ts is the sole active runtime.",
+    "required_files": [
+      {
+        "path": "apps/web/package.json",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/web/Dockerfile",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/web/next.config.ts",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/web/.next/BUILD_ID",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      }
+    ]
+  },
+  "api_root": {
+    "target": "api_root (Express server.ts + Python 3.11 Native Core)",
+    "status": "READY",
+    "required_files": [
+      {
+        "path": "server.ts",
+        "exists": true,
+        "size_bytes": 193974,
+        "sha256": "66ee9f3d005865018123caf695d64d3340c96c7845ff02a281733fe8b2e630bd"
+      },
+      {
+        "path": "python_core/worker.py",
+        "exists": true,
+        "size_bytes": 1755,
+        "sha256": "067f295c75a81a4605518adf2fe0f5a69a3c4e542cb4dd6740b94841824ede5a"
+      },
+      {
+        "path": "python_core/zyrquen_core.py",
+        "exists": true,
+        "size_bytes": 332669,
+        "sha256": "a69b6960be04f9a90ef16e0a32a91e028f0ef6ae532639ead89223be109cfbc2"
+      },
+      {
+        "path": "python_core/db_bridge.py",
+        "exists": true,
+        "size_bytes": 118922,
+        "sha256": "b4853d570e5fe0a52734af85f7a8195bfba8a83fb5e1af488c24e3a47dda3ed8"
+      },
+      {
+        "path": "python_core/restoreproof_backend/server.py",
+        "exists": true,
+        "size_bytes": 30615,
+        "sha256": "087ce47db152b1bd09c66e0bbda983280a6a2618f373010ddda1a29f03aa032c"
+      }
+    ],
+    "missing_files": [],
+    "silent_node_fallback_removed": true,
+    "python_core_compile_ok": true,
+    "python_core_file_count": 173,
+    "python_core_total_bytes": 3876108,
+    "server_ts_size_bytes": 193974,
+    "production_boot_probe": {
+      "ok": true,
+      "live_probe": {
+        "ok": true,
+        "health_status": 200,
+        "health_payload": {
+          "ok": true,
+          "nativeCore": "ready",
+          "nativeTrainingReady": true,
+          "pythonVersion": "3.11.2",
+          "counts": {
+            "triples": 0,
+            "checkpoints": 0,
+            "datasets": 0
+          },
+          "timestamp": "2026-12-07T07:13:37.788Z"
+        },
+        "manifest_status": 200,
+        "manifest_native_core_status": "ready",
+        "auth_status_code": 200,
+        "index_status": 200,
+        "index_serves_spa": true
+      },
+      "fail_closed_503_probe": {
+        "ok": true,
+        "health_status": 503,
+        "health_payload": {
+          "ok": false,
+          "nativeCore": "offline",
+          "timestamp": "2026-12-07T07:13:38.350Z"
+        },
+        "manifest_status": 503,
+        "manifest_native_core_status": "offline",
+        "auth_status_code": 503,
+        "auth_status_error_code": "PYTHON_BACKEND_UNAVAILABLE",
+        "index_status": 200,
+        "index_serves_spa": true
+      }
+    }
+  },
+  "apps_api": {
+    "target": "apps/api (FastAPI — Retired)",
+    "retired_from_active_path": true,
+    "status": "RETIRED_INCOMPLETE",
+    "required_files": [
+      {
+        "path": "apps/api/__init__.py",
+        "exists": true,
+        "size_bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "apps/api/Dockerfile",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/api/main.py",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/api/routers/admin.py",
+        "exists": true,
+        "size_bytes": 474,
+        "sha256": "cce5bdd5c8e433d1fb4d4c7fa5a623ee25424088a2244c6b9720e4c14e4fa383"
+      },
+      {
+        "path": "apps/api/routers/workflows.py",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      },
+      {
+        "path": "apps/core/workflow/__init__.py",
+        "exists": true,
+        "size_bytes": 562,
+        "sha256": "fe0f47ec0b080127b01ac7c6372e78c33e68dcbb13a0c2e9b9262de8836bc8d3"
+      },
+      {
+        "path": "apps/core/workflow/governance.py",
+        "exists": true,
+        "size_bytes": 16189,
+        "sha256": "dc9af99c0aea02bdec46a1e38a5864e8d9d51753d8a5f6c40b16b67f29568ba5"
+      },
+      {
+        "path": "apps/core/workflow/models.py",
+        "exists": true,
+        "size_bytes": 6252,
+        "sha256": "09796775a9776eca88c06d92844003e32d882843ed2a8780efa6e2f18716af0c"
+      },
+      {
+        "path": "apps/core/workflow/store.py",
+        "exists": true,
+        "size_bytes": 25838,
+        "sha256": "95be77896b174c8c6f8e0fd756fadd6cf09a630610517ee90fa439d88f1baa52"
+      },
+      {
+        "path": "apps/core/native/__init__.py",
+        "exists": false,
+        "size_bytes": null,
+        "sha256": null
+      }
+    ],
+    "missing_files": [
+      "apps/api/Dockerfile",
+      "apps/api/main.py",
+      "apps/api/routers/workflows.py",
+      "apps/core/native/__init__.py"
+    ],
+    "apps_py_file_count": 9,
+    "apps_py_total_bytes": 49315,
+    "python_packages": {
+      "fastapi": "No module named 'fastapi'",
+      "pydantic": "No module named 'pydantic'",
+      "uvicorn": "No module named 'uvicorn'",
+      "httpx": "No module named 'httpx'",
+      "sqlite3": true
+    },
+    "missing_python_packages": [
+      "fastapi",
+      "pydantic",
+      "uvicorn",
+      "httpx"
+    ],
+    "apps_compile_ok": true,
+    "fastapi_entrypoint_import_ok": false,
+    "fastapi_import_error": null
+  },
+  "environment_and_infra": {
+    "env_example_present": true,
+    "env_example_size_bytes": 1316,
+    "env_example_key_count": 55,
+    "missing_required_env_keys": [],
+    "docker_compose_present": true,
+    "status": "READY"
+  },
+  "repo_alignment": {
+    "ok": true,
+    "status": "ALIGNED",
+    "checks": {
+      "readme_aligned": true,
+      "docker_compose_aligned": true,
+      "cloud_deployment_docs_aligned": true,
+      "ci_workflow_uses_npm_ci_and_smoke": true,
+      "nodejs_workflow_uses_npm_ci_and_503_test": true,
+      "nextjs_legacy_workflow_isolated": true,
+      "api_tests_workflow_uses_npm_ci_and_smoke": true
+    },
+    "failed_checks": []
+  }
+}

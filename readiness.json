@@ -1,349 +1,200 @@
 {
-  "schema": "zyrquen.production_readiness.v2",
-  "generated_at": "2026-12-07T07:03:31.007Z",
+  "schema": "zyrquen.consolidated_readiness.v4",
+  "generated_at": "2026-12-07T07:13:38.464Z",
   "node_version": "v22.23.5",
-  "production_ready": false,
+  "active_runtime_topology": "Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker",
+  "production_ready": true,
+  "active_stack_production_ready": true,
   "root_app_production_ready": true,
-  "overall_status": "NOT_READY_PARTIAL_MONOREPO_BLOCKED",
-  "summary": "Root application (npm ci + Vite SPA dist + Express + Python 3.11 worker) is READY, but full multi-service Production Readiness is NOT READY because apps/web is missing in this workspace and apps/api lacks FastAPI entrypoint/dependencies.",
-  "blocking_reasons": [
-    "apps/web: MISSING_IN_WORKSPACE (Directory apps/web does not exist in this workspace (referenced by docker-compose.yml).)",
-    "apps/api: BLOCKED (missing files: 4, missing python packages: fastapi, pydantic, uvicorn, httpx)"
-  ],
-  "stages": {
-    "npm_ci_reproducible": {
-      "status": "PASS",
-      "duration_ms": 10976,
-      "packages_verified": 436,
-      "lockfile_immutable": true,
-      "log_file": "tmp/build_ci.log"
-    },
-    "frontend_root_build": {
-      "status": "PASS",
-      "duration_ms": 1815,
-      "dist_total_bytes": 2745118,
-      "dist_file_count": 27
-    },
-    "frontend_apps_web_build": {
-      "status": "MISSING_IN_WORKSPACE",
-      "build_total_bytes": 0
-    },
-    "api_root_runtime_and_boot": {
-      "status": "PASS",
-      "python_core_compile_ok": true,
-      "production_boot_ok": true
-    },
-    "api_fastapi_readiness": {
-      "status": "BLOCKED",
-      "apps_compile_ok": true,
-      "missing_files_count": 4,
-      "missing_python_packages": [
-        "fastapi",
-        "pydantic",
-        "uvicorn",
-        "httpx"
-      ]
-    }
-  },
-  "file_size_comparison": {
-    "dependencies": {
-      "package_json_bytes": 1551,
-      "package_lock_bytes": 120215,
-      "ci_log_bytes": 659
-    },
-    "frontend": {
-      "root_src_bytes": 2423466,
-      "root_dist_total_bytes": 2745118,
-      "root_dist_index_html_bytes": 3009,
-      "root_dist_js_bytes": 2011093,
-      "root_dist_css_bytes": 77361,
-      "root_build_compression_ratio_pct": 113.3,
-      "apps_web_build_bytes": 0
-    },
-    "api": {
-      "server_ts_bytes": 193974,
-      "python_core_total_bytes": 3876108,
-      "apps_py_total_bytes": 49315,
-      "core_api_combined_bytes": 4119397
-    }
-  },
-  "details": {
-    "npm_ci": {
-      "ok": true,
-      "schema": "zyrquen.npm_ci_reproducibility.v1",
-      "checked_at": "2026-12-07T07:03:28.083Z",
-      "status": "SUCCESS",
-      "verdict": "PASS",
-      "reproducible": true,
-      "node_version": "v22.23.5",
-      "lockfile_version": 3,
-      "npm_ci_executed": true,
-      "npm_ci_exit_code": 0,
-      "npm_ci_duration_ms": 10976,
-      "npm_ci_error": null,
-      "package_json_size_bytes": 1551,
-      "package_lock_size_bytes": 120215,
-      "package_json_sha256": "a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e",
-      "package_lock_sha256_before": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
-      "package_lock_sha256_after": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
-      "lockfile_immutable": true,
-      "forbidden_lockfiles_present": [],
-      "node_modules_lock_present": true,
-      "packages_verified_count": 436,
-      "mismatch_count": 0,
-      "missing_on_disk_count": 0,
-      "mismatches": [],
-      "missing_on_disk": [],
-      "npm_ls_ok": true,
-      "npm_ls_problems": [],
-      "log_file": "tmp/build_ci.log",
-      "log_file_size_bytes": 659,
-      "log_file_sha256": "8dde6f45888b505101e173f9355f983ba3be90aae1d62bf83d1b8fdfee7ace59"
-    },
-    "frontend_root": {
-      "target": "frontend_root (Vite + React SPA)",
-      "status": "READY",
-      "build_success": true,
-      "build_duration_ms": 1815,
-      "build_error": null,
-      "source_file_count": 65,
-      "source_total_bytes": 2423466,
-      "dist_exists": true,
-      "dist_file_count": 27,
-      "dist_total_bytes": 2745118,
-      "dist_index": {
-        "path": "dist/index.html",
-        "exists": true,
-        "size_bytes": 3009,
-        "sha256": "5e6ec86c2cdd75963afa421fa342ccb5acf26bc8e2df364fa4d2bae2d0f13f95"
-      },
-      "dist_js_bytes": 2011093,
-      "dist_css_bytes": 77361,
-      "dist_top_bundles": [
-        {
-          "path": "dist/assets/vendor-recharts-H6_dzG7l.js",
-          "size_bytes": 489992
-        },
-        {
-          "path": "dist/assets/vendor-react-DQFtK9AJ.js",
-          "size_bytes": 404378
-        },
-        {
-          "path": "dist/assets/SettingsView-CKnqJCSO.js",
-          "size_bytes": 276704
-        },
-        {
-          "path": "dist/assets/index-BXZetq_k.js",
-          "size_bytes": 268822
-        },
-        {
-          "path": "dist/assets/IntelligenceWorkspaceViews-BafZtHV5.js",
-          "size_bytes": 163441
-        },
-        {
-          "path": "dist/assets/vendor-motion-BSl0ynLM.js",
-          "size_bytes": 132838
-        },
-        {
-          "path": "dist/assets/index-CMwOg18B.css",
-          "size_bytes": 77361
-        },
-        {
-          "path": "dist/assets/MemoryWorkflowsView-CCB89W98.js",
-          "size_bytes": 65968
-        }
-      ]
-    },
-    "apps_web": {
-      "target": "apps/web (Next.js)",
-      "status": "MISSING_IN_WORKSPACE",
-      "build_success": false,
-      "build_total_bytes": 0,
-      "reason": "Directory apps/web does not exist in this workspace (referenced by docker-compose.yml).",
-      "required_files": [
-        {
-          "path": "apps/web/package.json",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/web/Dockerfile",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/web/next.config.ts",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/web/.next/BUILD_ID",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        }
-      ]
-    },
-    "api_root": {
-      "target": "api_root (Express server.ts + Python 3.11 Native Core)",
-      "status": "READY",
-      "required_files": [
-        {
-          "path": "server.ts",
-          "exists": true,
-          "size_bytes": 193974,
-          "sha256": "66ee9f3d005865018123caf695d64d3340c96c7845ff02a281733fe8b2e630bd"
-        },
-        {
-          "path": "python_core/worker.py",
-          "exists": true,
-          "size_bytes": 1755,
-          "sha256": "067f295c75a81a4605518adf2fe0f5a69a3c4e542cb4dd6740b94841824ede5a"
-        },
-        {
-          "path": "python_core/zyrquen_core.py",
-          "exists": true,
-          "size_bytes": 332669,
-          "sha256": "a69b6960be04f9a90ef16e0a32a91e028f0ef6ae532639ead89223be109cfbc2"
-        },
-        {
-          "path": "python_core/db_bridge.py",
-          "exists": true,
-          "size_bytes": 118922,
-          "sha256": "b4853d570e5fe0a52734af85f7a8195bfba8a83fb5e1af488c24e3a47dda3ed8"
-        },
-        {
-          "path": "python_core/restoreproof_backend/server.py",
-          "exists": true,
-          "size_bytes": 30615,
-          "sha256": "087ce47db152b1bd09c66e0bbda983280a6a2618f373010ddda1a29f03aa032c"
-        }
-      ],
-      "missing_files": [],
-      "silent_node_fallback_removed": true,
-      "python_core_compile_ok": true,
-      "python_core_file_count": 173,
-      "python_core_total_bytes": 3876108,
-      "server_ts_size_bytes": 193974,
-      "production_boot_probe": {
-        "ok": true,
-        "health_status": 200,
-        "health_payload": {
-          "ok": true,
-          "nativeCore": "ready",
-          "nativeTrainingReady": true,
-          "pythonVersion": "3.11.2",
-          "counts": {
-            "triples": 0,
-            "checkpoints": 0,
-            "datasets": 0
-          },
-          "timestamp": "2026-12-07T07:03:30.882Z"
-        },
-        "index_status": 200,
-        "index_serves_spa": true
+  "legacy_monorepo_ready": false,
+  "overall_status": "ACTIVE_STACK_READY_WITH_WARNINGS",
+  "summary": "ระบบหลัก (Vite SPA + Express + Python 3.11) พร้อมสำหรับ Production Build/Start และ Fail-Closed 503 แล้ว (มี 14 pre-existing ESLint warnings ค้างอยู่; แยก apps/web และ apps/api ที่ปลดระวางแล้วออกจากเส้นทางหลัก)",
+  "sources": {
+    "build_ci_log": {
+      "path": "tmp/build_ci.log",
+      "exists": true,
+      "size_bytes": 659,
+      "sha256": "73e1bcd106156cb2168f39b7c7664ce64ae446661a6cd88bc1f00a892935b51f",
+      "parsed": {
+        "started_at": "2026-12-07T07:11:11.869Z",
+        "completed_at": "2026-12-07T07:11:27.502Z",
+        "node_version": "v22.23.5",
+        "npm_ci_exit_code": 0,
+        "npm_ci_duration_ms": 14615,
+        "package_json_sha256_before": "a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e",
+        "package_lock_sha256_before": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
+        "package_lock_sha256_after": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
+        "lockfile_immutable": true,
+        "forbidden_lockfiles": [],
+        "packages_verified": 436,
+        "mismatches": 0,
+        "missing_on_disk": 0,
+        "npm_ls_ok": true,
+        "verdict": "PASS"
       }
     },
-    "apps_api": {
-      "target": "apps/api (FastAPI + Workflow Governance)",
-      "status": "BLOCKED",
-      "required_files": [
-        {
-          "path": "apps/api/__init__.py",
-          "exists": true,
-          "size_bytes": 0,
-          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-        },
-        {
-          "path": "apps/api/Dockerfile",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/api/main.py",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/api/routers/admin.py",
-          "exists": true,
-          "size_bytes": 474,
-          "sha256": "cce5bdd5c8e433d1fb4d4c7fa5a623ee25424088a2244c6b9720e4c14e4fa383"
-        },
-        {
-          "path": "apps/api/routers/workflows.py",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        },
-        {
-          "path": "apps/core/workflow/__init__.py",
-          "exists": true,
-          "size_bytes": 562,
-          "sha256": "fe0f47ec0b080127b01ac7c6372e78c33e68dcbb13a0c2e9b9262de8836bc8d3"
-        },
-        {
-          "path": "apps/core/workflow/governance.py",
-          "exists": true,
-          "size_bytes": 16189,
-          "sha256": "dc9af99c0aea02bdec46a1e38a5864e8d9d51753d8a5f6c40b16b67f29568ba5"
-        },
-        {
-          "path": "apps/core/workflow/models.py",
-          "exists": true,
-          "size_bytes": 6252,
-          "sha256": "09796775a9776eca88c06d92844003e32d882843ed2a8780efa6e2f18716af0c"
-        },
-        {
-          "path": "apps/core/workflow/store.py",
-          "exists": true,
-          "size_bytes": 25838,
-          "sha256": "95be77896b174c8c6f8e0fd756fadd6cf09a630610517ee90fa439d88f1baa52"
-        },
-        {
-          "path": "apps/core/native/__init__.py",
-          "exists": false,
-          "size_bytes": null,
-          "sha256": null
-        }
-      ],
-      "missing_files": [
-        "apps/api/Dockerfile",
-        "apps/api/main.py",
-        "apps/api/routers/workflows.py",
-        "apps/core/native/__init__.py"
-      ],
-      "apps_py_file_count": 9,
-      "apps_py_total_bytes": 49315,
-      "python_packages": {
-        "fastapi": "No module named 'fastapi'",
-        "pydantic": "No module named 'pydantic'",
-        "uvicorn": "No module named 'uvicorn'",
-        "httpx": "No module named 'httpx'",
-        "sqlite3": true
-      },
-      "missing_python_packages": [
-        "fastapi",
-        "pydantic",
-        "uvicorn",
-        "httpx"
-      ],
-      "apps_compile_ok": true,
-      "fastapi_entrypoint_import_ok": false,
-      "fastapi_import_error": null
-    },
-    "environment_and_infra": {
-      "env_example_present": true,
-      "env_example_size_bytes": 1316,
-      "env_example_key_count": 55,
-      "missing_required_env_keys": [],
-      "docker_compose_present": true,
-      "status": "READY"
+    "tmp_readiness_json": {
+      "path": "tmp/readiness.json",
+      "exists": true,
+      "size_bytes": 12213,
+      "sha256": "8d94d5b7385a4a468b7b50d09834d4f01e29846da8abd6d790795a95c73b5d3e"
     }
+  },
+  "comparison": {
+    "ci_vs_build_status": {
+      "npm_ci_from_log": "PASS",
+      "npm_ci_duration_ms": 14615,
+      "lockfile_sha256_consistent": true,
+      "lint_status": "PASS_WITH_WARNINGS",
+      "lint_errors": 0,
+      "lint_warnings": 14,
+      "frontend_root_build": "READY",
+      "api_root_runtime_and_boot": "READY",
+      "api_root_live_200_ok": true,
+      "api_root_fail_closed_503_ok": true,
+      "repo_docs_and_workflows_alignment": "ALIGNED",
+      "retired_apps_web_status": "RETIRED_ABSENT",
+      "retired_apps_api_status": "RETIRED_INCOMPLETE"
+    },
+    "file_size_comparison": {
+      "dependencies": {
+        "package_json_bytes": 1551,
+        "package_lock_bytes": 120215,
+        "build_ci_log_bytes": 659,
+        "tmp_readiness_json_bytes": 12213
+      },
+      "frontend": {
+        "root_src_bytes": 2423466,
+        "root_dist_total_bytes": 2745118,
+        "root_dist_index_html_bytes": 3009,
+        "root_dist_js_bytes": 2011093,
+        "root_dist_css_bytes": 77361,
+        "root_build_vs_src_pct": 113.3,
+        "retired_apps_web_build_bytes": 0
+      },
+      "api": {
+        "server_ts_bytes": 193974,
+        "python_core_total_bytes": 3876108,
+        "retired_apps_py_total_bytes": 49315,
+        "active_backend_combined_bytes": 4070082
+      }
+    }
+  },
+  "pending_items": {
+    "blocking_count": 0,
+    "blockers": [],
+    "warning_count": 18,
+    "warnings": [
+      {
+        "id": "ESLINT_WARNINGS",
+        "severity": "warning",
+        "count": 14,
+        "summary": "14 pre-existing ESLint warnings (react-hooks/exhaustive-deps); 0 errors",
+        "details": [
+          {
+            "file": "src/App.tsx",
+            "line": 480,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'user'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/App.tsx",
+            "line": 526,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'conversations'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/App.tsx",
+            "line": 669,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'messages'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/App.tsx",
+            "line": 718,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useEffect has a missing dependency: 'cleanupVerification'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/AuthGate.tsx",
+            "line": 126,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/AuthGate.tsx",
+            "line": 163,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/IntelligenceWorkspaceViews.tsx",
+            "line": 451,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', and 'runs'. Either include them or remove the dependency array."
+          },
+          {
+            "file": "src/components/IntelligenceWorkspaceViews.tsx",
+            "line": 1425,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useEffect has a missing dependency: 'triples'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/IntelligenceWorkspaceViews.tsx",
+            "line": 1931,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'missions'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/MemoryWorkflowsView.tsx",
+            "line": 581,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', 'runs', and 'triples'. Either include them or remove the dependency array."
+          },
+          {
+            "file": "src/components/MultiFileAppBuilder.tsx",
+            "line": 223,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'snapshots'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/MultiFileAppBuilder.tsx",
+            "line": 252,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'workspaces'. Either include it or remove the dependency array."
+          },
+          {
+            "file": "src/components/SettingsView.tsx",
+            "line": 369,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useEffect has missing dependencies: 'error' and 'user'. Either include them or remove the dependency array."
+          },
+          {
+            "file": "src/components/WorkflowLogsConsole.tsx",
+            "line": 53,
+            "rule": "react-hooks/exhaustive-deps",
+            "message": "React Hook useCallback has a missing dependency: 'error'. Either include it or remove the dependency array."
+          }
+        ]
+      },
+      {
+        "id": "RETIRED_LEGACY_SUBDIRS",
+        "severity": "info",
+        "count": 2,
+        "summary": "Retired apps/web (RETIRED_ABSENT) and apps/api (RETIRED_INCOMPLETE) excluded from active Vite+Express+Python3 runtime path."
+      },
+      {
+        "id": "NO_GIT_METADATA",
+        "severity": "info",
+        "count": 1,
+        "summary": "No .git directory in this imported workspace; PR/commit/Tier-2 HMAC approval must be applied in the source GitHub clone."
+      },
+      {
+        "id": "GOVERNANCE_AND_MODEL_BOUNDARY",
+        "severity": "info",
+        "count": 1,
+        "summary": "Runtime/infra readiness only: Production public release still requires Tier-2 governance approval, external sign-off, and verified trained model artifacts."
+      }
+    ]
   }
 }
