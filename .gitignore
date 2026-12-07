@@ -60,4 +60,12 @@ tokenizers/
 dist/
 test-results/
 playwright-report/
+*.zip
+evidence/keys_db.json
+evidence/audit_log.jsonl
+evidence/agent_runs/
 evidence/
+*.zip
+recovery-import/
+anchored38056.json
+step37456.json

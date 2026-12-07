@@ -408,6 +408,35 @@ def _replace_unbound_name_on_line(tree: ast.AST, line: str, lineno: int, bad: st
     return (raw[:c0] + good.encode("utf-8") + raw[c1:]).decode("utf-8")
 
 
+def _strip_pytest_exc_prefix(line: str) -> str:
+    line = line.strip()
+    if line.startswith("E") and len(line) > 1 and line[1].isspace():
+        return line[1:].lstrip()
+    return line
+
+
+def _parse_terminal_exception_types(err: str) -> list[str]:
+    """Exception classes from traceback-style lines only (not embedded payload text)."""
+    found: list[str] = []
+    exc_line_re = re.compile(
+        r"^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*):(?:\s|$)"
+    )
+    for raw_line in str(err or "").splitlines():
+        line = _strip_pytest_exc_prefix(raw_line)
+        m = exc_line_re.match(line)
+        if not m:
+            continue
+        name = m.group(1).rsplit(".", 1)[-1]
+        if name.endswith("Error") or name.endswith("Exception"):
+            found.append(name)
+    return found
+
+
+def _terminal_exception_type(err: str) -> str | None:
+    types = _parse_terminal_exception_types(err)
+    return types[-1] if types else None
+
+
 def _collect_diagnosis_findings(
     err: str,
     ws_root: Path,
@@ -443,6 +472,8 @@ def _collect_diagnosis_findings(
         impl_files,
         key=lambda p: rank_order.get(p.relative_to(ws_root).as_posix(), 10**6),
     )
+
+    terminal_exc = _terminal_exception_type(err)
 
     def _ret(d: dict[str, Any], tlocs: list[tuple[str, int]] | None = None):
         return d, loc_candidates, list(tlocs or []), extra_candidates
@@ -497,7 +528,7 @@ def _collect_diagnosis_findings(
         rel = pyf.relative_to(ws_root).as_posix()
         src = pyf.read_text(encoding="utf-8", errors="replace")
 
-        if "ZeroDivisionError" in err:
+        if terminal_exc == "ZeroDivisionError":
             m_len_div = re.search(
                 r"^(\s*)return\s+(.+?)\s*/\s*len\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)\s*$",
                 src,
@@ -629,7 +660,7 @@ def _collect_diagnosis_findings(
                             "detail": f"ZeroDivisionError at {rel}:{t_ln}; added explicit non-zero check on '{den_var}'.",
                         }, trace_locs)
 
-        if "AssertionError" in err:
+        if terminal_exc == "AssertionError":
             m_func = re.search(
                 r"def\s+(add|subtract|multiply|divide|square|double)\s*\(([^)]+)\)(?:\s*->[^:]+)?:\s*\n\s*return\s+([^\n]+)",
                 src,
@@ -748,7 +779,10 @@ def _collect_diagnosis_findings(
         "base64", "string", "itertools", "functools", "operator", "textwrap",
         "decimal", "fractions", "bisect", "heapq", "copy",
     }
-    m_name = re.search(r"NameError:\s*name ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"] is not defined", err)
+    if terminal_exc not in (None, "NameError"):
+        m_name = None
+    else:
+        m_name = re.search(r"NameError:\s*name ['\"]([A-Za-z_][A-Za-z0-9_]*)['\"] is not defined", err)
     if m_name:
         missing_sym = m_name.group(1)
         if missing_sym in safe_stdlib_imports:

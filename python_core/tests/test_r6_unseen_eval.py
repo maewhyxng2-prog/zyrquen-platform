@@ -46,6 +46,16 @@ class R6UnseenGeneralizationTests(unittest.TestCase):
         self.assertEqual(res["regression_broken_count"], 0)
         self.assertGreaterEqual(res["localization_top1_rate"], 0.75)
         self.assertEqual(res["localization_top3_rate"], 1.0)
+        self.assertIn("attribution_summary", res)
+        attr = res["attribution_summary"]
+        self.assertEqual(attr["token_unit"], "byte_token")
+        self.assertEqual(attr["synthesis_attempted_count"], 0)
+        self.assertEqual(attr["verified_structural_reranked_count"], 4)
+        for item in res["results"]:
+            self.assertIn("selected_origin", item)
+            self.assertIn("verified_origin", item)
+            self.assertIn("synthesis_attempt", item)
+            self.assertIn("native_model_score", item)
 
 
 if __name__ == "__main__":

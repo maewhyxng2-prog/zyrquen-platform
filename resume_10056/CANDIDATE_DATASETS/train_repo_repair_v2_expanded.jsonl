@@ -1,0 +1,205 @@
+{"id": "clean13_00", "kind": "coding_completion", "cause": "seed_scaled", "text": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"}
+{"id": "clean13_01", "kind": "coding_completion", "cause": "seed_scaled", "text": "def safe_ratio(a, b):\n    return 0.0 if b == 0 else a / b\n"}
+{"id": "clean13_02", "kind": "coding_completion", "cause": "seed_scaled", "text": "def count_vowels(s):\n    return sum(1 for ch in s.lower() if ch in 'aeiou')\n"}
+{"id": "clean13_03", "kind": "coding_completion", "cause": "seed_scaled", "text": "def reverse_words(text):\n    return ' '.join(reversed(text.split()))\n"}
+{"id": "tr_sub", "kind": "coding_completion", "cause": "seed_scaled", "text": "def sub_nums(a, b):\n    return a - b\n"}
+{"id": "tr_mul", "kind": "coding_completion", "cause": "seed_scaled", "text": "def mul_nums(a, b):\n    return a * b\n"}
+{"id": "tr_abs_diff", "kind": "coding_completion", "cause": "seed_scaled", "text": "def abs_diff(a, b):\n    return abs(a - b)\n"}
+{"id": "tr_safe_div", "kind": "coding_completion", "cause": "seed_scaled", "text": "def safe_div(a, b):\n    return a / b if b != 0 else 0.0\n"}
+{"id": "tr_is_pos", "kind": "coding_completion", "cause": "seed_scaled", "text": "def is_positive(n):\n    return n > 0\n"}
+{"id": "tr_is_odd", "kind": "coding_completion", "cause": "seed_scaled", "text": "def is_odd(n):\n    return n % 2 != 0\n"}
+{"id": "tr_max_two", "kind": "coding_completion", "cause": "seed_scaled", "text": "def max_of_two(a, b):\n    return a if a >= b else b\n"}
+{"id": "tr_min_two", "kind": "coding_completion", "cause": "seed_scaled", "text": "def min_of_two(a, b):\n    return a if a <= b else b\n"}
+{"id": "tr_square", "kind": "coding_completion", "cause": "seed_scaled", "text": "def square_num(x):\n    return x * x\n"}
+{"id": "tr_twice", "kind": "coding_completion", "cause": "seed_scaled", "text": "def twice_num(x):\n    return x + x\n"}
+{"id": "tr_non_empty", "kind": "coding_completion", "cause": "seed_scaled", "text": "def has_items(seq):\n    return len(seq) > 0\n"}
+{"id": "tr_first_item", "kind": "coding_completion", "cause": "seed_scaled", "text": "def first_or_none(seq):\n    return seq[0] if seq else None\n"}
+{"id": "tr_last_item", "kind": "coding_completion", "cause": "seed_scaled", "text": "def last_or_none(seq):\n    return seq[-1] if seq else None\n"}
+{"id": "tr_trimmed_len", "kind": "coding_completion", "cause": "seed_scaled", "text": "def trimmed_len(s):\n    return len(s.strip())\n"}
+{"id": "tr_lower_strip", "kind": "coding_completion", "cause": "seed_scaled", "text": "def norm_token(s):\n    return s.strip().lower()\n"}
+{"id": "tr_total_sum", "kind": "coding_completion", "cause": "seed_scaled", "text": "def total_sum(vals):\n    return sum(vals)\n"}
+{"id": "tr_count_items", "kind": "coding_completion", "cause": "seed_scaled", "text": "def count_items(vals):\n    return len(vals)\n"}
+{"id": "tr_sum_ab", "kind": "coding_completion", "cause": "seed_scaled", "text": "def combine_ab(a, b):\n    return a + b + 1\n"}
+{"id": "tr_mod_three", "kind": "coding_completion", "cause": "seed_scaled", "text": "def is_mult3(n):\n    return n % 3 == 0\n"}
+{"id": "tr_avg_pair", "kind": "coding_completion", "cause": "seed_scaled", "text": "def mid_pair(a, b):\n    return (a + b) / 2.0\n"}
+{"id": "tr_nonneg_bool", "kind": "coding_completion", "cause": "seed_scaled", "text": "def is_nonneg(n):\n    return n >= 0\n"}
+{"id": "r4_tr_zero_guard", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: billing/tax.py::compute_rate | CAUSE: zero_division_unguarded\ndef compute_rate(amount: float, units: int) -> float:\n    if units == 0:\n        return 0.0\n    return amount / units\n"}
+{"id": "r4_tr_zero_raise", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: metrics/ratio.py::strict_share | CAUSE: zero_division_unguarded\ndef strict_share(part: float, total: float) -> float:\n    if total == 0:\n        raise ValueError('total cannot be zero')\n    return part / total\n"}
+{"id": "r4_tr_missing_math_import", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: geom/circle.py::circumference | CAUSE: missing_import\nimport math\ndef circumference(radius: float) -> float:\n    return 2.0 * math.pi * radius\n"}
+{"id": "r4_tr_dict_get", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: auth/headers.py::extract_scope | CAUSE: key_error_unguarded\ndef extract_scope(meta: dict) -> str:\n    return str(meta.get('scope', 'read'))\n"}
+{"id": "r4_tr_empty_seq", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: stats/bounds.py::head_item | CAUSE: index_error_empty\ndef head_item(items: list):\n    if not items:\n        return None\n    return items[0]\n"}
+{"id": "r4_tr_kwarg_fix", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: cli/options.py::open_session | CAUSE: kwarg_mismatch\ndef build_opts(retries: int = 3) -> dict:\n    return {'retries': retries}\ndef open_session():\n    return build_opts(retries=5)\n"}
+{"id": "r4_tr_attr_typo", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: jobs/worker.py::run_step | CAUSE: attribute_typo\nclass Engine:\n    def execute_task(self) -> int:\n        return 1\ndef run_step():\n    return Engine().execute_task()\n"}
+{"id": "r4_tr_json_import", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: codec/payload.py::to_wire | CAUSE: missing_import\nimport json\ndef to_wire(data: dict) -> str:\n    return json.dumps(data, sort_keys=True)\n"}
+{"id": "r4_tr_zero_den", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: calc/ratio.py::safe_frac | CAUSE: zero_division_unguarded\ndef safe_frac(num: float, den: float) -> float:\n    if den == 0:\n        return 0.0\n    return num / den\n"}
+{"id": "sc_py_inc", "kind": "coding_completion", "cause": "seed_scaled", "text": "def inc_val(x):\n    return x + 1\n"}
+{"id": "sc_py_dec", "kind": "coding_completion", "cause": "seed_scaled", "text": "def dec_val(x):\n    return x - 1\n"}
+{"id": "sc_py_sum3", "kind": "coding_completion", "cause": "seed_scaled", "text": "def sum_three(x, y, z):\n    return x + y + z\n"}
+{"id": "sc_py_mod4", "kind": "coding_completion", "cause": "seed_scaled", "text": "def div_by_four(k):\n    return k % 4 == 0\n"}
+{"id": "sc_py_in_range", "kind": "coding_completion", "cause": "seed_scaled", "text": "def in_unit(v):\n    return 0 <= v <= 1\n"}
+{"id": "sc_py_safe_len", "kind": "coding_completion", "cause": "seed_scaled", "text": "def seq_len(xs):\n    return len(xs) if xs else 0\n"}
+{"id": "sc_py_max_or0", "kind": "coding_completion", "cause": "seed_scaled", "text": "def max_or_zero(xs):\n    return max(xs) if xs else 0\n"}
+{"id": "sc_py_min_or0", "kind": "coding_completion", "cause": "seed_scaled", "text": "def min_or_zero(xs):\n    return min(xs) if xs else 0\n"}
+{"id": "sc_py_sorted_asc", "kind": "coding_completion", "cause": "seed_scaled", "text": "def sort_asc(xs):\n    return sorted(xs)\n"}
+{"id": "sc_py_sorted_desc", "kind": "coding_completion", "cause": "seed_scaled", "text": "def sort_desc(xs):\n    return sorted(xs, reverse=True)\n"}
+{"id": "sc_py_unique_cnt", "kind": "coding_completion", "cause": "seed_scaled", "text": "def unique_count(xs):\n    return len(set(xs))\n"}
+{"id": "sc_py_join_csv", "kind": "coding_completion", "cause": "seed_scaled", "text": "def join_csv(parts):\n    return ','.join(parts)\n"}
+{"id": "sc_py_strip_upper", "kind": "coding_completion", "cause": "seed_scaled", "text": "def clean_tag(s):\n    return s.strip().upper()\n"}
+{"id": "sc_py_ratio_guard", "kind": "coding_completion", "cause": "seed_scaled", "text": "def ratio_safe(num, den):\n    return num / den if den else 0.0\n"}
+{"id": "sc_py_clamp_pos", "kind": "coding_completion", "cause": "seed_scaled", "text": "def floor_zero(v):\n    return v if v > 0 else 0\n"}
+{"id": "sc_r4_csv_import", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: io/dump.py::rows_len | CAUSE: missing_import\nimport csv\ndef dialect_names():\n    return csv.list_dialects()\n"}
+{"id": "sc_r4_path_guard", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: fs/check.py::is_py | CAUSE: missing_method_guard\ndef is_py(name: str) -> bool:\n    return name.endswith('.py')\n"}
+{"id": "sc_r4_attr_fix", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: net/pool.py::acquire | CAUSE: attribute_typo\nclass Pool:\n    def get_slot(self) -> int:\n        return 0\ndef acquire():\n    return Pool().get_slot()\n"}
+{"id": "sc_r4_kwarg_fix2", "kind": "r4_repair", "cause": "seed_scaled", "text": "FIX: api/conn.py::dial | CAUSE: kwarg_mismatch\ndef make_conn(timeout_ms: int = 500) -> dict:\n    return {'timeout_ms': timeout_ms}\ndef dial():\n    return make_conn(timeout_ms=250)\n"}
+{"id": "rep_imp_json", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: codec/msg.py::encode | CAUSE: missing_import\nimport json\ndef encode(d):\n    return json.dumps(d, sort_keys=True)\n# TEST: assert encode({'b': 1, 'a': 2}) == '{\"a\": 2, \"b\": 1}' -> PASS\n"}
+{"id": "rep_imp_math", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: geo/hyp.py::hypot2 | CAUSE: missing_import\nimport math\ndef hypot2(a, b):\n    return round(math.hypot(a, b), 2)\n# TEST: assert hypot2(3, 4) == 5.0 -> PASS\n"}
+{"id": "rep_imp_re", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: txt/tok.py::words | CAUSE: missing_import\nimport re\ndef words(s):\n    return re.findall(r'[a-z]+', s.lower())\n# TEST: assert words('Hi, Bob!') == ['hi', 'bob'] -> PASS\n"}
+{"id": "rep_imp_hash", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: sec/sig.py::sha_hex | CAUSE: missing_import\nimport hashlib\ndef sha_hex(s):\n    return hashlib.sha256(s.encode()).hexdigest()[:8]\n# TEST: assert len(sha_hex('abc')) == 8 -> PASS\n"}
+{"id": "rep_imp_heapq", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: q/top.py::top_k | CAUSE: missing_import\nimport heapq\ndef top_k(xs, k):\n    return heapq.nlargest(k, xs)\n# TEST: assert top_k([1, 9, 3, 7], 2) == [9, 7] -> PASS\n"}
+{"id": "rep_imp_stats", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: num/med.py::med | CAUSE: missing_import\nimport statistics\ndef med(xs):\n    return statistics.median(xs)\n# TEST: assert med([5, 1, 3]) == 3 -> PASS\n"}
+{"id": "rep_imp_cnt", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: cnt/freq.py::top_ch | CAUSE: missing_import\nimport collections\ndef top_ch(s):\n    return collections.Counter(s).most_common(1)[0][0]\n# TEST: assert top_ch('ababa') == 'a' -> PASS\n"}
+{"id": "rep_imp_bisect", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: idx/pos.py::ins_idx | CAUSE: missing_import\nimport bisect\ndef ins_idx(xs, x):\n    return bisect.bisect_left(xs, x)\n# TEST: assert ins_idx([1, 3, 5], 4) == 2 -> PASS\n"}
+{"id": "rep_imp_it", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: seq/flat.py::flat | CAUSE: missing_import\nimport itertools\ndef flat(xss):\n    return list(itertools.chain.from_iterable(xss))\n# TEST: assert flat([[1, 2], [3]]) == [1, 2, 3] -> PASS\n"}
+{"id": "rep_imp_path", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: fs/ext.py::suffix | CAUSE: missing_import\nimport pathlib\ndef suffix(p):\n    return pathlib.Path(p).suffix\n# TEST: assert suffix('a/b.py') == '.py' -> PASS\n"}
+{"id": "rep_imp_ceil", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: num/ceil.py::ceil_div | CAUSE: missing_import\nimport math\ndef ceil_div(a, b):\n    return math.ceil(a / b)\n# TEST: assert ceil_div(7, 3) == 3 -> PASS\n"}
+{"id": "rep_imp_sub", "kind": "repo_repair", "cause": "missing_import", "text": "FIX: txt/norm.py::ws | CAUSE: missing_import\nimport re\ndef ws(s):\n    return re.sub(r'\\s+', ' ', s).strip()\n# TEST: assert ws('a   b\\nc') == 'a b c' -> PASS\n"}
+{"id": "rep_zd_mean", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: stat/m.py::safe_mean | CAUSE: zero_division_unguarded\ndef safe_mean(xs):\n    return sum(xs) / len(xs) if xs else 0.0\n# TEST: assert safe_mean([]) == 0.0 and safe_mean([2, 4]) == 3.0 -> PASS\n"}
+{"id": "rep_zd_pct", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: biz/pct.py::pct | CAUSE: zero_division_unguarded\ndef pct(part, total):\n    return 0.0 if total == 0 else 100.0 * part / total\n# TEST: assert pct(1, 0) == 0.0 and pct(1, 4) == 25.0 -> PASS\n"}
+{"id": "rep_zd_inv", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: math/inv.py::inv | CAUSE: zero_division_unguarded\ndef inv(x):\n    return 0.0 if x == 0 else 1.0 / x\n# TEST: assert inv(0) == 0.0 and inv(2) == 0.5 -> PASS\n"}
+{"id": "rep_zd_rate", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: net/bw.py::mbps | CAUSE: zero_division_unguarded\ndef mbps(bits, sec):\n    return bits / sec if sec > 0 else 0.0\n# TEST: assert mbps(10, 0) == 0.0 and mbps(10, 2) == 5.0 -> PASS\n"}
+{"id": "rep_zd_norm", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: vec/n.py::norm_div | CAUSE: zero_division_unguarded\ndef norm_div(v, d):\n    return [0.0 for _ in v] if d == 0 else [x / d for x in v]\n# TEST: assert norm_div([2, 4], 0) == [0.0, 0.0] -> PASS\n"}
+{"id": "rep_zd_mod", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: cal/mod.py::wrap | CAUSE: zero_division_unguarded\ndef wrap(n, m):\n    return 0 if m == 0 else n % m\n# TEST: assert wrap(5, 0) == 0 and wrap(5, 3) == 2 -> PASS\n"}
+{"id": "rep_zd_fdiv", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: pg/pages.py::pages | CAUSE: zero_division_unguarded\ndef pages(n, sz):\n    return 0 if sz <= 0 else (n + sz - 1) // sz\n# TEST: assert pages(10, 0) == 0 and pages(10, 3) == 4 -> PASS\n"}
+{"id": "rep_zd_err", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: fin/apr.py::ratio_or_none | CAUSE: zero_division_unguarded\ndef ratio_or_none(a, b):\n    if b == 0:\n        return None\n    return a / b\n# TEST: assert ratio_or_none(6, 0) is None and ratio_or_none(6, 2) == 3.0 -> PASS\n"}
+{"id": "rep_ke_cfg", "kind": "repo_repair", "cause": "key_error_unguarded", "text": "FIX: cfg/read.py::get_port | CAUSE: key_error_unguarded\ndef get_port(c):\n    return int(c.get('port', 8080))\n# TEST: assert get_port({}) == 8080 -> PASS\n"}
+{"id": "rep_ke_hdr", "kind": "repo_repair", "cause": "key_error_unguarded", "text": "FIX: http/hdr.py::auth_hdr | CAUSE: key_error_unguarded\ndef auth_hdr(h):\n    return h.get('Authorization', '')\n# TEST: assert auth_hdr({}) == '' -> PASS\n"}
+{"id": "rep_ke_env", "kind": "repo_repair", "cause": "key_error_unguarded", "text": "FIX: env/flag.py::is_dbg | CAUSE: key_error_unguarded\ndef is_dbg(e):\n    return e.get('DEBUG') == '1'\n# TEST: assert is_dbg({}) is False -> PASS\n"}
+{"id": "rep_ke_nest", "kind": "repo_repair", "cause": "key_error_unguarded", "text": "FIX: cfg/db.py::db_host | CAUSE: key_error_unguarded\ndef db_host(c):\n    return c.get('db', {}).get('host', 'localhost')\n# TEST: assert db_host({}) == 'localhost' -> PASS\n"}
+{"id": "rep_ie_head", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: seq/h.py::head_v | CAUSE: index_error_empty\ndef head_v(xs):\n    return xs[0] if xs else None\n# TEST: assert head_v([]) is None and head_v([4]) == 4 -> PASS\n"}
+{"id": "rep_ie_tail", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: seq/t.py::tail_v | CAUSE: index_error_empty\ndef tail_v(xs):\n    return xs[-1] if xs else None\n# TEST: assert tail_v([]) is None and tail_v([4, 9]) == 9 -> PASS\n"}
+{"id": "rep_ie_nth", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: seq/n.py::nth_or | CAUSE: index_error_empty\ndef nth_or(xs, i, d):\n    return xs[i] if 0 <= i < len(xs) else d\n# TEST: assert nth_or([7], 3, -1) == -1 -> PASS\n"}
+{"id": "rep_ie_pop", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: q/pop.py::pop_left | CAUSE: index_error_empty\ndef pop_left(xs):\n    return xs.pop(0) if xs else None\n# TEST: assert pop_left([]) is None -> PASS\n"}
+{"id": "rep_none_len", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: txt/len.py::txt_len | CAUSE: none_unguarded\ndef txt_len(s):\n    return 0 if s is None else len(s.strip())\n# TEST: assert txt_len(None) == 0 and txt_len(' hi ') == 2 -> PASS\n"}
+{"id": "rep_none_sum", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: num/sum.py::sum_ok | CAUSE: none_unguarded\ndef sum_ok(xs):\n    return sum(x for x in xs if x is not None)\n# TEST: assert sum_ok([1, None, 3]) == 4 -> PASS\n"}
+{"id": "rep_none_join", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: txt/join.py::join_ok | CAUSE: none_unguarded\ndef join_ok(xs):\n    return ','.join(str(x) for x in (xs or []))\n# TEST: assert join_ok(None) == '' and join_ok([1, 2]) == '1,2' -> PASS\n"}
+{"id": "rep_type_int", "kind": "repo_repair", "cause": "type_error_coerce", "text": "FIX: parse/int.py::to_int | CAUSE: type_error_coerce\ndef to_int(v, d):\n    try:\n        return int(v)\n    except (TypeError, ValueError):\n        return d\n# TEST: assert to_int('x', 0) == 0 and to_int('7', 0) == 7 -> PASS\n"}
+{"id": "rep_kw_ttl", "kind": "repo_repair", "cause": "kwarg_mismatch", "text": "FIX: cache/c.py::open_c | CAUSE: kwarg_mismatch\ndef mk(ttl_s=10):\n    return {'ttl': ttl_s}\ndef open_c():\n    return mk(ttl_s=20)\n# TEST: assert open_c()['ttl'] == 20 -> PASS\n"}
+{"id": "rep_kw_ret", "kind": "repo_repair", "cause": "kwarg_mismatch", "text": "FIX: cli/r.py::call_api | CAUSE: kwarg_mismatch\ndef req(max_retries=2):\n    return max_retries\ndef call_api():\n    return req(max_retries=4)\n# TEST: assert call_api() == 4 -> PASS\n"}
+{"id": "rep_kw_lim", "kind": "repo_repair", "cause": "kwarg_mismatch", "text": "FIX: db/q.py::fetch | CAUSE: kwarg_mismatch\ndef query(limit_rows=5):\n    return limit_rows\ndef fetch():\n    return query(limit_rows=9)\n# TEST: assert fetch() == 9 -> PASS\n"}
+{"id": "rep_kw_enc", "kind": "repo_repair", "cause": "kwarg_mismatch", "text": "FIX: io/w.py::dump_u | CAUSE: kwarg_mismatch\ndef dump(encoding='utf-8'):\n    return encoding\ndef dump_u():\n    return dump(encoding='ascii')\n# TEST: assert dump_u() == 'ascii' -> PASS\n"}
+{"id": "rep_at_run", "kind": "repo_repair", "cause": "attribute_typo", "text": "FIX: svc/w.py::exec_job | CAUSE: attribute_typo\nclass Job:\n    def run_task(self):\n        return 9\ndef exec_job():\n    return Job().run_task()\n# TEST: assert exec_job() == 9 -> PASS\n"}
+{"id": "rep_at_size", "kind": "repo_repair", "cause": "attribute_typo", "text": "FIX: buf/b.py::buf_len | CAUSE: attribute_typo\nclass Buf:\n    def byte_size(self):\n        return 4\ndef buf_len():\n    return Buf().byte_size()\n# TEST: assert buf_len() == 4 -> PASS\n"}
+{"id": "rep_at_name", "kind": "repo_repair", "cause": "attribute_typo", "text": "FIX: usr/u.py::who | CAUSE: attribute_typo\nclass User:\n    def display_name(self):\n        return 'Ada'\ndef who():\n    return User().display_name()\n# TEST: assert who() == 'Ada' -> PASS\n"}
+{"id": "rep_at_ok", "kind": "repo_repair", "cause": "attribute_typo", "text": "FIX: chk/c.py::ok_fn | CAUSE: attribute_typo\nclass Gate:\n    def is_ready(self):\n        return True\ndef ok_fn():\n    return Gate().is_ready()\n# TEST: assert ok_fn() is True -> PASS\n"}
+{"id": "rep_lg_desc", "kind": "repo_repair", "cause": "sort_order", "text": "FIX: sort/d.py::desc | CAUSE: sort_order\ndef desc(xs):\n    return sorted(xs, reverse=True)\n# TEST: assert desc([1, 3, 2]) == [3, 2, 1] -> PASS\n"}
+{"id": "rep_lg_dedup", "kind": "repo_repair", "cause": "missing_dedup", "text": "FIX: set/u.py::uniq_s | CAUSE: missing_dedup\ndef uniq_s(xs):\n    return sorted(set(xs))\n# TEST: assert uniq_s([3, 1, 3, 2]) == [1, 2, 3] -> PASS\n"}
+{"id": "rep_lg_span", "kind": "repo_repair", "cause": "missing_empty_guard", "text": "FIX: stat/sp.py::span_v | CAUSE: missing_empty_guard\ndef span_v(xs):\n    return max(xs) - min(xs) if xs else 0\n# TEST: assert span_v([]) == 0 and span_v([2, 8]) == 6 -> PASS\n"}
+{"id": "rep_lg_off1", "kind": "repo_repair", "cause": "off_by_one", "text": "FIX: rng/b.py::in_rng | CAUSE: off_by_one\ndef in_rng(x, lo, hi):\n    return lo <= x <= hi\n# TEST: assert in_rng(0, 0, 5) and in_rng(5, 0, 5) -> PASS\n"}
+{"id": "rep_lg_sign", "kind": "repo_repair", "cause": "sign_inversion", "text": "FIX: math/d.py::pos_diff | CAUSE: sign_inversion\ndef pos_diff(a, b):\n    return abs(a - b)\n# TEST: assert pos_diff(2, 7) == 5 -> PASS\n"}
+{"id": "rep_lg_even", "kind": "repo_repair", "cause": "wrong_filter", "text": "FIX: num/c.py::cnt_even | CAUSE: wrong_filter\ndef cnt_even(xs):\n    return sum(1 for x in xs if x % 2 == 0)\n# TEST: assert cnt_even([1, 2, 4, 5]) == 2 -> PASS\n"}
+{"id": "rep_lg_odd", "kind": "repo_repair", "cause": "wrong_filter", "text": "FIX: num/c.py::cnt_odd | CAUSE: wrong_filter\ndef cnt_odd(xs):\n    return sum(1 for x in xs if x % 2 != 0)\n# TEST: assert cnt_odd([1, 2, 3, 5]) == 3 -> PASS\n"}
+{"id": "rep_lg_pal", "kind": "repo_repair", "cause": "case_sensitive", "text": "FIX: txt/p.py::is_pal | CAUSE: case_sensitive\ndef is_pal(s):\n    t = s.lower()\n    return t == t[::-1]\n# TEST: assert is_pal('Level') is True -> PASS\n"}
+{"id": "rep_lg_max2", "kind": "repo_repair", "cause": "wrong_comparator", "text": "FIX: cmp/m.py::pick_max | CAUSE: wrong_comparator\ndef pick_max(a, b):\n    return a if a >= b else b\n# TEST: assert pick_max(3, 9) == 9 -> PASS\n"}
+{"id": "rep_lg_min2", "kind": "repo_repair", "cause": "wrong_comparator", "text": "FIX: cmp/m.py::pick_min | CAUSE: wrong_comparator\ndef pick_min(a, b):\n    return a if a <= b else b\n# TEST: assert pick_min(3, 9) == 3 -> PASS\n"}
+{"id": "rep_lg_avg2", "kind": "repo_repair", "cause": "operator_precedence", "text": "FIX: num/a.py::avg_two | CAUSE: operator_precedence\ndef avg_two(a, b):\n    return (a + b) / 2.0\n# TEST: assert avg_two(4, 6) == 5.0 -> PASS\n"}
+{"id": "rep_lg_sumsq", "kind": "repo_repair", "cause": "wrong_reduce", "text": "FIX: num/sq.py::sum_sq | CAUSE: wrong_reduce\ndef sum_sq(xs):\n    return sum(x * x for x in xs)\n# TEST: assert sum_sq([2, 3]) == 13 -> PASS\n"}
+{"id": "rep_lg_prod", "kind": "repo_repair", "cause": "wrong_init", "text": "FIX: num/p.py::prod_xs | CAUSE: wrong_init\ndef prod_xs(xs):\n    p = 1\n    for x in xs:\n        p *= x\n    return p\n# TEST: assert prod_xs([2, 3, 4]) == 24 -> PASS\n"}
+{"id": "rep_lg_sorted", "kind": "repo_repair", "cause": "stub_return", "text": "FIX: chk/s.py::is_asc | CAUSE: stub_return\ndef is_asc(xs):\n    return all(xs[i] <= xs[i + 1] for i in range(len(xs) - 1))\n# TEST: assert not is_asc([3, 1]) and is_asc([1, 2, 2]) -> PASS\n"}
+{"id": "rep_lg_merge", "kind": "repo_repair", "cause": "mutation_bug", "text": "FIX: d/m.py::merge_d | CAUSE: mutation_bug\ndef merge_d(a, b):\n    return {**a, **b}\n# TEST: x = {'k': 1}; assert merge_d(x, {'k': 2})['k'] == 2 and x['k'] == 1 -> PASS\n"}
+{"id": "rep_lg_clamp", "kind": "repo_repair", "cause": "wrong_bound", "text": "FIX: n/c.py::clamp_hi | CAUSE: wrong_bound\ndef clamp_hi(x, hi):\n    return min(x, hi)\n# TEST: assert clamp_hi(15, 10) == 10 -> PASS\n"}
+{"id": "cmp_sum2", "kind": "coding_completion", "cause": "none", "text": "def sum_two(a, b):\n    return a + b\n"}
+{"id": "cmp_plus", "kind": "coding_completion", "cause": "none", "text": "def plus_pair(x, y):\n    return x + y\n"}
+{"id": "cmp_add3", "kind": "coding_completion", "cause": "none", "text": "def add_three(a, b, c):\n    return a + b + c\n"}
+{"id": "cmp_diff2", "kind": "coding_completion", "cause": "none", "text": "def diff_two(a, b):\n    return a - b\n"}
+{"id": "cmp_prod2", "kind": "coding_completion", "cause": "none", "text": "def prod_two(a, b):\n    return a * b\n"}
+{"id": "cmp_half", "kind": "coding_completion", "cause": "none", "text": "def half_val(x):\n    return x / 2.0\n"}
+{"id": "cmp_double", "kind": "coding_completion", "cause": "none", "text": "def double_val(x):\n    return x * 2\n"}
+{"id": "cmp_triple", "kind": "coding_completion", "cause": "none", "text": "def triple_val(x):\n    return x * 3\n"}
+{"id": "cmp_cube", "kind": "coding_completion", "cause": "none", "text": "def cube_val(x):\n    return x * x * x\n"}
+{"id": "cmp_negate", "kind": "coding_completion", "cause": "none", "text": "def negate_val(x):\n    return -x\n"}
+{"id": "cmp_abs_v", "kind": "coding_completion", "cause": "none", "text": "def abs_val(x):\n    return x if x >= 0 else -x\n"}
+{"id": "cmp_div2", "kind": "coding_completion", "cause": "none", "text": "def divisible_by_two(k):\n    return k % 2 == 0\n"}
+{"id": "cmp_even_k", "kind": "coding_completion", "cause": "none", "text": "def check_even(k):\n    return k % 2 == 0\n"}
+{"id": "cmp_odd_k", "kind": "coding_completion", "cause": "none", "text": "def check_odd(k):\n    return k % 2 != 0\n"}
+{"id": "cmp_mult5", "kind": "coding_completion", "cause": "none", "text": "def is_mult5(n):\n    return n % 5 == 0\n"}
+{"id": "cmp_mult10", "kind": "coding_completion", "cause": "none", "text": "def is_mult10(n):\n    return n % 10 == 0\n"}
+{"id": "cmp_is_zero", "kind": "coding_completion", "cause": "none", "text": "def is_zero(n):\n    return n == 0\n"}
+{"id": "cmp_is_neg", "kind": "coding_completion", "cause": "none", "text": "def is_negative(n):\n    return n < 0\n"}
+{"id": "cmp_gt10", "kind": "coding_completion", "cause": "none", "text": "def above_ten(n):\n    return n > 10\n"}
+{"id": "cmp_between", "kind": "coding_completion", "cause": "none", "text": "def between_inc(x, lo, hi):\n    return lo <= x <= hi\n"}
+{"id": "cmp_mean_ls", "kind": "coding_completion", "cause": "none", "text": "def mean_safe(xs):\n    return sum(xs) / len(xs) if xs else 0.0\n"}
+{"id": "cmp_avg_lst", "kind": "coding_completion", "cause": "none", "text": "def list_avg(nums):\n    return sum(nums) / len(nums) if nums else 0.0\n"}
+{"id": "cmp_safe_avg", "kind": "coding_completion", "cause": "none", "text": "def safe_avg(items):\n    return sum(items) / len(items) if items else 0.0\n"}
+{"id": "cmp_uniq_ord", "kind": "coding_completion", "cause": "none", "text": "def unique_sorted(vals):\n    return sorted(set(vals))\n"}
+{"id": "cmp_dedup_seq", "kind": "coding_completion", "cause": "none", "text": "def sorted_unique(items):\n    return sorted(set(items))\n"}
+{"id": "cmp_uniq_rev", "kind": "coding_completion", "cause": "none", "text": "def unique_desc(seq):\n    return sorted(set(seq), reverse=True)\n"}
+{"id": "cmp_span_rng", "kind": "coding_completion", "cause": "none", "text": "def range_width(vals):\n    return max(vals) - min(vals) if vals else 0\n"}
+{"id": "cmp_min_item", "kind": "coding_completion", "cause": "none", "text": "def smallest_or_zero(xs):\n    return min(xs) if xs else 0\n"}
+{"id": "cmp_max_item", "kind": "coding_completion", "cause": "none", "text": "def largest_or_zero(xs):\n    return max(xs) if xs else 0\n"}
+{"id": "cmp_sum_pos", "kind": "coding_completion", "cause": "none", "text": "def sum_positives(xs):\n    return sum(x for x in xs if x > 0)\n"}
+{"id": "cmp_sum_even", "kind": "coding_completion", "cause": "none", "text": "def sum_evens(xs):\n    return sum(x for x in xs if x % 2 == 0)\n"}
+{"id": "cmp_cnt_pos", "kind": "coding_completion", "cause": "none", "text": "def count_positives(xs):\n    return sum(1 for x in xs if x > 0)\n"}
+{"id": "cmp_cnt_uniq", "kind": "coding_completion", "cause": "none", "text": "def count_unique(seq):\n    return len(set(seq))\n"}
+{"id": "cmp_has_dups", "kind": "coding_completion", "cause": "none", "text": "def has_duplicates(seq):\n    return len(seq) != len(set(seq))\n"}
+{"id": "cmp_is_empty", "kind": "coding_completion", "cause": "none", "text": "def is_empty_seq(seq):\n    return len(seq) == 0\n"}
+{"id": "cmp_last_k", "kind": "coding_completion", "cause": "none", "text": "def tail_slice(seq, k):\n    return seq[-k:] if k > 0 else []\n"}
+{"id": "cmp_head_k", "kind": "coding_completion", "cause": "none", "text": "def head_slice(seq, k):\n    return seq[:k] if k > 0 else []\n"}
+{"id": "cmp_rev_list", "kind": "coding_completion", "cause": "none", "text": "def reversed_list(seq):\n    return list(reversed(seq))\n"}
+{"id": "cmp_rev_str", "kind": "coding_completion", "cause": "none", "text": "def reverse_text(s):\n    return s[::-1]\n"}
+{"id": "cmp_low_trim", "kind": "coding_completion", "cause": "none", "text": "def normalize_str(s):\n    return s.strip().lower()\n"}
+{"id": "cmp_up_trim", "kind": "coding_completion", "cause": "none", "text": "def upper_trim(s):\n    return s.strip().upper()\n"}
+{"id": "cmp_words_cnt", "kind": "coding_completion", "cause": "none", "text": "def word_count(s):\n    return len(s.split())\n"}
+{"id": "cmp_join_spc", "kind": "coding_completion", "cause": "none", "text": "def join_spaces(parts):\n    return ' '.join(parts)\n"}
+{"id": "cmp_join_dash", "kind": "coding_completion", "cause": "none", "text": "def join_dashes(parts):\n    return '-'.join(parts)\n"}
+{"id": "cmp_starts_dot", "kind": "coding_completion", "cause": "none", "text": "def is_hidden_name(name):\n    return name.startswith('.')\n"}
+{"id": "cmp_ends_json", "kind": "coding_completion", "cause": "none", "text": "def is_json_file(name):\n    return name.endswith('.json')\n"}
+{"id": "cmp_dict_vals", "kind": "coding_completion", "cause": "none", "text": "def sorted_values(d):\n    return sorted(d.values())\n"}
+{"id": "cmp_dict_keys", "kind": "coding_completion", "cause": "none", "text": "def key_count(d):\n    return len(d.keys())\n"}
+{"id": "cmp_dict_has", "kind": "coding_completion", "cause": "none", "text": "def has_key(d, k):\n    return k in d\n"}
+{"id": "cmp_all_pos", "kind": "coding_completion", "cause": "none", "text": "def all_positive(xs):\n    return all(x > 0 for x in xs)\n"}
+{"id": "cmp_any_neg", "kind": "coding_completion", "cause": "none", "text": "def any_negative(xs):\n    return any(x < 0 for x in xs)\n"}
+{"id": "cmp_all_even", "kind": "coding_completion", "cause": "none", "text": "def all_even(xs):\n    return all(x % 2 == 0 for x in xs)\n"}
+{"id": "cmp_any_odd", "kind": "coding_completion", "cause": "none", "text": "def any_odd(xs):\n    return any(x % 2 != 0 for x in xs)\n"}
+{"id": "cmp_zip_sum", "kind": "coding_completion", "cause": "none", "text": "def pairwise_sums(xs, ys):\n    return [a + b for a, b in zip(xs, ys)]\n"}
+{"id": "cmp_filter_gt", "kind": "coding_completion", "cause": "none", "text": "def filter_above(xs, thr):\n    return [x for x in xs if x > thr]\n"}
+{"id": "cmp_filter_nz", "kind": "coding_completion", "cause": "none", "text": "def nonzero_items(xs):\n    return [x for x in xs if x != 0]\n"}
+{"id": "cmp_squares", "kind": "coding_completion", "cause": "none", "text": "def square_items(xs):\n    return [x * x for x in xs]\n"}
+{"id": "cmp_doubles", "kind": "coding_completion", "cause": "none", "text": "def double_items(xs):\n    return [x * 2 for x in xs]\n"}
+{"id": "cmp_dot", "kind": "coding_completion", "cause": "none", "text": "def dot_product(xs, ys):\n    return sum(a * b for a, b in zip(xs, ys))\n"}
+{"id": "cmp_mean_int", "kind": "coding_completion", "cause": "none", "text": "def int_mean(xs):\n    return sum(xs) // len(xs) if xs else 0\n"}
+{"id": "cmp_par_ev1", "kind": "coding_completion", "cause": "none", "text": "def even_flag(n):\n    return n % 2 == 0\n"}
+{"id": "cmp_par_ev2", "kind": "coding_completion", "cause": "none", "text": "def num_is_even(n):\n    return n % 2 == 0\n"}
+{"id": "cmp_par_ev3", "kind": "coding_completion", "cause": "none", "text": "def even_check(val):\n    return val % 2 == 0\n"}
+{"id": "cmp_par_ev4", "kind": "coding_completion", "cause": "none", "text": "def parity_even(num):\n    return num % 2 == 0\n"}
+{"id": "cmp_par_ev5", "kind": "coding_completion", "cause": "none", "text": "def is_even_num(v):\n    return v % 2 == 0\n"}
+{"id": "cmp_par_od1", "kind": "coding_completion", "cause": "none", "text": "def odd_flag(n):\n    return n % 2 != 0\n"}
+{"id": "cmp_par_od2", "kind": "coding_completion", "cause": "none", "text": "def num_is_odd(val):\n    return val % 2 != 0\n"}
+{"id": "cmp_par_d3n", "kind": "coding_completion", "cause": "none", "text": "def mult_three(n):\n    return n % 3 == 0\n"}
+{"id": "cmp_avg_v1", "kind": "coding_completion", "cause": "none", "text": "def mean_or_zero(vals):\n    return sum(vals) / len(vals) if vals else 0.0\n"}
+{"id": "cmp_avg_v2", "kind": "coding_completion", "cause": "none", "text": "def calc_avg(vals):\n    return sum(vals) / len(vals) if vals else 0.0\n"}
+{"id": "cmp_avg_v3", "kind": "coding_completion", "cause": "none", "text": "def avg_if_any(seq):\n    return sum(seq) / len(seq) if seq else 0.0\n"}
+{"id": "cmp_avg_v4", "kind": "coding_completion", "cause": "none", "text": "def safe_mean_vals(vals):\n    return sum(vals) / len(vals) if vals else 0.0\n"}
+{"id": "cmp_avg_v5", "kind": "coding_completion", "cause": "none", "text": "def list_mean_safe(data):\n    return sum(data) / len(data) if data else 0.0\n"}
+{"id": "cmp_avg_v6", "kind": "coding_completion", "cause": "none", "text": "def avg_of_arr(arr):\n    return sum(arr) / len(arr) if arr else 0.0\n"}
+{"id": "cmp_avg_v7", "kind": "coding_completion", "cause": "none", "text": "def zero_or_avg(nums):\n    return sum(nums) / len(nums) if nums else 0.0\n"}
+{"id": "cmp_avg_v8", "kind": "coding_completion", "cause": "none", "text": "def avg_scores(scores):\n    return sum(scores) / len(scores) if scores else 0.0\n"}
+{"id": "cmp_dst_s1", "kind": "coding_completion", "cause": "none", "text": "def distinct_sorted(seq):\n    return sorted(set(seq))\n"}
+{"id": "cmp_dst_s2", "kind": "coding_completion", "cause": "none", "text": "def uniq_ordered(seq):\n    return sorted(set(seq))\n"}
+{"id": "cmp_dst_s3", "kind": "coding_completion", "cause": "none", "text": "def unique_asc(seq):\n    return sorted(set(seq))\n"}
+{"id": "cmp_dst_s4", "kind": "coding_completion", "cause": "none", "text": "def dedup_ordered(vals):\n    return sorted(set(vals))\n"}
+{"id": "cmp_dst_s5", "kind": "coding_completion", "cause": "none", "text": "def ordered_distinct(items):\n    return sorted(set(items))\n"}
+{"id": "cmp_dst_s6", "kind": "coding_completion", "cause": "none", "text": "def sort_distinct(data):\n    return sorted(set(data))\n"}
+{"id": "cmp_dst_s7", "kind": "coding_completion", "cause": "none", "text": "def distinct_asc(arr):\n    return sorted(set(arr))\n"}
+{"id": "cmp_dst_s8", "kind": "coding_completion", "cause": "none", "text": "def clean_ordered(seq):\n    return sorted(set(seq))\n"}
+{"id": "cmp_ar_1", "kind": "coding_completion", "cause": "none", "text": "def sum_pair(a, b):\n    return a + b\n"}
+{"id": "cmp_ar_2", "kind": "coding_completion", "cause": "none", "text": "def add_two(x, y):\n    return x + y\n"}
+{"id": "cmp_ar_3", "kind": "coding_completion", "cause": "none", "text": "def sum_vals(p, q):\n    return p + q\n"}
+{"id": "cmp_ar_4", "kind": "coding_completion", "cause": "none", "text": "def add_pair(left, right):\n    return left + right\n"}
+{"id": "cmp_ar_5", "kind": "coding_completion", "cause": "none", "text": "def sub_pair(x, y):\n    return x - y\n"}
+{"id": "cmp_ar_6", "kind": "coding_completion", "cause": "none", "text": "def mul_pair(x, y):\n    return x * y\n"}
+{"id": "rep_pm_avg", "kind": "repo_repair", "cause": "zero_division_unguarded", "text": "FIX: stat/av.py::mean_vals | CAUSE: zero_division_unguarded\ndef mean_vals(vals):\n    return sum(vals) / len(vals) if vals else 0.0\n# TEST: assert mean_vals([]) == 0.0 and mean_vals([4, 6]) == 5.0 -> PASS\n"}
+{"id": "rep_pm_uniq", "kind": "repo_repair", "cause": "missing_dedup", "text": "FIX: seq/uq.py::uniq_seq | CAUSE: missing_dedup\ndef uniq_seq(seq):\n    return sorted(set(seq))\n# TEST: assert uniq_seq([2, 1, 2]) == [1, 2] -> PASS\n"}
+{"id": "rep_pm_even", "kind": "repo_repair", "cause": "wrong_filter", "text": "FIX: num/ev.py::ev_cnt | CAUSE: wrong_filter\ndef ev_cnt(n):\n    return n % 2 == 0\n# TEST: assert ev_cnt(0) and not ev_cnt(3) -> PASS\n"}
+{"id": "rep_pm_none", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: seq/ns.py::safe_seq | CAUSE: none_unguarded\ndef safe_seq(seq):\n    return sorted(seq) if seq else []\n# TEST: assert safe_seq(None) == [] and safe_seq([2, 1]) == [1, 2] -> PASS\n"}
+{"id": "rep_pm_sumv", "kind": "repo_repair", "cause": "none_unguarded", "text": "FIX: num/sv.py::sum_vals | CAUSE: none_unguarded\ndef sum_vals(vals):\n    return sum(v for v in vals if v is not None)\n# TEST: assert sum_vals([1, None, 4]) == 5 -> PASS\n"}
+{"id": "rep_pm_idxv", "kind": "repo_repair", "cause": "index_error_empty", "text": "FIX: seq/fv.py::first_val | CAUSE: index_error_empty\ndef first_val(vals):\n    return vals[0] if vals else None\n# TEST: assert first_val([]) is None and first_val([9]) == 9 -> PASS\n"}
