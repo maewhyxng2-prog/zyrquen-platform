@@ -1,0 +1,67 @@
+{
+  "mode": "READ_ONLY_FORENSIC_ANALYSIS",
+  "files_found": {
+    "train": false,
+    "val": false,
+    "unseen": false
+  },
+  "pre_sha256_match": {
+    "train": null,
+    "val": null,
+    "unseen": null
+  },
+  "post_sha256_unchanged": {
+    "train": null,
+    "val": null,
+    "unseen": null
+  },
+  "task_1_integrity": {
+    "unique_records": {
+      "train": null,
+      "val": null,
+      "unseen": null
+    },
+    "unique_task_ids": {
+      "train": null,
+      "val": null,
+      "unseen": null
+    },
+    "id_collisions_across_splits": null,
+    "self_id_pairs_count": null,
+    "sample_self_id_pairs": []
+  },
+  "task_2_pair_counts": {
+    "exact_instruction": null,
+    "exact_target": null,
+    "normalized_instruction": null,
+    "normalized_target": null,
+    "ast_structural_equivalence": null
+  },
+  "task_3_leakage_quantification": {
+    "affected_records": {
+      "train": null,
+      "val": null,
+      "unseen": null
+    },
+    "many_to_many_degrees": null,
+    "confirmed_leakage": null,
+    "suspected_leakage": null,
+    "unresolved_cases": null
+  },
+  "task_4_candidate_split_design": {
+    "status": "PLAN_ONLY_NO_FILES_WRITTEN",
+    "deduplicate_before_split": true,
+    "group_keys": [
+      "logic_family",
+      "ast_structure",
+      "template_id"
+    ],
+    "estimated_remaining_records": null
+  },
+  "verdict": {
+    "audit_integrity": "FAIL",
+    "id_integrity": "UNVERIFIED",
+    "unseen_independence": "UNVERIFIED",
+    "training_readiness": "BLOCKED"
+  }
+}

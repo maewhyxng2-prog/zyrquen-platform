@@ -1,0 +1,11 @@
+{
+  "step_10_verdict": {
+    "audit_closure": "BLOCKED",
+    "data_integrity": "BLOCKED",
+    "split_independence": {
+      "val": "BLOCKED",
+      "unseen": "BLOCKED"
+    },
+    "training_readiness": "BLOCKED"
+  }
+}
