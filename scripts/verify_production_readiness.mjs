@@ -564,9 +564,12 @@ function hasBrokenRelativeLinks(relMdPath) {
 
 function verifyRepoAlignment() {
   const readme = readTextIfExists('README.md');
+  const dockerfile = readTextIfExists('Dockerfile');
   const compose = readTextIfExists('docker-compose.yml');
   const cloudDocs = readTextIfExists('docs/CLOUD_DEPLOYMENT.md');
   const archDocs = readTextIfExists('docs/ARCHITECTURE.md');
+  const deployChecklist = readTextIfExists('docs/operations/DEPLOYMENT_READINESS.md');
+  const knownLimitations = readTextIfExists('docs/operations/KNOWN_LIMITATIONS.md');
   const gitignore = readTextIfExists('.gitignore');
   const ciYml = readTextIfExists('.github/workflows/ci.yml');
   const nodeYml = readTextIfExists('.github/workflows/node.js.yml');
@@ -583,11 +586,17 @@ function verifyRepoAlignment() {
       !readme.includes('apps/web/Dockerfile') &&
       !readme.includes('apps/api/Dockerfile') &&
       brokenReadmeLinks.length === 0,
-    docker_compose_aligned:
+    immutable_dockerfile_present:
+      Boolean(dockerfile) &&
+      dockerfile.includes('npm ci') &&
+      dockerfile.includes('npm run build') &&
+      dockerfile.includes('/api/health') &&
+      dockerfile.includes('node'),
+    docker_compose_immutable_aligned:
       Boolean(compose) &&
-      compose.includes('server.ts') &&
+      compose.includes('dockerfile: Dockerfile') &&
       compose.includes('/api/health') &&
-      compose.includes('npm ci') &&
+      !compose.includes('apt-get install') &&
       !compose.includes('apps/web/Dockerfile') &&
       !compose.includes('apps/api/Dockerfile'),
     cloud_deployment_docs_aligned:
@@ -601,6 +610,13 @@ function verifyRepoAlignment() {
       archDocs.includes('server.ts') &&
       archDocs.includes('503') &&
       !archDocs.includes('Web Client & FastAPI Control Plane (`apps/web/`, `apps/api/`): Implemented'),
+    operations_docs_aligned:
+      Boolean(deployChecklist) &&
+      Boolean(knownLimitations) &&
+      deployChecklist.includes('/api/health') &&
+      deployChecklist.includes('ZYRQUEN_DATA_DIR') &&
+      knownLimitations.includes('server.ts') &&
+      !deployChecklist.includes('- [ ] ตรวจ `/livez` และ `/readyz`'),
     gitignore_tracks_package_lock:
       Boolean(gitignore) &&
       !/^\s*package-lock\.json\s*$/m.test(gitignore),
@@ -783,25 +799,31 @@ async function main() {
     summary: 'Runtime/infra readiness only: Production public release still requires Tier-2 governance approval, external sign-off, and verified trained model artifacts.',
   });
 
+  const hasGitMetadata = fs.existsSync(path.join(ROOT_DIR, '.git'));
   const overallStatus = activeStackReady
     ? lint.warnings > 0
-      ? 'ACTIVE_STACK_READY_WITH_WARNINGS'
-      : 'ACTIVE_STACK_READY'
+      ? 'LOCAL_ACTIVE_STACK_READY_WITH_WARNINGS'
+      : 'LOCAL_ACTIVE_STACK_READY__RELEASE_NOT_APPROVED'
     : 'NOT_READY_FAILED';
 
   const consolidated = {
-    schema: 'zyrquen.consolidated_readiness.v4',
+    schema: 'zyrquen.consolidated_readiness.v5',
     generated_at: new Date().toISOString(),
     node_version: process.version,
+    working_directory: ROOT_DIR,
+    has_git_metadata: hasGitMetadata,
     active_runtime_topology: 'Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker',
-    production_ready: activeStackReady,
+    local_active_stack_ready: activeStackReady,
     active_stack_production_ready: activeStackReady,
     root_app_production_ready: activeStackReady,
+    github_ci_verified: false,
+    public_production_approved: false,
+    production_release_approval: 'NOT_APPROVED',
     legacy_monorepo_ready: fullMultiServiceReady,
     overall_status: overallStatus,
     summary: activeStackReady
-      ? `ระบบหลัก (Vite SPA + Express + Python 3.11) พร้อมสำหรับ Production Build/Start และ Fail-Closed 503 แล้ว (มี ${lint.warnings} pre-existing ESLint warnings ค้างอยู่; แยก apps/web และ apps/api ที่ปลดระวางแล้วออกจากเส้นทางหลัก)`
-      : 'ไม่พร้อมสำหรับ Production เนื่องจากมีขั้นตอนหลักไม่ผ่าน',
+      ? `ระบบหลักใน Workspace (Vite SPA + Express + Python 3.11) ผ่านการตรวจสอบ Local Build/Start และ Fail-Closed 503 แล้ว (${lint.warnings} lint warnings) — ยังไม่ใช่หลักฐาน GitHub CI บน Target Commit และ Production Release ยังคงสถานะ NOT APPROVED`
+      : 'ไม่พร้อมสำหรับ Production เนื่องจากมีขั้นตอนหลักใน Workspace ไม่ผ่าน',
     sources: {
       build_ci_log: {
         path: 'tmp/build_ci.log',

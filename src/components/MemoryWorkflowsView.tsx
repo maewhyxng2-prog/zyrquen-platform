@@ -48,6 +48,14 @@ interface MemoryWorkflowsViewProps {
   user: User;
 }
 
+type KnowledgeTriplesPayload = { triples: KnowledgeTriple[] };
+type WorkflowsPayload = {
+  groups: WorkflowGroup[];
+  runs: WorkflowRun[];
+  reasoning_traces?: ReasoningTraceRecord[];
+};
+type MissionsPayload = { missions: AutonomousMissionItem[] };
+
 function renderStatusLabel(status: string) {
   const normalized = String(status || 'UNKNOWN').trim().toUpperCase();
   switch (normalized) {
@@ -556,15 +564,11 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
     setError(null);
     try {
       const [kRes, wRes, mRes] = await Promise.all([
-        apiRequest<{ triples: KnowledgeTriple[] }>('/api/knowledge', { token }),
-        apiRequest<{
-          groups: WorkflowGroup[];
-          runs: WorkflowRun[];
-          reasoning_traces?: ReasoningTraceRecord[];
-        }>('/api/workflows', {
+        apiRequest<KnowledgeTriplesPayload>('/api/knowledge', { token }),
+        apiRequest<WorkflowsPayload>('/api/workflows', {
           token,
         }),
-        apiRequest<{ missions: AutonomousMissionItem[] }>('/api/autonomous/missions', {
+        apiRequest<MissionsPayload>('/api/autonomous/missions', {
           token,
         }).catch(() => ({ missions: [] as AutonomousMissionItem[] })),
       ]);

@@ -80,10 +80,50 @@ function main() {
   }
 
   const pkgShaBefore = sha256File(pkgJsonPath);
+  const lockRawBefore = fs.readFileSync(lockPath, 'utf-8');
   const lockShaBefore = sha256File(lockPath);
+  let lockSyntaxError = null;
+  let lockStartsWithBrace = lockRawBefore.trimStart().startsWith('{');
+  if (!lockStartsWithBrace) {
+    lockSyntaxError = 'package-lock.json contains non-JSON text before opening "{" (corrupted lockfile)';
+  } else {
+    try {
+      const parsedBefore = JSON.parse(lockRawBefore);
+      if (!parsedBefore || typeof parsedBefore !== 'object' || !parsedBefore.packages) {
+        lockSyntaxError = 'package-lock.json parsed but is missing required "packages" map';
+      }
+    } catch (err) {
+      lockSyntaxError = `package-lock.json JSON parse failed: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  }
+
   logLines.push(`package_json_sha256_before=${pkgShaBefore}`);
   logLines.push(`package_lock_sha256_before=${lockShaBefore}`);
+  logLines.push(`package_lock_valid_json_before=${lockSyntaxError === null}`);
   logLines.push(`forbidden_lockfiles=${JSON.stringify(presentForbidden)}`);
+
+  if (lockSyntaxError) {
+    logLines.push(`ERROR: ${lockSyntaxError}`);
+    logLines.push(`verdict=FAIL completed_at=${new Date().toISOString()}`);
+    writeLog();
+    const failReport = {
+      schema: 'zyrquen.npm_ci_reproducibility.v1',
+      checked_at: new Date().toISOString(),
+      status: 'FAILED',
+      verdict: 'FAIL',
+      reproducible: false,
+      lockfile_corrupted: true,
+      reason: lockSyntaxError,
+      package_lock_size_bytes: fs.statSync(lockPath).size,
+      package_lock_sha256_before: lockShaBefore,
+      forbidden_lockfiles_present: presentForbidden,
+      log_file: path.relative(ROOT_DIR, opts.logPath),
+      log_file_size_bytes: fs.statSync(opts.logPath).size,
+      log_file_sha256: sha256File(opts.logPath),
+    };
+    console.log(JSON.stringify(failReport, null, 2));
+    process.exit(1);
+  }
 
   let npmCiDurationMs = 0;
   let npmCiExecuted = false;

@@ -38,6 +38,15 @@ interface SnapshotSummary {
   tests_run: number;
 }
 
+type HistoryListOutput = {
+  current_files?: string[];
+  snapshots?: SnapshotSummary[];
+};
+
+type WorkspacesListOutput = {
+  workspaces?: WorkspaceSummary[];
+};
+
 interface BuildStage {
   stage: string;
   status: string;
@@ -198,10 +207,7 @@ export function MultiFileAppBuilder({ token }: MultiFileAppBuilderProps) {
           body: { workspace: clean, action: 'list' },
         });
         if (data.ok && data.output) {
-          const out = data.output as {
-            current_files?: string[];
-            snapshots?: SnapshotSummary[];
-          };
+          const out = data.output as HistoryListOutput;
           const files = Array.isArray(out.current_files) ? out.current_files : [];
           const snaps = Array.isArray(out.snapshots) ? out.snapshots : [];
           setWorkspaceFiles(files);
@@ -236,8 +242,8 @@ export function MultiFileAppBuilder({ token }: MultiFileAppBuilderProps) {
         return;
       }
       if (data.ok && data.output) {
-        const list = Array.isArray((data.output as { workspaces?: WorkspaceSummary[] }).workspaces)
-          ? ((data.output as { workspaces?: WorkspaceSummary[] }).workspaces as WorkspaceSummary[])
+        const list = Array.isArray((data.output as WorkspacesListOutput).workspaces)
+          ? ((data.output as WorkspacesListOutput).workspaces as WorkspaceSummary[])
           : [];
         setWorkspaces(list);
         if (list.length > 0 && !list.some((w) => w.workspace === workspaceName)) {

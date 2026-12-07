@@ -7,12 +7,12 @@
 ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศวกรรมเพื่อพัฒนาแพลตฟอร์ม AI และระบบ **Native General Intelligence (NGI)** ที่ทำงานบนโครงสร้างพื้นฐานอิสระ (ไม่ใช่ Chatbot-only และไม่นำโมเดลภายนอกมาควบคุมหลัก)
 
 > **ข้อเท็จจริงสำคัญของสถานะปัจจุบัน:**
-> - **Native Model Weights:** Repository ปัจจุบัน **ไม่มี trained model weights ของ ZYRQUEN เอง** (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
+> - **Native Model Weights:** Repository มี Research/Resume Checkpoint Artifacts จริง (เช่น `resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz`, SHA-256 `54b9ef82807272a996591a54f7fb71f`, สถานะ `VERIFIED_FILES_ONLY_NOT_STARTED`) แต่**ยังไม่มี Production-Approved Model Weights** และผล Unseen Execution ยังอยู่ที่ `0%` (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
 > - **No Fake Results / Fail-Closed:** ไม่มีการสร้างคะแนนประเมินจำลอง และระบบ Production ปฏิเสธการทำงานแบบ Fail-Closed (`503`) เมื่อไม่มีรันไทม์จริง
 > - **Technical Review Status:** R6/R7 Technical Closeout และ Tier-3 Review Package อยู่ในสถานะ `READY FOR INDEPENDENT REVIEW`
 > - **External Sign-off:** `PENDING` — ยังไม่มีผลตรวจรับจากผู้ตรวจอิสระ
-> - **Production Release:** `NOT APPROVED` — ห้ามตีความ Technical Closeout ว่าเป็นการอนุมัติ Production
-> - **R7 Competitive Evaluation:** `PARTIAL`; External Agent Comparisons: `NOT_RUN`
+> - **Production Release:** `NOT APPROVED` — ห้ามตีความ Build/CI Readiness หรือ Technical Closeout ว่าเป็นการอนุมัติ Production
+> - **R7 Competitive Evaluation:** `PARTIAL` (6 งานเฉพาะทาง ไม่ใช่หลักฐานยืนยันความสามารถระดับ Production); External Agent Comparisons: `NOT_RUN`
 > - **Internal Evidence:** `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` *(หมายเหตุ: ยังไม่ได้สร้างไฟล์นี้ใน Repository จึงยังไม่ทำเป็นลิงก์เพื่อไม่ให้เกิดลิงก์เสีย)*
 
 ---
@@ -102,7 +102,7 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 | **Reproducible `npm ci`** (`npm run verify:ci-repro`) | **`PASS`** | ติดตั้งจาก `package-lock.json` สำเร็จ (`436` packages, `lockfile_immutable: true`, บันทึก log ใน `tmp/build_ci.log`) |
 | **Root Vitest + Express E2E + Fail-Closed 503** (`npm run test`) | **`PASS`** | 18/18 ไฟล์, 88/88 tests ผ่าน (รวม `fail_closed_503.test.ts`, `/api/v1/workflows/logs` และ App Builder E2E ผ่าน Python worker จริง) |
 | **Root TypeScript Check** (`npm run typecheck`) | **`PASS`** | 0 errors |
-| **Root ESLint** (`npm run lint`) | **`PASS` (มี warning)** | 0 errors, **14 warnings** (`react-hooks/exhaustive-deps` เดิมในไฟล์ UI; บันทึกเป็นรายการค้าง) |
+| **Root ESLint** (`npm run lint`) | **`PASS`** | 0 errors, 0 warnings |
 | **Root Vite Build & Production Start Smoke** (`npm run build` + `NODE_ENV=production node server.ts`) | **`PASS`** | สร้าง `dist/` สำเร็จ และบูตโหมด Production ตอบ `200` ทั้ง `/` และ `/api/health` (`nativeCore: "ready"`) |
 | **Python Core Suites** (`python3 -m unittest python_core/tests/test_continual_learning.py test_p1_benchmark.py test_restoreproof_backend_v1.py test_reality_check_and_restoreproof.py test_intelligence_workflow.py`) | **`PASS`** | 45/45 tests ผ่าน และ `compileall python_core` ผ่าน (173 ไฟล์, 0 Native-Only violations) |
 | **Tier-2 Governance Core** (`python3 -m unittest tests/test_tier2_governance_core.py`) | **`PASS`** | 21/21 tests ผ่านบน `apps/core/workflow/*` |

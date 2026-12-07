@@ -1,33 +1,30 @@
 # คู่มือปฏิบัติการ Production Operations
 
-เอกสารนี้อธิบายการปฏิบัติงานที่มีอยู่จริงใน repository; ไม่ใช่การรับรองว่าได้ deploy หรือผ่านการทดสอบ production
+เอกสารนี้อธิบายการปฏิบัติงานตามสถาปัตยกรรมจริงใน repository; **ไม่ใช่การรับรองว่าได้ deploy หรือผ่านการอนุมัติ Production**
 
 ## ขอบเขตและสถานะ
 
-- **Implemented**: health/readiness, structured JSON logging, correlation headers, security headers, liveness probe และ CI static/build checks
-- **Locally tested**: unit tests และ static checks เมื่อคำสั่งในส่วน test ถูกรันสำเร็จ
-- **Static-only verified**: Dockerfile, Compose และ GitHub Actions
-- **Not configured**: ระบบ metrics collector, backup storage และ external alert delivery
-- **Blocked pending infrastructure**: PostgreSQL concurrency, Test PostgreSQL migration, HTTP E2E และ production-like multi-user testing
+- **Active Runtime Stack**: `Vite + React SPA (dist/) -> Express (server.ts, port 3000) -> Python 3.11 Native Worker (python_core/worker.py) -> SQLite WAL (ZYRQUEN_DATA_DIR)`
+- **Fail-Closed Policy**: ไม่มี Node.js in-memory fallback (`server_fallback.ts` ถูกลบแล้ว); เมื่อ Python worker ไม่พร้อม API ตอบ `HTTP 503`
+- **Container Packaging**: กำหนด Immutable Image ผ่าน `./Dockerfile` และ Single-Host Stack ผ่าน `./docker-compose.yml`
+- **Not configured**: ระบบ metrics collector ภายนอก, off-host backup storage/schedule และ external alert delivery
+- **Pending Release Gates**: Cloud infrastructure provisioning, Public HTTPS/TLS, Production Secret Manager, External sign-off และ Tier-2 Governance Approval
 
 ## Service lifecycle
 
-API startup เรียก native runtime initialize แบบ asynchronous และ degraded เมื่อไม่มี model artifact; ไม่ fallback ไป external provider.
-Shutdown unloads native model และ disposes SQLAlchemy engine pool.
-
-ใช้ `/livez` สำหรับ process liveness และ `/readyz` สำหรับ readiness.
-ห้ามใช้ `/livez` เป็น readiness และห้ามใช้ inference เพื่อ health probe.
+1. Express (`server.ts`) เสิร์ฟ static bundle จาก `dist/` และจัดการ IPC กับ `python_core/worker.py` (พร้อม `db_bridge.py` และ SQLite WAL)
+2. หาก `python_core/worker.py` ไม่พร้อมใช้งานระหว่างสตาร์ทหรือระหว่างให้บริการ Express จะยังคงปฏิเสธ API ด้วย `HTTP 503` (`PYTHON_BACKEND_UNAVAILABLE`) แบบ Fail-Closed
+3. ปิดบริการด้วย `SIGTERM` เพื่อให้ Express และ Python worker ปิด SQLite WAL cleanly
 
 ## Operational routine
 
-1. ตรวจ `/readyz` และ parse ค่า `status`, `database.status`, `native_ai.runtime_status`
-2. ตรวจ logs สำหรับ `correlation_id`, `status_code`, `duration_ms`
-3. ตรวจ native model mount และ database target โดย process configuration; ห้าม print secret
-4. รักษา retry แบบ bounded และไม่ retry POST ที่ไม่ guaranteed idempotent
-5. หยุดรับ traffic ผ่าน orchestrator ก่อน shutdown; uvicorn graceful shutdown เป็น 30 วินาที
+1. ตรวจ `GET /api/health` (`ok === true`, `nativeCore === "ready"`) และ `GET /api/platform/manifest`
+2. ตรวจ Execution/Orchestration Logs ผ่าน `GET /api/v1/workflows/logs` และ Audit Trail
+3. ตรวจพื้นที่และสิทธิ์ของ Persistent Volume ที่ `ZYRQUEN_DATA_DIR` โดยไม่พิมพ์ secret ลง logs
+4. ยืนยัน `npm run verify:ci-repro` และ `npm run verify:prod` บน commit เป้าหมายก่อนสร้าง immutable container image (`docker compose build`)
 
 ## ความรับผิดชอบที่แยกต่างหาก
 
-GitHub และ CI ไม่ใช่ production runtime
-Docker Compose เป็น local/single-host stack เท่านั้น
-Production deployment และ cloud provisioning ต้องมี authorization, target validation และ evidence แยก
+- GitHub Actions CI เป็นการตรวจสอบระดับโค้ด/การประกอบแพ็กเกจ ไม่ใช่ Production Runtime
+- Docker Compose เป็นชุดสำหรับทดสอบ/รันแบบ Single-Host เท่านั้น
+- Production deployment และ Public release ต้องได้รับ External Sign-off และ Tier-2 single-use HMAC governance approval ก่อนเสมอ

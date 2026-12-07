@@ -26,6 +26,16 @@ interface AuthGateProps {
 }
 
 type AuthMode = 'claim' | 'login' | 'register' | 'forgot' | 'reset';
+type VerifyEmailResponse = { ok: boolean; user?: User; error?: string };
+type AuthGateOAuthMessage = {
+  type?: string;
+  ok?: boolean;
+  intent?: string;
+  provider?: string;
+  token?: string;
+  user?: User;
+  error?: string;
+};
 
 function GoogleGlyph() {
   return (
@@ -105,7 +115,7 @@ export function AuthGate({
   useEffect(() => {
     if (!initialVerifyToken) return;
     let active = true;
-    apiRequest<{ ok: boolean; user?: User; error?: string }>('/api/auth/verify-email', {
+    apiRequest<VerifyEmailResponse>('/api/auth/verify-email', {
       method: 'POST',
       body: { token: initialVerifyToken },
     })
@@ -128,17 +138,7 @@ export function AuthGate({
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as
-        | {
-            type?: string;
-            ok?: boolean;
-            intent?: string;
-            provider?: string;
-            token?: string;
-            user?: User;
-            error?: string;
-          }
-        | undefined;
+      const data = event.data as AuthGateOAuthMessage | undefined;
       if (!data) return;
       if (data.type === 'OAUTH_AUTH_SUCCESS' && data.token && data.user) {
         setOauthPending(null);

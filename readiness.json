@@ -1,26 +1,31 @@
 {
-  "schema": "zyrquen.consolidated_readiness.v4",
-  "generated_at": "2026-12-07T07:30:20.742Z",
+  "schema": "zyrquen.consolidated_readiness.v5",
+  "generated_at": "2026-12-07T07:45:38.289Z",
   "node_version": "v22.23.5",
+  "working_directory": "/app/applet",
+  "has_git_metadata": false,
   "active_runtime_topology": "Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker",
-  "production_ready": true,
+  "local_active_stack_ready": true,
   "active_stack_production_ready": true,
   "root_app_production_ready": true,
+  "github_ci_verified": false,
+  "public_production_approved": false,
+  "production_release_approval": "NOT_APPROVED",
   "legacy_monorepo_ready": false,
-  "overall_status": "ACTIVE_STACK_READY_WITH_WARNINGS",
-  "summary": "ระบบหลัก (Vite SPA + Express + Python 3.11) พร้อมสำหรับ Production Build/Start และ Fail-Closed 503 แล้ว (มี 14 pre-existing ESLint warnings ค้างอยู่; แยก apps/web และ apps/api ที่ปลดระวางแล้วออกจากเส้นทางหลัก)",
+  "overall_status": "LOCAL_ACTIVE_STACK_READY__RELEASE_NOT_APPROVED",
+  "summary": "ระบบหลักใน Workspace (Vite SPA + Express + Python 3.11) ผ่านการตรวจสอบ Local Build/Start และ Fail-Closed 503 แล้ว (0 lint warnings) — ยังไม่ใช่หลักฐาน GitHub CI บน Target Commit และ Production Release ยังคงสถานะ NOT APPROVED",
   "sources": {
     "build_ci_log": {
       "path": "tmp/build_ci.log",
       "exists": true,
-      "size_bytes": 659,
-      "sha256": "c9a3b0ebdeeb044448f05bf6c2e811da8982e0fb34edce54d3e647d229de3473",
+      "size_bytes": 695,
+      "sha256": "09ad238f54d1b66194742eb7fd9aac998de95eb7ea5f9c080afc43b14be1fde5",
       "parsed": {
-        "started_at": "2026-12-07T07:29:37.290Z",
-        "completed_at": "2026-12-07T07:29:52.248Z",
+        "started_at": "2026-12-07T07:44:57.156Z",
+        "completed_at": "2026-12-07T07:45:12.478Z",
         "node_version": "v22.23.5",
         "npm_ci_exit_code": 0,
-        "npm_ci_duration_ms": 14028,
+        "npm_ci_duration_ms": 14399,
         "package_json_sha256_before": "a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e",
         "package_lock_sha256_before": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
         "package_lock_sha256_after": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
@@ -36,18 +41,18 @@
     "tmp_readiness_json": {
       "path": "tmp/readiness.json",
       "exists": true,
-      "size_bytes": 12375,
-      "sha256": "b37649c30ab0389a2cf763e2300ae57683aea12ac8829e43bd4b555e6b613460"
+      "size_bytes": 8650,
+      "sha256": "9af10b1e73ab6eb67b16757566fa8dd233a9d9bd2bc91219abf048d543ff425e"
     }
   },
   "comparison": {
     "ci_vs_build_status": {
       "npm_ci_from_log": "PASS",
-      "npm_ci_duration_ms": 14028,
+      "npm_ci_duration_ms": 14399,
       "lockfile_sha256_consistent": true,
-      "lint_status": "PASS_WITH_WARNINGS",
+      "lint_status": "PASS",
       "lint_errors": 0,
-      "lint_warnings": 14,
+      "lint_warnings": 0,
       "frontend_root_build": "READY",
       "api_root_runtime_and_boot": "READY",
       "api_root_live_200_ok": true,
@@ -60,16 +65,16 @@
       "dependencies": {
         "package_json_bytes": 1551,
         "package_lock_bytes": 120215,
-        "build_ci_log_bytes": 659,
-        "tmp_readiness_json_bytes": 12375
+        "build_ci_log_bytes": 695,
+        "tmp_readiness_json_bytes": 8650
       },
       "frontend": {
-        "root_src_bytes": 2423466,
-        "root_dist_total_bytes": 2745118,
+        "root_src_bytes": 2424036,
+        "root_dist_total_bytes": 2745131,
         "root_dist_index_html_bytes": 3009,
-        "root_dist_js_bytes": 2011093,
+        "root_dist_js_bytes": 2011106,
         "root_dist_css_bytes": 77361,
-        "root_build_vs_src_pct": 113.3,
+        "root_build_vs_src_pct": 113.2,
         "retired_apps_web_build_bytes": 0
       },
       "api": {
@@ -83,100 +88,8 @@
   "pending_items": {
     "blocking_count": 0,
     "blockers": [],
-    "warning_count": 18,
+    "warning_count": 4,
     "warnings": [
-      {
-        "id": "ESLINT_WARNINGS",
-        "severity": "warning",
-        "count": 14,
-        "summary": "14 pre-existing ESLint warnings (react-hooks/exhaustive-deps); 0 errors",
-        "details": [
-          {
-            "file": "src/App.tsx",
-            "line": 480,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'user'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/App.tsx",
-            "line": 526,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'conversations'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/App.tsx",
-            "line": 669,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'messages'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/App.tsx",
-            "line": 718,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useEffect has a missing dependency: 'cleanupVerification'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/AuthGate.tsx",
-            "line": 126,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/AuthGate.tsx",
-            "line": 163,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/IntelligenceWorkspaceViews.tsx",
-            "line": 451,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', and 'runs'. Either include them or remove the dependency array."
-          },
-          {
-            "file": "src/components/IntelligenceWorkspaceViews.tsx",
-            "line": 1425,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useEffect has a missing dependency: 'triples'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/IntelligenceWorkspaceViews.tsx",
-            "line": 1931,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'missions'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/MemoryWorkflowsView.tsx",
-            "line": 581,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', 'runs', and 'triples'. Either include them or remove the dependency array."
-          },
-          {
-            "file": "src/components/MultiFileAppBuilder.tsx",
-            "line": 223,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'snapshots'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/MultiFileAppBuilder.tsx",
-            "line": 252,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'workspaces'. Either include it or remove the dependency array."
-          },
-          {
-            "file": "src/components/SettingsView.tsx",
-            "line": 369,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useEffect has missing dependencies: 'error' and 'user'. Either include them or remove the dependency array."
-          },
-          {
-            "file": "src/components/WorkflowLogsConsole.tsx",
-            "line": 53,
-            "rule": "react-hooks/exhaustive-deps",
-            "message": "React Hook useCallback has a missing dependency: 'error'. Either include it or remove the dependency array."
-          }
-        ]
-      },
       {
         "id": "RETIRED_LEGACY_SUBDIRS",
         "severity": "info",

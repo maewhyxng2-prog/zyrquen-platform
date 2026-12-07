@@ -2,49 +2,39 @@
 
 ## สถานะ
 
-- **not_configured**: backup storage, schedule และ encrypted off-host storage
-- **not_executed**: production backup/restore
-- **safe tooling**: SHA-256 backup integrity verifier ภายใน `scripts/verify_backup_integrity.py`
+- **not_configured**: automated off-host backup storage, schedule และ encrypted remote retention
+- **not_executed**: production backup/restore บนสภาพแวดล้อมจริง
+- **available module**: `python_core/restoreproof_backend/` สำหรับทดสอบการกู้คืนและตรวจ SHA-256 ของ backup artifacts ในสภาพแวดล้อมทดสอบ
 
 ## RPO/RTO
 
 RPO และ RTO เป็น operational targets ที่ผู้รับผิดชอบกำหนด ไม่ใช่ guarantee
-ตัวอย่างให้ตั้งเป็นค่าเป็นชั่วโมงและทดสอบจริงก่อนประกาศ
+ต้องกำหนดเป้าหมายและทดสอบกู้คืนจริงกับ `ZYRQUEN_DATA_DIR` ก่อนประกาศความพร้อมใช้งาน
 
-## Database backup
+## Database & workspace backup (`ZYRQUEN_DATA_DIR`)
 
-ดำเนินเฉพาะบน approved Test/Production environment โดย operator ที่ได้รับอนุญาต
-ตัวอย่างแนวทาง PostgreSQL:
+ดำเนินการเฉพาะโดย operator ที่ได้รับอนุญาต บน Volume ที่เก็บ SQLite WAL, Workflow DB และ Sandbox Workspaces:
 
 ```bash
-pg_dump --format=custom --no-owner --no-acl "$DATABASE_URL"
-sha256sum zyrquen.dump > zyrquen.dump.sha256
+sqlite3 "$ZYRQUEN_DATA_DIR/zyrquen.db" ".backup 'zyrquen_backup.db'"
+sha256sum zyrquen_backup.db > zyrquen_backup.db.sha256
 ```
 
-ห้ามอ่านหรือพิมพ์ `.env`
-ห้ามใช้ API startup หรือ migration เพื่อแทน backup procedure
+*(หมายเหตุ: กรณีใช้ PostgreSQL แยกในสภาพแวดล้อมเฉพาะ ให้ใช้ `pg_dump --format=custom --no-owner --no-acl` แทน และห้ามอ่านหรือพิมพ์ `.env`)*
 
 ## Integrity verification
 
-```bash
-python scripts/verify_backup_integrity.py zyrquen.dump
-```
-
-Tool ตรวจ file/hash เท่านั้น ไม่มีการเชื่อม database
-สำหรับ manifest:
+ตรวจสอบ checksum ของไฟล์สำรองก่อนกู้คืนทุกครั้ง:
 
 ```bash
-python scripts/verify_backup_integrity.py zyrquen.dump --manifest SHA256SUMS
+sha256sum -c zyrquen_backup.db.sha256
 ```
 
 ## Restore
 
-1. หยุด write traffic
-2. ยืนยัน recovery target และ safety identity
-3. ยืนยัน backup checksum
-4. restore ลง isolated Test database ก่อน
-5. smoke-test schema/API/native health
-6. มี dual approval ก่อน restore production
-7. บันทึกเวลาเริ่มต้นและสิ้นสุดจริงเพื่อวัด RTO
-
-ห้ามใช้ repository tool เพื่อ restore; ส่วนนี้บังคับผ่าน approved runbook/control plane
+1. หยุด write traffic และหยุด `server.ts` ชั่วคราว
+2. ยืนยันเป้าหมาย `ZYRQUEN_DATA_DIR` และตรวจสอบ SHA-256 ของไฟล์สำรอง
+3. ทดสอบ restore ลง isolated directory / RestoreProof sandbox ก่อน
+4. ตรวจ schema, SQLite integrity (`PRAGMA integrity_check;`) และ `GET /api/health`
+5. ขอ dual approval ก่อนนำข้อมูลกลับขึ้นระบบจริง
+6. บันทึกเวลาเริ่มต้นและสิ้นสุดจริงเพื่อวัด RTO

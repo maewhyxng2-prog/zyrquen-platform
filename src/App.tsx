@@ -56,6 +56,16 @@ import type {
 } from './types';
 export type { MemorySnapshot, ThreadCleanupVerification } from './types';
 
+type AuthMeResponse = { user: User };
+type ConversationsListResponse = { conversations: ConversationSummary[] };
+type ConversationThreadResponse = {
+  conversation: ConversationSummary;
+  messages: MessageItem[];
+};
+type PerfMonitorWindow = {
+  __ZYRQUEN_PERF_MONITOR__?: { cleanupVerification?: ThreadCleanupVerification | null };
+};
+
 function readRouteFromUrl(): {
   screen: AppScreen;
   conversationId: string | null;
@@ -461,7 +471,7 @@ export default function App() {
           ok: false,
           nativeCore: 'offline',
         })),
-        apiRequest<{ user: User }>('/api/auth/me').catch(() => null),
+        apiRequest<AuthMeResponse>('/api/auth/me').catch(() => null),
       ]);
       setAuthStatus(status);
       setNativeReady(health.ok && health.nativeCore === 'ready');
@@ -514,7 +524,7 @@ export default function App() {
     try {
       const [summary, convList] = await Promise.all([
         apiRequest<HomeSummary>('/api/home', { token }),
-        apiRequest<{ conversations: ConversationSummary[] }>('/api/conversations', { token }),
+        apiRequest<ConversationsListResponse>('/api/conversations', { token }),
       ]);
       setHomeSummary(summary);
       setConversations(convList.conversations);
@@ -623,10 +633,7 @@ export default function App() {
       setLoadingThread(true);
       setWorkspaceError(null);
       try {
-        const res = await apiRequest<{
-          conversation: ConversationSummary;
-          messages: MessageItem[];
-        }>(`/api/conversations/${cid}`, {
+        const res = await apiRequest<ConversationThreadResponse>(`/api/conversations/${cid}`, {
           token,
           signal: controller.signal,
         });
@@ -702,9 +709,7 @@ export default function App() {
       const verification = verifyThreadEffectCleanup(threadRequests.values());
       lastCleanupVerificationRef.current = verification;
       if (typeof window !== 'undefined') {
-        const win = window as unknown as {
-          __ZYRQUEN_PERF_MONITOR__?: { cleanupVerification?: ThreadCleanupVerification | null };
-        };
+        const win = window as unknown as PerfMonitorWindow;
         if (win.__ZYRQUEN_PERF_MONITOR__) {
           win.__ZYRQUEN_PERF_MONITOR__.cleanupVerification = verification;
         }

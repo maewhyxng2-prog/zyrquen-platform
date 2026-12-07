@@ -9,6 +9,7 @@ interface WorkflowLogsConsoleProps { token: string; onAuthError?: () => void; }
 const POLL_INTERVAL_MS = 2500;
 function formatLogTimestamp(ts: string | null | undefined): string { if (!ts) return '—'; const d = new Date(ts); if (Number.isNaN(d.getTime())) return String(ts); return d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
 function levelStyles(level: WorkflowLogLevel): { text: string; bg: string; border: string } { switch (level) { case 'ERROR': return { text: 'text-[var(--color-danger)]', bg: 'bg-[var(--color-danger-bg)]', border: 'border-[var(--color-danger)]/40' }; case 'WARN': return { text: 'text-[var(--color-warning)]', bg: 'bg-[var(--color-warning-bg)]', border: 'border-[var(--color-warning)]/40' }; default: return { text: 'text-[var(--color-accent)]', bg: 'bg-[var(--color-surface)]', border: 'border-[var(--color-border)]' }; } }
+type WorkflowLogsPayloadResponse = Partial<WorkflowLogsPayload> & { error?: string; detail?: string };
 export function WorkflowLogsConsole({ token, onAuthError }: WorkflowLogsConsoleProps) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -41,7 +42,7 @@ export function WorkflowLogsConsole({ token, onAuthError }: WorkflowLogsConsoleP
       const res = await fetch(`/api/v1/workflows/logs?${params.toString()}`, { method: 'GET', cache: 'no-store', credentials: 'include', headers });
       if (options?.isCancelled?.()) return;
       if (res.status === 401) { setUnauthorized(true); setLogs([]); setActiveRuns([]); setError(null); onAuthError?.(); return; }
-      const payload = (await res.json().catch(() => null)) as (Partial<WorkflowLogsPayload> & { error?: string; detail?: string }) | null;
+      const payload = (await res.json().catch(() => null)) as WorkflowLogsPayloadResponse | null;
       if (res.status === 403) { setUnauthorized(false); setLogs([]); setError(payload?.error || payload?.detail || 'ไม่มีสิทธิ์เข้าถึง Execution Logs'); return; }
       if (!res.ok || !payload) throw new Error(payload?.error || payload?.detail || `ดึง /api/v1/workflows/logs ไม่สำเร็จ (HTTP ${res.status})`);
       const nextItems = Array.isArray(payload.items) ? payload.items : [];

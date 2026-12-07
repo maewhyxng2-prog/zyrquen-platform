@@ -1,120 +1,35 @@
 {
   "schema": "zyrquen.tmp_build_readiness.v2",
-  "generated_at": "2026-12-07T07:30:20.741Z",
+  "generated_at": "2026-12-07T07:45:38.288Z",
   "node_version": "v22.23.5",
   "lint": {
     "skipped": false,
     "ok": true,
     "tsc_ok": true,
-    "duration_ms": 24564,
+    "duration_ms": 22133,
     "errors": 0,
-    "warnings": 14,
-    "status": "PASS_WITH_WARNINGS",
-    "warning_details": [
-      {
-        "file": "src/App.tsx",
-        "line": 480,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'user'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/App.tsx",
-        "line": 526,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'conversations'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/App.tsx",
-        "line": 669,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'messages'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/App.tsx",
-        "line": 718,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useEffect has a missing dependency: 'cleanupVerification'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/AuthGate.tsx",
-        "line": 126,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/AuthGate.tsx",
-        "line": 163,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useEffect has a missing dependency: 'error'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/IntelligenceWorkspaceViews.tsx",
-        "line": 451,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', and 'runs'. Either include them or remove the dependency array."
-      },
-      {
-        "file": "src/components/IntelligenceWorkspaceViews.tsx",
-        "line": 1425,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useEffect has a missing dependency: 'triples'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/IntelligenceWorkspaceViews.tsx",
-        "line": 1931,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'missions'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/MemoryWorkflowsView.tsx",
-        "line": 581,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has missing dependencies: 'groups', 'missions', 'runs', and 'triples'. Either include them or remove the dependency array."
-      },
-      {
-        "file": "src/components/MultiFileAppBuilder.tsx",
-        "line": 223,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'snapshots'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/MultiFileAppBuilder.tsx",
-        "line": 252,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'workspaces'. Either include it or remove the dependency array."
-      },
-      {
-        "file": "src/components/SettingsView.tsx",
-        "line": 369,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useEffect has missing dependencies: 'error' and 'user'. Either include them or remove the dependency array."
-      },
-      {
-        "file": "src/components/WorkflowLogsConsole.tsx",
-        "line": 53,
-        "rule": "react-hooks/exhaustive-deps",
-        "message": "React Hook useCallback has a missing dependency: 'error'. Either include it or remove the dependency array."
-      }
-    ]
+    "warnings": 0,
+    "status": "PASS",
+    "warning_details": []
   },
   "frontend_root": {
     "target": "frontend_root (Vite + React SPA)",
     "status": "READY",
     "build_success": true,
-    "build_duration_ms": 2127,
+    "build_duration_ms": 1939,
     "build_error": null,
     "source_file_count": 65,
-    "source_total_bytes": 2423466,
+    "source_total_bytes": 2424036,
     "dist_exists": true,
     "dist_file_count": 27,
-    "dist_total_bytes": 2745118,
+    "dist_total_bytes": 2745131,
     "dist_index": {
       "path": "dist/index.html",
       "exists": true,
       "size_bytes": 3009,
-      "sha256": "5e6ec86c2cdd75963afa421fa342ccb5acf26bc8e2df364fa4d2bae2d0f13f95"
+      "sha256": "b9fd4dad5f560655eb065b550e5e6a837b1aadc7c72a811092b94123a0af2560"
     },
-    "dist_js_bytes": 2011093,
+    "dist_js_bytes": 2011106,
     "dist_css_bytes": 77361,
     "dist_top_bundles": [
       {
@@ -126,16 +41,16 @@
         "size_bytes": 404378
       },
       {
-        "path": "dist/assets/SettingsView-CKnqJCSO.js",
+        "path": "dist/assets/SettingsView-BaPP-lh1.js",
         "size_bytes": 276704
       },
       {
-        "path": "dist/assets/index-BXZetq_k.js",
+        "path": "dist/assets/index-B-Hl1qIX.js",
         "size_bytes": 268822
       },
       {
-        "path": "dist/assets/IntelligenceWorkspaceViews-BafZtHV5.js",
-        "size_bytes": 163441
+        "path": "dist/assets/IntelligenceWorkspaceViews-CDm61ZtT.js",
+        "size_bytes": 163450
       },
       {
         "path": "dist/assets/vendor-motion-BSl0ynLM.js",
@@ -146,8 +61,8 @@
         "size_bytes": 77361
       },
       {
-        "path": "dist/assets/MemoryWorkflowsView-CCB89W98.js",
-        "size_bytes": 65968
+        "path": "dist/assets/MemoryWorkflowsView-DVILFwgM.js",
+        "size_bytes": 65972
       }
     ]
   },
@@ -241,7 +156,7 @@
             "checkpoints": 0,
             "datasets": 0
           },
-          "timestamp": "2026-12-07T07:30:20.030Z"
+          "timestamp": "2026-12-07T07:45:37.598Z"
         },
         "manifest_status": 200,
         "manifest_native_core_status": "ready",
@@ -255,7 +170,7 @@
         "health_payload": {
           "ok": false,
           "nativeCore": "offline",
-          "timestamp": "2026-12-07T07:30:20.612Z"
+          "timestamp": "2026-12-07T07:45:38.162Z"
         },
         "manifest_status": 503,
         "manifest_native_core_status": "offline",
@@ -370,9 +285,11 @@
     "status": "ALIGNED",
     "checks": {
       "readme_aligned": true,
-      "docker_compose_aligned": true,
+      "immutable_dockerfile_present": true,
+      "docker_compose_immutable_aligned": true,
       "cloud_deployment_docs_aligned": true,
       "architecture_docs_aligned": true,
+      "operations_docs_aligned": true,
       "gitignore_tracks_package_lock": true,
       "ci_workflow_uses_npm_ci_and_smoke": true,
       "nodejs_workflow_uses_npm_ci_and_503_test": true,

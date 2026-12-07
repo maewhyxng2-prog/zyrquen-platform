@@ -69,6 +69,15 @@ import type {
   User,
 } from '../types';
 
+type SettingsOAuthLinkMessage = {
+  type?: string;
+  ok?: boolean;
+  intent?: string;
+  provider?: string;
+  user?: User;
+  error?: string;
+};
+
 interface SettingsViewProps {
   token: string;
   user: User;
@@ -330,16 +339,7 @@ export function SettingsView({
   useEffect(() => {
     function handleOAuthLinkMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
-      const data = event.data as
-        | {
-            type?: string;
-            ok?: boolean;
-            intent?: string;
-            provider?: string;
-            user?: User;
-            error?: string;
-          }
-        | undefined;
+      const data = event.data as SettingsOAuthLinkMessage | undefined;
       if (!data) return;
       if (data.type === 'OAUTH_LINK_SUCCESS') {
         setLinkingProvider(null);

@@ -1,37 +1,28 @@
 # Known Limitations and Unverified Capabilities
 
-## Remaining Phase 6 blockers
+## Current technical & verification boundaries
 
-1. PostgreSQL quota concurrency: not verified against real PostgreSQL
-2. PostgreSQL migration execution: not verified against safe Test PostgreSQL
-3. HTTP E2E and multi-user production-like testing: not verified
+1. **GitHub Checkout CI vs Local Workspace:** การตรวจใน Workspace ยืนยัน Build/Tests ในเครื่อง (`npm ci`, `lint`, `vitest`, `verify:prod`) แต่ต้องยืนยัน GitHub Actions บน Target Commit `HEAD` ใน GitHub Repository จริงก่อนนำผลไปอ้างอิง
+2. **Cloud Production Infrastructure:** ยังไม่มีการ Provision Cloud Runtime, Public HTTPS/TLS, Persistent Volume สำหรับ `ZYRQUEN_DATA_DIR`, Production Secret Manager, Monitoring/Alerting หรือ Off-host Backup Schedule
+3. **Native Model Weights & Evaluation:** Repository มี Research/Resume Checkpoint (`resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz`, สถานะ `VERIFIED_FILES_ONLY_NOT_STARTED`) แต่**ยังไม่มี Production-Approved Model Weights** และ Unseen Execution Rate ของ checkpoint ดังกล่าวยังอยู่ที่ `0%`
 
-## Phase 6-7 blocker closure status
+## Retired legacy subsystems (`apps/web` / `apps/api`)
 
-- **Quota concurrency:** BLOCKED locally because no explicitly identified, safe Test PostgreSQL configuration was available. A PostgreSQL integration test module and fail-on-missing CI job are implemented, but no real-PG PASS result exists yet.
-- **Alembic migration:** BLOCKED locally because no explicitly identified, safe Test PostgreSQL configuration was available. Migration-chain static tests pass and rev 01 now bootstraps an empty `users` baseline only when the table is absent; real upgrade/downgrade evidence remains pending.
-- **HTTP E2E:** BLOCKED locally because no explicitly identified, safe Test PostgreSQL configuration was available. Test preparation exists for real FastAPI HTTP behavior, but no real-PG E2E PASS result exists yet.
+- **Legacy Next.js (`apps/web/`):** ไม่มีอยู่และถูกปลดระวางจาก active deploy path แล้ว (workflow `nextjs.yml` แยกเป็น `workflow_dispatch` เท่านั้น)
+- **Legacy FastAPI / PostgreSQL / Alembic (`apps/api/main.py`):** ไม่มี entrypoint หรือ FastAPI runtime dependencies ในสภาพแวดล้อมหลัก; เส้นทางหลักใช้ Express (`server.ts`) + Python 3.11 Native Worker (`python_core/worker.py`) + SQLite WAL (`ZYRQUEN_DATA_DIR`) และตรวจสอบความพร้อมผ่าน `/api/health` (คงไว้เฉพาะ `apps/core/workflow/*` สำหรับ unit tests ของ Tier-2 Governance Core)
 
-## Phase 7 static-only areas
+## Not configured in repository
 
-- Dockerfile/Compose configuration
-- GitHub Actions workflow syntax/configuration
-- migration static compilation
-
-## Not configured
-
-- Prometheus/OpenTelemetry metrics collector
-- external log aggregation
-- backup storage/schedules
-- alert delivery
-- cloud deployment
+- Prometheus/OpenTelemetry metrics collector endpoint
+- External centralized log aggregation
+- Automated off-host backup storage/schedules
+- External alert delivery channels
+- Provisioned cloud deployment (`Production Release: NOT APPROVED`)
 
 ## Explicitly not performed
 
-- production database access
-- migrations
-- production backup/restore
-- infrastructure provisioning
-- paid resources
-- Git commit/push
-- deployment or image publishing
+- Cloud infrastructure provisioning or live production database access
+- Paid external LLM fallback (disabled by default; Native-Only Policy enforced)
+- Production backup/restore execution
+- Model training, checkpoint promotion, or unseen benchmark re-run as part of maintenance audits
+- Automated `git commit`, `git push`, PR merge, or container publishing without Tier-2 HMAC governance approval

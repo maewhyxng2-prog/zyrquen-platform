@@ -57,6 +57,16 @@ import { ProjectDashboard } from './ProjectDashboard';
 import { SafeMessageText, toPlainAssistantCopyText } from './SafeMessageText';
 import { WorkflowLogsConsole } from './WorkflowLogsConsole';
 
+type MissionsListResponse = { missions: AutonomousMissionItem[] };
+type ReasoningTracesListResponse = { reasoning_traces: ReasoningTraceRecord[] };
+type WorkflowsListResponse = { groups: WorkflowGroup[]; runs: WorkflowRun[] };
+type KnowledgeTriplesResponse = { triples: KnowledgeTriple[] };
+type MissionDetailResponse = {
+  mission: AutonomousMissionItem;
+  nodes: MissionNodeItem[];
+  evidence: MissionEvidenceItem[];
+};
+
 function formatDateThai(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -421,12 +431,12 @@ export function MyTasksView({
     setError(null);
     try {
       const [missionsRes, tracesRes, wfRes] = await Promise.all([
-        apiRequest<{ missions: AutonomousMissionItem[] }>('/api/autonomous/missions', { token }),
-        apiRequest<{ reasoning_traces: ReasoningTraceRecord[] }>(
+        apiRequest<MissionsListResponse>('/api/autonomous/missions', { token }),
+        apiRequest<ReasoningTracesListResponse>(
           '/api/workflows/reasoning-traces?limit=40',
           { token }
         ),
-        apiRequest<{ groups: WorkflowGroup[]; runs: WorkflowRun[] }>('/api/workflows', { token }),
+        apiRequest<WorkflowsListResponse>('/api/workflows', { token }),
       ]);
       const loadedMissions = missionsRes.missions || [];
       setMissions(loadedMissions);
@@ -436,11 +446,7 @@ export function MyTasksView({
       if (loadedMissions.length > 0 && !selectedMissionId) {
         const firstId = loadedMissions[0].id;
         setSelectedMissionId(firstId);
-        const detail = await apiRequest<{
-          mission: AutonomousMissionItem;
-          nodes: MissionNodeItem[];
-          evidence: MissionEvidenceItem[];
-        }>(`/api/autonomous/missions/${firstId}`, { token }).catch(() => null);
+        const detail = await apiRequest<MissionDetailResponse>(`/api/autonomous/missions/${firstId}`, { token }).catch(() => null);
         if (detail) setSelectedMissionDetail(detail);
       }
     } catch (err) {
@@ -1413,7 +1419,7 @@ export function AnalysisView({ token, user, onStartTask, onNavigate }: AnalysisV
     Promise.resolve().then(async () => {
       const [toolsRes, kgRes] = await Promise.all([
         apiRequest<ToolsOverview>('/api/developer/tools', { token }).catch(() => null),
-        apiRequest<{ triples: KnowledgeTriple[] }>('/api/knowledge', { token }).catch(() => null),
+        apiRequest<KnowledgeTriplesResponse>('/api/knowledge', { token }).catch(() => null),
       ]);
       if (!active) return;
       setWorkspaceFiles(toolsRes?.workspace_files || []);
@@ -1904,10 +1910,10 @@ export function ArtifactsView({ token, onOpenConversation, onNavigate }: Artifac
     try {
       const [toolsRes, missionsRes, tracesRes] = await Promise.all([
         apiRequest<ToolsOverview>('/api/developer/tools', { token }).catch(() => null),
-        apiRequest<{ missions: AutonomousMissionItem[] }>('/api/autonomous/missions', { token }).catch(
+        apiRequest<MissionsListResponse>('/api/autonomous/missions', { token }).catch(
           () => null
         ),
-        apiRequest<{ reasoning_traces: ReasoningTraceRecord[] }>(
+        apiRequest<ReasoningTracesListResponse>(
           '/api/workflows/reasoning-traces?limit=30',
           { token }
         ).catch(() => null),
