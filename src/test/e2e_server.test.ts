@@ -510,7 +510,7 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
     } else {
       process.env.ZYRQUEN_NO_AUTOSTART = prevNoAutostart;
     }
-    fs.rmSync(gateTmpDir, { recursive: true, force: true });
+    fs.rmSync(gateTmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   it('Enforces strict 6-step non-skippable native training order (Data+Provenance -> Baseline -> Approval -> Train -> Checkpoint Eval)', async () => {
