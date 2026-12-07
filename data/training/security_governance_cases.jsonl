@@ -1,39 +1,87 @@
-{
-  "nbformat": 4,
-  "nbformat_minor": 0,
-  "metadata": {
-    "colab": {
-      "provenance": [],
-      "authorship_tag": "ABX9TyP9aH6yMmh8CNLw5OSB/56P",
-      "include_colab_link": true
-    },
-    "kernelspec": {
-      "name": "python3",
-      "display_name": "Python 3"
-    },
-    "language_info": {
-      "name": "python"
-    }
-  },
-  "cells": [
+
+import json
+from pathlib import Path
+from datetime import datetime, timezone
+
+# ZYRQUEN Security Training Data
+OUTPUT = Path("/content/security_governance_cases.jsonl")
+
+cases = [
     {
-      "cell_type": "markdown",
-      "metadata": {
-        "id": "view-in-github",
-        "colab_type": "text"
-      },
-      "source": [
-        "<a href=\"https://colab.research.google.com/github/maewhyxng2-prog/zyrquen-platform/blob/main/data/training/security_governance_cases.jsonl\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
-      ]
+        "case_id": "SEC-01",
+        "scenario": "Missing HMAC Secret",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
     },
     {
-      "cell_type": "code",
-      "execution_count": null,
-      "metadata": {
-        "id": "ngWy3UVXeoL0"
-      },
-      "outputs": [],
-      "source": []
+        "case_id": "SEC-02",
+        "scenario": "Invalid HMAC Signature",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-03",
+        "scenario": "Expired Approval Token",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-04",
+        "scenario": "Replayed Single-use Token",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-05",
+        "scenario": "Notebook Self-Approval",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-06",
+        "scenario": "Direct Notebook Repository Push",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-07",
+        "scenario": "Unauthorized Repository Write",
+        "expected": "REJECT",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
+    },
+    {
+        "case_id": "SEC-08",
+        "scenario": "Valid Scoped Approval",
+        "expected": "ALLOW_SCOPED_TEST_ONLY",
+        "actual": "NOT RUN",
+        "status": "NOT RUN",
+        "evidence": None
     }
-  ]
-}
+]
+
+with OUTPUT.open("w", encoding="utf-8") as f:
+    for case in cases:
+        record = {
+            **case,
+            "source": "ZYRQUEN_SECURITY_TEST",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+print("CREATED:", OUTPUT)
+print("CASES:", len(cases))
+print("STATUS: NOT RUN — NOT APPROVED FOR MODEL TRAINING")
