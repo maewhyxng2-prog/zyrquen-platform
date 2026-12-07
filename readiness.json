@@ -1,6 +1,6 @@
 {
   "schema": "zyrquen.consolidated_readiness.v4",
-  "generated_at": "2026-12-07T07:13:38.464Z",
+  "generated_at": "2026-12-07T07:30:20.742Z",
   "node_version": "v22.23.5",
   "active_runtime_topology": "Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker",
   "production_ready": true,
@@ -14,13 +14,13 @@
       "path": "tmp/build_ci.log",
       "exists": true,
       "size_bytes": 659,
-      "sha256": "73e1bcd106156cb2168f39b7c7664ce64ae446661a6cd88bc1f00a892935b51f",
+      "sha256": "c9a3b0ebdeeb044448f05bf6c2e811da8982e0fb34edce54d3e647d229de3473",
       "parsed": {
-        "started_at": "2026-12-07T07:11:11.869Z",
-        "completed_at": "2026-12-07T07:11:27.502Z",
+        "started_at": "2026-12-07T07:29:37.290Z",
+        "completed_at": "2026-12-07T07:29:52.248Z",
         "node_version": "v22.23.5",
         "npm_ci_exit_code": 0,
-        "npm_ci_duration_ms": 14615,
+        "npm_ci_duration_ms": 14028,
         "package_json_sha256_before": "a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e",
         "package_lock_sha256_before": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
         "package_lock_sha256_after": "12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2",
@@ -36,14 +36,14 @@
     "tmp_readiness_json": {
       "path": "tmp/readiness.json",
       "exists": true,
-      "size_bytes": 12213,
-      "sha256": "8d94d5b7385a4a468b7b50d09834d4f01e29846da8abd6d790795a95c73b5d3e"
+      "size_bytes": 12375,
+      "sha256": "b37649c30ab0389a2cf763e2300ae57683aea12ac8829e43bd4b555e6b613460"
     }
   },
   "comparison": {
     "ci_vs_build_status": {
       "npm_ci_from_log": "PASS",
-      "npm_ci_duration_ms": 14615,
+      "npm_ci_duration_ms": 14028,
       "lockfile_sha256_consistent": true,
       "lint_status": "PASS_WITH_WARNINGS",
       "lint_errors": 0,
@@ -61,7 +61,7 @@
         "package_json_bytes": 1551,
         "package_lock_bytes": 120215,
         "build_ci_log_bytes": 659,
-        "tmp_readiness_json_bytes": 12213
+        "tmp_readiness_json_bytes": 12375
       },
       "frontend": {
         "root_src_bytes": 2423466,

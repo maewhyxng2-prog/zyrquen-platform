@@ -13,7 +13,7 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 > - **External Sign-off:** `PENDING` — ยังไม่มีผลตรวจรับจากผู้ตรวจอิสระ
 > - **Production Release:** `NOT APPROVED` — ห้ามตีความ Technical Closeout ว่าเป็นการอนุมัติ Production
 > - **R7 Competitive Evaluation:** `PARTIAL`; External Agent Comparisons: `NOT_RUN`
-> - **Internal Evidence:** ดู [ZYRQUEN Internal Evidence Record](docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md) *(หมายเหตุ: เชื่อมโยงหลังจากมีไฟล์ `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` อยู่จริงเพื่อไม่ให้เกิดลิงก์เสีย)*
+> - **Internal Evidence:** `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` *(หมายเหตุ: ยังไม่ได้สร้างไฟล์นี้ใน Repository จึงยังไม่ทำเป็นลิงก์เพื่อไม่ให้เกิดลิงก์เสีย)*
 
 ---
 
@@ -112,10 +112,10 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 
 ## 5. เอกสารอ้างอิงหลัก
 
-- [`docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md`](docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md) — Internal Evidence Record, Repository Baseline, R7 Benchmark Findings, SHA-256 Evidence และสถานะ Tier-3 Review *(เปิดใช้งานลิงก์หลังสร้างไฟล์นี้จริง)*
+- `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` — Internal Evidence Record, Repository Baseline, R7 Benchmark Findings, SHA-256 Evidence และสถานะ Tier-3 Review *(ยังไม่ได้สร้างไฟล์นี้ใน Repository ปัจจุบัน)*
 - [`docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md`](docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md) — เอกสารเตรียมส่งตรวจรับโดยผู้ตรวจอิสระ
-- [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — สถาปัตยกรรมและขอบเขตระบบ
-- [`API_ACCESS.md`](docs/API_ACCESS.md) — การใช้งาน API Key และ Native Inference Endpoint
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — สถาปัตยกรรมและขอบเขตระบบ
+- [`docs/API_ACCESS.md`](docs/API_ACCESS.md) — การใช้งาน API Key และ Native Inference Endpoint
 - [`docs/CLOUD_DEPLOYMENT.md`](docs/CLOUD_DEPLOYMENT.md) — คู่มือการเตรียม Deploy สำหรับสถาปัตยกรรม Vite + React → Express → Python 3.11 Native Worker
 - [`docs/V8_SUMMARY.md`](docs/V8_SUMMARY.md) & [`docs/V8_EXPERIMENT_CLOSURE_REPORT.md`](docs/V8_EXPERIMENT_CLOSURE_REPORT.md) — สรุปการปิดการทดลอง `v8`
 - [`docs/V9_EXPERIMENT_CLOSURE_REPORT.md`](docs/V9_EXPERIMENT_CLOSURE_REPORT.md) — ผลทดลองจริง `v9` และข้อสรุป `CLOSED_FAIL`

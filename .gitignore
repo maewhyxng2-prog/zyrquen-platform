@@ -36,8 +36,9 @@ artifacts/
 *.ckpt
 *.npz
 node_modules/
-package-lock.json
-!apps/web/package-lock.json
+bun.lock
+bun.lockb
+# Root package-lock.json must stay tracked for reproducible `npm ci`
 # --- Pilot1 / local-only training artifacts - never in Git ---
 eval/
 eval_reports/

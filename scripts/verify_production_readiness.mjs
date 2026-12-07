@@ -543,14 +543,37 @@ function readTextIfExists(relPath) {
   return fs.existsSync(abs) ? fs.readFileSync(abs, 'utf-8') : '';
 }
 
+function hasBrokenRelativeLinks(relMdPath) {
+  const raw = readTextIfExists(relMdPath);
+  if (!raw) return [];
+  const baseDir = path.dirname(path.join(ROOT_DIR, relMdPath));
+  const broken = [];
+  for (const match of raw.matchAll(/\[[^\]]+\]\(([^)#]+)(?:#[^)]*)?\)/g)) {
+    const target = match[1].trim();
+    if (!target || target.startsWith('http://') || target.startsWith('https://') || target.startsWith('mailto:')) {
+      continue;
+    }
+    const fromRoot = path.join(ROOT_DIR, target);
+    const fromDoc = path.join(baseDir, target);
+    if (!fs.existsSync(fromRoot) && !fs.existsSync(fromDoc)) {
+      broken.push(target);
+    }
+  }
+  return broken;
+}
+
 function verifyRepoAlignment() {
   const readme = readTextIfExists('README.md');
   const compose = readTextIfExists('docker-compose.yml');
   const cloudDocs = readTextIfExists('docs/CLOUD_DEPLOYMENT.md');
+  const archDocs = readTextIfExists('docs/ARCHITECTURE.md');
+  const gitignore = readTextIfExists('.gitignore');
   const ciYml = readTextIfExists('.github/workflows/ci.yml');
   const nodeYml = readTextIfExists('.github/workflows/node.js.yml');
   const nextYml = readTextIfExists('.github/workflows/nextjs.yml');
   const apiYml = readTextIfExists('.github/workflows/api-tests.yml');
+  const securityYml = readTextIfExists('.github/workflows/security.yml');
+  const brokenReadmeLinks = hasBrokenRelativeLinks('README.md');
 
   const checks = {
     readme_aligned:
@@ -558,7 +581,8 @@ function verifyRepoAlignment() {
       readme.includes('server.ts') &&
       readme.includes('503') &&
       !readme.includes('apps/web/Dockerfile') &&
-      !readme.includes('apps/api/Dockerfile'),
+      !readme.includes('apps/api/Dockerfile') &&
+      brokenReadmeLinks.length === 0,
     docker_compose_aligned:
       Boolean(compose) &&
       compose.includes('server.ts') &&
@@ -572,6 +596,14 @@ function verifyRepoAlignment() {
       cloudDocs.includes('python_core/worker.py') &&
       cloudDocs.includes('503') &&
       cloudDocs.includes('ZYRQUEN_DATA_DIR'),
+    architecture_docs_aligned:
+      Boolean(archDocs) &&
+      archDocs.includes('server.ts') &&
+      archDocs.includes('503') &&
+      !archDocs.includes('Web Client & FastAPI Control Plane (`apps/web/`, `apps/api/`): Implemented'),
+    gitignore_tracks_package_lock:
+      Boolean(gitignore) &&
+      !/^\s*package-lock\.json\s*$/m.test(gitignore),
     ci_workflow_uses_npm_ci_and_smoke:
       Boolean(ciYml) &&
       (ciYml.includes('verify:ci-repro') || ciYml.includes('npm ci')) &&
@@ -589,6 +621,10 @@ function verifyRepoAlignment() {
       Boolean(apiYml) &&
       apiYml.includes('npm ci') &&
       apiYml.includes('verify_production_readiness.mjs'),
+    security_workflow_uses_npm_ci:
+      Boolean(securityYml) &&
+      securityYml.includes('npm ci') &&
+      !securityYml.includes('npm install'),
   };
 
   const failedChecks = Object.entries(checks)
@@ -599,6 +635,7 @@ function verifyRepoAlignment() {
     ok: failedChecks.length === 0,
     status: failedChecks.length === 0 ? 'ALIGNED' : 'DRIFT_DETECTED',
     checks,
+    broken_readme_links: brokenReadmeLinks,
     failed_checks: failedChecks,
   };
 }

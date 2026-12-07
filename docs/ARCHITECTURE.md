@@ -78,7 +78,7 @@ Build an independent, internet-connected, multi-user AI platform with its own na
 
 ## 8. Implementation Status
 Architecture specification: Defined.
-Web Client & FastAPI Control Plane (`apps/web/`, `apps/api/`): Implemented (Phase 10.9.9 Integration Gate `PASSED`; fails closed without mock backend).
+Root Web Client (`src/`), Express Gateway (`server.ts`), and Python Native Core (`python_core/`): Implemented (fails closed with HTTP 503 when Python worker is unavailable; legacy `apps/web/` Next.js and `apps/api/` FastAPI paths retired from active deploy topology).
 Native AI Core & Training Infrastructure (`apps/core/`, `phases/phase11.py`–`phases/phase20.py`): Code implemented (Phase 11–20 `60/60` local unit tests; no trained ZYRQUEN model weights bundled).
 Model Capability Progression (`v7` → `v8` → `v9` → `NGI`): `v7` baseline & `v8` Attention + Pointer-Copy closed/frozen (`docs/V8_SUMMARY.md`, `docs/V8_EXPERIMENT_CLOSURE_REPORT.md`); `v9` Generalization & Native Reasoning planned (`docs/V9_BLUEPRINT.md`, `docs/V9_EXPERIMENT_PLAN.md`, not yet trained).
 Cloud deployment & Public launch: Not yet provisioned or verified for production.

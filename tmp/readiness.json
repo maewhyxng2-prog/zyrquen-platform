@@ -1,12 +1,12 @@
 {
   "schema": "zyrquen.tmp_build_readiness.v2",
-  "generated_at": "2026-12-07T07:13:38.463Z",
+  "generated_at": "2026-12-07T07:30:20.741Z",
   "node_version": "v22.23.5",
   "lint": {
     "skipped": false,
     "ok": true,
     "tsc_ok": true,
-    "duration_ms": 25056,
+    "duration_ms": 24564,
     "errors": 0,
     "warnings": 14,
     "status": "PASS_WITH_WARNINGS",
@@ -101,7 +101,7 @@
     "target": "frontend_root (Vite + React SPA)",
     "status": "READY",
     "build_success": true,
-    "build_duration_ms": 1912,
+    "build_duration_ms": 2127,
     "build_error": null,
     "source_file_count": 65,
     "source_total_bytes": 2423466,
@@ -241,7 +241,7 @@
             "checkpoints": 0,
             "datasets": 0
           },
-          "timestamp": "2026-12-07T07:13:37.788Z"
+          "timestamp": "2026-12-07T07:30:20.030Z"
         },
         "manifest_status": 200,
         "manifest_native_core_status": "ready",
@@ -255,7 +255,7 @@
         "health_payload": {
           "ok": false,
           "nativeCore": "offline",
-          "timestamp": "2026-12-07T07:13:38.350Z"
+          "timestamp": "2026-12-07T07:30:20.612Z"
         },
         "manifest_status": 503,
         "manifest_native_core_status": "offline",
@@ -372,11 +372,15 @@
       "readme_aligned": true,
       "docker_compose_aligned": true,
       "cloud_deployment_docs_aligned": true,
+      "architecture_docs_aligned": true,
+      "gitignore_tracks_package_lock": true,
       "ci_workflow_uses_npm_ci_and_smoke": true,
       "nodejs_workflow_uses_npm_ci_and_503_test": true,
       "nextjs_legacy_workflow_isolated": true,
-      "api_tests_workflow_uses_npm_ci_and_smoke": true
+      "api_tests_workflow_uses_npm_ci_and_smoke": true,
+      "security_workflow_uses_npm_ci": true
     },
+    "broken_readme_links": [],
     "failed_checks": []
   }
 }
