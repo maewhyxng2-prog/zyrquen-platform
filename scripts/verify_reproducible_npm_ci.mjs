@@ -21,6 +21,33 @@ function sha256File(filePath) {
   return hash.digest('hex');
 }
 
+function listMatches(list, value) {
+  // npm os/cpu/libc semantics: entries may be negated with "!"; a package is applicable if the
+  // value is not negated and (when there are positive entries) is among them.
+  const neg = list.filter((x) => x.startsWith('!')).map((x) => x.slice(1));
+  const pos = list.filter((x) => !x.startsWith('!'));
+  if (neg.includes(value)) return false;
+  return pos.length === 0 || pos.includes(value);
+}
+
+function currentLibc() {
+  if (process.platform !== 'linux') return null;
+  try {
+    return process.report.getReport().header.glibcVersionRuntime ? 'glibc' : 'musl';
+  } catch {
+    return null;
+  }
+}
+
+// True when a lock entry is restricted to another platform, so npm ci legitimately does not install it.
+function notApplicableHere(meta) {
+  if (Array.isArray(meta.os) && !listMatches(meta.os, process.platform)) return true;
+  if (Array.isArray(meta.cpu) && !listMatches(meta.cpu, process.arch)) return true;
+  const libc = currentLibc();
+  if (Array.isArray(meta.libc) && libc && !listMatches(meta.libc, libc)) return true;
+  return false;
+}
+
 function parseArgs(argv) {
   const opts = {
     skipInstall: argv.includes('--skip-install'),
@@ -175,6 +202,7 @@ function main() {
 
     const instMeta = installedPackages[pkgKey];
     if (!instMeta) {
+      if (notApplicableHere(meta)) continue;
       mismatches.push({ package: pkgKey, reason: 'missing_in_node_modules_lock' });
       continue;
     }
@@ -208,6 +236,7 @@ function main() {
 
     const diskPkgJson = path.join(ROOT_DIR, pkgKey, 'package.json');
     if (!fs.existsSync(diskPkgJson)) {
+      if (notApplicableHere(meta)) continue;
       missingOnDisk.push(pkgKey);
       continue;
     }
