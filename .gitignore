@@ -70,3 +70,6 @@ evidence/
 recovery-import/
 anchored38056.json
 step37456.json
+colab_forensic_audit.json
+forensic_audit.py
+forensic_closure_blocked.json
