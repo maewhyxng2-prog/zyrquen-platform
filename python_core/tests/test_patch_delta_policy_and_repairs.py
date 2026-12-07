@@ -29,10 +29,15 @@ class DeltaPolicyTests(unittest.TestCase):
         after = "import pathlib\nx = getattr(a, 'b')\ny = eval('1')\n"
         self.assertFalse(inspect_patch_delta_policy(before, after)["ok"])
 
-    def test_unparseable_original_only_accepts_colon_only_edit(self):
+    def test_unparseable_original_clean_colon_repair_passes_strict_policy(self):
         before = "if x\n    pass\n"
         self.assertTrue(inspect_patch_delta_policy(before, "if x:\n    pass\n")["ok"])
         self.assertFalse(inspect_patch_delta_policy(before, "import os\nif x:\n    pass\n")["ok"])
+
+    def test_colon_repair_that_activates_hidden_banned_statement_is_refused(self):
+        before = "if True\n    import subprocess\n"
+        after = "if True:\n    import subprocess\n"
+        self.assertFalse(inspect_patch_delta_policy(before, after)["ok"])
 
 
 class ColonRepairTests(unittest.TestCase):

@@ -115,12 +115,9 @@ def inspect_patch_delta_policy(before: str, after: str) -> dict[str, Any]:
     if "SyntaxError" in " ".join(after_pol.get("violations") or []):
         return after_pol
     if inspect_sandbox_code_policy(before).get("syntax", {}).get("status") != "valid":
-        # The original cannot be parsed, so there is no violation baseline. Accept only a
-        # punctuation-only edit (the two texts are identical once every ':' is removed): it
-        # cannot add an import, call or attribute, so it cannot add a policy violation.
-        if after.replace(":", "") == before.replace(":", "") and after.count(":") > before.count(":"):
-            return {"ok": True, "violations": [], "preexisting_tolerated": 0, "syntax": after_pol.get("syntax"),
-                    "note": "colon-only edit of an unparseable file"}
+        # The original cannot be parsed, so there is no violation baseline: a violation in `after`
+        # may have been hidden by the parse error (e.g. a restricted import behind a missing
+        # colon) and is only activated by the repair. Refuse; the strict result applies.
         return after_pol
     norm = lambda v: re.sub(r"\s*\(line \d+\)", "", str(v))
     before_pol = inspect_sandbox_code_policy(before)
