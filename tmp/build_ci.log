@@ -1,0 +1,12 @@
+[ZYRQUEN npm ci verification] started_at=2026-12-07T07:03:16.205Z
+node=v22.23.5 cwd=/app/applet
+package_json_sha256_before=a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e
+package_lock_sha256_before=12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2
+forbidden_lockfiles=[]
+--- npm ci --no-audit --no-fund (exit=0, duration_ms=10976) ---
+added 430 packages in 11s
+package_lock_sha256_after=12a5cfce21070f3b63fd0a167dcd4aa624a99ad80b07b2c8846e0123d9519ad2 immutable=true
+--- verification summary ---
+packages_verified=436 mismatches=0 missing_on_disk=0
+npm_ls_ok=true problems=[]
+verdict=PASS completed_at=2026-12-07T07:03:28.082Z

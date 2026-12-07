@@ -11,7 +11,9 @@
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters && eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "verify:ci-repro": "node scripts/verify_reproducible_npm_ci.mjs",
+    "verify:prod": "node scripts/verify_production_readiness.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
