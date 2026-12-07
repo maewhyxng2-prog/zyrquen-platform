@@ -1934,12 +1934,16 @@ export function runFallbackDbBridge(action: string, payload: AnyRecord = {}): An
     action === 'iw_verify_run' ||
     action === 'iw_curate_learning' ||
     action === 'iw_train_candidate' ||
-    action === 'iw_promote_checkpoint'
+    action === 'iw_promote_checkpoint' ||
+    action === 'v2_step10056_status' ||
+    action === 'v2_step10056_request_approval' ||
+    action === 'v2_step10056_decide_approval' ||
+    action === 'v2_step10056_resume_train'
   ) {
     return {
       ok: false,
       status: 'BLOCKED',
-      error: 'Intelligence Workflow verification & Tier-2 learning pipeline require Python 3.11+ Native Core.',
+      error: 'Intelligence Workflow verification, V2 Checkpoint 10056 resume, and Tier-2 governance require Python 3.11+ Native Core.',
     };
   }
 

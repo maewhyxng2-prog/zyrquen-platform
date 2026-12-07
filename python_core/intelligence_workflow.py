@@ -335,6 +335,30 @@ def _get_native_capability_honesty(conn: sqlite3.Connection) -> dict[str, Any]:
         if eval_rows
         else "No persisted Native Model evaluation found; Native Model cannot claim unverified capability support."
     )
+    from v2_resume_bridge import (
+        STEP10056_EXPECTED_SHA256,
+        _sha256_file as _v2_sha256_file,
+        _summarize_governance_state,
+        probe_cuda_and_torch,
+        resolve_step10056_checkpoint_path,
+    )
+
+    step10056_path = resolve_step10056_checkpoint_path()
+    step10056_sha_ok = False
+    if step10056_path is not None:
+        try:
+            step10056_sha_ok = _v2_sha256_file(step10056_path) == STEP10056_EXPECTED_SHA256
+        except Exception:
+            step10056_sha_ok = False
+    cuda_probe = probe_cuda_and_torch()
+    data_dir_env = Path(os.environ.get("ZYRQUEN_DATA_DIR") or (REPO_ROOT / "data"))
+    gov_summary = _summarize_governance_state(data_dir_env)
+
+    try:
+        step10056_rel = str(step10056_path.relative_to(REPO_ROOT)) if step10056_path else None
+    except ValueError:
+        step10056_rel = str(step10056_path) if step10056_path else None
+
     return {
         "total_checkpoints": len(ckpt_rows),
         "active_checkpoint": ckpt_by_id.get(active_ckpt_id) if active_ckpt_id else None,
@@ -346,6 +370,16 @@ def _get_native_capability_honesty(conn: sqlite3.Connection) -> dict[str, Any]:
         "has_active_neural_checkpoint": has_active_neural,
         "last_retention_eval": last_retention or None,
         "honesty_guard": honest_claim_note,
+        "v2_step10056": {
+            "trainer_class": "PureContinualTrainerV2",
+            "model_class": "PureNativeTransformerLMV2",
+            "checkpoint_present": step10056_path is not None,
+            "checkpoint_path": step10056_rel,
+            "sha256_verified": step10056_sha_ok,
+            "cuda_available": cuda_probe["cuda_available"],
+            "torch_installed": cuda_probe["torch_installed"],
+            "tier2_secret_configured": gov_summary["secret_configured"],
+        },
     }
 
 
@@ -2319,6 +2353,12 @@ def train_candidate_checkpoint_tier2(
     payload: dict[str, Any],
 ) -> dict[str, Any]:
     init_workflow_intelligence_schema(conn)
+    if str(payload.get("trainer_engine") or "").strip() == "v2_step10056" or payload.get("checkpoint_step") == 10056:
+        from v2_resume_bridge import execute_v2_step10056_resume_training
+
+        data_dir_path = Path(payload.get("data_dir") or Path(checkpoint_dir).parent)
+        return execute_v2_step10056_resume_training(conn, checkpoint_dir, data_dir_path, payload)
+
     user_role = str(payload.get("user_role") or "user").lower()
     user_id = str(payload.get("user_id") or "system")
     actor_email = str(payload.get("actor_email") or "unknown")

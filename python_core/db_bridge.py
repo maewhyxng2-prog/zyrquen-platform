@@ -58,6 +58,12 @@ from tool_center import (
     run_self_improvement_evaluation,
 )
 from restoreproof_backend.bridge import handle_restoreproof_bridge
+from v2_resume_bridge import (
+    decide_v2_step10056_approval,
+    execute_v2_step10056_resume_training,
+    inspect_v2_step10056_status,
+    request_v2_step10056_approval,
+)
 
 
 _EXPORT_SECRET_PATTERNS = (
@@ -2805,6 +2811,23 @@ def handle_action(action: str, payload: dict) -> dict:
 
     if action == "iw_promote_checkpoint":
         res = promote_candidate_checkpoint_tier2(conn, payload)
+        conn.close()
+        return res
+
+    if action == "v2_step10056_status":
+        conn.close()
+        return inspect_v2_step10056_status(DATA_DIR)
+
+    if action == "v2_step10056_request_approval":
+        conn.close()
+        return request_v2_step10056_approval(DATA_DIR, payload)
+
+    if action == "v2_step10056_decide_approval":
+        conn.close()
+        return decide_v2_step10056_approval(DATA_DIR, payload)
+
+    if action == "v2_step10056_resume_train":
+        res = execute_v2_step10056_resume_training(conn, CHECKPOINT_DIR, DATA_DIR, payload)
         conn.close()
         return res
 

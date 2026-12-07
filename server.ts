@@ -4285,6 +4285,141 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     }
   );
 
+  app.get('/api/native/v2/step10056/status', requireAuth, async (_req: AuthedRequest, res: Response) => {
+    const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+      action: 'v2_step10056_status',
+      payload: {},
+    });
+    res.status(result.ok ? 200 : 503).json(result);
+  });
+
+  app.post('/api/native/v2/step10056/governance/request', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const roundNumber = Number(body.roundNumber ?? body.round_number ?? 1);
+    const resumeCheckpointPath =
+      typeof (body.resumeCheckpointPath ?? body.resume_checkpoint_path) === 'string'
+        ? String(body.resumeCheckpointPath ?? body.resume_checkpoint_path).trim().slice(0, 512)
+        : undefined;
+    const result = await runPythonScript<{
+      ok: boolean;
+      status?: string;
+      reason?: string;
+      approval?: { id?: string };
+      error?: string;
+    }>('db_bridge.py', {
+      action: 'v2_step10056_request_approval',
+      payload: {
+        user_id: req.user!.id,
+        round_number: roundNumber,
+        ...(resumeCheckpointPath ? { resume_checkpoint_path: resumeCheckpointPath } : {}),
+        dataset_preset: String(body.datasetPreset ?? body.dataset_preset ?? 'scaled_coding_repair').slice(0, 64),
+        ttl_seconds: Number(body.ttlSeconds ?? body.ttl_seconds ?? 3600),
+      },
+    });
+    if (!result.ok) {
+      res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+      return;
+    }
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: 'TIER2_V2_STEP10056_APPROVAL_REQUESTED',
+        target: String(result.approval?.id || 'checkpoint:step10056'),
+        outcome: 'PENDING_APPROVAL',
+      },
+    });
+    res.status(201).json(result);
+  });
+
+  app.post(
+    '/api/native/v2/step10056/governance/decide',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const decision = body.decision === 'reject' ? 'reject' : body.decision === 'approve' ? 'approve' : '';
+      if (!decision) {
+        res.status(400).json({ ok: false, status: 'BLOCKED', error: "decision must be 'approve' or 'reject'." });
+        return;
+      }
+      const approvalId = String(body.approvalId ?? body.approval_id ?? '').trim().slice(0, 64);
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'v2_step10056_decide_approval',
+        payload: {
+          approval_id: approvalId,
+          decision,
+          admin_id: req.user!.id,
+          user_role: req.user!.role,
+          reason: String(body.reason ?? '').slice(0, 400),
+        },
+      });
+      if (!result.ok) {
+        res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+        return;
+      }
+      await runPythonScript('db_bridge.py', {
+        action: 'log_audit',
+        payload: {
+          actor_id: req.user!.id,
+          actor_email: req.user!.email,
+          action: `TIER2_V2_STEP10056_APPROVAL_${decision.toUpperCase()}`,
+          target: approvalId,
+          outcome: String(result.status || decision.toUpperCase()),
+        },
+      });
+      res.json(result);
+    }
+  );
+
+  app.post(
+    '/api/native/v2/step10056/resume-train',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const approvalId = String(body.approvalId ?? body.approval_id ?? '').trim().slice(0, 64);
+      const roundNumber = Number(body.roundNumber ?? body.round_number ?? 1);
+      const resumeCheckpointPath =
+        typeof (body.resumeCheckpointPath ?? body.resume_checkpoint_path) === 'string'
+          ? String(body.resumeCheckpointPath ?? body.resume_checkpoint_path).trim().slice(0, 512)
+          : undefined;
+      const checkpointEveryRaw = body.checkpointEvery ?? body.checkpoint_every;
+      const result = await runPythonScript<{
+        ok: boolean;
+        status?: string;
+        reason?: string;
+        candidate_checkpoint?: { id?: string };
+        error?: string;
+      }>('db_bridge.py', {
+        action: 'v2_step10056_resume_train',
+        payload: {
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+          actor_email: req.user!.email,
+          approval_id: approvalId,
+          round_number: roundNumber,
+          ...(resumeCheckpointPath ? { resume_checkpoint_path: resumeCheckpointPath } : {}),
+          ...(checkpointEveryRaw !== undefined ? { checkpoint_every: Number(checkpointEveryRaw) } : {}),
+          ...(body.runUnseenEval !== undefined ? { run_unseen_eval: Boolean(body.runUnseenEval) } : {}),
+          dataset_preset: String(body.datasetPreset ?? body.dataset_preset ?? 'scaled_coding_repair').slice(0, 64),
+          steps: Number(body.steps ?? 500),
+          batch_size: Number(body.batchSize ?? body.batch_size ?? 2),
+          replay_ratio: Number(body.replayRatio ?? body.replay_ratio ?? 0.25),
+          require_cuda: true,
+        },
+      });
+      if (!result.ok) {
+        const httpStatus =
+          result.status === 'WAITING_FOR_CUDA' ? 409 : result.status === 'BLOCKED' ? 403 : 400;
+        res.status(httpStatus).json(result);
+        return;
+      }
+      res.status(201).json(result);
+    }
+  );
+
   app.get('/api/admin/audit-logs', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
     const requestedLimit = Number(req.query.limit ?? 500);
     const limit = Number.isFinite(requestedLimit)
