@@ -115,10 +115,36 @@ def inspect_patch_delta_policy(before: str, after: str) -> dict[str, Any]:
     if "SyntaxError" in " ".join(after_pol.get("violations") or []):
         return after_pol
     if inspect_sandbox_code_policy(before).get("syntax", {}).get("status") != "valid":
-        # The original cannot be parsed, so there is no violation baseline: a violation in `after`
-        # may have been hidden by the parse error (e.g. a restricted import behind a missing
-        # colon) and is only activated by the repair. Refuse; the strict result applies.
-        return after_pol
+        # The original cannot be parsed, so there is no violation baseline. Accept only a
+        # colon-only edit (identical once every ':' is removed). Such an edit adds no text, but it
+        # can ACTIVATE code that the parse error hid (e.g. a restricted import under a header that
+        # was missing its colon). So refuse any violation that sits on a line that gained a colon
+        # or inside the indented block under it; violations elsewhere are text already in the file.
+        if after.replace(":", "") != before.replace(":", "") or after.count(":") <= before.count(":"):
+            return after_pol
+        b_lines, a_lines = before.splitlines(), after.splitlines()
+        if len(b_lines) != len(a_lines):
+            return after_pol
+        indent = lambda t: len(t) - len(t.lstrip())
+        activated: set[int] = set()
+        for i, (bl, al) in enumerate(zip(b_lines, a_lines)):
+            if al.count(":") > bl.count(":"):
+                activated.add(i + 1)
+                base_ind = indent(al)
+                for j in range(i + 1, len(a_lines)):
+                    if a_lines[j].strip() and indent(a_lines[j]) <= base_ind:
+                        break
+                    activated.add(j + 1)
+        bad = []
+        for v in after_pol.get("violations") or []:
+            m = re.search(r"\(line (\d+)\)", str(v))
+            if not m or int(m.group(1)) in activated:
+                bad.append(v)
+        if bad:
+            return {"ok": False, "violations": bad, "syntax": after_pol.get("syntax"),
+                    "note": "colon repair activates a policy violation"}
+        return {"ok": True, "violations": [], "preexisting_tolerated": len(after_pol.get("violations") or []),
+                "syntax": after_pol.get("syntax"), "note": "colon-only edit; violations are outside the repaired blocks"}
     norm = lambda v: re.sub(r"\s*\(line \d+\)", "", str(v))
     before_pol = inspect_sandbox_code_policy(before)
     base = Counter(norm(v) for v in (before_pol.get("violations") or []))

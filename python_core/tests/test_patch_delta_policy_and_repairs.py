@@ -29,15 +29,25 @@ class DeltaPolicyTests(unittest.TestCase):
         after = "import pathlib\nx = getattr(a, 'b')\ny = eval('1')\n"
         self.assertFalse(inspect_patch_delta_policy(before, after)["ok"])
 
-    def test_unparseable_original_clean_colon_repair_passes_strict_policy(self):
+    def test_unparseable_original_only_accepts_colon_only_edit(self):
         before = "if x\n    pass\n"
         self.assertTrue(inspect_patch_delta_policy(before, "if x:\n    pass\n")["ok"])
         self.assertFalse(inspect_patch_delta_policy(before, "import os\nif x:\n    pass\n")["ok"])
 
     def test_colon_repair_that_activates_hidden_banned_statement_is_refused(self):
+        # A restricted statement under a header that lacked its colon is activated by the repair.
         before = "if True\n    import subprocess\n"
-        after = "if True:\n    import subprocess\n"
+        self.assertFalse(inspect_patch_delta_policy(before, "if True:\n    import subprocess\n")["ok"])
+        before = "if eval(x)\n    pass\n"
+        self.assertFalse(inspect_patch_delta_policy(before, "if eval(x):\n    pass\n")["ok"])
+        before = "def f(a):\n    if a\n        for i in a:\n            import os\n"
+        after = "def f(a):\n    if a:\n        for i in a:\n            import os\n"
         self.assertFalse(inspect_patch_delta_policy(before, after)["ok"])
+
+    def test_colon_repair_tolerates_violations_outside_the_repaired_block(self):
+        before = "import pathlib\n\ndef f(a):\n    if a\n        return a\n"
+        after = "import pathlib\n\ndef f(a):\n    if a:\n        return a\n"
+        self.assertTrue(inspect_patch_delta_policy(before, after)["ok"])
 
 
 class ColonRepairTests(unittest.TestCase):
