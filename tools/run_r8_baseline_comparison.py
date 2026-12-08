@@ -248,6 +248,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         json.dumps(
             {
                 "overall_status": bundle.get("overall_status"),
+                "block_reasons": bundle.get("block_reasons"),
                 "comparison": bundle.get("comparison"),
                 "evidence_file_path": bundle.get("evidence_file_path"),
                 "evidence_file_sha256": bundle.get("evidence_file_sha256"),
