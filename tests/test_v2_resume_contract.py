@@ -227,12 +227,30 @@ def test_v11_data_adapter_checks_template_and_manifest_integrity(tmp_path):
 def test_resume_training_budget_allows_cuda_target_step_30056_without_loosening_cpu():
     validate_resume_training_budget(
         parameter_count=24_024,
-        max_sequence_tokens=256,
+        max_sequence_tokens=1099,
         batch_size=2,
         additional_steps=20_000,
         chunk_steps=50,
         backend="cuda",
     )
+    with pytest.raises(ValueError, match="sequence length"):
+        validate_resume_training_budget(
+            parameter_count=24_024,
+            max_sequence_tokens=2049,
+            batch_size=2,
+            additional_steps=20_000,
+            chunk_steps=50,
+            backend="cuda",
+        )
+    with pytest.raises(ValueError, match="sequence length"):
+        validate_resume_training_budget(
+            parameter_count=24_024,
+            max_sequence_tokens=257,
+            batch_size=2,
+            additional_steps=1,
+            chunk_steps=1,
+            backend="pure",
+        )
     with pytest.raises(ValueError, match="new steps"):
         validate_resume_training_budget(
             parameter_count=24_024,

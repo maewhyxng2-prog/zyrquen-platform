@@ -95,6 +95,7 @@ except ImportError:
 
 MAX_CUDA_BATCH_SIZE = 64
 MAX_CUDA_RESUME_STEPS = 50_000
+MAX_CUDA_SEQUENCE_LENGTH = 2048
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 
@@ -277,6 +278,7 @@ def validate_resume_training_budget(
     backend: str = "pure",
 ) -> None:
     is_cuda = str(backend).strip().lower() == "cuda"
+    seq_cap = MAX_CUDA_SEQUENCE_LENGTH if is_cuda else MAX_CPU_SEQUENCE_LENGTH
     batch_cap = MAX_CUDA_BATCH_SIZE if is_cuda else MAX_CPU_BATCH_SIZE
     steps_cap = MAX_CUDA_RESUME_STEPS if is_cuda else MAX_V10_STEPS
 
@@ -284,9 +286,9 @@ def validate_resume_training_budget(
         raise ValueError(
             f"parameter count {parameter_count} exceeds cap {MAX_CPU_MODEL_PARAMETERS}"
         )
-    if max_sequence_tokens <= 0 or max_sequence_tokens > MAX_CPU_SEQUENCE_LENGTH:
+    if max_sequence_tokens <= 0 or max_sequence_tokens > seq_cap:
         raise ValueError(
-            f"sequence length {max_sequence_tokens} exceeds cap {MAX_CPU_SEQUENCE_LENGTH}"
+            f"sequence length {max_sequence_tokens} exceeds cap {seq_cap}"
         )
     if batch_size <= 0 or batch_size > batch_cap:
         raise ValueError(f"batch_size must be in [1, {batch_cap}]")
