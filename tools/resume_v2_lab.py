@@ -57,6 +57,13 @@ if __name__ == "__main__":
     _bootstrap_cuda_env_from_argv(sys.argv[1:])
 
 from v2.zyrquen_v2_pure import PureContinualTrainerV2  # noqa: E402
+from tools.training_gate import (  # noqa: E402
+    EXIT_CODE_NOT_AUTHORIZED,
+    TrainingNotAuthorized,
+    add_gate_arguments,
+    authorize_training,
+    training_requested as gate_training_requested,
+)
 from v2.zyrquen_v2_trainer import ByteTokenizer  # noqa: E402
 from tools.resume_training import configure_training_environment  # noqa: E402
 from tools.training.verify_checkpoints import verify_checkpoints  # noqa: E402
@@ -542,6 +549,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Optional deterministic RNG seed override after reload",
     )
+    add_gate_arguments(parser)
     args = parser.parse_args(argv)
 
     try:
@@ -610,6 +618,22 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     print(f"[1/4] Selected checkpoint: {ckpt_path}")
     print(f"      Expected SHA-256  : {expected_sha or '(sidecar/manifest not recorded)'}")
+
+    if gate_training_requested(args):
+        try:
+            authorize_training(
+                approval_id=args.approval_id,
+                db_path=args.approval_db,
+                checkpoint_path=ckpt_path,
+                train_file=args.train_file,
+                target_step=args.target_step,
+                consume=False,
+            )
+        except TrainingNotAuthorized as exc:
+            print(f"[BLOCKED] Tier-2 training gate: {exc}", file=sys.stderr)
+            print("TRAINING: NOT RUN (no valid Tier-2 authorization)", file=sys.stderr)
+            return EXIT_CODE_NOT_AUTHORIZED
+        print("      Tier-2 gate       : ticket verified (read-only); will be consumed at first step")
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     dir_report = verify_checkpoints(
@@ -862,6 +886,20 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     prefix = args.run_prefix or f"v2_teacher_transfer_run{start_step}"
+    try:
+        consumed = authorize_training(
+            approval_id=args.approval_id,
+            db_path=args.approval_db,
+            checkpoint_path=ckpt_path,
+            train_file=args.train_file,
+            target_step=args.target_step,
+            consume=True,
+        )
+    except TrainingNotAuthorized as exc:
+        print(f"[BLOCKED] Tier-2 training gate (consume): {exc}", file=sys.stderr)
+        print("TRAINING: NOT RUN (ticket could not be consumed)", file=sys.stderr)
+        return EXIT_CODE_NOT_AUTHORIZED
+    print(f"      Tier-2 ticket     : consumed id={consumed['id']} scope={consumed['scope']}")
     print(f"[4/4] Continuing training from step {start_step} -> {args.target_step} ({len(train_texts)} examples)")
 
     while trainer.global_step < args.target_step:

@@ -4,8 +4,10 @@ import gzip
 import io
 import json
 import sys
+import os
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -17,6 +19,42 @@ if str(PYTHON_CORE) not in sys.path:
     sys.path.insert(0, str(PYTHON_CORE))
 
 from tools.resume_v2_lab import KNOWN_CHECKPOINT_SHA256, main as resume_lab_main, sha256_file
+from apps.core.workflow import WorkflowGovernance, WorkflowStepSpec, WorkflowStore
+from tools.training_gate import ACTION_TYPE, STEP_KEY, build_training_scope, file_sha256
+
+_TEST_APPROVAL_SECRET = "unit-test-resume-lab-secret-0123456789"
+
+
+def _run_main(argv: list[str]) -> int:
+    """Run resume_v2_lab.main; training runs get a real, exactly-scoped Tier-2 ticket first.
+
+    Verify-only runs are passed through untouched (they never need a ticket).
+    """
+    if "--train-file" not in argv or "--target-step" not in argv or "--verify-only" in argv:
+        return resume_lab_main(argv)
+    ckpt = Path(argv[argv.index("--checkpoint") + 1])
+    train = Path(argv[argv.index("--train-file") + 1])
+    target = int(argv[argv.index("--target-step") + 1])
+    with tempfile.TemporaryDirectory() as gate_td:
+        db = Path(gate_td) / "gate.db"
+        store = WorkflowStore(db)
+        gov = WorkflowGovernance(store, approval_secret=_TEST_APPROVAL_SECRET, require_explicit_secret=True)
+        step = WorkflowStepSpec(
+            step_key=STEP_KEY, handler_key="train.execute", tier="tier2_approval", action_type=ACTION_TYPE
+        )
+        run, _ = store.create_run(
+            workflow_key="training.run", workflow_version="1", trigger_type="manual",
+            trigger_payload={}, steps=[step.to_dict()], requested_by_user_id="requester",
+        )
+        scope = build_training_scope(
+            checkpoint_sha256=file_sha256(ckpt), train_file_sha256=file_sha256(train), target_step=target
+        )
+        pending = gov.ensure_pending_approval(
+            run_id=run["id"], step=step, requested_by_user_id="requester", scope=scope, ttl_seconds=3600
+        )
+        gov.decide_approval(pending["id"], approve=True, approver_user_id="admin-1", approver_role="admin")
+        with mock.patch.dict(os.environ, {"ZYRQUEN_APPROVAL_SECRET": _TEST_APPROVAL_SECRET}):
+            return resume_lab_main(argv + ["--approval-id", pending["id"], "--approval-db", str(db)])
 from v2.zyrquen_v2_pure import PureContinualTrainerV2, PureNativeTransformerLMV2, PureZyrquenV2Config
 from v2.zyrquen_v2_trainer import ByteTokenizer
 
@@ -85,7 +123,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
             # 1) Constant LR override (--lr 0.0005 without --lr-decay)
             buf = io.StringIO()
             with redirect_stdout(buf):
-                rc = resume_lab_main(
+                rc = _run_main(
                     [
                         "--out-dir",
                         str(out_dir),
@@ -121,7 +159,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
             # 2) Cosine decay from resumed step 12 -> 16
             buf = io.StringIO()
             with redirect_stdout(buf):
-                rc = resume_lab_main(
+                rc = _run_main(
                     [
                         "--out-dir",
                         str(out_dir),
@@ -159,7 +197,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
             # 3) Linear decay from resumed step 12 -> 16
             buf = io.StringIO()
             with redirect_stdout(buf):
-                rc = resume_lab_main(
+                rc = _run_main(
                     [
                         "--out-dir",
                         str(out_dir),
@@ -209,7 +247,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
 
             buf = io.StringIO()
             with redirect_stdout(buf):
-                rc = resume_lab_main(
+                rc = _run_main(
                     [
                         "--out-dir",
                         str(out_dir),
@@ -251,7 +289,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
 
             buf = io.StringIO()
             with redirect_stdout(buf):
-                rc = resume_lab_main(
+                rc = _run_main(
                     [
                         "--out-dir",
                         str(out_dir),
@@ -274,7 +312,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
                 "\n".join(json.dumps({"text": f"chunk continuation text {i}"}) for i in range(6)) + "\n",
                 encoding="utf-8",
             )
-            rc1 = resume_lab_main(
+            rc1 = _run_main(
                 [
                     "--out-dir",
                     str(out_dir),
@@ -303,7 +341,7 @@ class TestResumeV2LabLRAndRNG(unittest.TestCase):
             self.assertEqual(rc1, 0)
             # Continue chunk 14 -> 16 WITHOUT passing --lr or --lr-decay again
             ckpt_14 = out_dir / "branch_cont_step14.json.gz"
-            rc2 = resume_lab_main(
+            rc2 = _run_main(
                 [
                     "--out-dir",
                     str(out_dir),
