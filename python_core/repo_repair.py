@@ -241,10 +241,12 @@ def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, 
         "if tests_run == 0:\n"
         "    sys.exit(5)\n"
     )
-    cmd = [sys.executable, "-c", runner_code, *test_paths]
+    cmd = [sys.executable, "-B", "-c", runner_code, *test_paths]
+    env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     try:
         proc = subprocess.run(
-            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, check=False
+            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, env=env, check=False
         )
     except subprocess.TimeoutExpired:
         return {
@@ -274,8 +276,9 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     """Run the named tests with pytest (or Python 3.11 stdlib runner if pytest is unavailable). Never fakes PASS."""
     if importlib.util.find_spec("pytest") is None:
         return _run_repo_tests_stdlib(repo_root, test_paths)
-    cmd = [sys.executable, "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider", *test_paths]
+    cmd = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider", *test_paths]
     env = dict(os.environ)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
     # Prevent external global pytest11 plugins (e.g. langsmith/urllib3) from importing stdlib
     # modules before test collection and colliding with local workspace package names.
     env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
