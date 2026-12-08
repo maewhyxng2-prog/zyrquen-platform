@@ -646,7 +646,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"Backend verification failed: expected '{args.backend}', got '{reloaded['backend']}'"
         )
     if args.backend == "cuda":
-        if not trainer.model.is_cuda_backend():
+        if not trainer.model.is_cuda_backend:
             raise AssertionError(
                 f"CUDA backend verification failed: model device is {reloaded['device']}"
             )

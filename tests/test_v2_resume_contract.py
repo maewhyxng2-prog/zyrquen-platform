@@ -243,3 +243,33 @@ def test_resume_training_budget_allows_cuda_target_step_30056_without_loosening_
             backend="pure",
         )
 
+
+def test_resume_v2_lab_cuda_property_and_log_file_handling(tmp_path):
+    from pathlib import Path
+    import tools.resume_v2_lab as rvl
+
+    runner_src = Path(rvl.__file__).read_text(encoding="utf-8")
+    assert "is_cuda_backend(" not in runner_src
+
+    ckpt = Path(__file__).resolve().parent.parent / "resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz"
+    out_dir = tmp_path / "run_out"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "runner_console.log").write_text("console log\n", encoding="utf-8")
+
+    rc = rvl.main([
+        "--checkpoint", str(ckpt),
+        "--out-dir", str(out_dir),
+        "--backend", "pure",
+        "--verify-only",
+    ])
+    assert rc == 0
+
+    (out_dir / "corrupt_step99999.json.gz").write_bytes(b"corrupt")
+    rc_bad = rvl.main([
+        "--checkpoint", str(ckpt),
+        "--out-dir", str(out_dir),
+        "--backend", "pure",
+        "--verify-only",
+    ])
+    assert rc_bad == 2
+
