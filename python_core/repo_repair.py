@@ -198,8 +198,11 @@ def check_python_ast(repo_root: Path, files: list[str]) -> dict[str, Any]:
 def _queue_safe_bootstrap_prefix() -> str:
     return (
         "import os, sys\n"
-        "import queue as _stdlib_queue\n"
         "_repo = os.path.abspath(sys.argv[1])\n"
+        "_parent = os.path.dirname(_repo)\n"
+        "_orig_sys_path = list(sys.path)\n"
+        "sys.path[:] = [p for p in _orig_sys_path if p not in ('', '.') and os.path.abspath(p) not in (_repo, _parent)]\n"
+        "import queue as _stdlib_queue\n"
         "_q_dir = os.path.join(_repo, 'queue')\n"
         "if os.path.isdir(_q_dir):\n"
         "    _q_paths = list(getattr(_stdlib_queue, '__path__', []))\n"
@@ -217,6 +220,7 @@ def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, 
         + "import importlib.util, inspect, traceback, unittest\n"
         + "from pathlib import Path\n"
         + "os.chdir(_repo)\n"
+        + "sys.path[:] = _orig_sys_path\n"
         + "if _repo not in sys.path:\n"
         + "    sys.path.insert(0, _repo)\n"
         + "root = Path(_repo)\n"
@@ -301,6 +305,7 @@ def _pytest_queue_safe_bootstrap() -> str:
         _queue_safe_bootstrap_prefix()
         + "import pytest\n"
         + "os.chdir(_repo)\n"
+        + "sys.path[:] = _orig_sys_path\n"
         + "if _repo not in sys.path:\n"
         + "    sys.path.insert(0, _repo)\n"
         + "raise SystemExit(pytest.main(['-q', '-x', '--no-header', '-p', 'no:cacheprovider', *sys.argv[2:]]))\n"
