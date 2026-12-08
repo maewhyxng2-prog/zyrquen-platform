@@ -196,3 +196,50 @@ def test_v11_isolation_checks_entity_overlap(tmp_path):
     _write_v11_dataset(dataset_dir, shared_entity=True)
     with pytest.raises(ValueError, match="V11 dataset leakage detected"):
         validate_v11_dataset_isolation(dataset_dir)
+
+
+def test_v11_data_adapter_checks_template_and_manifest_integrity(tmp_path):
+    from apps.core.native.dataset_v11 import DataAdapter, DatasetLeakageError
+
+    clean_dir = tmp_path / "clean-adapter"
+    _write_v11_dataset(clean_dir)
+    splits, report = DataAdapter(clean_dir, verify_on_init=True).prepare_splits()
+    assert tuple(splits.keys()) == ("train", "validation", "unseen", "ood")
+    assert report.passed is True
+
+    tpl_dir = tmp_path / "tpl-leak"
+    _write_v11_dataset(tpl_dir, shared_template=True)
+    tpl_report = DataAdapter(tpl_dir).detect_leakage()
+    assert tpl_report.passed is False
+    assert any(v.startswith("template_leakage:") for v in tpl_report.violations)
+    with pytest.raises(DatasetLeakageError):
+        DataAdapter(tpl_dir).validate_no_leakage()
+
+    tamper_dir = tmp_path / "tamper-manifest"
+    _write_v11_dataset(tamper_dir)
+    manifest = json.loads((tamper_dir / "manifest.json").read_text(encoding="utf-8"))
+    manifest["files"]["train.jsonl"]["sha256"] = "0" * 64
+    (tamper_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        DataAdapter(tamper_dir).verify_manifest()
+
+
+def test_resume_training_budget_allows_cuda_target_step_30056_without_loosening_cpu():
+    validate_resume_training_budget(
+        parameter_count=24_024,
+        max_sequence_tokens=256,
+        batch_size=2,
+        additional_steps=20_000,
+        chunk_steps=50,
+        backend="cuda",
+    )
+    with pytest.raises(ValueError, match="new steps"):
+        validate_resume_training_budget(
+            parameter_count=24_024,
+            max_sequence_tokens=256,
+            batch_size=2,
+            additional_steps=20_000,
+            chunk_steps=50,
+            backend="pure",
+        )
+

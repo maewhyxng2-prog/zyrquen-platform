@@ -82,11 +82,19 @@ except ImportError:
         cap = max(1, min(MAX_CPU_THREADS, int(max_threads)))
         for env_key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
             _os.environ[env_key] = str(cap)
+        if torch_mod is None:
+            try:
+                import torch as torch_mod  # type: ignore
+            except ImportError:
+                torch_mod = None
         torch_threads: Optional[int] = None
         if torch_mod is not None and hasattr(torch_mod, "set_num_threads"):
             torch_mod.set_num_threads(cap)
             torch_threads = int(torch_mod.get_num_threads()) if hasattr(torch_mod, "get_num_threads") else cap
         return {"requested_threads": cap, "torch_threads": torch_threads}
+
+MAX_CUDA_BATCH_SIZE = 64
+MAX_CUDA_RESUME_STEPS = 50_000
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 
@@ -141,6 +149,7 @@ KNOWN_CHECKPOINT_SHA256: Dict[str, str] = {
     "v2_long9000_rng_step8125.json.gz": "62bdb0c453b8890dabd708d437c2d4c14b0ca14fb27b97415e86d59ec6f4845f",
     "v2_long9000_rng_step8550.json.gz": "6aeda362a920fa3f29fd12e4ec3c1a7eea6a6124fca4ad0234bcce5c9ce2b335",
     "v2_long9000_rng_step10000.json.gz": "803942ae5536954a24e9340f3b3e38ba247e054a62a7dfa566dd36caa9c361ed",
+    "v2_exp_from10026_step10056.json.gz": "54b9ef82807272a996591b47d59a22bab3ee9472237a11a1631591a54f7fb71f",
 }
 
 _STEP_RE = re.compile(r"_step(\d+)\.json\.gz$", re.IGNORECASE)
@@ -265,7 +274,12 @@ def validate_resume_training_budget(
     batch_size: int,
     additional_steps: int,
     chunk_steps: int,
+    backend: str = "pure",
 ) -> None:
+    is_cuda = str(backend).strip().lower() == "cuda"
+    batch_cap = MAX_CUDA_BATCH_SIZE if is_cuda else MAX_CPU_BATCH_SIZE
+    steps_cap = MAX_CUDA_RESUME_STEPS if is_cuda else MAX_V10_STEPS
+
     if parameter_count < 0 or parameter_count > MAX_CPU_MODEL_PARAMETERS:
         raise ValueError(
             f"parameter count {parameter_count} exceeds cap {MAX_CPU_MODEL_PARAMETERS}"
@@ -274,10 +288,10 @@ def validate_resume_training_budget(
         raise ValueError(
             f"sequence length {max_sequence_tokens} exceeds cap {MAX_CPU_SEQUENCE_LENGTH}"
         )
-    if batch_size <= 0 or batch_size > MAX_CPU_BATCH_SIZE:
-        raise ValueError(f"batch_size must be in [1, {MAX_CPU_BATCH_SIZE}]")
-    if additional_steps <= 0 or additional_steps > MAX_V10_STEPS:
-        raise ValueError(f"new steps must be in [1, {MAX_V10_STEPS}]")
+    if batch_size <= 0 or batch_size > batch_cap:
+        raise ValueError(f"batch_size must be in [1, {batch_cap}]")
+    if additional_steps <= 0 or additional_steps > steps_cap:
+        raise ValueError(f"new steps must be in [1, {steps_cap}]")
     if chunk_steps <= 0 or chunk_steps > MAX_V10_STEPS:
         raise ValueError(f"chunk_steps must be in [1, {MAX_V10_STEPS}]")
 
@@ -308,11 +322,17 @@ def validate_split_text_isolation(
 
 
 def validate_v11_dataset_isolation(dataset_dir: Path) -> Dict[str, Any]:
-    from apps.core.native.dataset_v11 import DataAdapter
+    from apps.core.native.dataset_v11 import DataAdapter, DatasetLeakageError
     from tools.gen_nagi_v11 import check_split_isolation
 
     adapter = DataAdapter(dataset_dir)
-    adapter.validate_no_leakage()
+    try:
+        adapter.validate_no_leakage()
+    except DatasetLeakageError as exc:
+        violations = getattr(exc, "violations", [])
+        if violations and all(v.startswith("template_leakage:") for v in violations):
+            raise ValueError(f"NAGI V11 split isolation failed: {exc}") from exc
+        raise
     splits = adapter.load_all_splits()
     try:
         audit = check_split_isolation(splits)
@@ -782,6 +802,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                 batch_size=args.batch_size,
                 additional_steps=args.target_step - trainer.global_step,
                 chunk_steps=args.chunk_steps,
+                backend=args.backend,
             )
         except (OSError, ValueError, KeyError) as exc:
             print(f"[ERROR] Resume preflight failed: {exc}", file=sys.stderr)
