@@ -14,6 +14,7 @@ import ast
 import difflib
 import hashlib
 import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -274,9 +275,13 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     if importlib.util.find_spec("pytest") is None:
         return _run_repo_tests_stdlib(repo_root, test_paths)
     cmd = [sys.executable, "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider", *test_paths]
+    env = dict(os.environ)
+    # Prevent external global pytest11 plugins (e.g. langsmith/urllib3) from importing stdlib
+    # modules before test collection and colliding with local workspace package names.
+    env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     try:
         proc = subprocess.run(
-            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, check=False
+            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, env=env, check=False
         )
     except subprocess.TimeoutExpired:
         return {"status": "FAIL", "returncode": None, "command": " ".join(cmd[2:]), "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s"}

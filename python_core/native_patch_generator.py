@@ -66,6 +66,12 @@ MAX_BATCH_SIZE = 4
 MAX_STEPS_PER_EXPERIMENT = 500
 MAX_NEW_SYNTHESIS_TOKENS = 96
 
+_MISSING_IMPORT_CAUSES = frozenset({
+    "missing_import",
+    "missing_safe_stdlib_import",
+    "missing_cross_file_import",
+})
+
 _ISOLATED_COPY_IGNORED = frozenset({
     ".git",
     "node_modules",
@@ -585,7 +591,7 @@ def _splice_synthesized_python(
     target_span = _find_target_symbol_ast_span(cleaned, symbol_hint=target_symbol)
     has_matching_fn = bool(target_span and target_span.get("name") == target_symbol)
 
-    if root_cause == "missing_import":
+    if root_cause in _MISSING_IMPORT_CAUSES:
         if not new_imports and not has_matching_fn:
             return None, "synthesized_missing_import_no_import"
         updated = before_src
@@ -653,7 +659,7 @@ def _attempt_native_constrained_synthesis(
 
     # Match training format (`FIX: file::sym | CAUSE: cause\n[imports\n]def ...`)
     # while keeping `ConstrainedSyntaxDecoder` focused strictly on pure Python syntax.
-    if root_cause == "missing_import":
+    if root_cause in _MISSING_IMPORT_CAUSES:
         prompt = f"{fix_header}{imports_block}"
         syntax_prefix = imports_block
     else:
@@ -711,7 +717,7 @@ def _attempt_native_constrained_synthesis(
         return {rel_file: new_file_src}, attempt_info
 
     # Native V1 continuation path
-    v1_prompt = prompt if root_cause == "missing_import" else f"{header}\n"
+    v1_prompt = prompt if root_cause in _MISSING_IMPORT_CAUSES else f"{header}\n"
     prompt_tok_len = len(loaded.tokenizer.encode(v1_prompt, add_bos=True, add_eos=False))
     v1_budget = min(
         MAX_NEW_SYNTHESIS_TOKENS if loaded.provenance["model_trained"] else 16,
@@ -738,7 +744,7 @@ def _attempt_native_constrained_synthesis(
             "accepted": False,
             "rejection_reason": cont.get("reason") or "empty_generation",
         }
-    gen_code = (syntax_prefix if root_cause == "missing_import" else f"{header}\n    ") + str(gen_suffix).lstrip()
+    gen_code = (syntax_prefix if root_cause in _MISSING_IMPORT_CAUSES else f"{header}\n    ") + str(gen_suffix).lstrip()
     ok_ast, ast_meta = ASTValidator.validate_code(gen_code)
     attempt_info = {
         "attempted": True,

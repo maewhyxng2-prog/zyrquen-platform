@@ -40,7 +40,8 @@ _IGNORED_DIRS = frozenset({
 })
 
 _TRACE_FRAME_RE = re.compile(r'File "([^"]+)", line (\d+)(?:, in (\S+))?')
-_EXC_LINE_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception))\s*(?::\s*(.*))?$")
+_PYTEST_TRACE_FRAME_RE = re.compile(r"^\s*([^\s:\"']+\.py):(\d+):(?:\s*(?:in\s+(\S+))?|$)")
+_EXC_LINE_RE = re.compile(r"^\s*(?:E\s+)?([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception))\s*(?::\s*(.*))?$")
 _IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{1,63}")
 _STOPWORDS = frozenset({
     "test", "tests", "error", "failed", "failure", "exception", "traceback",
@@ -376,10 +377,10 @@ def localize_bug(
             reasons.setdefault(key, []).append(f"AST SyntaxError at line {line_no}: {se.get('message')}")
             signals_used.append("syntax_error")
 
-    # 2. Parse Python stack traceback frames & exception lines
+    # 2. Parse Python stack traceback frames (unittest + pytest) & exception lines
     frames: list[tuple[str, int, str]] = []
     for line in err_text.splitlines():
-        m = _TRACE_FRAME_RE.search(line)
+        m = _TRACE_FRAME_RE.search(line) or _PYTEST_TRACE_FRAME_RE.match(line)
         if m:
             resolved = _resolve_trace_file(m.group(1), root, files_index)
             if resolved:

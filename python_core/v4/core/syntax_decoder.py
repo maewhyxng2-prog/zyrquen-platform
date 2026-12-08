@@ -51,8 +51,10 @@ class ConstrainedSyntaxDecoder:
             and not state.in_comment
             and state.current_indent <= state.indent_stack[-1]
         ):
-            # Disallow newline or non-whitespace characters until indentation grows
-            forbidden.append(ord("\n"))
+            # Only spaces or tabs are legal until indentation exceeds the enclosing block level
+            for tid in range(1, min(self.vocab_size, 256)):
+                if tid not in (ord(" "), ord("\t")):
+                    forbidden.append(tid)
             forbidden.append(self.eos_id)
 
         # Disallow EOS when brackets/strings are unclosed or AST is not yet complete
