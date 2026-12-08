@@ -132,6 +132,13 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
             train_f = tmp_path / "train.jsonl"
             train_f.write_text(json.dumps({"text": "def dummy(): return 1\n"}) + "\n", encoding="utf-8")
 
+            champ_sha = runner.sha256_file(champ)
+            cand_sha = runner.sha256_file(cand)
+            fake_r7["agents"][0]["checkpoint_sha256"] = cand_sha
+            fake_r7["agents"][1]["checkpoint_sha256"] = champ_sha
+            # Reverse order to verify array index is ignored and agent_id + SHA-256 matching works
+            fake_r7["agents"] = list(reversed(fake_r7["agents"]))
+
             with mock.patch.object(
                 runner.r6,
                 "evaluate_r6_unseen_generalization",
@@ -144,8 +151,8 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
                 bundle = runner.run_baseline_comparison(
                     champion_path=champ,
                     candidate_path=cand,
-                    champion_sha256=runner.sha256_file(champ),
-                    candidate_sha256=runner.sha256_file(cand),
+                    champion_sha256=champ_sha,
+                    candidate_sha256=cand_sha,
                     training_files=[train_f],
                     out_dir=tmp_path / "out",
                     include_native_synthesis=True,
@@ -167,6 +174,167 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
                 bundle["shared_conditions"]["training_corpus_for_leakage_audit"]["files"][0]["sha256"],
                 runner.sha256_file(train_f),
             )
+
+    def test_empty_training_corpus_blocks_fail_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            champ = tmp_path / "champ.json.gz"
+            cand = tmp_path / "cand.json.gz"
+            champ.write_bytes(b"champ")
+            cand.write_bytes(b"cand")
+            with mock.patch.object(runner, "DEFAULT_TRAINING_CANDIDATE_PATHS", (tmp_path / "nonexistent.jsonl",)):
+                bundle = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=runner.sha256_file(champ),
+                    candidate_sha256=runner.sha256_file(cand),
+                    training_files=[],
+                    out_dir=tmp_path / "out",
+                )
+            self.assertEqual(bundle["overall_status"], "BLOCKED")
+            self.assertTrue(Path(bundle["evidence_file_path"]).is_file())
+
+    def test_r6_requires_both_champion_and_candidate_pass(self) -> None:
+        pass_r6 = {
+            "status": "PASS",
+            "repairable_total": 4,
+            "repairable_passed": 4,
+            "repairable_pass_rate": 1.0,
+            "negative_total": 2,
+            "negative_abstained": 2,
+            "negative_abstention_rate": 1.0,
+            "regression_broken_count": 0,
+            "regression_break_rate": 0.0,
+            "localization_top1_rate": 1.0,
+            "localization_top3_rate": 1.0,
+            "avg_contrastive_margin": 0.3,
+            "attribution_summary": {
+                "synthesis_attempted_count": 6,
+                "synthesis_ast_valid_count": 4,
+                "synthesis_ast_valid_rate": 0.67,
+                "synthesis_accepted_count": 4,
+                "verified_native_synthesized_count": 4,
+                "verified_structural_reranked_count": 0,
+                "reranking_nonzero_margin_count": 4,
+                "reranking_positive_margin_count": 4,
+                "max_seq_len": 256,
+                "generation_budget_cap": 96,
+            },
+        }
+        unverified_r6 = dict(pass_r6)
+        unverified_r6["attribution_summary"] = {
+            "synthesis_attempted_count": 0,
+            "synthesis_ast_valid_count": 0,
+            "synthesis_ast_valid_rate": 0.0,
+            "synthesis_accepted_count": 0,
+            "verified_native_synthesized_count": 0,
+            "verified_structural_reranked_count": 4,
+            "reranking_nonzero_margin_count": 4,
+            "reranking_positive_margin_count": 4,
+            "max_seq_len": 256,
+            "generation_budget_cap": 96,
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            champ = tmp_path / "champ.json.gz"
+            cand = tmp_path / "cand.json.gz"
+            champ.write_bytes(b"champ")
+            cand.write_bytes(b"cand")
+            train_f = tmp_path / "train.jsonl"
+            train_f.write_text(json.dumps({"text": "def dummy(): return 1\n"}) + "\n", encoding="utf-8")
+
+            with mock.patch.object(
+                runner.r6,
+                "evaluate_r6_unseen_generalization",
+                side_effect=[pass_r6, unverified_r6, unverified_r6],
+            ):
+                bundle = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=runner.sha256_file(champ),
+                    candidate_sha256=runner.sha256_file(cand),
+                    training_files=[train_f],
+                    out_dir=tmp_path / "out",
+                    run_r7=False,
+                )
+            self.assertEqual(bundle["r6_unseen_eval"]["status"], "UNVERIFIED")
+            self.assertEqual(bundle["overall_status"], "UNVERIFIED")
+
+    def test_r7_sha256_mismatch_blocks_instead_of_trusting_array(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            champ = tmp_path / "champ.json.gz"
+            cand = tmp_path / "cand.json.gz"
+            champ.write_bytes(b"champ")
+            cand.write_bytes(b"cand")
+            train_f = tmp_path / "train.jsonl"
+            train_f.write_text(json.dumps({"text": "def dummy(): return 1\n"}) + "\n", encoding="utf-8")
+            bad_r7 = {
+                "status": "PASS",
+                "agents": [
+                    {"agent_id": "zyrquen_candidate_r1_r5", "checkpoint_sha256": "f" * 64},
+                    {"agent_id": "zyrquen_baseline_step8500", "checkpoint_sha256": runner.sha256_file(champ)},
+                ],
+            }
+            with mock.patch.object(runner.r7, "evaluate_r7_competitive_benchmark", return_value=bad_r7):
+                bundle = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=runner.sha256_file(champ),
+                    candidate_sha256=runner.sha256_file(cand),
+                    training_files=[train_f],
+                    out_dir=tmp_path / "out",
+                    run_r6=False,
+                    run_r7=True,
+                )
+            self.assertEqual(bundle["r7_competitive_benchmark"]["status"], "BLOCKED")
+            self.assertEqual(bundle["overall_status"], "BLOCKED")
+
+    def test_r7_preserves_blocked_and_unknown_becomes_unverified(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            champ = tmp_path / "champ.json.gz"
+            cand = tmp_path / "cand.json.gz"
+            champ.write_bytes(b"champ")
+            cand.write_bytes(b"cand")
+            train_f = tmp_path / "train.jsonl"
+            train_f.write_text(json.dumps({"text": "def dummy(): return 1\n"}) + "\n", encoding="utf-8")
+            champ_sha = runner.sha256_file(champ)
+            cand_sha = runner.sha256_file(cand)
+
+            with mock.patch.object(runner.r7, "evaluate_r7_competitive_benchmark", return_value={"status": "BLOCKED"}):
+                b1 = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=champ_sha,
+                    candidate_sha256=cand_sha,
+                    training_files=[train_f],
+                    out_dir=tmp_path / "out1",
+                    run_r6=False,
+                    run_r7=True,
+                )
+            self.assertEqual(b1["r7_competitive_benchmark"]["status"], "BLOCKED")
+
+            weird_r7 = {
+                "status": "SOMETHING_UNKNOWN",
+                "agents": [
+                    {"agent_id": "a1", "checkpoint_sha256": champ_sha, "task_resolution_rate": 1.0, "negative_abstention_rate": 1.0, "regression_break_rate": 0.0, "avg_contrastive_margin": 0.1},
+                    {"agent_id": "a2", "checkpoint_sha256": cand_sha, "task_resolution_rate": 1.0, "negative_abstention_rate": 1.0, "regression_break_rate": 0.0, "avg_contrastive_margin": 0.1},
+                ],
+            }
+            with mock.patch.object(runner.r7, "evaluate_r7_competitive_benchmark", return_value=weird_r7):
+                b2 = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=champ_sha,
+                    candidate_sha256=cand_sha,
+                    training_files=[train_f],
+                    out_dir=tmp_path / "out2",
+                    run_r6=False,
+                    run_r7=True,
+                )
+            self.assertEqual(b2["r7_competitive_benchmark"]["status"], "UNVERIFIED")
+            self.assertEqual(b2["overall_status"], "UNVERIFIED")
 
 
 if __name__ == "__main__":

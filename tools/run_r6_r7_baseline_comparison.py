@@ -147,10 +147,15 @@ def collect_training_corpus(explicit_files: Sequence[Path]) -> Dict[str, Any]:
             }
         )
 
-    if missing_explicit:
+    if missing_explicit or not dataset_records:
+        reason = (
+            f"Explicit training file(s) missing: {missing_explicit}"
+            if missing_explicit
+            else "No training dataset files found for mandatory leakage audit."
+        )
         return {
             "status": "BLOCKED",
-            "reason": f"Explicit training file(s) missing: {missing_explicit}",
+            "reason": reason,
             "dataset_files": dataset_records,
             "total_records": len(texts),
             "corpus_sha256": None,
@@ -158,8 +163,8 @@ def collect_training_corpus(explicit_files: Sequence[Path]) -> Dict[str, Any]:
         }
 
     return {
-        "status": "PASS" if dataset_records else "UNVERIFIED",
-        "reason": "loaded" if dataset_records else "no_training_files_found_on_disk",
+        "status": "PASS",
+        "reason": "loaded",
         "dataset_files": dataset_records,
         "total_records": len(texts),
         "corpus_sha256": sha256_json([r["sha256"] for r in dataset_records]),
@@ -170,7 +175,7 @@ def collect_training_corpus(explicit_files: Sequence[Path]) -> Dict[str, Any]:
 def _classify_r6_breakdown(r6_payload: Dict[str, Any], *, include_native_synthesis: bool) -> Dict[str, Any]:
     if r6_payload.get("status") == "BLOCKED_LEAKAGE_DETECTED":
         return {
-            "overall_pipeline_status": "BLOCKED",
+            "overall_status": "BLOCKED",
             "rule_based_pipeline_status": "BLOCKED",
             "neural_synthesis_status": "BLOCKED",
             "neural_reranking_status": "BLOCKED",
@@ -372,12 +377,19 @@ def run_baseline_comparison(
         "include_native_synthesis_in_r6": bool(include_native_synthesis),
     }
 
-    if champ_check["status"] == "BLOCKED" or cand_check["status"] == "BLOCKED" or corpus["status"] == "BLOCKED":
+    if (
+        champ_check["status"] != "PASS"
+        or cand_check["status"] != "PASS"
+        or corpus["status"] != "PASS"
+        or not corpus.get("texts")
+    ):
         block_reasons = [
             x["reason"]
             for x in (champ_check, cand_check, corpus)
-            if x.get("status") == "BLOCKED"
+            if x.get("status") != "PASS"
         ]
+        if corpus.get("status") == "PASS" and not corpus.get("texts"):
+            block_reasons.append("Verified training corpus contains zero usable records.")
         bundle: Dict[str, Any] = {
             "schema": "zyrquen.r6_r7_baseline_evidence.v1",
             "timestamp_utc": timestamp_utc,
@@ -441,7 +453,10 @@ def run_baseline_comparison(
             r6_overall = "BLOCKED"
         elif r6_champ_cls.get("overall_status") == "FAIL" or r6_cand_cls.get("overall_status") == "FAIL":
             r6_overall = "FAIL"
-        elif r6_champ_cls.get("overall_status") == "PASS" or r6_cand_cls.get("overall_status") == "PASS":
+        elif (
+            r6_champ_cls.get("overall_status") == "PASS"
+            and r6_cand_cls.get("overall_status") == "PASS"
+        ):
             r6_overall = "PASS"
         else:
             r6_overall = "UNVERIFIED"
@@ -465,35 +480,80 @@ def run_baseline_comparison(
             candidate_checkpoint_path=cand_check["path"],
             baseline_checkpoint_path=champ_check["path"],
         )
-        if r7_raw.get("status") == "BLOCKED_LEAKAGE_DETECTED":
-            r7_section = {"status": "BLOCKED", "raw": r7_raw}
+        r7_raw_status = str(r7_raw.get("status") or "UNVERIFIED").upper()
+        if r7_raw_status in ("BLOCKED", "BLOCKED_LEAKAGE_DETECTED"):
+            r7_section = {"status": "BLOCKED", "raw_status": r7_raw_status, "raw": r7_raw}
         else:
             agents = list(r7_raw.get("agents") or [])
-            cand_agent = agents[0] if len(agents) > 0 else {}
-            champ_agent = agents[1] if len(agents) > 1 else {}
-            cold_agent = agents[2] if len(agents) > 2 else {}
-            naive_agent = agents[3] if len(agents) > 3 else {}
-            loc_agent = agents[4] if len(agents) > 4 else {}
-
-            cand_r7_cls = _classify_r7_agent(cand_agent, "candidate_130056")
-            champ_r7_cls = _classify_r7_agent(champ_agent, "champion_110056")
-            cold_r7_cls = _classify_r7_agent(cold_agent, "untrained_native_cold_v4")
-            naive_r7_cls = _classify_r7_agent(naive_agent, "naive_heuristic")
-            loc_r7_cls = _classify_r7_agent(loc_agent, "localization_only_abstainer")
-
-            # Note: R7 `_run_zyrquen_agent` disables native synthesis, so full Neural repair is NOT RUN in R7;
-            # R7 measures pipeline + neural contrastive reranking margin.
-            r7_section = {
-                "status": "PASS" if r7_raw.get("status") == "PASS" else "FAIL",
-                "champion": champ_r7_cls,
-                "candidate": cand_r7_cls,
-                "baselines": {
-                    "untrained_native_cold_v4": cold_r7_cls,
-                    "naive_heuristic": naive_r7_cls,
-                    "localization_only_abstainer": loc_r7_cls,
-                },
-                "raw": r7_raw,
+            champ_sha_l = str(champ_check["actual_sha256"]).lower()
+            cand_sha_l = str(cand_check["actual_sha256"]).lower()
+            champ_matches = [
+                a for a in agents
+                if isinstance(a, dict)
+                and str(a.get("checkpoint_sha256") or "").lower() == champ_sha_l
+            ]
+            cand_matches = [
+                a for a in agents
+                if isinstance(a, dict)
+                and str(a.get("checkpoint_sha256") or "").lower() == cand_sha_l
+            ]
+            by_id = {
+                str(a.get("agent_id")): a
+                for a in agents
+                if isinstance(a, dict) and a.get("agent_id")
             }
+
+            id_errors: List[str] = []
+            if len(champ_matches) != 1:
+                id_errors.append(
+                    f"Expected exactly 1 R7 champion agent matching sha256={champ_sha_l}, found {len(champ_matches)}"
+                )
+            if len(cand_matches) != 1:
+                id_errors.append(
+                    f"Expected exactly 1 R7 candidate agent matching sha256={cand_sha_l}, found {len(cand_matches)}"
+                )
+
+            if id_errors:
+                r7_section = {
+                    "status": "BLOCKED",
+                    "reason": "; ".join(id_errors),
+                    "raw_status": r7_raw_status,
+                    "raw": r7_raw,
+                }
+            else:
+                champ_agent = champ_matches[0]
+                cand_agent = cand_matches[0]
+                cold_agent = by_id.get("untrained_native_cold_v4")
+                naive_agent = by_id.get("naive_heuristic")
+                loc_agent = by_id.get("localization_only_abstainer")
+
+                cand_r7_cls = _classify_r7_agent(cand_agent, "candidate_130056")
+                champ_r7_cls = _classify_r7_agent(champ_agent, "champion_110056")
+                cold_r7_cls = _classify_r7_agent(cold_agent or {}, "untrained_native_cold_v4")
+                naive_r7_cls = _classify_r7_agent(naive_agent or {}, "naive_heuristic")
+                loc_r7_cls = _classify_r7_agent(loc_agent or {}, "localization_only_abstainer")
+
+                if r7_raw_status == "PASS":
+                    r7_norm_status = "PASS"
+                elif r7_raw_status in ("FAIL", "PARTIAL"):
+                    r7_norm_status = "FAIL"
+                else:
+                    r7_norm_status = "UNVERIFIED"
+
+                # Note: R7 `_run_zyrquen_agent` disables native synthesis, so full Neural repair is NOT RUN in R7;
+                # R7 measures pipeline + neural contrastive reranking margin.
+                r7_section = {
+                    "status": r7_norm_status,
+                    "raw_status": r7_raw_status,
+                    "champion": champ_r7_cls,
+                    "candidate": cand_r7_cls,
+                    "baselines": {
+                        "untrained_native_cold_v4": cold_r7_cls,
+                        "naive_heuristic": naive_r7_cls,
+                        "localization_only_abstainer": loc_r7_cls,
+                    },
+                    "raw": r7_raw,
+                }
 
     # 3) Head-to-head Champion (110056) vs Candidate (130056) synthesis & delta
     comparison: Dict[str, Any] = {
