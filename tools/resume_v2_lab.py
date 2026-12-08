@@ -612,6 +612,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     dir_report = verify_checkpoints(
         args.out_dir,
+        pattern="*.json.gz",
         expected_overrides={
             k: v for k, v in KNOWN_CHECKPOINT_SHA256.items() if (args.out_dir / k).exists()
         },
@@ -621,6 +622,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         f"[2/4] Directory check   : total={dir_report['total']} matched={dir_report['matched']} failed={dir_report['failed']}"
     )
     if dir_report["failed"] > 0:
+        for entry in dir_report.get("entries", []):
+            if entry.get("status") != "MATCH":
+                print(
+                    f"[ERROR] {entry.get('file')}: {entry.get('status')} ({entry.get('detail')})",
+                    file=sys.stderr,
+                )
         print(f"[ERROR] Checkpoint integrity check failed in {args.out_dir}", file=sys.stderr)
         return 2
 
