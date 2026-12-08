@@ -771,9 +771,14 @@ def main(argv: Optional[List[str]] = None) -> int:
                 len(tokenizer.encode(text, add_eos=True)) for text in measured_texts
             )
             max_sequence_tokens = max(max_sequence_tokens, v11_max_sequence_tokens)
+            effective_sequence_tokens = (
+                min(max_sequence_tokens, trainer.model.cfg.max_seq_len)
+                if args.no_auto_extend_context
+                else max_sequence_tokens
+            )
             validate_resume_training_budget(
                 parameter_count=trainer.model.parameter_count(),
-                max_sequence_tokens=max_sequence_tokens,
+                max_sequence_tokens=effective_sequence_tokens,
                 batch_size=args.batch_size,
                 additional_steps=args.target_step - trainer.global_step,
                 chunk_steps=args.chunk_steps,
