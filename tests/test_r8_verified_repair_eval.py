@@ -26,7 +26,8 @@ from v4.core.syntax_decoder import ConstrainedSyntaxDecoder  # noqa: E402
 class FailureFixAndR8Tests(unittest.TestCase):
     def test_repo_repair_disables_external_pytest_plugins_when_pytest_present(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            ws = Path(tmp)
+            ws = Path(tmp) / "ws"
+            ws.mkdir()
             fake_proc = mock.Mock(returncode=0, stdout="1 passed", stderr="")
             with mock.patch("repo_repair.importlib.util.find_spec", return_value=object()), mock.patch(
                 "repo_repair.subprocess.run", return_value=fake_proc
@@ -35,6 +36,34 @@ class FailureFixAndR8Tests(unittest.TestCase):
             self.assertEqual(res["status"], "PASS")
             env_passed = run_mock.call_args.kwargs.get("env") or {}
             self.assertEqual(env_passed.get("PYTEST_DISABLE_PLUGIN_AUTOLOAD"), "1")
+            self.assertEqual(env_passed.get("PYTHONDONTWRITEBYTECODE"), "1")
+            self.assertEqual(run_mock.call_args.kwargs.get("cwd"), str(ws.resolve().parent))
+            bootstrap = repo_repair._pytest_queue_safe_bootstrap()
+            compile(bootstrap, "<pytest_bootstrap>", "exec")
+            self.assertIn("import queue as _stdlib_queue", bootstrap)
+            self.assertLess(bootstrap.index("import queue as _stdlib_queue"), bootstrap.index("os.chdir(_repo)"))
+
+    def test_repo_repair_preserves_stdlib_queue_alongside_local_queue_package(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "ws"
+            (ws / "queue").mkdir(parents=True)
+            (ws / "queue" / "__init__.py").write_text("", encoding="utf-8")
+            (ws / "queue" / "pool.py").write_text(
+                "def enqueue_task(max_retries: int = 2) -> dict:\n    return {'max_retries': max_retries}\n",
+                encoding="utf-8",
+            )
+            (ws / "queue" / "test_pool_reg.py").write_text(
+                "import queue, unittest\n"
+                "from queue.pool import enqueue_task\n\n"
+                "class T(unittest.TestCase):\n"
+                "    def test_both_stdlib_and_local_pkg(self):\n"
+                "        q = queue.LifoQueue()\n"
+                "        q.put(enqueue_task(3)['max_retries'])\n"
+                "        self.assertEqual(q.get(), 3)\n",
+                encoding="utf-8",
+            )
+            res = repo_repair.run_repo_tests(ws, ["queue/test_pool_reg.py"])
+            self.assertEqual(res["status"], "PASS", res)
 
     def test_bug_localization_parses_pytest_short_traceback_frames(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

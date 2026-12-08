@@ -195,58 +195,82 @@ def check_python_ast(repo_root: Path, files: list[str]) -> dict[str, Any]:
     return {"status": "FAIL" if errors else "PASS", "checked": checked, "errors": errors}
 
 
+def _queue_safe_bootstrap_prefix() -> str:
+    return (
+        "import os, sys\n"
+        "import queue as _stdlib_queue\n"
+        "_repo = os.path.abspath(sys.argv[1])\n"
+        "_q_dir = os.path.join(_repo, 'queue')\n"
+        "if os.path.isdir(_q_dir):\n"
+        "    _q_paths = list(getattr(_stdlib_queue, '__path__', []))\n"
+        "    if _q_dir not in _q_paths:\n"
+        "        _q_paths.append(_q_dir)\n"
+        "    _stdlib_queue.__path__ = _q_paths\n"
+        "    _stdlib_queue.__package__ = 'queue'\n"
+    )
+
+
 def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     """Run unittest.TestCase subclasses and standalone test_* functions via pure Python 3.11 stdlib."""
     runner_code = (
-        "import importlib.util, inspect, json, sys, traceback, unittest\n"
-        "from pathlib import Path\n"
-        "root = Path.cwd()\n"
-        "if str(root) not in sys.path:\n"
-        "    sys.path.insert(0, str(root))\n"
-        "tests_run = 0\n"
-        "failures = []\n"
-        "loader = unittest.TestLoader()\n"
-        "for rel in sys.argv[1:]:\n"
-        "    fpath = (root / rel).resolve()\n"
-        "    mod_name = '_zyrquen_repo_test_' + str(abs(hash(rel)))\n"
-        "    spec = importlib.util.spec_from_file_location(mod_name, fpath)\n"
-        "    if spec is None or spec.loader is None:\n"
-        "        failures.append(f'Cannot load {rel}')\n"
-        "        continue\n"
-        "    mod = importlib.util.module_from_spec(spec)\n"
-        "    try:\n"
-        "        spec.loader.exec_module(mod)\n"
-        "    except Exception:\n"
-        "        failures.append(traceback.format_exc())\n"
-        "        continue\n"
-        "    suite = loader.loadTestsFromModule(mod)\n"
-        "    if suite.countTestCases() > 0:\n"
-        "        res = unittest.TextTestRunner(verbosity=0).run(suite)\n"
-        "        tests_run += res.testsRun\n"
-        "        for tc, tb in res.failures + res.errors:\n"
-        "            failures.append(f'{tc}: {tb}')\n"
-        "    for name, fn in inspect.getmembers(mod, inspect.isfunction):\n"
-        "        if not name.startswith('test_') or fn.__module__ != mod.__name__:\n"
-        "            continue\n"
-        "        tests_run += 1\n"
-        "        try:\n"
-        "            fn()\n"
-        "        except Exception:\n"
-        "            failures.append(f'{rel}::{name}\\n' + traceback.format_exc())\n"
-        "print(f'ZYRQUEN_STDLIB_TESTS_RUN={tests_run} FAILURES={len(failures)}')\n"
-        "for f in failures:\n"
-        "    print(f, file=sys.stderr)\n"
-        "if failures:\n"
-        "    sys.exit(1)\n"
-        "if tests_run == 0:\n"
-        "    sys.exit(5)\n"
+        _queue_safe_bootstrap_prefix()
+        + "import importlib.util, inspect, traceback, unittest\n"
+        + "from pathlib import Path\n"
+        + "os.chdir(_repo)\n"
+        + "if _repo not in sys.path:\n"
+        + "    sys.path.insert(0, _repo)\n"
+        + "root = Path(_repo)\n"
+        + "tests_run = 0\n"
+        + "failures = []\n"
+        + "loader = unittest.TestLoader()\n"
+        + "for rel in sys.argv[2:]:\n"
+        + "    fpath = (root / rel).resolve()\n"
+        + "    mod_name = '_zyrquen_repo_test_' + str(abs(hash(rel)))\n"
+        + "    spec = importlib.util.spec_from_file_location(mod_name, fpath)\n"
+        + "    if spec is None or spec.loader is None:\n"
+        + "        failures.append(f'Cannot load {rel}')\n"
+        + "        continue\n"
+        + "    mod = importlib.util.module_from_spec(spec)\n"
+        + "    try:\n"
+        + "        spec.loader.exec_module(mod)\n"
+        + "    except Exception:\n"
+        + "        failures.append(traceback.format_exc())\n"
+        + "        continue\n"
+        + "    suite = loader.loadTestsFromModule(mod)\n"
+        + "    if suite.countTestCases() > 0:\n"
+        + "        res = unittest.TextTestRunner(verbosity=0).run(suite)\n"
+        + "        tests_run += res.testsRun\n"
+        + "        for tc, tb in res.failures + res.errors:\n"
+        + "            failures.append(f'{tc}: {tb}')\n"
+        + "    for name, fn in inspect.getmembers(mod, inspect.isfunction):\n"
+        + "        if not name.startswith('test_') or fn.__module__ != mod.__name__:\n"
+        + "            continue\n"
+        + "        tests_run += 1\n"
+        + "        try:\n"
+        + "            fn()\n"
+        + "        except Exception:\n"
+        + "            failures.append(f'{rel}::{name}\\n' + traceback.format_exc())\n"
+        + "print(f'ZYRQUEN_STDLIB_TESTS_RUN={tests_run} FAILURES={len(failures)}')\n"
+        + "for f in failures:\n"
+        + "    print(f, file=sys.stderr)\n"
+        + "if failures:\n"
+        + "    sys.exit(1)\n"
+        + "if tests_run == 0:\n"
+        + "    sys.exit(5)\n"
     )
-    cmd = [sys.executable, "-B", "-c", runner_code, *test_paths]
+    resolved_root = repo_root.resolve()
+    cmd = [sys.executable, "-B", "-c", runner_code, str(resolved_root), *test_paths]
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     try:
         proc = subprocess.run(
-            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, env=env, check=False
+            cmd,
+            cwd=str(resolved_root.parent),
+            capture_output=True,
+            text=True,
+            timeout=TEST_TIMEOUT_S,
+            env=env,
+            check=False,
         )
     except subprocess.TimeoutExpired:
         return {
@@ -272,11 +296,24 @@ def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, 
     }
 
 
+def _pytest_queue_safe_bootstrap() -> str:
+    return (
+        _queue_safe_bootstrap_prefix()
+        + "import pytest\n"
+        + "os.chdir(_repo)\n"
+        + "if _repo not in sys.path:\n"
+        + "    sys.path.insert(0, _repo)\n"
+        + "raise SystemExit(pytest.main(['-q', '-x', '--no-header', '-p', 'no:cacheprovider', *sys.argv[2:]]))\n"
+    )
+
+
 def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     """Run the named tests with pytest (or Python 3.11 stdlib runner if pytest is unavailable). Never fakes PASS."""
     if importlib.util.find_spec("pytest") is None:
         return _run_repo_tests_stdlib(repo_root, test_paths)
-    cmd = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider", *test_paths]
+    resolved_root = repo_root.resolve()
+    display_cmd = ["pytest", "-q", "-x", "--no-header", "-p", "no:cacheprovider", *test_paths]
+    cmd = [sys.executable, "-B", "-c", _pytest_queue_safe_bootstrap(), str(resolved_root), *test_paths]
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     # Prevent external global pytest11 plugins (e.g. langsmith/urllib3) from importing stdlib
@@ -284,18 +321,24 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     env["PYTEST_DISABLE_PLUGIN_AUTOLOAD"] = "1"
     try:
         proc = subprocess.run(
-            cmd, cwd=str(repo_root), capture_output=True, text=True, timeout=TEST_TIMEOUT_S, env=env, check=False
+            cmd,
+            cwd=str(resolved_root.parent),
+            capture_output=True,
+            text=True,
+            timeout=TEST_TIMEOUT_S,
+            env=env,
+            check=False,
         )
     except subprocess.TimeoutExpired:
-        return {"status": "FAIL", "returncode": None, "command": " ".join(cmd[2:]), "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s"}
+        return {"status": "FAIL", "returncode": None, "command": " ".join(display_cmd), "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s"}
     except Exception as exc:  # noqa: BLE001
-        return {"status": "BLOCKED", "returncode": None, "command": " ".join(cmd[2:]), "tail": f"runner error: {exc}"}
+        return {"status": "BLOCKED", "returncode": None, "command": " ".join(display_cmd), "tail": f"runner error: {exc}"}
     out = (proc.stdout or "") + (proc.stderr or "")
     # pytest exit codes: 0 ok, 5 = no tests collected (not a pass)
     status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
     return {
         "status": status,
         "returncode": proc.returncode,
-        "command": " ".join(cmd[2:]),
+        "command": " ".join(display_cmd),
         "tail": "\n".join(out.strip().splitlines()[-35:]),
     }
