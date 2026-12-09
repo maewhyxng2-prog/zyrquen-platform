@@ -69,6 +69,7 @@ from native_patch_generator import (
     generate_and_rank_repo_patches,
     verify_and_refine_in_isolated_workspace,
 )
+from repo_depgraph import build_dependency_graph, prepare_candidates_for_verification
 import repo_repair
 from tool_center import get_tool_center_registry
 from tool_center.sandbox import inspect_sandbox_code_policy, run_workspace_unittest
@@ -2213,13 +2214,27 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
                     candidates = [{"origin": "diagnosis_patch", "edits": auto_diag["patch"], "root_cause": auto_diag.get("root_cause")}]
                 if candidates:
                     if clean_tests:
+                        try:
+                            _dg_graph_a = build_dependency_graph(iso_ws, scope_rel=scope_rel)
+                            _dg_prep_a = prepare_candidates_for_verification(candidates, _dg_graph_a, scope_rel=scope_rel)
+                        except Exception as _dg_e_a:
+                            _dg_graph_a = {"ok": False, "error": str(_dg_e_a), "complete": False}
+                            _dg_prep_a = prepare_candidates_for_verification(candidates, None, scope_rel=scope_rel)
+                        _dg_evidence_a = {"graph_summary": _dg_prep_a.get("graph_summary"), "ordering": _dg_prep_a.get("ordered_indices"), "conflicts": _dg_prep_a.get("conflicts"), "cycles": _dg_prep_a.get("cycles"), "status": _dg_prep_a.get("status"), "provenance": _dg_prep_a.get("provenance")}
+                        _dg_ordered_a = _dg_prep_a.get("ordered_candidates") or candidates
+                        _dg_to_verify_a = list(_dg_ordered_a)
+                        _dg_comp_a = _dg_prep_a.get("composite") or {}
+                        if _dg_comp_a.get("combined") and _dg_comp_a.get("combined_edits"):
+                            _dg_to_verify_a = [{"origin": "depgraph_composite", "edits": _dg_comp_a["combined_edits"], "root_cause": "depgraph_related_multi_file", "provenance": _dg_comp_a.get("provenance")}] + _dg_to_verify_a
                         iso_refine = verify_and_refine_in_isolated_workspace(
                             iso_ws,
-                            candidates,
+                            _dg_to_verify_a,
                             clean_tests,
                             scope_rel=scope_rel,
                             max_candidates=3,
                         )
+                        if isinstance(iso_refine, dict):
+                            iso_refine["depgraph_evidence"] = _dg_evidence_a
                         if iso_refine.get("ok") and iso_refine.get("verified_candidate"):
                             chosen_edits = {
                                 str(k): str(v)
@@ -2746,13 +2761,27 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             if not candidates and auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
                 candidates = [{"origin": "diagnosis_patch", "edits": auto_diag["patch"], "root_cause": auto_diag.get("root_cause")}]
             if candidates:
+                try:
+                    _dg_graph_b = build_dependency_graph(REPO_ROOT, scope_rel=target_rel)
+                    _dg_prep_b = prepare_candidates_for_verification(candidates, _dg_graph_b, scope_rel=target_rel)
+                except Exception as _dg_e_b:
+                    _dg_graph_b = {"ok": False, "error": str(_dg_e_b), "complete": False}
+                    _dg_prep_b = prepare_candidates_for_verification(candidates, None, scope_rel=target_rel)
+                _dg_evidence_b = {"graph_summary": _dg_prep_b.get("graph_summary"), "ordering": _dg_prep_b.get("ordered_indices"), "conflicts": _dg_prep_b.get("conflicts"), "cycles": _dg_prep_b.get("cycles"), "status": _dg_prep_b.get("status"), "provenance": _dg_prep_b.get("provenance")}
+                _dg_ordered_b = _dg_prep_b.get("ordered_candidates") or candidates
+                _dg_to_verify_b = list(_dg_ordered_b)
+                _dg_comp_b = _dg_prep_b.get("composite") or {}
+                if _dg_comp_b.get("combined") and _dg_comp_b.get("combined_edits"):
+                    _dg_to_verify_b = [{"origin": "depgraph_composite", "edits": _dg_comp_b["combined_edits"], "root_cause": "depgraph_related_multi_file", "provenance": _dg_comp_b.get("provenance")}] + _dg_to_verify_b
                 auto_isolated_verification = verify_and_refine_in_isolated_workspace(
                     REPO_ROOT,
-                    candidates,
+                    _dg_to_verify_b,
                     clean_verify_tests,
                     scope_rel=target_rel,
                     max_candidates=3,
                 )
+                if isinstance(auto_isolated_verification, dict):
+                    auto_isolated_verification["depgraph_evidence"] = _dg_evidence_b
                 if auto_isolated_verification.get("ok") and auto_isolated_verification.get("verified_candidate"):
                     chosen_edits = auto_isolated_verification["verified_candidate"]["edits"]
                     planned = repo_repair.plan_repo_patch(REPO_ROOT, target_rel, chosen_edits, clean_verify_tests)
