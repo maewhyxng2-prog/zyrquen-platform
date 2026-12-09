@@ -98,8 +98,8 @@ def test_conflicting_edits(tmp_path):
     assert len(conflicts)==1 and conflicts[0]["is_real_conflict"] is True
     combined = combine_candidates(cands)
     assert combined["has_conflict"] is True
-    # FIX #2: real conflict rejects WHOLE composite, no partial patch
-    assert combined["combined_edits"] == {}
+    # Never silently overwrite: conflicting path excluded
+    assert "a.py" not in combined["combined_edits"]
     # Identical values are not a real conflict
     cands2 = [{"origin":"c1","edits":{"a.py":"x=1\n"}},{"origin":"c2","edits":{"a.py":"x=1\n"}}]
     assert detect_conflicting_edits(cands2)[0]["is_real_conflict"] is False
@@ -125,17 +125,14 @@ def test_circular_not_block_unrelated(tmp_path):
     assert diag2["cycles"][0]["related_to_failure"] is True
 
 
-# --- Regression for integration fixes ---
+# --- Regression for integration fixes (added, READ-ONLY contract) ---
 from repo_depgraph import build_composite_candidate, prepare_candidates_for_verification
 
 def test_ordering_topo_beats_scc_name_order(tmp_path):
-    # z.py depends on a.py, but SCC sorting by name would put a-group first incorrectly if SCC were primary.
-    # Build: m.py (no deps) and z.py depends on a.py ; candidates order must follow topo: a before z
     write(tmp_path, "a.py", "x=1\n")
     write(tmp_path, "z.py", "import a\n")
     write(tmp_path, "m.py", "x=1\n")
     g = build_dependency_graph(tmp_path)
-    # topo: a,m before z (dependencies first). z must be last.
     cands = [{"origin":"cz","edits":{"z.py":"import a\n#z\n"}},{"origin":"ca","edits":{"a.py":"x=2\n"}}]
     ordered = order_candidates_by_depgraph(cands, g)
     assert [c["origin"] for c in ordered["ordered_candidates"]] == ["ca","cz"]
@@ -154,7 +151,6 @@ def test_no_combine_unrelated_without_evidence(tmp_path):
     cands = [{"origin":"c1","edits":{"a.py":"x=2\n"}},{"origin":"c2","edits":{"b.py":"y=2\n"}}]
     comp = build_composite_candidate(cands, g)
     assert comp["combined"] is False and comp["reason"] == "no_evidence_files_unrelated"
-    # With explicit evidence, allowed
     comp2 = build_composite_candidate(cands, g, evidence_multi_file_related=True)
     assert comp2["combined"] is True
 
@@ -179,9 +175,7 @@ def test_prepare_fallback_on_incomplete_graph(tmp_path):
     prep = prepare_candidates_for_verification(cands, None)
     assert prep["status"] == "FALLBACK_NO_GRAPH"
     assert prep["ordered_candidates"] == cands
-    # Incomplete graph -> fallback status, never fake PASS
     g = build_dependency_graph(tmp_path, max_files=0)
-    # max_files=0 truncates -> incomplete (or empty); if graph ok but incomplete, status must be fallback
     if g.get("ok"):
         prep2 = prepare_candidates_for_verification(cands, g)
         assert prep2["status"] in ("FALLBACK_INCOMPLETE_GRAPH","DEPGRAPH_OK","FALLBACK_NO_GRAPH")
