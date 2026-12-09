@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="220" viewBox="0 0 860 220" role="img" aria-label="ZYRQUEN Core Documentation Constellation">
+  <title>ZYRQUEN Core Documentation Constellation</title>
+  <style>
+    .dc-orbit { transform-origin: 430px 124px; animation: dc-spin 28s linear infinite; }
+    .dc-flow { stroke-dasharray: 5 7; animation: dc-dash 2.8s linear infinite; }
+    .dc-pulse { animation: dc-pulse 2.6s ease-in-out infinite; }
+    @keyframes dc-spin { to { transform: rotate(360deg); } }
+    @keyframes dc-dash { to { stroke-dashoffset: -24; } }
+    @keyframes dc-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .dc-orbit, .dc-flow, .dc-pulse { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="dc-bg" x1="0" y1="0" x2="860" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#0C172E"/>
+    </linearGradient>
+    <filter id="dc-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="212" rx="18" fill="url(#dc-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="26" y="32" fill="#38BDF8" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 05 · REFERENCE DOCUMENTATION CONSTELLATION</text>
+
+  <!-- Central Hub -->
+  <g class="dc-orbit">
+    <ellipse cx="430" cy="124" rx="124" ry="44" fill="none" stroke="#22D3EE" stroke-opacity="0.22" stroke-dasharray="4 6"/>
+  </g>
+  <circle cx="430" cy="124" r="34" fill="#0B1E38" stroke="#22D3EE" stroke-width="1.6"/>
+  <circle class="dc-pulse" cx="430" cy="124" r="14" fill="#22D3EE" fill-opacity="0.25"/>
+  <text x="430" y="121" text-anchor="middle" fill="#F1F5F9" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;">docs/</text>
+  <text x="430" y="136" text-anchor="middle" fill="#7DD3FC" style="font-family: 'JetBrains Mono', monospace; font-size: 9px;">INDEX</text>
+
+  <!-- Connecting Spokes -->
+  <line class="dc-flow" x1="226" y1="82" x2="396" y2="116" stroke="#22D3EE" stroke-width="1.4"/>
+  <line class="dc-flow" x1="226" y1="164" x2="396" y2="132" stroke="#3B82F6" stroke-width="1.4"/>
+  <line class="dc-flow" x1="634" y1="82" x2="464" y2="116" stroke="#A78BFA" stroke-width="1.4"/>
+  <line class="dc-flow" x1="634" y1="164" x2="464" y2="132" stroke="#2DD4BF" stroke-width="1.4"/>
+
+  <!-- Left Top -->
+  <rect x="24" y="54" width="212" height="56" rx="10" fill="#09192D" stroke="#22D3EE" stroke-opacity="0.5"/>
+  <circle class="dc-pulse" cx="42" cy="74" r="3.5" fill="#22D3EE" filter="url(#dc-glow)"/>
+  <text x="54" y="78" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">TIER3_EXTERNAL_REVIEW</text>
+  <text x="42" y="96" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">แพ็กเกจส่งตรวจรับอิสระ</text>
+
+  <!-- Left Bottom -->
+  <rect x="24" y="136" width="212" height="56" rx="10" fill="#09192D" stroke="#3B82F6" stroke-opacity="0.5"/>
+  <circle class="dc-pulse" cx="42" cy="156" r="3.5" fill="#3B82F6" filter="url(#dc-glow)"/>
+  <text x="54" y="160" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">ARCHITECTURE &amp; API</text>
+  <text x="42" y="178" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">API_ACCESS · CLOUD_DEPLOYMENT</text>
+
+  <!-- Right Top -->
+  <rect x="624" y="54" width="212" height="56" rx="10" fill="#09192D" stroke="#A78BFA" stroke-opacity="0.5"/>
+  <circle class="dc-pulse" cx="642" cy="74" r="3.5" fill="#A78BFA" filter="url(#dc-glow)"/>
+  <text x="654" y="78" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">MODEL CLOSURE REPORTS</text>
+  <text x="642" y="96" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">V8 · V9 · V10 · V12 Blueprint</text>
+
+  <!-- Right Bottom -->
+  <rect x="624" y="136" width="212" height="56" rx="10" fill="#09192D" stroke="#2DD4BF" stroke-opacity="0.5"/>
+  <circle class="dc-pulse" cx="642" cy="156" r="3.5" fill="#2DD4BF" filter="url(#dc-glow)"/>
+  <text x="654" y="160" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">PHASES 11–20 &amp; RESUME</text>
+  <text x="642" y="178" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">Step 6000 / 6600 Recovery Guide</text>
+</svg>

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="295" viewBox="0 0 860 295" role="img" aria-label="Multi-file App Builder Sandbox and Orchestration Logs Console">
+  <title>Multi-file App Builder &amp; Orchestration Logs Console</title>
+  <style>
+    .ab-flow { stroke-dasharray: 7 7; animation: ab-dash 2s linear infinite; }
+    .ab-pulse-1 { animation: ab-pulse 2.4s ease-in-out infinite; }
+    .ab-pulse-2 { animation: ab-pulse 2.4s ease-in-out infinite 0.5s; }
+    .ab-pulse-3 { animation: ab-pulse 2.4s ease-in-out infinite 1.0s; }
+    .ab-cursor { animation: ab-blink 1.1s steps(2, start) infinite; }
+    @keyframes ab-dash { to { stroke-dashoffset: -28; } }
+    @keyframes ab-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes ab-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ab-flow, .ab-pulse-1, .ab-pulse-2, .ab-pulse-3, .ab-cursor { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="ab-bg" x1="0" y1="0" x2="860" y2="295" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#0D1930"/>
+    </linearGradient>
+    <filter id="ab-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="287" rx="18" fill="url(#ab-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="26" y="34" fill="#2DD4BF" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 02 · SANDBOXED APP BUILDER &amp; ORCHESTRATION LOGS</text>
+
+  <!-- Left Card: Multi-file App Builder -->
+  <rect x="24" y="50" width="406" height="222" rx="14" fill="#09162B" stroke="#2DD4BF" stroke-opacity="0.45" stroke-width="1.4"/>
+  <text x="42" y="76" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700;">Multi-file Persistent App Builder</text>
+  <text x="42" y="95" fill="#5EEAD4" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">python_core/tool_center/app_builder.py + sandbox.py</text>
+
+  <!-- 3-Stage Build Gate -->
+  <rect x="42" y="110" width="112" height="62" rx="10" fill="#0F223D" stroke="#22D3EE" stroke-opacity="0.5"/>
+  <circle class="ab-pulse-1" cx="56" cy="127" r="4" fill="#22D3EE" filter="url(#ab-glow)"/>
+  <text x="66" y="131" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;">STAGE 1</text>
+  <text x="52" y="149" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">python -I</text>
+  <text x="52" y="163" fill="#7DD3FC" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">compileall</text>
+
+  <line class="ab-flow" x1="154" y1="141" x2="171" y2="141" stroke="#2DD4BF" stroke-width="2"/>
+
+  <rect x="171" y="110" width="112" height="62" rx="10" fill="#0F223D" stroke="#3B82F6" stroke-opacity="0.5"/>
+  <circle class="ab-pulse-2" cx="185" cy="127" r="4" fill="#3B82F6" filter="url(#ab-glow)"/>
+  <text x="195" y="131" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;">STAGE 2</text>
+  <text x="181" y="149" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">AST &amp; Policy</text>
+  <text x="181" y="163" fill="#93C5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">Secret Lint</text>
+
+  <line class="ab-flow" x1="283" y1="141" x2="300" y2="141" stroke="#2DD4BF" stroke-width="2"/>
+
+  <rect x="300" y="110" width="112" height="62" rx="10" fill="#0F223D" stroke="#4ADE80" stroke-opacity="0.5"/>
+  <circle class="ab-pulse-3" cx="314" cy="127" r="4" fill="#4ADE80" filter="url(#ab-glow)"/>
+  <text x="324" y="131" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;">STAGE 3</text>
+  <text x="310" y="149" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">unittest</text>
+  <text x="310" y="163" fill="#86EFAC" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">tests_run&gt;0</text>
+
+  <!-- Safety Bullets -->
+  <rect x="42" y="186" width="370" height="70" rx="10" fill="#071222" stroke="#1E3A5F"/>
+  <text x="56" y="206" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• Snapshot, Unified Diff &amp; Atomic Rollback (.zyrquen_history/)</text>
+  <text x="56" y="225" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• Isolated Temp Sandbox + OS rlimit + No subprocess/eval/LLM</text>
+  <text x="56" y="244" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• Strict Path Confinement (Blocks ../, \x00, Symlink escape)</text>
+
+  <!-- Right Card: Orchestration Logs Console -->
+  <rect x="448" y="50" width="388" height="222" rx="14" fill="#09162B" stroke="#A78BFA" stroke-opacity="0.45" stroke-width="1.4"/>
+  <text x="466" y="76" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700;">Orchestration Logs Console</text>
+  <text x="466" y="95" fill="#C4B5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">GET /api/v1/workflows/logs  ·  WorkflowLogsConsole.tsx</text>
+
+  <!-- Terminal Window -->
+  <rect x="466" y="108" width="352" height="148" rx="10" fill="#050B16" stroke="#243B61"/>
+  <circle cx="482" cy="122" r="3.5" fill="#FB7185"/>
+  <circle cx="494" cy="122" r="3.5" fill="#FACC15"/>
+  <circle cx="506" cy="122" r="3.5" fill="#4ADE80"/>
+  <text x="522" y="126" fill="#64748B" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">workflow-isolation-policy</text>
+
+  <!-- Status Rows -->
+  <rect x="478" y="138" width="46" height="18" rx="4" fill="#052E16" stroke="#4ADE80" stroke-opacity="0.5"/>
+  <text x="488" y="151" fill="#4ADE80" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;">200</text>
+  <text x="534" y="151" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">Authed empty → { items:[], active_runs:[] }</text>
+
+  <rect x="478" y="162" width="46" height="18" rx="4" fill="#2A1D06" stroke="#FACC15" stroke-opacity="0.5"/>
+  <text x="488" y="175" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;">401</text>
+  <text x="534" y="175" fill="#CBD5E1" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">Unauthenticated request rejected</text>
+
+  <rect x="478" y="186" width="46" height="18" rx="4" fill="#2D0C19" stroke="#FB7185" stroke-opacity="0.5"/>
+  <text x="488" y="199" fill="#FB7185" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;">403</text>
+  <text x="534" y="199" fill="#CBD5E1" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">Cross-user run_id access blocked</text>
+
+  <rect x="478" y="210" width="46" height="18" rx="4" fill="#172554" stroke="#60A5FA" stroke-opacity="0.5"/>
+  <text x="488" y="223" fill="#93C5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;">400</text>
+  <text x="534" y="223" fill="#CBD5E1" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">Invalid run_id regex format</text>
+
+  <text x="478" y="245" fill="#38BDF8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">&gt; 404 Not Found when run_id missing</text>
+  <rect class="ab-cursor" x="720" y="235" width="7" height="12" fill="#22D3EE"/>
+</svg>

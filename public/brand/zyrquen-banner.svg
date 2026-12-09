@@ -1,52 +1,140 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="220" viewBox="0 0 840 220" role="img" aria-label="ZYRQUEN Omega Infinity - Native General Intelligence">
-  <title>ZYRQUEN Omega Infinity</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="250" viewBox="0 0 840 250" role="img" aria-label="ZYRQUEN Omega Infinity - Native General Intelligence">
+  <title>ZYRQUEN Omega Infinity — Native General Intelligence</title>
   <style>
-  .zq-orbit-a { transform-origin: 110px 110px; animation: zq-spin 18s linear infinite; }
-  .zq-orbit-b { transform-origin: 110px 110px; animation: zq-spin-rev 24s linear infinite; }
-  .zq-pulse { transform-origin: 110px 110px; animation: zq-pulse 3.6s ease-in-out infinite; }
-  @keyframes zq-spin { to { transform: rotate(360deg); } }
-  @keyframes zq-spin-rev { to { transform: rotate(-360deg); } }
-  @keyframes zq-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) {
-    .zq-orbit-a, .zq-orbit-b, .zq-pulse { animation: none !important; }
-  }
+    .zq-orbit-a { transform-origin: 128px 125px; animation: zq-spin 16s linear infinite; }
+    .zq-orbit-b { transform-origin: 128px 125px; animation: zq-spin-rev 22s linear infinite; }
+    .zq-orbit-c { transform-origin: 128px 125px; animation: zq-spin 34s linear infinite; }
+    .zq-pulse { transform-origin: 128px 125px; animation: zq-pulse 3.6s ease-in-out infinite; }
+    .zq-flow-a { stroke-dasharray: 10 14; animation: zq-dash 5s linear infinite; }
+    .zq-flow-b { stroke-dasharray: 6 12; animation: zq-dash-rev 7s linear infinite; }
+    .zq-beacon-cyan { animation: zq-blink 2.4s ease-in-out infinite; }
+    .zq-beacon-violet { animation: zq-blink 3.1s ease-in-out infinite 0.7s; }
+    .zq-beacon-emerald { animation: zq-blink 2.8s ease-in-out infinite 1.2s; }
+    .zq-float { animation: zq-float 4.5s ease-in-out infinite; }
+    @keyframes zq-spin { to { transform: rotate(360deg); } }
+    @keyframes zq-spin-rev { to { transform: rotate(-360deg); } }
+    @keyframes zq-pulse { 0%, 100% { opacity: 0.5; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+    @keyframes zq-dash { to { stroke-dashoffset: -120; } }
+    @keyframes zq-dash-rev { to { stroke-dashoffset: 108; } }
+    @keyframes zq-blink { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+    @keyframes zq-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @media (prefers-reduced-motion: reduce) {
+      .zq-orbit-a, .zq-orbit-b, .zq-orbit-c, .zq-pulse, .zq-flow-a, .zq-flow-b,
+      .zq-beacon-cyan, .zq-beacon-violet, .zq-beacon-emerald, .zq-float {
+        animation: none !important;
+      }
+    }
   </style>
   <defs>
-    <linearGradient id="zb-brand" x1="20" y1="20" x2="790" y2="200" gradientUnits="userSpaceOnUse">
+    <linearGradient id="zb-bg" x1="0" y1="0" x2="840" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060E1C"/>
+      <stop offset="0.55" stop-color="#0B162C"/>
+      <stop offset="1" stop-color="#111834"/>
+    </linearGradient>
+    <linearGradient id="zb-brand" x1="20" y1="20" x2="800" y2="220" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#22D3EE"/>
-      <stop offset="0.52" stop-color="#3B82F6"/>
+      <stop offset="0.48" stop-color="#3B82F6"/>
       <stop offset="1" stop-color="#A78BFA"/>
     </linearGradient>
-    <radialGradient id="zb-core" cx="110" cy="110" r="82" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.62"/>
-      <stop offset="0.58" stop-color="#3B82F6" stop-opacity="0.18"/>
+    <linearGradient id="zb-teal" x1="240" y1="185" x2="800" y2="185" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.15"/>
+      <stop offset="0.5" stop-color="#22D3EE" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#A78BFA" stop-opacity="0.15"/>
+    </linearGradient>
+    <radialGradient id="zb-core" cx="128" cy="125" r="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.65"/>
+      <stop offset="0.55" stop-color="#3B82F6" stop-opacity="0.22"/>
       <stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="zb-ambient" cx="670" cy="45" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A78BFA" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#060E1C" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="zb-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </defs>
-  <g>
-    <path d="M36 110 C36 69 69 36 110 36 C151 36 184 69 184 110 C184 151 151 184 110 184 C69 184 36 151 36 110 Z"
-      fill="#0B1325" stroke="url(#zb-brand)" stroke-width="3"/>
-    <circle class="zq-pulse" cx="110" cy="110" r="70" fill="url(#zb-core)"/>
-    <g class="zq-orbit-a">
-      <ellipse cx="110" cy="110" rx="92" ry="34" transform="rotate(35 110 110)"
-        fill="none" stroke="#22D3EE" stroke-width="2" stroke-opacity="0.72"/>
-      <circle cx="185" cy="151" r="5" fill="#22D3EE"/>
-    </g>
-    <g class="zq-orbit-b">
-      <ellipse cx="110" cy="110" rx="92" ry="34" transform="rotate(-35 110 110)"
-        fill="none" stroke="#A78BFA" stroke-width="2" stroke-opacity="0.72"/>
-      <circle cx="35" cy="151" r="5" fill="#A78BFA"/>
-    </g>
-    <path d="M78 78 H142 L78 142 H142"
-      fill="none" stroke="url(#zb-brand)" stroke-width="12"
-      stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Card frame -->
+  <path d="M24 6 H816 Q834 6 834 24 V226 Q834 244 816 244 H24 Q6 244 6 226 V24 Q6 6 24 6 Z"
+    fill="url(#zb-bg)" stroke="url(#zb-brand)" stroke-opacity="0.45" stroke-width="1.6"/>
+  <path d="M24 6 H816 Q834 6 834 24 V226 Q834 244 816 244 H24 Q6 244 6 226 V24 Q6 6 24 6 Z"
+    fill="url(#zb-ambient)"/>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1" fill="none">
+    <path d="M6 62 H834 M6 125 H834 M6 188 H834"/>
+    <path d="M240 6 V244 M390 6 V244 M540 6 V244 M690 6 V244"/>
   </g>
+
+  <!-- Flowing energy signal lines -->
+  <path class="zq-flow-a" d="M225 46 C360 18, 520 74, 804 42" fill="none" stroke="url(#zb-teal)" stroke-width="1.5"/>
+  <path class="zq-flow-b" d="M225 210 C390 228, 560 176, 804 202" fill="none" stroke="url(#zb-teal)" stroke-width="1.4"/>
+
+  <!-- Orbital Core Emblem -->
   <g>
-    <text x="220" y="112"
+    <circle cx="128" cy="125" r="88" fill="none" stroke="#22D3EE" stroke-opacity="0.16" stroke-width="1" stroke-dasharray="3 6"/>
+    <path d="M128 45 L197.28 85 L197.28 165 L128 205 L58.72 165 L58.72 85 Z"
+      fill="#081226" fill-opacity="0.88" stroke="url(#zb-brand)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M128 125 L128 45 M128 125 L197.28 85 M128 125 L197.28 165 M128 125 L128 205 M128 125 L58.72 165 M128 125 L58.72 85"
+      fill="none" stroke="url(#zb-brand)" stroke-opacity="0.22" stroke-width="1"/>
+    <circle class="zq-pulse" cx="128" cy="125" r="68" fill="url(#zb-core)"/>
+
+    <g class="zq-orbit-c">
+      <circle cx="128" cy="125" r="98" fill="none" stroke="#3B82F6" stroke-opacity="0.25" stroke-width="1"/>
+      <circle cx="226" cy="125" r="3.2" fill="#7DD3FC" filter="url(#zb-glow)"/>
+    </g>
+
+    <g class="zq-orbit-a">
+      <ellipse cx="128" cy="125" rx="94" ry="34" transform="rotate(34 128 125)"
+        fill="none" stroke="#22D3EE" stroke-width="1.9" stroke-opacity="0.78"/>
+      <circle cx="206" cy="177" r="4.8" fill="#22D3EE" filter="url(#zb-glow)"/>
+    </g>
+
+    <g class="zq-orbit-b">
+      <ellipse cx="128" cy="125" rx="94" ry="34" transform="rotate(-34 128 125)"
+        fill="none" stroke="#A78BFA" stroke-width="1.9" stroke-opacity="0.78"/>
+      <circle cx="50" cy="177" r="4.8" fill="#A78BFA" filter="url(#zb-glow)"/>
+    </g>
+
+    <path class="zq-float" d="M96 93 H160 L96 157 H160"
+      fill="none" stroke="url(#zb-brand)" stroke-width="11"
+      stroke-linecap="round" stroke-linejoin="round" filter="url(#zb-glow)"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <g>
+    <text x="256" y="108"
       fill="url(#zb-brand)"
-      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 800; letter-spacing: 0.045em; font-size: 68px;">ZYRQUEN</text>
-    <text x="224" y="166"
-      fill="#A78BFA"
-      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.16em; font-size: 36px;">Ω∞  NATIVE GENERAL INTELLIGENCE</text>
+      filter="url(#zb-glow)"
+      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 800; letter-spacing: 0.055em; font-size: 62px;">ZYRQUEN Ω∞</text>
+    <text x="260" y="144"
+      fill="#C4B5FD"
+      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 700; letter-spacing: 0.16em; font-size: 20px;">NATIVE GENERAL INTELLIGENCE PLATFORM</text>
+    <text x="260" y="172"
+      fill="#94A3B8"
+      style="font-family: 'Segoe UI', 'Noto Sans Thai', system-ui, sans-serif; font-weight: 500; font-size: 13.5px;">Vite + React SPA  ·  Express Runtime (:3000)  ·  Python 3.11 Native Worker  ·  Fail-Closed Governance</text>
+  </g>
+
+  <!-- Status Pills (drawn with path + circle + text to comply strictly with brand SVG allowlist) -->
+  <g>
+    <path d="M271 190 H425 Q436 190 436 201 V203 Q436 214 425 214 H271 Q260 214 260 203 V201 Q260 190 271 190 Z"
+      fill="#0D1F38" stroke="#22D3EE" stroke-opacity="0.48" stroke-width="1"/>
+    <circle class="zq-beacon-cyan" cx="276" cy="202" r="4" fill="#22D3EE" filter="url(#zb-glow)"/>
+    <text x="288" y="206" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;">ONE ACTIVE RUNTIME</text>
+
+    <path d="M461 190 H613 Q624 190 624 201 V203 Q624 214 613 214 H461 Q450 214 450 203 V201 Q450 190 461 190 Z"
+      fill="#0D1F38" stroke="#4ADE80" stroke-opacity="0.48" stroke-width="1"/>
+    <circle class="zq-beacon-emerald" cx="466" cy="202" r="4" fill="#4ADE80" filter="url(#zb-glow)"/>
+    <text x="478" y="206" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;">FAIL-CLOSED 503</text>
+
+    <path d="M649 190 H797 Q808 190 808 201 V203 Q808 214 797 214 H649 Q638 214 638 203 V201 Q638 190 649 190 Z"
+      fill="#0D1F38" stroke="#A78BFA" stroke-opacity="0.48" stroke-width="1"/>
+    <circle class="zq-beacon-violet" cx="654" cy="202" r="4" fill="#A78BFA" filter="url(#zb-glow)"/>
+    <text x="666" y="206" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;">TIER-3 AUDIT READY</text>
   </g>
 </svg>

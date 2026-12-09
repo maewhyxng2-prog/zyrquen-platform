@@ -1,10 +1,26 @@
 <div align="center">
   <img src="public/brand/zyrquen-banner.svg" alt="ZYRQUEN Ω∞ — Native General Intelligence" width="840" />
+
+  <br />
+
+  <p>
+    <a href="#1-สถาปัตยกรรมเว็บและ-backend-ตามโค้ดจริง"><strong>สถาปัตยกรรมระบบ</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#2-ความสามารถหลัก-multi-file-app-builder-และ-orchestration-logs-console"><strong>App Builder &amp; Logs</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#3-เส้นทางพัฒนา-native-model-v7v16-vs-โครงสร้าง-phase-1120"><strong>Native Model &amp; Phases</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#4-สถานะผลทดสอบจริงบน-workspace-ปัจจุบัน-แยก-pass--fail--blocked--not-run"><strong>ผลทดสอบจริง</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#5-เอกสารอ้างอิงหลัก"><strong>เอกสารอ้างอิง</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#6-technical-review--release-governance"><strong>Release Gate</strong></a>
+  </p>
 </div>
 
 # ZYRQUEN Ω∞
 
-ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศวกรรมเพื่อพัฒนาแพลตฟอร์ม AI และระบบ **Native General Intelligence (NGI)** ที่ทำงานบนโครงสร้างพื้นฐานอิสระ (ไม่ใช่ Chatbot-only และไม่นำโมเดลภายนอกมาควบคุมหลัก)
+**ZYRQUEN Ω∞** เป็นโครงการวิจัยและวิศวกรรมเพื่อพัฒนาแพลตฟอร์ม AI และระบบ **Native General Intelligence (NGI)** ที่ทำงานบนโครงสร้างพื้นฐานอิสระ (ไม่ใช่ Chatbot-only และไม่นำโมเดลภายนอกมาควบคุมหลัก)
 
 > **ข้อเท็จจริงสำคัญของสถานะปัจจุบัน:**
 > - **Native Model Weights:** Repository มี Research/Resume Checkpoint Artifacts จริง (เช่น `resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz`, SHA-256 `54b9ef82807272a996591a54f7fb71f`, สถานะ `VERIFIED_FILES_ONLY_NOT_STARTED`) แต่**ยังไม่มี Production-Approved Model Weights** และผล Unseen Execution ยังอยู่ที่ `0%` (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
@@ -15,9 +31,15 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 > - **R7 Competitive Evaluation:** `PARTIAL` (6 งานเฉพาะทาง ไม่ใช่หลักฐานยืนยันความสามารถระดับ Production); External Agent Comparisons: `NOT_RUN`
 > - **Internal Evidence:** `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` *(หมายเหตุ: ยังไม่ได้สร้างไฟล์นี้ใน Repository จึงยังไม่ทำเป็นลิงก์เพื่อไม่ให้เกิดลิงก์เสีย)*
 
----
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
 
 ## 1. สถาปัตยกรรมเว็บและ Backend ตามโค้ดจริง
+
+<div align="center">
+  <img src="public/brand/readme/architecture-runtime.svg" alt="One Active Runtime Path & Fail-Closed 503 Architecture" width="860" />
+</div>
 
 สถาปัตยกรรมหลักของแพลตฟอร์มใน Repository ปัจจุบันมีชุดเดียว (**One Active Runtime Path**):
 
@@ -30,9 +52,30 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
    - ไม่มี `apps/web/` (Next.js) และไม่มี `apps/api/main.py` (FastAPI) ใน Repository ปัจจุบัน (ไม่สร้าง Next.js/FastAPI เพิ่ม เพื่อลดความซ้ำซ้อนและยึด Root App เป็นสถาปัตยกรรมเดียว)
    - ใน `apps/` คงเหลือเฉพาะโมดูล `apps/core/workflow/` (`governance.py`, `models.py`, `store.py`) และ `apps/api/routers/admin.py` สำหรับ unit tests ด้าน Tier-2 Governance Core
 
----
+### Quick Start (Local Development & Verification)
 
-## 2. ความสามารถใหม่: Multi-file App Builder และ Orchestration Logs Console
+```bash
+# 1. ติดตั้ง dependencies
+npm install
+
+# 2. รันเซิร์ฟเวอร์พัฒนา (Express + Vite SPA + Python Worker ที่พอร์ต 3000)
+npm run dev
+
+# 3. ตรวจสอบ Build, Lint และ Test Suite
+npm run build
+npm run lint
+npm test
+```
+
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
+
+## 2. ความสามารถหลัก: Multi-file App Builder และ Orchestration Logs Console
+
+<div align="center">
+  <img src="public/brand/readme/app-builder-logs.svg" alt="Multi-file Persistent App Builder & Orchestration Logs Console" width="860" />
+</div>
 
 ### 2.1 Multi-file Persistent App Builder & Real Build Runner (`python_core/tool_center/`)
 - **โมดูลหลัก:** [`python_core/tool_center/app_builder.py`](python_core/tool_center/app_builder.py), [`sandbox.py`](python_core/tool_center/sandbox.py), [`software_engineering.py`](python_core/tool_center/software_engineering.py), [`toolkits/development.py`](python_core/tool_center/toolkits/development.py)
@@ -54,9 +97,15 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
   - `400 Bad Request`: เมื่อรูปแบบ `run_id` ไม่ผ่านการตรวจสอบ (`^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$`)
   - `404 Not Found`: เมื่อไม่พบ `run_id` ที่ร้องขอ
 
----
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
 
 ## 3. เส้นทางพัฒนา Native Model (`v7`–`v16+`) vs โครงสร้าง Phase 11–20
+
+<div align="center">
+  <img src="public/brand/readme/model-roadmap-phases.svg" alt="Native Model Development Path & Phase 11-20 Scaffolding" width="860" />
+</div>
 
 > **คำชี้แจงเพื่อไม่ให้ข้อมูลขัดแย้งกัน:**
 > - **`Phase 11–20` (`phases/phase11.py`–`phase20.py`)** คือโมดูลโครงสร้าง/สัญญาเชิงสถาปัตยกรรม (Scaffolding Modules) ใน Python — ไม่ใช่การฝึกโมเดล PyTorch จริง
@@ -91,9 +140,15 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 
 *(หมายเหตุ: ตัวเลข `60/60 PASSED` ใน [`docs/PHASES_11_20_INDEX.md`](docs/PHASES_11_20_INDEX.md) เป็นผลรันในเครื่องพัฒนาเดิมก่อนการแก้ไขล่าสุด ไม่ใช่ผลยืนยันบน Commit/Workspace ปัจจุบัน และ CI Gate `44893016007` เป็นของ Phase 10.9.9 SHA `466b58a75419708a86469f59a903e322d85081d2` ไม่ครอบคลุมงาน Logs Console และ Multi-file App Builder)*
 
----
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
 
 ## 4. สถานะผลทดสอบจริงบน Workspace ปัจจุบัน (แยก `PASS` / `FAIL` / `BLOCKED` / `NOT RUN`)
+
+<div align="center">
+  <img src="public/brand/readme/verification-matrix.svg" alt="Workspace Verification & Test Health Matrix" width="860" />
+</div>
 
 ห้ามนำผลทดสอบจาก Commit เก่ามารวมกับผลบน Workspace ล่าสุด และต้องแยกผลทดสอบชุดนี้จากหลักฐานการตรวจรับ R6/R7 และ Tier-3:
 
@@ -108,9 +163,15 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 | **Tier-2 Governance Core** (`python3 -m unittest tests/test_tier2_governance_core.py`) | **`PASS`** | 21/21 tests ผ่านบน `apps/core/workflow/*` |
 | **Legacy `apps/web` / `apps/api` FastAPI Paths** | **`RETIRED / ABSENT`** | ไม่มี `apps/web/` และ `apps/api/main.py` ใน Repository; แยก workflow เดิมออกจากการตรวจเส้นทางหลักแล้ว |
 
----
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
 
 ## 5. เอกสารอ้างอิงหลัก
+
+<div align="center">
+  <img src="public/brand/readme/docs-constellation.svg" alt="ZYRQUEN Core Documentation Constellation" width="860" />
+</div>
 
 - `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` — Internal Evidence Record, Repository Baseline, R7 Benchmark Findings, SHA-256 Evidence และสถานะ Tier-3 Review *(ยังไม่ได้สร้างไฟล์นี้ใน Repository ปัจจุบัน)*
 - [`docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md`](docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md) — เอกสารเตรียมส่งตรวจรับโดยผู้ตรวจอิสระ
@@ -123,9 +184,15 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 - [`docs/PHASES_11_20_INDEX.md`](docs/PHASES_11_20_INDEX.md) & [`docs/engineering/ZYRQUEN_PHASE_READINESS.md`](docs/engineering/ZYRQUEN_PHASE_READINESS.md) — ดัชนีและสถานะความพร้อม
 - [`docs/model-training/RESUME_TRAINING_GUIDE.md`](docs/model-training/RESUME_TRAINING_GUIDE.md) — คู่มือกู้คืนและตรวจสอบ Checkpoint (รวม Step 6000 และ Step 6600 `check_file2.zip` ผ่าน `tools/recover_step6600.py` และ `run_step6600_continual_training.py --verify-only`)
 
----
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
 
 ## 6. Technical Review & Release Governance
+
+<div align="center">
+  <img src="public/brand/readme/governance-gate.svg" alt="Technical Review, Release Gate & Evidence Integrity" width="860" />
+</div>
 
 ### 6.1 Repository Review Baseline
 
@@ -165,3 +232,11 @@ ZYRQUEN Ω∞ เป็นโครงการวิจัยและวิศ
 - ไม่สร้าง Mock Evidence หรือผลทดสอบจำลอง
 - ไม่อ้างผลจาก Commit เก่าเป็นผลยืนยันของ Baseline ปัจจุบัน
 - รักษาหลักฐาน R6 และ `resume_10056/` โดยไม่แก้ไข
+
+---
+
+<div align="center">
+  <img src="public/brand/zyrquen-logo.svg" alt="ZYRQUEN Ω∞" width="210" />
+  <br />
+  <sub><strong>ZYRQUEN Ω∞</strong> · Independent Native General Intelligence Research &amp; Engineering Platform</sub>
+</div>

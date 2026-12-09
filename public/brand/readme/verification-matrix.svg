@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="270" viewBox="0 0 860 270" role="img" aria-label="Workspace Verification and Test Health Matrix">
+  <title>Workspace Verification &amp; Test Health Matrix</title>
+  <style>
+    .vm-pulse { animation: vm-pulse 2.2s ease-in-out infinite; }
+    .vm-bar { stroke-dasharray: 24 8; animation: vm-flow 3s linear infinite; }
+    @keyframes vm-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes vm-flow { to { stroke-dashoffset: -64; } }
+    @media (prefers-reduced-motion: reduce) {
+      .vm-pulse, .vm-bar { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="vm-bg" x1="0" y1="0" x2="860" y2="270" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#0B192E"/>
+    </linearGradient>
+    <filter id="vm-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="262" rx="18" fill="url(#vm-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="26" y="34" fill="#4ADE80" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 04 · MEASURED WORKSPACE VERIFICATION MATRIX</text>
+  <text x="646" y="34" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">SEPARATED FROM R6/R7 &amp; TIER-3</text>
+
+  <!-- Row 1: 4 Metric Cards -->
+  <rect x="24" y="52" width="196" height="90" rx="12" fill="#09192D" stroke="#4ADE80" stroke-opacity="0.5"/>
+  <circle class="vm-pulse" cx="42" cy="71" r="4" fill="#4ADE80" filter="url(#vm-glow)"/>
+  <text x="54" y="75" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700;">Vitest + E2E + 503</text>
+  <text x="38" y="102" fill="#4ADE80" style="font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800;">88 / 88</text>
+  <text x="38" y="122" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">18/18 suites · real worker</text>
+  <line class="vm-bar" x1="38" y1="132" x2="204" y2="132" stroke="#4ADE80" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="232" y="52" width="196" height="90" rx="12" fill="#09192D" stroke="#22D3EE" stroke-opacity="0.5"/>
+  <circle class="vm-pulse" cx="250" cy="71" r="4" fill="#22D3EE" filter="url(#vm-glow)"/>
+  <text x="262" y="75" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700;">TypeScript &amp; ESLint</text>
+  <text x="246" y="102" fill="#22D3EE" style="font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800;">0 ERR</text>
+  <text x="246" y="122" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">tsc + eslint · 0 warnings</text>
+  <line class="vm-bar" x1="246" y1="132" x2="412" y2="132" stroke="#22D3EE" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="440" y="52" width="196" height="90" rx="12" fill="#09192D" stroke="#3B82F6" stroke-opacity="0.5"/>
+  <circle class="vm-pulse" cx="458" cy="71" r="4" fill="#3B82F6" filter="url(#vm-glow)"/>
+  <text x="470" y="75" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700;">Python Core Suites</text>
+  <text x="454" y="102" fill="#60A5FA" style="font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800;">45 / 45</text>
+  <text x="454" y="122" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">173 files compiled · 0 viol.</text>
+  <line class="vm-bar" x1="454" y1="132" x2="620" y2="132" stroke="#3B82F6" stroke-width="2" stroke-linecap="round"/>
+
+  <rect x="648" y="52" width="188" height="90" rx="12" fill="#09192D" stroke="#A78BFA" stroke-opacity="0.5"/>
+  <circle class="vm-pulse" cx="666" cy="71" r="4" fill="#A78BFA" filter="url(#vm-glow)"/>
+  <text x="678" y="75" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700;">Tier-2 Governance</text>
+  <text x="662" y="102" fill="#C4B5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 800;">21 / 21</text>
+  <text x="662" y="122" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">apps/core/workflow/*</text>
+  <line class="vm-bar" x1="662" y1="132" x2="820" y2="132" stroke="#A78BFA" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Row 2: 3 Wider Operational Cards -->
+  <rect x="24" y="158" width="268" height="88" rx="12" fill="#081526" stroke="#2DD4BF" stroke-opacity="0.45"/>
+  <text x="40" y="182" fill="#5EEAD4" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">REPRODUCIBLE npm ci</text>
+  <text x="40" y="206" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">PASS · 436 packages</text>
+  <text x="40" y="226" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">lockfile_immutable: true</text>
+
+  <rect x="304" y="158" width="286" height="88" rx="12" fill="#081526" stroke="#4ADE80" stroke-opacity="0.45"/>
+  <text x="320" y="182" fill="#86EFAC" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">PROD BUILD &amp; HEALTH</text>
+  <text x="320" y="206" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">PASS · HTTP 200 (/api/health)</text>
+  <text x="320" y="226" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">dist/ + nativeCore: "ready"</text>
+
+  <rect x="602" y="158" width="234" height="88" rx="12" fill="#0B1322" stroke="#64748B" stroke-dasharray="5 4"/>
+  <text x="618" y="182" fill="#CBD5E1" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">LEGACY FASTAPI / NEXT</text>
+  <text x="618" y="206" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">RETIRED / ABSENT</text>
+  <text x="618" y="226" fill="#64748B" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">Single root runtime enforced</text>
+</svg>

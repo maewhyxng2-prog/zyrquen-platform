@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="315" viewBox="0 0 860 315" role="img" aria-label="Native Model Development Path v7 to v16+ and Phase 11-20 Scaffolding">
+  <title>Native Model Path (v7–v16+) &amp; Phase 11–20 Scaffolding</title>
+  <style>
+    .mr-flow { stroke-dasharray: 8 10; animation: mr-dash 2.6s linear infinite; }
+    .mr-pulse { animation: mr-pulse 2.5s ease-in-out infinite; }
+    .mr-sweep { animation: mr-sweep 4.5s ease-in-out infinite; }
+    @keyframes mr-dash { to { stroke-dashoffset: -36; } }
+    @keyframes mr-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes mr-sweep { 0% { transform: translateX(0px); opacity: 0.2; } 50% { opacity: 0.75; } 100% { transform: translateX(740px); opacity: 0.2; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mr-flow, .mr-pulse, .mr-sweep { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="mr-bg" x1="0" y1="0" x2="860" y2="315" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#0C172E"/>
+    </linearGradient>
+    <linearGradient id="mr-line" x1="60" y1="106" x2="800" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#64748B"/>
+      <stop offset="0.4" stop-color="#FB7185"/>
+      <stop offset="0.7" stop-color="#FACC15"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <filter id="mr-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="307" rx="18" fill="url(#mr-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="26" y="34" fill="#A78BFA" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 03 · NATIVE MODEL TIMELINE (v7–v16+) &amp; PHASE 11–20 SCAFFOLDING</text>
+
+  <!-- Timeline Track -->
+  <line x1="64" y1="104" x2="796" y2="104" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+  <line class="mr-flow" x1="64" y1="104" x2="796" y2="104" stroke="url(#mr-line)" stroke-width="2.2" stroke-linecap="round"/>
+  <rect class="mr-sweep" x="48" y="96" width="52" height="16" rx="8" fill="#22D3EE" fill-opacity="0.16"/>
+
+  <!-- Model Nodes -->
+  <!-- v7 -->
+  <g>
+    <rect x="24" y="54" width="96" height="40" rx="9" fill="#0F172A" stroke="#64748B"/>
+    <text x="72" y="71" text-anchor="middle" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v7</text>
+    <text x="72" y="86" text-anchor="middle" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">FROZEN</text>
+    <circle cx="72" cy="104" r="6" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+  </g>
+  <!-- v8 -->
+  <g>
+    <rect x="136" y="54" width="96" height="40" rx="9" fill="#0F172A" stroke="#64748B"/>
+    <text x="184" y="71" text-anchor="middle" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v8</text>
+    <text x="184" y="86" text-anchor="middle" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">FROZEN</text>
+    <circle cx="184" cy="104" r="6" fill="#0F172A" stroke="#64748B" stroke-width="2"/>
+  </g>
+  <!-- v9 -->
+  <g>
+    <rect x="248" y="54" width="102" height="40" rx="9" fill="#240D19" stroke="#FB7185" stroke-opacity="0.8"/>
+    <text x="299" y="71" text-anchor="middle" fill="#FECDD3" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v9</text>
+    <text x="299" y="86" text-anchor="middle" fill="#FB7185" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CLOSED_FAIL</text>
+    <circle class="mr-pulse" cx="299" cy="104" r="6.5" fill="#FB7185" filter="url(#mr-glow)"/>
+  </g>
+  <!-- v10 -->
+  <g>
+    <rect x="366" y="54" width="114" height="40" rx="9" fill="#271C08" stroke="#FACC15" stroke-opacity="0.85"/>
+    <text x="423" y="71" text-anchor="middle" fill="#FEF08A" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v10</text>
+    <text x="423" y="86" text-anchor="middle" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">V10-D BLOCKED</text>
+    <circle class="mr-pulse" cx="423" cy="104" r="6.5" fill="#FACC15" filter="url(#mr-glow)"/>
+  </g>
+  <!-- v11 -->
+  <g>
+    <rect x="496" y="54" width="98" height="40" rx="9" fill="#131936" stroke="#818CF8" stroke-opacity="0.7"/>
+    <text x="545" y="71" text-anchor="middle" fill="#E0E7FF" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v11</text>
+    <text x="545" y="86" text-anchor="middle" fill="#A5B4FC" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">LOCKED</text>
+    <circle cx="545" cy="104" r="6" fill="#0F172A" stroke="#818CF8" stroke-width="2"/>
+  </g>
+  <!-- v12 -->
+  <g>
+    <rect x="610" y="54" width="98" height="40" rx="9" fill="#131936" stroke="#818CF8" stroke-opacity="0.7"/>
+    <text x="659" y="71" text-anchor="middle" fill="#E0E7FF" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v12</text>
+    <text x="659" y="86" text-anchor="middle" fill="#A5B4FC" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">LOCKED</text>
+    <circle cx="659" cy="104" r="6" fill="#0F172A" stroke="#818CF8" stroke-width="2"/>
+  </g>
+  <!-- v13-v16+ -->
+  <g>
+    <rect x="724" y="54" width="112" height="40" rx="9" fill="#171233" stroke="#A78BFA" stroke-opacity="0.7"/>
+    <text x="780" y="71" text-anchor="middle" fill="#EDE9FE" style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700;">v13–v16+</text>
+    <text x="780" y="86" text-anchor="middle" fill="#C4B5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">ROADMAP</text>
+    <circle cx="780" cy="104" r="6" fill="#0F172A" stroke="#A78BFA" stroke-width="2"/>
+  </g>
+
+  <text x="430" y="132" text-anchor="middle" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">Production-Approved Weights: NONE · Unseen Execution: 0% · Blueprint v11/v12 Locked until V10-D Closure</text>
+
+  <!-- Phase 11-20 Scaffolding Matrix -->
+  <rect x="24" y="150" width="812" height="142" rx="14" fill="#081326" stroke="#1E3A5F"/>
+  <text x="42" y="175" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">Phase 11–20 Python Scaffolding Modules (Architecture Contracts · Not PyTorch Training)</text>
+  <text x="688" y="175" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">CI: NOT VERIFIED</text>
+
+  <!-- 10 Phase Cards (2 rows x 5 cols) -->
+  <!-- Row 1: 11..15 -->
+  <rect x="42" y="190" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="54" y="208" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P11 Workspace</text>
+  <text x="54" y="223" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="199" y="190" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="211" y="208" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P12 Foundation</text>
+  <text x="211" y="223" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="356" y="190" width="148" height="42" rx="8" fill="#07261B" stroke="#4ADE80" stroke-opacity="0.65"/>
+  <circle class="mr-pulse" cx="488" cy="204" r="3.5" fill="#4ADE80" filter="url(#mr-glow)"/>
+  <text x="368" y="208" fill="#ECFDF5" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P13 Knowledge</text>
+  <text x="368" y="223" fill="#4ADE80" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">PASS (6 unittest)</text>
+
+  <rect x="513" y="190" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="525" y="208" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P14 Evaluation</text>
+  <text x="525" y="223" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="670" y="190" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="682" y="208" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P15 Readiness</text>
+  <text x="682" y="223" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <!-- Row 2: 16..20 -->
+  <rect x="42" y="240" width="148" height="42" rx="8" fill="#07261B" stroke="#4ADE80" stroke-opacity="0.65"/>
+  <circle class="mr-pulse" cx="174" cy="254" r="3.5" fill="#4ADE80" filter="url(#mr-glow)"/>
+  <text x="54" y="258" fill="#ECFDF5" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P16 Reasoning</text>
+  <text x="54" y="273" fill="#4ADE80" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">PASS (6 unittest)</text>
+
+  <rect x="199" y="240" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="211" y="258" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P17 Memory</text>
+  <text x="211" y="273" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="356" y="240" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="368" y="258" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P18 Adaptive</text>
+  <text x="368" y="273" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="513" y="240" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="525" y="258" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P19 Governance</text>
+  <text x="525" y="273" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+
+  <rect x="670" y="240" width="148" height="42" rx="8" fill="#0D1E38" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="682" y="258" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">P20 Maturity</text>
+  <text x="682" y="273" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 9.5px;">CODE DONE · NOT RUN</text>
+</svg>

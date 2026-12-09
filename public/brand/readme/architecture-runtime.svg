@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="310" viewBox="0 0 860 310" role="img" aria-label="ZYRQUEN One Active Runtime Path and Fail-Closed 503 Architecture">
+  <title>One Active Runtime Path &amp; Fail-Closed 503 Architecture</title>
+  <style>
+    .ar-flow { stroke-dasharray: 8 8; animation: ar-dash 1.8s linear infinite; }
+    .ar-flow-slow { stroke-dasharray: 6 10; animation: ar-dash 3.2s linear infinite; }
+    .ar-pulse { animation: ar-glow 2.6s ease-in-out infinite; }
+    .ar-warn { animation: ar-warn 2.2s ease-in-out infinite; }
+    .ar-spin { transform-origin: 696px 118px; animation: ar-spin 14s linear infinite; }
+    @keyframes ar-dash { to { stroke-dashoffset: -32; } }
+    @keyframes ar-glow { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @keyframes ar-warn { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+    @keyframes ar-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .ar-flow, .ar-flow-slow, .ar-pulse, .ar-warn, .ar-spin { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="ar-bg" x1="0" y1="0" x2="860" y2="310" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#0C172E"/>
+    </linearGradient>
+    <linearGradient id="ar-accent" x1="40" y1="60" x2="800" y2="250" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.5" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#A78BFA"/>
+    </linearGradient>
+    <filter id="ar-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="302" rx="18" fill="url(#ar-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <g stroke="#38BDF8" stroke-opacity="0.05" stroke-width="1">
+    <line x1="4" y1="76" x2="856" y2="76"/>
+    <line x1="4" y1="152" x2="856" y2="152"/>
+    <line x1="4" y1="228" x2="856" y2="228"/>
+  </g>
+
+  <!-- Header -->
+  <text x="26" y="34" fill="#22D3EE" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 01 · ONE ACTIVE RUNTIME PATH</text>
+  <rect x="652" y="18" width="182" height="24" rx="12" fill="#0B1F36" stroke="#22D3EE" stroke-opacity="0.45"/>
+  <circle class="ar-pulse" cx="668" cy="30" r="4" fill="#4ADE80" filter="url(#ar-blur)"/>
+  <text x="680" y="34" fill="#E2E8F0" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 600;">EXPRESS + PYTHON IPC</text>
+
+  <!-- Node 1: Vite + React SPA -->
+  <rect x="26" y="64" width="190" height="114" rx="14" fill="#0B1930" stroke="#22D3EE" stroke-opacity="0.6" stroke-width="1.5"/>
+  <circle class="ar-pulse" cx="44" cy="84" r="4.5" fill="#22D3EE" filter="url(#ar-blur)"/>
+  <text x="56" y="88" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700;">Vite + React SPA</text>
+  <text x="40" y="110" fill="#7DD3FC" style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">src/  →  dist/</text>
+  <text x="40" y="130" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• Workspace &amp; Logs Console</text>
+  <text x="40" y="148" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• Multi-file App Builder UI</text>
+  <text x="40" y="166" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">• RestoreProof Control</text>
+
+  <!-- Connector 1 -> 2 -->
+  <line x1="216" y1="120" x2="278" y2="120" stroke="#1E3A5F" stroke-width="3"/>
+  <line class="ar-flow" x1="216" y1="120" x2="278" y2="120" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="276,115 285,120 276,125" fill="#22D3EE"/>
+
+  <!-- Node 2: Express Server -->
+  <rect x="286" y="64" width="218" height="114" rx="14" fill="#0C1C38" stroke="#3B82F6" stroke-opacity="0.7" stroke-width="1.6"/>
+  <circle class="ar-pulse" cx="304" cy="84" r="4.5" fill="#3B82F6" filter="url(#ar-blur)"/>
+  <text x="316" y="88" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700;">Express Gateway (:3000)</text>
+  <text x="300" y="110" fill="#93C5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">server.ts  (Auth + Proxy)</text>
+  <text x="300" y="130" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">/api/v1/workflows/logs</text>
+  <text x="300" y="148" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">/api/tool-center/execute</text>
+  <text x="300" y="166" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">/api/restoreproof/*</text>
+
+  <!-- Connector 2 -> 3 -->
+  <line x1="504" y1="120" x2="566" y2="120" stroke="#1E3A5F" stroke-width="3"/>
+  <line class="ar-flow" x1="504" y1="120" x2="566" y2="120" stroke="#A78BFA" stroke-width="2.2" stroke-linecap="round"/>
+  <polygon points="564,115 573,120 564,125" fill="#A78BFA"/>
+
+  <!-- Node 3: Python 3.11 Native Worker -->
+  <rect x="574" y="64" width="260" height="114" rx="14" fill="#0F1B3B" stroke="#A78BFA" stroke-opacity="0.7" stroke-width="1.6"/>
+  <g class="ar-spin">
+    <circle cx="696" cy="118" r="44" fill="none" stroke="#A78BFA" stroke-opacity="0.16" stroke-dasharray="4 6" stroke-width="1.2"/>
+  </g>
+  <circle class="ar-pulse" cx="592" cy="84" r="4.5" fill="#A78BFA" filter="url(#ar-blur)"/>
+  <text x="604" y="88" fill="#F1F5F9" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; font-weight: 700;">Python 3.11 Worker IPC</text>
+  <text x="588" y="110" fill="#C4B5FD" style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">python_core/worker.py</text>
+  <text x="588" y="130" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">• zyrquen_core.py + db_bridge.py</text>
+  <text x="588" y="148" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">• tool_center/ (App Builder)</text>
+  <text x="588" y="166" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">• restoreproof_backend/ + SQLite</text>
+
+  <!-- Fail-Closed 503 Shield Branch -->
+  <path d="M395 178 V204" stroke="#FB7185" stroke-width="1.8" stroke-dasharray="4 4"/>
+  <rect x="26" y="206" width="478" height="80" rx="12" fill="#1F0E1B" stroke="#FB7185" stroke-opacity="0.65" stroke-width="1.4"/>
+  <circle class="ar-warn" cx="46" cy="228" r="5" fill="#FB7185" filter="url(#ar-blur)"/>
+  <text x="60" y="232" fill="#FECDD3" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">FAIL-CLOSED RUNTIME (No In-Memory Fallback)</text>
+  <text x="46" y="254" fill="#FDA4AF" style="font-family: 'JetBrains Mono', monospace; font-size: 11px;">HTTP 503 Service Unavailable · code: "PYTHON_BACKEND_UNAVAILABLE"</text>
+  <text x="46" y="272" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">Active whenever Python worker is offline or ZYRQUEN_NODE_FALLBACK=1</text>
+
+  <!-- Legacy apps/ Governance Note -->
+  <rect x="524" y="206" width="310" height="80" rx="12" fill="#0B1526" stroke="#334155" stroke-dasharray="5 4" stroke-width="1.3"/>
+  <circle cx="542" cy="228" r="4" fill="#64748B"/>
+  <text x="554" y="232" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12.5px; font-weight: 700;">Legacy Subdirs (apps/)</text>
+  <text x="542" y="253" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px;">apps/web &amp; apps/api/main.py: RETIRED</text>
+  <text x="542" y="271" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px;">Retained: Tier-2 Governance unit test modules</text>
+</svg>

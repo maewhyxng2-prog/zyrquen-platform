@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="245" viewBox="0 0 860 245" role="img" aria-label="Technical Review, Release Gate and Evidence Integrity">
+  <title>Technical Review, Release Gate &amp; Evidence Integrity</title>
+  <style>
+    .gg-flow { stroke-dasharray: 7 8; animation: gg-dash 2.2s linear infinite; }
+    .gg-cyan { animation: gg-pulse 2.4s ease-in-out infinite; }
+    .gg-amber { animation: gg-pulse 2.4s ease-in-out infinite 0.5s; }
+    .gg-rose { animation: gg-pulse 2.4s ease-in-out infinite 1.0s; }
+    @keyframes gg-dash { to { stroke-dashoffset: -30; } }
+    @keyframes gg-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .gg-flow, .gg-cyan, .gg-amber, .gg-rose { animation: none !important; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="gg-bg" x1="0" y1="0" x2="860" y2="245" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#060D1A"/>
+      <stop offset="1" stop-color="#11142B"/>
+    </linearGradient>
+    <filter id="gg-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="852" height="237" rx="18" fill="url(#gg-bg)" stroke="#1E3A5F" stroke-width="1.5"/>
+  <text x="26" y="34" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 0.14em;">SECTION 06 · RELEASE GATE &amp; EVIDENCE INTEGRITY</text>
+
+  <!-- Gate 1 -->
+  <rect x="24" y="54" width="248" height="104" rx="14" fill="#091D33" stroke="#22D3EE" stroke-opacity="0.65" stroke-width="1.5"/>
+  <circle class="gg-cyan" cx="44" cy="76" r="5" fill="#22D3EE" filter="url(#gg-glow)"/>
+  <text x="58" y="80" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">GATE 1 · Technical Closeout</text>
+  <rect x="40" y="94" width="214" height="24" rx="6" fill="#0A2E46" stroke="#22D3EE" stroke-opacity="0.45"/>
+  <text x="147" y="110" text-anchor="middle" fill="#67E8F9" style="font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;">READY FOR INDEPENDENT REVIEW</text>
+  <text x="40" y="140" fill="#94A3B8" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">R6: 12043d8 · R7: 3257d5b</text>
+
+  <line class="gg-flow" x1="272" y1="106" x2="306" y2="106" stroke="#FACC15" stroke-width="2.2"/>
+
+  <!-- Gate 2 -->
+  <rect x="306" y="54" width="248" height="104" rx="14" fill="#1D1708" stroke="#FACC15" stroke-opacity="0.65" stroke-width="1.5"/>
+  <circle class="gg-amber" cx="326" cy="76" r="5" fill="#FACC15" filter="url(#gg-glow)"/>
+  <text x="340" y="80" fill="#FEF9C3" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">GATE 2 · External Sign-off</text>
+  <rect x="322" y="94" width="214" height="24" rx="6" fill="#2F2307" stroke="#FACC15" stroke-opacity="0.45"/>
+  <text x="429" y="110" text-anchor="middle" fill="#FACC15" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">PENDING</text>
+  <text x="322" y="140" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">Awaiting independent audit review</text>
+
+  <line class="gg-flow" x1="554" y1="106" x2="588" y2="106" stroke="#FB7185" stroke-width="2.2"/>
+
+  <!-- Gate 3 -->
+  <rect x="588" y="54" width="248" height="104" rx="14" fill="#220D18" stroke="#FB7185" stroke-opacity="0.7" stroke-width="1.5"/>
+  <circle class="gg-rose" cx="608" cy="76" r="5" fill="#FB7185" filter="url(#gg-glow)"/>
+  <text x="622" y="80" fill="#FFE4E6" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 13px; font-weight: 700;">GATE 3 · Production Release</text>
+  <rect x="604" y="94" width="214" height="24" rx="6" fill="#370F22" stroke="#FB7185" stroke-opacity="0.5"/>
+  <text x="711" y="110" text-anchor="middle" fill="#FDA4AF" style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;">NOT APPROVED</text>
+  <text x="604" y="140" fill="#CBD5E1" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.5px;">Build/CI ≠ Production approval</text>
+
+  <!-- Evidence Integrity Footer -->
+  <rect x="24" y="174" width="812" height="48" rx="10" fill="#081326" stroke="#334155"/>
+  <text x="42" y="196" fill="#E2E8F0" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11.5px; font-weight: 700;">Evidence Integrity Policy:</text>
+  <text x="200" y="196" fill="#94A3B8" style="font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11.5px;">แยก PASS / PARTIAL / NOT_RUN / UNVERIFIED / BLOCKED · ไม่มี Mock Evidence · รักษา R6 &amp; resume_10056/</text>
+  <text x="42" y="213" fill="#7DD3FC" style="font-family: 'JetBrains Mono', monospace; font-size: 10px;">Baseline HEAD: 1a5914667d4ab832856a4d0b997e69714da3eb82 · R7 Competitive: PARTIAL · External Agents: NOT_RUN</text>
+</svg>
