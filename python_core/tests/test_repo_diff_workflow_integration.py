@@ -128,13 +128,20 @@ class RepoDiffWorkflowIntegrationTests(unittest.TestCase):
                 expected_sha = hashlib.sha256(ds["unified_diff"].encode("utf-8")).hexdigest()
                 self.assertEqual(ds["diff_sha256"], expected_sha)
 
-                # 5. Isolated test telemetry captured
+                # 5. Isolated test telemetry + real pre-patch regression baseline captured
                 ut = run["verification"]["unit_tests"]
                 self.assertEqual(ut["status"], "PASS")
                 self.assertEqual(ut["exit_code"], 0)
                 self.assertEqual(ut["workspace"], "isolated_workspace")
                 self.assertTrue(ut["command"])
                 self.assertTrue(ut["timestamp"])
+                reg_iso = run["verification"]["regression"]
+                self.assertEqual(reg_iso["status"], "PASS")
+                self.assertFalse(reg_iso["regression_detected"])
+                self.assertEqual(reg_iso["baseline_source"], "pre_patch_baseline_probe")
+                self.assertTrue(reg_iso["fixed_from_baseline_failure"])
+                self.assertEqual(reg_iso["tests_run"], 1)
+                self.assertEqual(reg_iso["tests_passed"], 1)
 
                 # 6. Pre-approval success claim MUST fail
                 premature = iw.verify_intelligence_run(
@@ -166,6 +173,9 @@ class RepoDiffWorkflowIntegrationTests(unittest.TestCase):
                 final_run = approved["run"]
                 self.assertEqual(final_run["status"], "PASS")
                 self.assertTrue(final_run["verification"]["can_claim_success"])
+                self.assertEqual(final_run["verification"]["regression"]["status"], "PASS")
+                self.assertFalse(final_run["verification"]["regression"]["regression_detected"])
+                self.assertEqual(final_run["verification"]["regression"]["workspace"], "repository")
                 self.assertIn("return a + b", (repo / "calc.py").read_text(encoding="utf-8"))
 
                 # No auto-commit or push occurred: HEAD is identical
@@ -395,6 +405,8 @@ class RepoDiffWorkflowIntegrationTests(unittest.TestCase):
                 run = res["run"]
                 self.assertEqual(run["status"], "UNVERIFIED")
                 self.assertEqual(run["verification"]["unit_tests"]["status"], "NOT RUN")
+                self.assertEqual(run["verification"]["regression"]["status"], "NOT RUN")
+                self.assertFalse(run["verification"]["regression"]["regression_detected"])
                 self.assertIn(run["verification"]["evidence_integrity"]["status"], {"NO_EVIDENCE", "UNVERIFIED"})
                 self.assertFalse(run["verification"]["can_claim_success"])
 
@@ -501,6 +513,178 @@ class RepoDiffWorkflowIntegrationTests(unittest.TestCase):
                 )
                 self.assertFalse(replay["ok"])
                 self.assertEqual(replay["status"], "BLOCKED")
+            finally:
+                conn.close()
+
+    def test_real_regression_baseline_comparison_and_fail_closed_rollback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_str:
+            tmp = Path(tmp_str)
+            buggy_src = "def add(a: int, b: int) -> int:\n    return a - b\n"
+            fixed_src = "def add(a: int, b: int) -> int:\n    return a + b\n"
+            two_tests = (
+                "import unittest\n"
+                "from calc import add\n\n"
+                "class CalcTest(unittest.TestCase):\n"
+                "    def test_add_positive(self):\n"
+                "        self.assertEqual(add(2, 3), 5)\n\n"
+                "    def test_add_negative(self):\n"
+                "        self.assertEqual(add(-2, 5), 3)\n"
+            )
+            one_test_only = (
+                "import unittest\n"
+                "from calc import add\n\n"
+                "class CalcTest(unittest.TestCase):\n"
+                "    def test_add_positive(self):\n"
+                "        self.assertEqual(add(2, 3), 5)\n"
+            )
+            repo, _ = _create_temp_git_repo(tmp, {"calc.py": buggy_src, "test_calc.py": two_tests})
+            conn, data_dir = _open_temp_db(tmp)
+            try:
+                # 1. Stage Run A (1-test run staged BEFORE baseline Run B completes, to verify approval-gate rollback)
+                staged_weak = iw.submit_intelligence_command(
+                    conn,
+                    {
+                        "command": "Stage partial test patch before stronger baseline",
+                        "repo_path": str(repo),
+                        "repo_edits": {"calc.py": fixed_src, "test_calc.py": one_test_only},
+                        "repo_verify_tests": ["test_calc.py"],
+                        "user_id": "member-1",
+                        "user_role": "user",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                # Note: pre_probe has 2 tests while staged_weak dropped to 1 test -> ALREADY blocked in isolated stage!
+                self.assertEqual(staged_weak["run"]["status"], "FAIL")
+                self.assertEqual(staged_weak["run"]["verification"]["regression"]["status"], "FAIL")
+                self.assertTrue(staged_weak["run"]["verification"]["regression"]["regression_detected"])
+                self.assertIsNone(staged_weak["run"]["pending_action"])
+                self.assertEqual((repo / "calc.py").read_text(encoding="utf-8"), buggy_src)
+
+                # 2. Run 1: Clean 2-test repair passes isolated verification & admin Tier-2 HMAC approval
+                r1 = iw.submit_intelligence_command(
+                    conn,
+                    {
+                        "command": "Fix add bug in calc.py",
+                        "repo_path": str(repo),
+                        "repo_edits": {"calc.py": fixed_src},
+                        "repo_verify_tests": ["test_calc.py"],
+                        "user_id": "member-1",
+                        "user_role": "user",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                self.assertEqual(r1["run"]["status"], "PENDING_APPROVAL")
+                r1_sha = r1["run"]["diff_summary"]["diff_sha256"]
+                r1_app = iw.approve_intelligence_run(
+                    conn,
+                    {
+                        "run_id": r1["run"]["id"],
+                        "decision": "approve",
+                        "approval_id": r1["run"]["tier2_approval"]["approval_id"],
+                        "approval_hmac": r1["run"]["tier2_approval"]["signature_hmac"],
+                        "expected_diff_sha256": r1_sha,
+                        "admin_id": "admin-1",
+                        "admin_email": "admin@zyrquen.local",
+                        "user_role": "admin",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                self.assertTrue(r1_app["ok"], r1_app)
+                baseline_run = r1_app["run"]
+                self.assertEqual(baseline_run["status"], "PASS")
+                self.assertEqual(baseline_run["verification"]["regression"]["status"], "PASS")
+                self.assertEqual(baseline_run["verification"]["regression"]["tests_passed"], 2)
+
+                # 3. Run 2 on same repo with a patch that breaks tests -> FAIL against baseline_run
+                broken_edit = "def add(a: int, b: int) -> int:\n    return a * b\n"
+                r2 = iw.submit_intelligence_command(
+                    conn,
+                    {
+                        "command": "Introduce arithmetic regression",
+                        "repo_path": str(repo),
+                        "repo_edits": {"calc.py": broken_edit},
+                        "repo_verify_tests": ["test_calc.py"],
+                        "user_id": "member-1",
+                        "user_role": "user",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                r2_run = r2["run"]
+                self.assertEqual(r2_run["status"], "FAIL")
+                self.assertEqual(r2_run["verification"]["regression"]["status"], "FAIL")
+                self.assertTrue(r2_run["verification"]["regression"]["regression_detected"])
+                self.assertEqual(r2_run["verification"]["regression"]["baseline_run_id"], baseline_run["id"])
+                self.assertEqual(r2_run["verification"]["regression"]["baseline_source"], "prior_verified_run")
+                self.assertEqual((repo / "calc.py").read_text(encoding="utf-8"), fixed_src)
+
+                # 4. Run 3: Valid refactor preserves all 2 passing tests -> PASS against baseline_run
+                refactored = "def add(a: int, b: int) -> int:\n    total = a + b\n    return total\n"
+                r3 = iw.submit_intelligence_command(
+                    conn,
+                    {
+                        "command": "Refactor add cleanly",
+                        "repo_path": str(repo),
+                        "repo_edits": {"calc.py": refactored},
+                        "repo_verify_tests": ["test_calc.py"],
+                        "user_id": "member-1",
+                        "user_role": "user",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                r3_run = r3["run"]
+                self.assertEqual(r3_run["status"], "PENDING_APPROVAL")
+                self.assertEqual(r3_run["verification"]["regression"]["status"], "PASS")
+                self.assertFalse(r3_run["verification"]["regression"]["regression_detected"])
+                self.assertEqual(r3_run["verification"]["regression"]["baseline_run_id"], baseline_run["id"])
+                self.assertEqual(r3_run["verification"]["regression"]["baseline_tests_passed"], 2)
+                self.assertEqual(r3_run["verification"]["regression"]["tests_passed"], 2)
+
+                # 5. Simulate an empty/unexecuted baseline strengthening between stage & approval -> approval rolls back
+                # Stage a clean 2-test edit, then record a 3-test verified run on same repo_identity before approving r3.
+                three_test_ver = json.loads(json.dumps(baseline_run["verification"]))
+                three_test_ver["unit_tests"]["stdout"] = "ZYRQUEN_STDLIB_TESTS_RUN=3 FAILURES=0\n"
+                stronger_id = "stronger-baseline-run"
+                with conn:
+                    conn.execute(
+                        """
+                        INSERT INTO intelligence_workflow_runs (
+                            id, command, mode, permission_policy, target_path, workspace_name,
+                            status, active_stage, cycle_json, plan_json, tool_activity_json,
+                            verification_json, evidence_json, source_attribution_json, pending_action_json,
+                            repo_context_json, created_by, approved_by, created_at, updated_at
+                        )
+                        VALUES (?, '3-test baseline', 'auto', 'approval_required', '.', ?, 'PASS', 'LEARN', '[]', '{}', '[]', ?, '[]', '{}', NULL, ?, 'admin-1', 'admin-1', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59Z')
+                        """,
+                        (
+                            stronger_id,
+                            repo.name,
+                            json.dumps(three_test_ver),
+                            json.dumps(r3_run["repo_context"]),
+                        ),
+                    )
+                r3_app = iw.approve_intelligence_run(
+                    conn,
+                    {
+                        "run_id": r3_run["id"],
+                        "decision": "approve",
+                        "approval_id": r3_run["tier2_approval"]["approval_id"],
+                        "approval_hmac": r3_run["tier2_approval"]["signature_hmac"],
+                        "expected_diff_sha256": r3_run["diff_summary"]["diff_sha256"],
+                        "admin_id": "admin-1",
+                        "admin_email": "admin@zyrquen.local",
+                        "user_role": "admin",
+                        "data_dir": str(data_dir),
+                    },
+                )
+                self.assertTrue(r3_app["ok"], r3_app)
+                rolled_back = r3_app["run"]
+                self.assertEqual(rolled_back["status"], "FAIL")
+                self.assertEqual(rolled_back["verification"]["regression"]["status"], "FAIL")
+                self.assertTrue(rolled_back["verification"]["regression"]["regression_detected"])
+                self.assertEqual(rolled_back["verification"]["regression"]["baseline_run_id"], stronger_id)
+                self.assertIn("rollback", [e["kind"] for e in rolled_back["evidence"]])
+                # Repository restored cleanly to pre-approval content
+                self.assertEqual((repo / "calc.py").read_text(encoding="utf-8"), fixed_src)
             finally:
                 conn.close()
 

@@ -138,6 +138,8 @@ describe('HTTP E2E: Real Repository Workflow -> Code Diff Viewer -> Tier-2 HMAC 
     expect(pendingRun.inspection?.exit_status).toBe(0);
     expect(pendingRun.verification.unit_tests.status).toBe('PASS');
     expect(pendingRun.verification.unit_tests.exit_code).toBe(0);
+    expect(pendingRun.verification.regression.status).toBe('PASS');
+    expect(pendingRun.verification.regression.regression_detected).toBe(false);
     expect(pendingRun.diff_summary?.changed_files).toEqual(['calc.py']);
     expect(pendingRun.diff_summary?.diff_sha256).not.toBe(spoofHash);
 
@@ -188,6 +190,9 @@ describe('HTTP E2E: Real Repository Workflow -> Code Diff Viewer -> Tier-2 HMAC 
     expect(approvedRun.evidence_sealed).toBe(true);
     expect(approvedRun.evidence_manifest?.immutable).toBe(true);
     expect(approvedRun.verification.can_claim_success).toBe(true);
+    expect(approvedRun.verification.regression.status).toBe('PASS');
+    expect(approvedRun.verification.regression.regression_detected).toBe(false);
+    expect(approvedRun.verification.regression.workspace).toBe('repository');
     expect(fs.readFileSync(path.join(tmpRepoDir, 'calc.py'), 'utf8')).toContain('return a + b');
     // No auto-commit or push occurred
     expect(git(tmpRepoDir, 'rev-parse', 'HEAD')).toBe(origHead);

@@ -1702,6 +1702,341 @@ def _run_repo_inspection(
     }
 
 
+def _extract_repo_test_counts(test_res: dict[str, Any] | None) -> dict[str, int | None]:
+    """Parse real executed test counts from stdout/stderr/tail without fabricating numbers."""
+    if not isinstance(test_res, dict):
+        return {"tests_run": None, "failures": None, "tests_passed": None}
+    combined = "\n".join(
+        str(test_res.get(k) or "")
+        for k in ("stdout", "stderr", "tail")
+        if test_res.get(k)
+    )
+    if not combined.strip():
+        return {"tests_run": None, "failures": None, "tests_passed": None}
+
+    stdlib_m = re.search(r"ZYRQUEN_STDLIB_TESTS_RUN=(\d+)\s+FAILURES=(\d+)", combined)
+    if stdlib_m:
+        tests_run = int(stdlib_m.group(1))
+        failures = int(stdlib_m.group(2))
+        return {
+            "tests_run": tests_run,
+            "failures": failures,
+            "tests_passed": max(0, tests_run - failures),
+        }
+
+    p_m = re.search(r"(\d+)\s+passed\b", combined)
+    f_m = re.search(r"(\d+)\s+failed\b", combined)
+    e_m = re.search(r"(\d+)\s+errors?\b", combined)
+    if p_m or f_m or e_m:
+        passed_n = int(p_m.group(1)) if p_m else 0
+        failed_n = (int(f_m.group(1)) if f_m else 0) + (int(e_m.group(1)) if e_m else 0)
+        return {
+            "tests_run": passed_n + failed_n,
+            "failures": failed_n,
+            "tests_passed": passed_n,
+        }
+
+    ut_m = re.search(r"Ran\s+(\d+)\s+tests?\s+in\b", combined)
+    if ut_m:
+        tests_run = int(ut_m.group(1))
+        uf_m = re.search(r"failures=(\d+)", combined)
+        ue_m = re.search(r"errors=(\d+)", combined)
+        if uf_m or ue_m:
+            failures = (int(uf_m.group(1)) if uf_m else 0) + (int(ue_m.group(1)) if ue_m else 0)
+        elif str(test_res.get("status") or "").upper() == "PASS":
+            failures = 0
+        else:
+            failures = None
+        return {
+            "tests_run": tests_run,
+            "failures": failures,
+            "tests_passed": (max(0, tests_run - failures) if failures is not None else None),
+        }
+
+    return {"tests_run": None, "failures": None, "tests_passed": None}
+
+
+def _find_prior_repo_baseline_run(
+    conn: sqlite3.Connection,
+    *,
+    run_id: str,
+    repo_identity: str | None,
+    repo_path: str | None = None,
+) -> dict[str, Any] | None:
+    """Locate the most recent completed baseline run for the same repository."""
+    if not repo_identity and not repo_path:
+        return None
+    rows = conn.execute(
+        """
+        SELECT id, status, verification_json, repo_context_json, created_at
+        FROM intelligence_workflow_runs
+        WHERE id != ?
+          AND status IN ('PASS', 'VERIFIED', 'FAIL')
+          AND repo_context_json IS NOT NULL
+        ORDER BY created_at DESC, rowid DESC
+        LIMIT 30
+        """,
+        (run_id,),
+    ).fetchall()
+
+    def _parse_candidate(r: sqlite3.Row) -> dict[str, Any] | None:
+        try:
+            ctx = json.loads(r["repo_context_json"] or "{}")
+            ver = json.loads(r["verification_json"] or "{}")
+        except Exception:
+            return None
+        if not isinstance(ctx, dict) or not isinstance(ver, dict):
+            return None
+        return {
+            "id": r["id"],
+            "status": r["status"],
+            "created_at": r["created_at"],
+            "repo_identity": ctx.get("repo_identity"),
+            "repo_path": ctx.get("repo_path"),
+            "verification": ver,
+        }
+
+    candidates = [c for c in (_parse_candidate(r) for r in rows) if c is not None]
+    for match_field, match_val in (("repo_identity", repo_identity), ("repo_path", repo_path)):
+        if not match_val:
+            continue
+        matched = [c for c in candidates if c.get(match_field) == match_val]
+        if not matched:
+            continue
+        for c in matched:
+            ut = (c["verification"].get("unit_tests") or {})
+            if c["status"] in {"PASS", "VERIFIED"} and str(ut.get("status") or "").upper() == "PASS":
+                return c
+        return matched[0]
+    return None
+
+
+def _evaluate_repo_regression(
+    conn: sqlite3.Connection,
+    *,
+    run_id: str,
+    repo_identity: str | None,
+    repo_path: str | None = None,
+    ast_res: dict[str, Any] | None,
+    test_res: dict[str, Any] | None,
+    pre_probe: dict[str, Any] | None = None,
+    workspace: str = "isolated_workspace",
+) -> dict[str, Any]:
+    """Compare executed repository verification telemetry against historical and pre-patch baselines fail-closed."""
+    ast_status = str((ast_res or {}).get("status") or "NOT RUN").upper()
+    test_status = str((test_res or {}).get("status") or "NOT RUN").upper()
+    cur_counts = _extract_repo_test_counts(test_res)
+    pre_counts = _extract_repo_test_counts(pre_probe)
+    prev_run = _find_prior_repo_baseline_run(
+        conn,
+        run_id=run_id,
+        repo_identity=repo_identity,
+        repo_path=repo_path,
+    )
+    prev_ut = ((prev_run or {}).get("verification") or {}).get("unit_tests") or {}
+    prev_counts = _extract_repo_test_counts(prev_ut if prev_run else None)
+    prev_unit_ok = bool(
+        prev_run
+        and prev_run.get("status") in {"PASS", "VERIFIED"}
+        and str(prev_ut.get("status") or "").upper() == "PASS"
+    )
+    pre_status = str(pre_probe.get("status") or "").upper() if isinstance(pre_probe, dict) and pre_probe.get("status") else None
+
+    baseline_run_id = prev_run["id"] if prev_run else None
+    baseline_tests_run = prev_counts["tests_run"] if prev_run else pre_counts["tests_run"]
+    baseline_tests_passed = prev_counts["tests_passed"] if prev_run else pre_counts["tests_passed"]
+
+    if ast_status == "FAIL":
+        return {
+            "status": "FAIL",
+            "baseline_run_id": baseline_run_id,
+            "baseline_source": "prior_verified_run" if prev_run else ("pre_patch_baseline_probe" if pre_status else workspace),
+            "regression_detected": True,
+            "tests_run": cur_counts["tests_run"],
+            "tests_passed": cur_counts["tests_passed"],
+            "baseline_tests_run": baseline_tests_run,
+            "baseline_tests_passed": baseline_tests_passed,
+            "pre_patch_status": pre_status,
+            "workspace": workspace,
+            "detail": f"AST syntax failure introduced regression in {workspace}.",
+        }
+
+    if test_status in {"NOT RUN", "NOT_RUN", "BLOCKED", ""}:
+        return {
+            "status": "NOT RUN" if test_status in {"NOT RUN", "NOT_RUN", ""} else "BLOCKED",
+            "baseline_run_id": baseline_run_id,
+            "baseline_source": "prior_verified_run" if prev_run else ("pre_patch_baseline_probe" if pre_status else None),
+            "regression_detected": False,
+            "tests_run": cur_counts["tests_run"],
+            "tests_passed": cur_counts["tests_passed"],
+            "baseline_tests_run": baseline_tests_run,
+            "baseline_tests_passed": baseline_tests_passed,
+            "pre_patch_status": pre_status,
+            "workspace": workspace,
+            "detail": (
+                "No tests executed; regression baseline cannot be verified."
+                if test_status in {"NOT RUN", "NOT_RUN", ""}
+                else "Test execution was blocked; regression baseline could not be verified."
+            ),
+        }
+
+    if test_status == "FAIL":
+        if prev_unit_ok and baseline_run_id:
+            source = "prior_verified_run"
+            detail = f"Regression detected: repository tests failed (previously PASS on baseline run {baseline_run_id})."
+        elif pre_status == "PASS":
+            source = "pre_patch_baseline_probe"
+            detail = "Regression detected: patch broke previously passing pre-patch baseline tests."
+        else:
+            source = "prior_verified_run" if prev_run else ("pre_patch_baseline_probe" if pre_status else workspace)
+            detail = f"Regression check failed: executed tests failed in {workspace}."
+        return {
+            "status": "FAIL",
+            "baseline_run_id": baseline_run_id,
+            "baseline_source": source,
+            "regression_detected": True,
+            "tests_run": cur_counts["tests_run"],
+            "tests_passed": cur_counts["tests_passed"],
+            "baseline_tests_run": baseline_tests_run,
+            "baseline_tests_passed": baseline_tests_passed,
+            "pre_patch_status": pre_status,
+            "workspace": workspace,
+            "detail": detail,
+        }
+
+    # test_status == "PASS" and ast_status != "FAIL"
+    if prev_run is not None:
+        if (
+            prev_unit_ok
+            and prev_counts["tests_passed"] is not None
+            and cur_counts["tests_passed"] is not None
+            and cur_counts["tests_passed"] < prev_counts["tests_passed"]
+        ):
+            return {
+                "status": "FAIL",
+                "baseline_run_id": baseline_run_id,
+                "baseline_source": "prior_verified_run",
+                "regression_detected": True,
+                "tests_run": cur_counts["tests_run"],
+                "tests_passed": cur_counts["tests_passed"],
+                "baseline_tests_run": prev_counts["tests_run"],
+                "baseline_tests_passed": prev_counts["tests_passed"],
+                "pre_patch_status": pre_status,
+                "workspace": workspace,
+                "detail": (
+                    f"Regression detected: passed test count dropped "
+                    f"({cur_counts['tests_passed']} < {prev_counts['tests_passed']}) vs baseline run {baseline_run_id}."
+                ),
+            }
+        if (
+            pre_counts["tests_run"] is not None
+            and cur_counts["tests_run"] is not None
+            and cur_counts["tests_run"] < pre_counts["tests_run"]
+        ):
+            return {
+                "status": "FAIL",
+                "baseline_run_id": baseline_run_id,
+                "baseline_source": "pre_patch_baseline_probe",
+                "regression_detected": True,
+                "tests_run": cur_counts["tests_run"],
+                "tests_passed": cur_counts["tests_passed"],
+                "baseline_tests_run": pre_counts["tests_run"],
+                "baseline_tests_passed": pre_counts["tests_passed"],
+                "pre_patch_status": pre_status,
+                "workspace": workspace,
+                "detail": (
+                    f"Regression detected: executed test count dropped "
+                    f"({cur_counts['tests_run']} < {pre_counts['tests_run']}) vs pre-patch baseline probe."
+                ),
+            }
+        count_note = (
+            f"{cur_counts['tests_passed']}/{cur_counts['tests_run']} tests passed"
+            if cur_counts["tests_run"] is not None
+            else "suite passed"
+        )
+        return {
+            "status": "PASS",
+            "baseline_run_id": baseline_run_id,
+            "baseline_source": "prior_verified_run",
+            "regression_detected": False,
+            "tests_run": cur_counts["tests_run"],
+            "tests_passed": cur_counts["tests_passed"],
+            "baseline_tests_run": prev_counts["tests_run"],
+            "baseline_tests_passed": prev_counts["tests_passed"],
+            "pre_patch_status": pre_status,
+            "fixed_from_baseline_failure": bool(pre_status == "FAIL"),
+            "workspace": workspace,
+            "detail": f"No regression detected against baseline run {baseline_run_id} ({count_note}).",
+        }
+
+    if pre_status and pre_status not in {"NOT RUN", "NOT_RUN"}:
+        if (
+            pre_counts["tests_run"] is not None
+            and cur_counts["tests_run"] is not None
+            and cur_counts["tests_run"] < pre_counts["tests_run"]
+        ):
+            return {
+                "status": "FAIL",
+                "baseline_run_id": None,
+                "baseline_source": "pre_patch_baseline_probe",
+                "regression_detected": True,
+                "tests_run": cur_counts["tests_run"],
+                "tests_passed": cur_counts["tests_passed"],
+                "baseline_tests_run": pre_counts["tests_run"],
+                "baseline_tests_passed": pre_counts["tests_passed"],
+                "pre_patch_status": pre_status,
+                "workspace": workspace,
+                "detail": (
+                    f"Regression detected: executed test count dropped "
+                    f"({cur_counts['tests_run']} < {pre_counts['tests_run']}) vs pre-patch baseline probe."
+                ),
+            }
+        fixed_from_fail = pre_status == "FAIL"
+        count_note = (
+            f"{cur_counts['tests_passed']}/{cur_counts['tests_run']} tests passed"
+            if cur_counts["tests_run"] is not None
+            else "suite passed"
+        )
+        return {
+            "status": "PASS",
+            "baseline_run_id": None,
+            "baseline_source": "pre_patch_baseline_probe",
+            "regression_detected": False,
+            "tests_run": cur_counts["tests_run"],
+            "tests_passed": cur_counts["tests_passed"],
+            "baseline_tests_run": pre_counts["tests_run"],
+            "baseline_tests_passed": pre_counts["tests_passed"],
+            "pre_patch_status": pre_status,
+            "fixed_from_baseline_failure": fixed_from_fail,
+            "workspace": workspace,
+            "detail": (
+                f"No regression vs pre-patch baseline probe (recovered {pre_status} -> PASS; {count_note})."
+                if fixed_from_fail
+                else f"No regression vs pre-patch baseline probe ({count_note})."
+            ),
+        }
+
+    count_note = (
+        f"{cur_counts['tests_passed']}/{cur_counts['tests_run']} tests passed"
+        if cur_counts["tests_run"] is not None
+        else "suite passed"
+    )
+    return {
+        "status": "PASS",
+        "baseline_run_id": None,
+        "baseline_source": "repository_test_suite" if workspace == "repository" else "isolated_test_suite",
+        "regression_detected": False,
+        "tests_run": cur_counts["tests_run"],
+        "tests_passed": cur_counts["tests_passed"],
+        "baseline_tests_run": None,
+        "baseline_tests_passed": None,
+        "pre_patch_status": pre_status,
+        "fixed_from_baseline_failure": False,
+        "workspace": workspace,
+        "detail": f"Baseline established from executed repository test suite ({count_note}); no regression detected.",
+    }
+
+
 def _extract_client_supplied_hash_warning(payload: dict[str, Any]) -> bool:
     if payload.get("client_hash_attempted"):
         return True
@@ -2018,13 +2353,27 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
         }
     ]
 
-    # Case 1: Isolated patch succeeded + tests PASSED -> Stage at PENDING_APPROVAL with Tier-2 HMAC ticket
+    iso_reg_res = _evaluate_repo_regression(
+        conn,
+        run_id=run_id,
+        repo_identity=repo_ctx.get("repo_identity"),
+        repo_path=repo_ctx.get("repo_path"),
+        ast_res=ast_res,
+        test_res=iso_test_res,
+        pre_probe=pre_probe,
+        workspace="isolated_workspace",
+    )
+    if iso_reg_res.get("status") == "FAIL" and not failure_blocker:
+        failure_blocker = f"ISOLATED_REGRESSION_FAIL: {iso_reg_res.get('detail') or 'Regression detected.'}"
+
+    # Case 1: Isolated patch succeeded + tests PASSED + no regression -> Stage at PENDING_APPROVAL with Tier-2 HMAC ticket
     ready_for_approval = (
         not is_read_only_inspect
         and not failure_blocker
         and not diff_summary["is_empty"]
         and bool(diff_summary.get("diff_sha256"))
         and iso_test_res.get("status") == "PASS"
+        and iso_reg_res.get("status") != "FAIL"
     )
 
     if ready_for_approval:
@@ -2053,6 +2402,10 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
         diff_ev = _make_evidence("diff_preview", "Isolated Workspace Unified Diff", "Workflow Engine", diff_ev_payload)
         test_ev = _make_evidence("unit_tests", "Isolated Workspace Test Run", "Workflow Engine", iso_test_res)
         evidence_items.extend([diff_ev, test_ev])
+        if iso_reg_res.get("status") in {"PASS", "FAIL"}:
+            evidence_items.append(
+                _make_evidence("regression_baseline", "Isolated Workspace Regression Baseline", "Workflow Engine", iso_reg_res)
+            )
 
         tier2_info = _create_repo_tier2_approval_ticket(
             data_dir,
@@ -2127,7 +2480,7 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
             "typecheck": {"status": "UNVERIFIED"},
             "unit_tests": iso_test_res,
             "integration_tests": {"status": "NOT RUN"},
-            "regression": {"status": "UNVERIFIED"},
+            "regression": iso_reg_res,
             "runtime_results": {"status": "PASS", "checked_at": t3_end},
             "evidence_integrity": manifest_check,
             "blockers": ["PENDING_APPROVAL: Explicit Tier-2 HMAC human approval required before patching original repository."],
@@ -2199,6 +2552,10 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
         })
     if iso_test_res.get("status") not in {"NOT RUN", "NOT_RUN", ""}:
         evidence_items.append(_make_evidence("unit_tests", "Isolated Workspace Test Run", "Workflow Engine", iso_test_res))
+    if iso_reg_res.get("status") in {"PASS", "FAIL"}:
+        evidence_items.append(
+            _make_evidence("regression_baseline", "Isolated Workspace Regression Baseline", "Workflow Engine", iso_reg_res)
+        )
 
     manifest = _build_evidence_manifest(
         workflow_id=run_id,
@@ -2221,11 +2578,14 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
         blockers = ["READ_ONLY_INSPECT: No patch diff generated."]
         if iso_test_res["status"] == "NOT RUN":
             blockers.append("TESTS_NOT_RUN: No tests executed.")
-    elif iso_test_res.get("status") == "FAIL":
+    elif iso_test_res.get("status") == "FAIL" or iso_reg_res.get("status") == "FAIL":
         run_status = "FAIL"
         act_stage_status = "FAIL"
         verify_stage_status = "FAIL"
-        blockers = [failure_blocker or "ISOLATED_TESTS_FAIL"]
+        blockers = [
+            failure_blocker
+            or ("ISOLATED_REGRESSION_FAIL" if iso_reg_res.get("status") == "FAIL" else "ISOLATED_TESTS_FAIL")
+        ]
     else:
         run_status = "BLOCKED"
         act_stage_status = "BLOCKED"
@@ -2247,7 +2607,7 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
         "typecheck": {"status": "UNVERIFIED"},
         "unit_tests": iso_test_res,
         "integration_tests": {"status": "NOT RUN"},
-        "regression": {"status": "UNVERIFIED"},
+        "regression": iso_reg_res,
         "runtime_results": {"status": "PASS", "checked_at": completed_ts},
         "evidence_integrity": manifest_check,
         "blockers": blockers,
@@ -3087,15 +3447,8 @@ def _approve_repository_patch(
     test_res: dict[str, Any] = {"status": "NOT RUN", "command": "", "stdout": "", "stderr": "", "exit_code": None, "timestamp": _now_iso()}
     if ast_res["status"] != "FAIL":
         test_res = repo_repair.run_repo_tests(target_repo_root, list(pending_action.get("test_paths") or []))
-    ev_ver = _make_evidence("repo_verification", "AST + Real Test Run (repository)", "Workflow Engine",
-                            {"ast": ast_res, "tests": test_res})
-    evidence_items.append(ev_ver)
 
-    passed = ast_res["status"] != "FAIL" and test_res["status"] == "PASS"
-    ver = dict(base_verification)
-    ver["ast"] = {"status": ast_res["status"], **{k: ast_res[k] for k in ("checked", "errors")}}
-    ver["syntax"] = {"status": ast_res["status"]}
-    ver["unit_tests"] = {
+    unit_test_out = {
         "status": test_res["status"],
         "command": test_res.get("command"),
         "stdout": test_res.get("stdout", ""),
@@ -3106,6 +3459,34 @@ def _approve_repository_patch(
         "workspace": "repository",
         "test_paths": list(pending_action.get("test_paths") or []),
     }
+    repo_ctx_run = run.get("repo_context") if isinstance(run.get("repo_context"), dict) else {}
+    insp_run = run.get("inspection") if isinstance(run.get("inspection"), dict) else {}
+    pre_probe_run = insp_run.get("baseline_probe") if isinstance(insp_run.get("baseline_probe"), dict) else None
+    reg_res = _evaluate_repo_regression(
+        conn,
+        run_id=run_id,
+        repo_identity=pending_action.get("repo_identity") or repo_ctx_run.get("repo_identity"),
+        repo_path=explicit_repo_path or repo_ctx_run.get("repo_path"),
+        ast_res=ast_res,
+        test_res=unit_test_out,
+        pre_probe=pre_probe_run,
+        workspace="repository",
+    )
+
+    ev_ver = _make_evidence(
+        "repo_verification",
+        "AST + Real Test + Regression Run (repository)",
+        "Workflow Engine",
+        {"ast": ast_res, "tests": test_res, "regression": reg_res},
+    )
+    evidence_items.append(ev_ver)
+
+    passed = ast_res["status"] != "FAIL" and test_res["status"] == "PASS" and reg_res["status"] != "FAIL"
+    ver = dict(base_verification)
+    ver["ast"] = {"status": ast_res["status"], **{k: ast_res[k] for k in ("checked", "errors")}}
+    ver["syntax"] = {"status": ast_res["status"]}
+    ver["unit_tests"] = unit_test_out
+    ver["regression"] = reg_res
 
     if passed:
         rec = _insert_learning_record(
@@ -3128,7 +3509,12 @@ def _approve_repository_patch(
 
     rb = repo_repair.rollback_repo_patch(target_repo_root, applied)
     evidence_items.append(_make_evidence("rollback", "Repository Rollback After Failed Verification", "Workflow Engine", rb))
-    reason = "AST check failed" if ast_res["status"] == "FAIL" else f"tests {test_res['status']}"
+    if ast_res["status"] == "FAIL":
+        reason = "AST check failed"
+    elif test_res["status"] != "PASS":
+        reason = f"tests {test_res['status']}"
+    else:
+        reason = f"regression detected ({reg_res.get('detail') or 'baseline mismatch'})"
     ver["blockers"] = [f"REPO_PATCH_ROLLED_BACK: {reason}"]
     return _finish(
         "FAIL",
