@@ -465,7 +465,9 @@ def build_composite_candidate(candidates, graph=None, evidence_multi_file_relate
             "conflicts": conflicts, "provenance": [{"index": i, "origin": c.get("origin"), "root_cause": c.get("root_cause"),
             "files": sorted(str(k) for k in (c.get("edits") or {}).keys())} for i, c in enumerate(candidates)]}
 
-def prepare_candidates_for_verification(candidates, graph=None):
+def prepare_candidates_for_verification(candidates, graph=None, *, scope_rel="."):
+    # scope_rel accepted for caller compatibility; graph is already scoped.
+    _ = scope_rel
     """Never fake PASS on incomplete graph."""
     if graph is None:
         return {"status": "FALLBACK_NO_GRAPH", "ordered_candidates": list(candidates), "graph": None}
