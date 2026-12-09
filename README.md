@@ -23,7 +23,7 @@
 **ZYRQUEN Ω∞** เป็นโครงการวิจัยและวิศวกรรมเพื่อพัฒนาแพลตฟอร์ม AI และระบบ **Native General Intelligence (NGI)** ที่ทำงานบนโครงสร้างพื้นฐานอิสระ (ไม่ใช่ Chatbot-only และไม่นำโมเดลภายนอกมาควบคุมหลัก)
 
 > **ข้อเท็จจริงสำคัญของสถานะปัจจุบัน:**
-> - **Native Model Weights:** Repository มี Research/Resume Checkpoint Artifacts จริง (เช่น `resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz`, SHA-256 `54b9ef82807272a996591a54f7fb71f`, สถานะ `VERIFIED_FILES_ONLY_NOT_STARTED`) แต่**ยังไม่มี Production-Approved Model Weights** และผล Unseen Execution ยังอยู่ที่ `0%` (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
+> - **Native Model Weights:** Repository มี Research/Resume Checkpoint Artifacts จริง (เช่น `resume_10056/CHECKPOINT_10056/v2_exp_from10026_step10056.json.gz`, SHA-256 `54b9ef82807272a996591a54f7fb71f22bab3ee9472237a11a1631591a54f7fb71f`, สถานะ `VERIFIED_FILES_ONLY_NOT_STARTED`) แต่**ยังไม่มี Production-Approved Model Weights** และผล Unseen Execution ยังอยู่ที่ `0%` (`v7`/`v8` `FROZEN`, `v9` `CLOSED_FAIL`, `v10` `V10-D BLOCKED`)
 > - **No Fake Results / Fail-Closed:** ไม่มีการสร้างคะแนนประเมินจำลอง และระบบ Production ปฏิเสธการทำงานแบบ Fail-Closed (`503`) เมื่อไม่มีรันไทม์จริง
 > - **Technical Review Status:** R6/R7 Technical Closeout และ Tier-3 Review Package อยู่ในสถานะ `READY FOR INDEPENDENT REVIEW`
 > - **External Sign-off:** `PENDING` — ยังไม่มีผลตรวจรับจากผู้ตรวจอิสระ
@@ -50,21 +50,23 @@
    - รองรับ Workflow Orchestration, `/api/v1/workflows/logs`, `/api/tool-center/execute`, Multi-file App Builder และ RestoreProof
 2. **Legacy Monorepo Subdirectories (`apps/`):**
    - ไม่มี `apps/web/` (Next.js) และไม่มี `apps/api/main.py` (FastAPI) ใน Repository ปัจจุบัน (ไม่สร้าง Next.js/FastAPI เพิ่ม เพื่อลดความซ้ำซ้อนและยึด Root App เป็นสถาปัตยกรรมเดียว)
-   - ใน `apps/` คงเหลือเฉพาะโมดูล `apps/core/workflow/` (`governance.py`, `models.py`, `store.py`) และ `apps/api/routers/admin.py` สำหรับ unit tests ด้าน Tier-2 Governance Core
+   - ใน `apps/` คงเหลือเฉพาะโมดูล `apps/core/workflow/` (`governance.py`, `models.py`, `store.py`), `apps/core/native/` (`dataset.py`, `dataset_v11.py`) และ `apps/api/routers/admin.py` สำหรับ unit tests ด้าน Tier-2 Governance Core
 
 ### Quick Start (Local Development & Verification)
 
 ```bash
-# 1. ติดตั้ง dependencies
-npm install
+# 1. ติดตั้ง dependencies แบบ reproducible (npm + package-lock.json)
+npm ci
 
 # 2. รันเซิร์ฟเวอร์พัฒนา (Express + Vite SPA + Python Worker ที่พอร์ต 3000)
 npm run dev
 
-# 3. ตรวจสอบ Build, Lint และ Test Suite
+# 3. ตรวจสอบ Build, Lint, Test Suite และ Production Readiness
 npm run build
 npm run lint
 npm test
+npm run verify:ci-repro
+npm run verify:prod
 ```
 
 <div align="center">
@@ -108,7 +110,7 @@ npm test
 </div>
 
 > **คำชี้แจงเพื่อไม่ให้ข้อมูลขัดแย้งกัน:**
-> - **`Phase 11–20` (`phases/phase11.py`–`phase20.py`)** คือโมดูลโครงสร้าง/สัญญาเชิงสถาปัตยกรรม (Scaffolding Modules) ใน Python — ไม่ใช่การฝึกโมเดล PyTorch จริง
+> - **`Phase 11–20` (`tests_phases/test_phase11.py`–`test_phase20.py` + `docs/PHASE_11_SPEC.md`–`PHASE_20_SPEC.md`):** เป็นเอกสาร Spec และชุดทดสอบโครงสร้างใน Python; **ใน Workspace ปัจจุบันไม่มีโฟลเดอร์ `phases/` (`phases/phase11.py`–`phase20.py` อยู่ในสถานะ `ABSENT`)** และไม่ใช่การฝึกโมเดล PyTorch จริง
 > - **`Native Model v11 / v12` (`docs/v12/README.md`)** ยังคงสถานะ **`BLUEPRINT ONLY — LOCKED`** จนกว่า `V10-D` Runtime Closure (PyTorch training + artifact verification) จะผ่านจริง
 
 ### 3.1 สถานะ Native Model Versions
@@ -125,20 +127,20 @@ npm test
 ### 3.2 สถานะ Phase 11–20 Scaffolding Modules (แยก Code / Blueprint / Tested / CI Verified)
 *(คงขอบเขตเดิมที่ Phase 20 เป็น Phase สุดท้าย และไม่สร้าง Phase 21 เพิ่ม)*
 
-| Phase | Code Done | Blueprint | Tested (สภาพแวดล้อมปัจจุบัน) | CI Verified |
+| Phase | สถานะโมดูล (`phases/`) | Blueprint | Tested (สภาพแวดล้อมปัจจุบัน) | CI Verified |
 | :--- | :--- | :--- | :--- | :--- |
-| 11 Workspace Intelligence (`phases/phase11.py`) | `CODE DONE` | [`docs/PHASE_11_SPEC.md`](docs/PHASE_11_SPEC.md) | **`NOT RUN / BLOCKED`** (`tests_phases/test_phase11.py` ใช้รูปแบบ `pytest`; ไม่มี `pytest` ในเครื่อง) | `NOT VERIFIED` |
-| 12 Native Intelligence Foundation (`phases/phase12.py`) | `CODE DONE` | [`docs/PHASE_12_SPEC.md`](docs/PHASE_12_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 13 Knowledge & Data Pipeline (`phases/phase13.py`) | `CODE DONE` | [`docs/PHASE_13_SPEC.md`](docs/PHASE_13_SPEC.md) | **`PASS`** (`6 passed` via `python3 -m unittest`) | `NOT VERIFIED` |
-| 14 Evaluation & Capability Measurement (`phases/phase14.py`) | `CODE DONE` | [`docs/PHASE_14_SPEC.md`](docs/PHASE_14_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 15 Native Model Readiness (`phases/phase15.py`) | `CODE DONE` | [`docs/PHASE_15_SPEC.md`](docs/PHASE_15_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 16 Native Reasoning & Planning (`phases/phase16.py`) | `CODE DONE` | [`docs/PHASE_16_SPEC.md`](docs/PHASE_16_SPEC.md) | **`PASS`** (`6 passed` via `python3 -m unittest`) | `NOT VERIFIED` |
-| 17 Memory & Knowledge Integration (`phases/phase17.py`) | `CODE DONE` | [`docs/PHASE_17_SPEC.md`](docs/PHASE_17_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 18 Adaptive Learning & Improvement (`phases/phase18.py`) | `CODE DONE` | [`docs/PHASE_18_SPEC.md`](docs/PHASE_18_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 19 Autonomous Capability & Safety Governance (`phases/phase19.py`) | `CODE DONE` | [`docs/PHASE_19_SPEC.md`](docs/PHASE_19_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
-| 20 Native Intelligence System Maturity (`phases/phase20.py`) | `CODE DONE` | [`docs/PHASE_20_SPEC.md`](docs/PHASE_20_SPEC.md) | **`NOT RUN / BLOCKED`** (ต้องใช้ `pytest`) | `NOT VERIFIED` |
+| 11 Workspace Intelligence (`tests_phases/test_phase11.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_11_SPEC.md`](docs/PHASE_11_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 12 Native Intelligence Foundation (`tests_phases/test_phase12.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_12_SPEC.md`](docs/PHASE_12_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 13 Knowledge & Data Pipeline (`tests_phases/test_phase13.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_13_SPEC.md`](docs/PHASE_13_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 14 Evaluation & Capability Measurement (`tests_phases/test_phase14.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_14_SPEC.md`](docs/PHASE_14_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 15 Native Model Readiness (`tests_phases/test_phase15.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_15_SPEC.md`](docs/PHASE_15_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 16 Native Reasoning & Planning (`tests_phases/test_phase16.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_16_SPEC.md`](docs/PHASE_16_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 17 Memory & Knowledge Integration (`tests_phases/test_phase17.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_17_SPEC.md`](docs/PHASE_17_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 18 Adaptive Learning & Improvement (`tests_phases/test_phase18.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_18_SPEC.md`](docs/PHASE_18_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 19 Autonomous Capability & Safety Governance (`tests_phases/test_phase19.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_19_SPEC.md`](docs/PHASE_19_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
+| 20 Native Intelligence System Maturity (`tests_phases/test_phase20.py`) | `ABSENT` (ไม่มีโฟลเดอร์ `phases/`) | [`docs/PHASE_20_SPEC.md`](docs/PHASE_20_SPEC.md) | **`FAIL / BLOCKED`** (`ModuleNotFoundError: No module named 'phases'`; ไม่มี `pytest`) | `NOT VERIFIED` |
 
-*(หมายเหตุ: ตัวเลข `60/60 PASSED` ใน [`docs/PHASES_11_20_INDEX.md`](docs/PHASES_11_20_INDEX.md) เป็นผลรันในเครื่องพัฒนาเดิมก่อนการแก้ไขล่าสุด ไม่ใช่ผลยืนยันบน Commit/Workspace ปัจจุบัน และ CI Gate `44893016007` เป็นของ Phase 10.9.9 SHA `466b58a75419708a86469f59a903e322d85081d2` ไม่ครอบคลุมงาน Logs Console และ Multi-file App Builder)*
+*(หมายเหตุ: ตัวเลข `60/60 PASSED` ใน [`docs/PHASES_11_20_INDEX.md`](docs/PHASES_11_20_INDEX.md) เป็นผลรันในเครื่องพัฒนาเดิมก่อนการแก้ไขล่าสุด ไม่ใช่ผลยืนยันบน Workspace ปัจจุบัน และ CI Gate `44893016007` เป็นของ Phase 10.9.9 SHA `466b58a75419708a86469f59a903e322d85081d2` ไม่ครอบคลุมงาน Logs Console และ Multi-file App Builder)*
 
 <div align="center">
   <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
@@ -154,13 +156,14 @@ npm test
 
 | ชุดทดสอบ / การตรวจสอบ | สถานะ | ผลที่วัดได้จริงบน Workspace ปัจจุบัน |
 | :--- | :--- | :--- |
-| **Reproducible `npm ci`** (`npm run verify:ci-repro`) | **`PASS`** | ติดตั้งจาก `package-lock.json` สำเร็จ (`436` packages, `lockfile_immutable: true`, บันทึก log ใน `tmp/build_ci.log`) |
-| **Root Vitest + Express E2E + Fail-Closed 503** (`npm run test`) | **`PASS`** | 18/18 ไฟล์, 88/88 tests ผ่าน (รวม `fail_closed_503.test.ts`, `/api/v1/workflows/logs` และ App Builder E2E ผ่าน Python worker จริง) |
+| **Reproducible `npm ci`** (`npm run verify:ci-repro`) | **`PASS`** | ติดตั้งจาก `package-lock.json` สำเร็จ (`436` packages, `lockfile_immutable: true`, `0` mismatches, บันทึก log ใน `tmp/build_ci.log`) |
+| **Root Vitest + Express E2E + Fail-Closed 503** (`npm run test`) | **`PASS`** | **19/19 ไฟล์, 92/92 tests ผ่าน** (รวม `fail_closed_503.test.ts`, `/api/v1/workflows/logs` และ App Builder E2E ผ่าน Python worker จริง) |
 | **Root TypeScript Check** (`npm run typecheck`) | **`PASS`** | 0 errors |
 | **Root ESLint** (`npm run lint`) | **`PASS`** | 0 errors, 0 warnings |
-| **Root Vite Build & Production Start Smoke** (`npm run build` + `NODE_ENV=production node server.ts`) | **`PASS`** | สร้าง `dist/` สำเร็จ และบูตโหมด Production ตอบ `200` ทั้ง `/` และ `/api/health` (`nativeCore: "ready"`) |
-| **Python Core Suites** (`python3 -m unittest python_core/tests/test_continual_learning.py test_p1_benchmark.py test_restoreproof_backend_v1.py test_reality_check_and_restoreproof.py test_intelligence_workflow.py`) | **`PASS`** | 45/45 tests ผ่าน และ `compileall python_core` ผ่าน (173 ไฟล์, 0 Native-Only violations) |
-| **Tier-2 Governance Core** (`python3 -m unittest tests/test_tier2_governance_core.py`) | **`PASS`** | 21/21 tests ผ่านบน `apps/core/workflow/*` |
+| **Root Vite Build & Production Readiness** (`npm run build` + `npm run verify:prod`) | **`PASS`** | สร้าง `dist/` สำเร็จ, บูตโหมด Production ตอบ `200` (`/`, `/api/health` `nativeCore: "ready"`, `/api/platform/manifest`, `/api/auth/status`), Fail-Closed `503` ผ่าน, และ `repo_docs_and_workflows_alignment: ALIGNED` |
+| **Python Core Suites** (`python3 -m unittest python_core/tests/test_continual_learning.py test_p1_benchmark.py test_restoreproof_backend_v1.py test_reality_check_and_restoreproof.py test_intelligence_workflow.py`) | **`PASS`** | **45/45 tests ผ่าน** และ `compileall python_core` ผ่าน (**175 ไฟล์**, 0 Native-Only violations) |
+| **Tier-2 Governance Core** (`python3 -m unittest tests/test_tier2_governance_core.py`) | **`PASS`** | **21/21 tests ผ่าน**บน `apps/core/workflow/*` |
+| **Phase 11–20 Scaffolding Tests** (`tests_phases/test_phase11.py`–`test_phase20.py`) | **`FAIL / BLOCKED`** | โฟลเดอร์ `phases/` ไม่มีอยู่ใน Workspace ปัจจุบัน (`ModuleNotFoundError: No module named 'phases'`) และไม่มี `pytest` ในระบบ |
 | **Legacy `apps/web` / `apps/api` FastAPI Paths** | **`RETIRED / ABSENT`** | ไม่มี `apps/web/` และ `apps/api/main.py` ใน Repository; แยก workflow เดิมออกจากการตรวจเส้นทางหลักแล้ว |
 
 <div align="center">
@@ -198,8 +201,8 @@ npm test
 
 | รายการ | สถานะ |
 | :--- | :--- |
-| Branch | `main` |
-| Baseline HEAD | `1a5914667d4ab832856a4d0b997e69714da3eb82` |
+| Branch | `main` (หมายเหตุ: Workspace ที่นำเข้าไม่มี `.git` metadata — `has_git_metadata: false`) |
+| Baseline HEAD | `1a5914667d4ab832856a4d0b997e69714da3eb82` (อ้างอิงตามเอกสาร Baseline) |
 | Working Tree | `CLEAN` (ตามรายงาน Baseline) |
 | R6 Technical Closeout | `12043d8` |
 | R7 Technical Closeout | `3257d5b` |

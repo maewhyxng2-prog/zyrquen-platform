@@ -1,12 +1,12 @@
 {
   "schema": "zyrquen.tmp_build_readiness.v2",
-  "generated_at": "2026-12-07T07:45:38.288Z",
+  "generated_at": "2026-12-09T09:42:56.215Z",
   "node_version": "v22.23.5",
   "lint": {
     "skipped": false,
     "ok": true,
     "tsc_ok": true,
-    "duration_ms": 22133,
+    "duration_ms": 23995,
     "errors": 0,
     "warnings": 0,
     "status": "PASS",
@@ -16,53 +16,53 @@
     "target": "frontend_root (Vite + React SPA)",
     "status": "READY",
     "build_success": true,
-    "build_duration_ms": 1939,
+    "build_duration_ms": 1868,
     "build_error": null,
-    "source_file_count": 65,
-    "source_total_bytes": 2424036,
+    "source_file_count": 66,
+    "source_total_bytes": 2533056,
     "dist_exists": true,
-    "dist_file_count": 27,
-    "dist_total_bytes": 2745131,
+    "dist_file_count": 33,
+    "dist_total_bytes": 2865191,
     "dist_index": {
       "path": "dist/index.html",
       "exists": true,
       "size_bytes": 3009,
-      "sha256": "b9fd4dad5f560655eb065b550e5e6a837b1aadc7c72a811092b94123a0af2560"
+      "sha256": "634f0f20b65d0b6eb0d38330f0b4f958e282518c184319e0d631244310814c06"
     },
-    "dist_js_bytes": 2011106,
-    "dist_css_bytes": 77361,
+    "dist_js_bytes": 2079787,
+    "dist_css_bytes": 78365,
     "dist_top_bundles": [
       {
-        "path": "dist/assets/vendor-recharts-H6_dzG7l.js",
-        "size_bytes": 489992
+        "path": "dist/assets/vendor-recharts-BN4stGWr.js",
+        "size_bytes": 489957
       },
       {
-        "path": "dist/assets/vendor-react-DQFtK9AJ.js",
-        "size_bytes": 404378
+        "path": "dist/assets/vendor-react-CcmJYmrs.js",
+        "size_bytes": 404362
       },
       {
-        "path": "dist/assets/SettingsView-BaPP-lh1.js",
-        "size_bytes": 276704
+        "path": "dist/assets/index-B3YUUbTb.js",
+        "size_bytes": 337511
       },
       {
-        "path": "dist/assets/index-B-Hl1qIX.js",
-        "size_bytes": 268822
+        "path": "dist/assets/SettingsView-BlhGEFuY.js",
+        "size_bytes": 276708
       },
       {
-        "path": "dist/assets/IntelligenceWorkspaceViews-CDm61ZtT.js",
-        "size_bytes": 163450
+        "path": "dist/assets/IntelligenceWorkspaceViews-BVjQGm82.js",
+        "size_bytes": 163407
       },
       {
-        "path": "dist/assets/vendor-motion-BSl0ynLM.js",
-        "size_bytes": 132838
+        "path": "dist/assets/vendor-motion-Dn5XtyKH.js",
+        "size_bytes": 132836
       },
       {
-        "path": "dist/assets/index-CMwOg18B.css",
-        "size_bytes": 77361
+        "path": "dist/assets/MemoryWorkflowsView-BMLKD9TY.js",
+        "size_bytes": 86101
       },
       {
-        "path": "dist/assets/MemoryWorkflowsView-DVILFwgM.js",
-        "size_bytes": 65972
+        "path": "dist/assets/index-DNKCdhmD.css",
+        "size_bytes": 78365
       }
     ]
   },
@@ -107,8 +107,8 @@
       {
         "path": "server.ts",
         "exists": true,
-        "size_bytes": 193974,
-        "sha256": "66ee9f3d005865018123caf695d64d3340c96c7845ff02a281733fe8b2e630bd"
+        "size_bytes": 198880,
+        "sha256": "0ac3131335d101204b6699b59d31b19e538dab03351a4020b9ad124d8f3644ba"
       },
       {
         "path": "python_core/worker.py",
@@ -138,9 +138,9 @@
     "missing_files": [],
     "silent_node_fallback_removed": true,
     "python_core_compile_ok": true,
-    "python_core_file_count": 173,
-    "python_core_total_bytes": 3876108,
-    "server_ts_size_bytes": 193974,
+    "python_core_file_count": 175,
+    "python_core_total_bytes": 4073614,
+    "server_ts_size_bytes": 198880,
     "production_boot_probe": {
       "ok": true,
       "live_probe": {
@@ -156,7 +156,7 @@
             "checkpoints": 0,
             "datasets": 0
           },
-          "timestamp": "2026-12-07T07:45:37.598Z"
+          "timestamp": "2026-12-09T09:42:55.525Z"
         },
         "manifest_status": 200,
         "manifest_native_core_status": "ready",
@@ -170,7 +170,7 @@
         "health_payload": {
           "ok": false,
           "nativeCore": "offline",
-          "timestamp": "2026-12-07T07:45:38.162Z"
+          "timestamp": "2026-12-09T09:42:56.092Z"
         },
         "manifest_status": 503,
         "manifest_native_core_status": "offline",
@@ -242,19 +242,18 @@
       },
       {
         "path": "apps/core/native/__init__.py",
-        "exists": false,
-        "size_bytes": null,
-        "sha256": null
+        "exists": true,
+        "size_bytes": 341,
+        "sha256": "04e482ceba832a4c79692c2f759e7976da9855dc02a5c80b625d47e5769a1d9c"
       }
     ],
     "missing_files": [
       "apps/api/Dockerfile",
       "apps/api/main.py",
-      "apps/api/routers/workflows.py",
-      "apps/core/native/__init__.py"
+      "apps/api/routers/workflows.py"
     ],
-    "apps_py_file_count": 9,
-    "apps_py_total_bytes": 49315,
+    "apps_py_file_count": 12,
+    "apps_py_total_bytes": 59648,
     "python_packages": {
       "fastapi": "No module named 'fastapi'",
       "pydantic": "No module named 'pydantic'",
@@ -274,8 +273,8 @@
   },
   "environment_and_infra": {
     "env_example_present": true,
-    "env_example_size_bytes": 1316,
-    "env_example_key_count": 55,
+    "env_example_size_bytes": 1654,
+    "env_example_key_count": 69,
     "missing_required_env_keys": [],
     "docker_compose_present": true,
     "status": "READY"
