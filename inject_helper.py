@@ -39,10 +39,10 @@ helper_code = """
         )
         return run, approval
 """
-    # แทรก Helper ใหม่ต่อท้าย setUp
-    insert_point = content.find("    def test_")
-    if insert_point != -1:
-        content = content[:insert_point] + helper_code + "\n" + content[insert_point:]
+# แทรก Helper ใหม่ต่อท้าย setUp
+insert_point = content.find("    def test_")
+if insert_point != -1:
+    content = content[:insert_point] + helper_code + "\n" + content[insert_point:]
 
 with open(filepath, "w", encoding="utf-8") as f:
     f.write(content)

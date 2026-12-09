@@ -475,5 +475,27 @@ def prepare_candidates_for_verification(candidates, graph=None, *, scope_rel="."
         return {"status": "FALLBACK_NO_GRAPH", "ordered_candidates": list(candidates), "graph": graph}
     if not graph.get("complete"):
         return {"status": "FALLBACK_INCOMPLETE_GRAPH", "ordered_candidates": list(candidates), "graph": graph}
-    ordered = order_candidates_by_depgraph(candidates, graph).get("ordered_candidates", list(candidates))
-    return {"status": "DEPGRAPH_OK", "ordered_candidates": ordered, "graph": graph}
+    ordering = order_candidates_by_depgraph(candidates, graph)
+    ordered = ordering.get("ordered_candidates", list(candidates))
+    provenance = [
+        {"index": i, "origin": c.get("origin"), "root_cause": c.get("root_cause"),
+         "files": sorted(str(k) for k in (c.get("edits") or {}).keys())}
+        for i, c in enumerate(candidates)
+    ]
+    sccs = graph.get("sccs") or []
+    return {
+        "status": "DEPGRAPH_OK",
+        "ordered_candidates": ordered,
+        "ordered_indices": ordering.get("ordered_indices", list(range(len(candidates)))),
+        "graph": graph,
+        "graph_summary": {
+            "nodes": len(graph.get("nodes") or []),
+            "edges": sum(len(v) for v in (graph.get("edges") or {}).values()),
+            "sccs_multi_file": sum(1 for c in sccs if len(c) > 1),
+            "complete": bool(graph.get("complete")),
+        },
+        "cycles": analyze_circular_imports(graph).get("cycles", []),
+        "conflicts": ordering.get("conflicts", []),
+        "provenance": provenance,
+        "composite": build_composite_candidate(candidates, graph),
+    }
