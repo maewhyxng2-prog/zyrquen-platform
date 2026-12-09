@@ -340,11 +340,10 @@ def order_candidates_by_depgraph(candidates: list[dict[str, Any]], graph: dict[s
         idx, c = idx_c
         edits = c.get("edits") or {}
         files = sorted(str(k) for k in edits.keys())
-        # earliest topo rank among edited files; unknown files go last
+        # FIX #1: topological_order is the sole primary key. SCC index (name-sorted)
+        # must NEVER override dependency order.
         r = min([rank.get(f, len(topo)+1000) for f in files], default=len(topo)+1000)
-        # SCC id for grouping
-        s = min([scc_of.get(f, 10**9) for f in files], default=10**9)
-        return (s, r, idx)
+        return (r, idx)
     indexed = list(enumerate(candidates))
     ordered_idx = [i for i, _ in sorted(indexed, key=cand_key)]
     ordered = [candidates[i] for i in ordered_idx]
@@ -381,14 +380,13 @@ def group_candidates_by_component(candidates: list[dict[str, Any]], graph: dict[
     return {"ok": True, "groups": result_groups, "conflicts": detect_conflicting_edits(candidates)}
 
 def _combine_group(cands: list[dict[str, Any]]) -> tuple[dict[str, str], list[dict[str, Any]]]:
-    combined: dict[str, str] = {}
+    # FIX #2: real conflict -> reject the WHOLE composite, no partial patch.
     conflicts = detect_conflicting_edits(cands)
-    # Never silently overwrite: if real conflict, do NOT merge that path, leave it out and report
-    conflict_paths = {c["path"] for c in conflicts if c["is_real_conflict"]}
+    if any(c["is_real_conflict"] for c in conflicts):
+        return {}, conflicts
+    combined: dict[str, str] = {}
     for c in cands:
         for k, v in (c.get("edits") or {}).items():
-            if str(k) in conflict_paths:
-                continue
             if str(k) not in combined:
                 combined[str(k)] = str(v)
     return combined, conflicts
@@ -423,6 +421,65 @@ def analyze_circular_imports(graph: dict[str, Any], failure_text: str | None = N
                     evidence.append("failure_mentions_circular_import")
         diagnostics.append({"cycle": sorted(c), "is_cycle": True, "repairable": None, "related_to_failure": related, "evidence": evidence, "blocks_workflow": False, "note": "Cycle alone does not prove repairability; files in same SCC must be repaired together and verified, not assumed repairable."})
     return {"ok": True, "cycles": diagnostics, "has_cycle": len(diagnostics) > 0, "blocks_workflow": False}
+
+
+def build_composite_candidate(candidates: list[dict[str, Any]], graph: dict[str, Any] | None, *, evidence_multi_file_related: bool = False) -> dict[str, Any]:
+    """FIX #3/#4: only combine when there is evidence candidates are related multi-file fixes.
+    Evidence = same SCC, or dependency edge between edited files, or explicit caller evidence flag.
+    Without evidence, alternatives / unrelated files are NOT combined. Provenance always preserved.
+    """
+    provenance = [{"index": i, "origin": c.get("origin"), "root_cause": c.get("root_cause"), "files": sorted(str(k) for k in (c.get("edits") or {}).keys())} for i, c in enumerate(candidates)]
+    if len(candidates) <= 1:
+        return {"ok": True, "combined": False, "reason": "single_candidate", "combined_edits": {}, "conflicts": [], "provenance": provenance}
+    conflicts = detect_conflicting_edits(candidates)
+    if any(c["is_real_conflict"] for c in conflicts):
+        return {"ok": False, "combined": False, "reason": "real_conflict_rejects_composite", "combined_edits": {}, "conflicts": conflicts, "provenance": provenance}
+    if graph is None:
+        return {"ok": False, "combined": False, "reason": "no_graph_no_evidence", "combined_edits": {}, "conflicts": conflicts, "provenance": provenance}
+    # Relatedness check
+    files_all: list[str] = []
+    for c in candidates:
+        files_all.extend(str(k) for k in (c.get("edits") or {}).keys())
+    files_all = sorted(set(files_all))
+    sccs = graph.get("sccs") or []
+    same_scc = any(set(files_all) <= set(comp) for comp in sccs if len(comp) > 1)
+    edges = graph.get("edges") or {}
+    # dependency edge between any two edited files (either direction)
+    connected = False
+    for a in files_all:
+        for b in files_all:
+            if a != b and (b in edges.get(a, []) or a in edges.get(b, [])):
+                connected = True
+    if not (same_scc or connected or evidence_multi_file_related):
+        return {"ok": False, "combined": False, "reason": "no_evidence_files_unrelated", "combined_edits": {}, "conflicts": conflicts, "provenance": provenance}
+    combined, _ = _combine_group(candidates)
+    return {"ok": True, "combined": True, "reason": "related_multi_file", "combined_edits": combined, "conflicts": conflicts, "provenance": provenance}
+
+def prepare_candidates_for_verification(candidates: list[dict[str, Any]], graph: dict[str, Any] | None, *, scope_rel: str = ".") -> dict[str, Any]:
+    """FIX #6 + integration helper used by BOTH workflow points.
+    If graph is None / not ok / incomplete -> FALLBACK to original candidates, never fake PASS/BLOCKED.
+    Returns ordered candidates, optional composite (only with evidence), conflicts, cycle diagnostics, evidence.
+    Caller MUST still send result to verify_and_refine_in_isolated_workspace(); this function never verifies.
+    """
+    provenance = [{"index": i, "origin": c.get("origin"), "root_cause": c.get("root_cause"), "files": sorted(str(k) for k in (c.get("edits") or {}).keys())} for i, c in enumerate(candidates)]
+    if graph is None or not graph.get("ok"):
+        return {"ok": True, "status": "FALLBACK_NO_GRAPH", "ordered_candidates": list(candidates), "ordered_indices": list(range(len(candidates))), "composite": {"ok": False, "combined": False, "reason": "graph_unavailable", "combined_edits": {}, "conflicts": [], "provenance": provenance}, "conflicts": detect_conflicting_edits(candidates), "cycles": [], "graph_summary": {"ok": False, "complete": False, "error": (graph or {}).get("error", "graph_unavailable")}, "provenance": provenance}
+    if not graph.get("complete"):
+        # Incomplete graph: still order by what we have, but mark fallback + do NOT claim complete. Ordering uses available topo.
+        ordered = order_candidates_by_depgraph(candidates, graph)
+        return {"ok": True, "status": "FALLBACK_INCOMPLETE_GRAPH", "ordered_candidates": ordered["ordered_candidates"], "ordered_indices": ordered["ordered_indices"], "composite": {"ok": False, "combined": False, "reason": "graph_incomplete", "combined_edits": {}, "conflicts": ordered["conflicts"], "provenance": provenance}, "conflicts": ordered["conflicts"], "cycles": analyze_circular_imports(graph).get("cycles", []), "graph_summary": {"ok": True, "complete": False, "truncated": graph.get("truncated"), "unresolved": graph.get("unresolved_imports", []), "parse_errors": graph.get("parse_errors", [])}, "provenance": provenance}
+    ordered = order_candidates_by_depgraph(candidates, graph)
+    # Grouping: only same-SCC group gets a composite attempt
+    grouped = group_candidates_by_component(candidates, graph)
+    composite = {"ok": False, "combined": False, "reason": "no_related_group", "combined_edits": {}, "conflicts": [], "provenance": provenance}
+    for gr in grouped.get("groups", []):
+        if gr.get("scc") is not None and len(gr.get("candidate_indices", [])) > 1:
+            idxs = gr["candidate_indices"]
+            comp = build_composite_candidate([candidates[i] for i in idxs], graph)
+            if comp.get("combined"):
+                composite = comp
+                break
+    return {"ok": True, "status": "DEPGRAPH_OK", "ordered_candidates": ordered["ordered_candidates"], "ordered_indices": ordered["ordered_indices"], "composite": composite, "conflicts": ordered["conflicts"], "cycles": analyze_circular_imports(graph).get("cycles", []), "graph_summary": {"ok": True, "complete": True, "nodes": graph.get("nodes", []), "topological_order": graph.get("topological_order", []), "cycles": graph.get("cycles", [])}, "provenance": provenance}
 
 # Alias required by some callers
 detect_circular_import_blocker = analyze_circular_imports
