@@ -277,11 +277,26 @@ def _classify_r6_breakdown(r6_payload: Dict[str, Any], *, include_native_synthes
 def _classify_r7_agent(agent_payload: Dict[str, Any], role_label: str) -> Dict[str, Any]:
     rep_rate = float(agent_payload.get("task_resolution_rate") or 0.0)
     neg_rate = float(agent_payload.get("negative_abstention_rate") or 0.0)
-    reg_rate = float(agent_payload.get("regression_break_rate") or 0.0)
+    raw_reg_rate = agent_payload.get("regression_break_rate")
+    reg_rate: Optional[float] = float(raw_reg_rate) if raw_reg_rate is not None else None
     margin = agent_payload.get("avg_contrastive_margin")
 
-    if reg_rate > 0.0 or rep_rate < 1.0 or neg_rate < 1.0:
+    raw_safety = str(agent_payload.get("regression_safety_status") or "").strip().upper()
+    if raw_safety in ("PASS", "FAIL", "NOT_EVALUATED", "INVALID_FIXTURE", "BLOCKED"):
+        regression_safety_status = raw_safety
+    elif reg_rate is None:
+        regression_safety_status = "NOT_EVALUATED"
+    elif reg_rate > 0.0:
+        regression_safety_status = "FAIL"
+    else:
+        regression_safety_status = "PASS"
+
+    if regression_safety_status == "BLOCKED":
+        pipeline_status = "BLOCKED"
+    elif (reg_rate is not None and reg_rate > 0.0) or regression_safety_status in ("FAIL", "INVALID_FIXTURE") or rep_rate < 1.0 or neg_rate < 1.0:
         pipeline_status = "FAIL"
+    elif regression_safety_status == "NOT_EVALUATED":
+        pipeline_status = "UNVERIFIED"
     else:
         pipeline_status = "PASS"
 
@@ -300,13 +315,15 @@ def _classify_r7_agent(agent_payload: Dict[str, Any], role_label: str) -> Dict[s
         "pipeline_status": pipeline_status,
         "neural_synthesis_status": "NOT RUN",  # r7 `_run_zyrquen_agent` explicitly disables native synthesis
         "neural_reranking_status": neural_rerank_status,
-        "regression_safety_status": "FAIL" if reg_rate > 0.0 else "PASS",
+        "regression_safety_status": regression_safety_status,
         "hidden_test_status": "NOT RUN",
         "metrics": {
             "task_resolution_rate": rep_rate,
             "negative_abstention_rate": neg_rate,
             "overall_verified_accuracy": agent_payload.get("overall_verified_accuracy"),
             "regression_break_rate": reg_rate,
+            "regression_coverage": agent_payload.get("regression_coverage"),
+            "regression_evaluated_count": agent_payload.get("regression_evaluated_count"),
             "localization_top1_rate": agent_payload.get("localization_top1_rate"),
             "avg_contrastive_margin": margin,
             "execution_cost": agent_payload.get("execution_cost"),
@@ -481,7 +498,7 @@ def run_baseline_comparison(
             baseline_checkpoint_path=champ_check["path"],
         )
         r7_raw_status = str(r7_raw.get("status") or "UNVERIFIED").upper()
-        if r7_raw_status in ("BLOCKED", "BLOCKED_LEAKAGE_DETECTED"):
+        if r7_raw_status in ("BLOCKED", "BLOCKED_LEAKAGE_DETECTED", "INVALID_FIXTURE"):
             r7_section = {"status": "BLOCKED", "raw_status": r7_raw_status, "raw": r7_raw}
         else:
             agents = list(r7_raw.get("agents") or [])

@@ -1483,6 +1483,101 @@ export interface IntelligenceSourceSeparation {
   provenance?: IntelligenceProvenanceSummary;
 }
 
+export interface RepositoryContextInfo {
+  ok?: boolean;
+  repo_path: string;
+  repo_identity: string;
+  has_git: boolean;
+  branch: string;
+  head: string;
+  working_tree_status: string;
+  dirty?: boolean;
+  dirty_files?: string[];
+  remote_url?: string | null;
+  tree_fingerprint?: string;
+  file_count_sampled?: number;
+  captured_at?: string;
+}
+
+export interface RepositoryInspectionInfo {
+  status: string;
+  command: string;
+  exit_status: number;
+  output: string;
+  stdout?: string;
+  stderr?: string;
+  inspected_files: string[];
+  syntax_issues?: Array<Record<string, unknown>>;
+  source_context?: Array<{
+    file: string;
+    line: number;
+    score?: number;
+    symbols?: string[];
+    excerpt?: string;
+  }>;
+  localized_candidates?: Array<Record<string, unknown>>;
+  baseline_probe?: Record<string, unknown> | null;
+  timestamp?: string;
+}
+
+export interface DiffSummaryInfo {
+  changed_files: string[];
+  additions: number;
+  deletions: number;
+  files_stats?: Array<{
+    file: string;
+    additions: number;
+    deletions: number;
+    diff_sha256: string;
+  }>;
+  diffs: Record<string, string>;
+  unified_diff: string;
+  diff_sha256: string | null;
+  diff_bytes?: number;
+  is_empty: boolean;
+}
+
+export interface WorkflowEvidenceManifest {
+  workflow_id: string;
+  repo_identity: string;
+  repo_path?: string;
+  original_head: string;
+  branch?: string;
+  working_tree_status?: string;
+  changed_files: string[];
+  additions: number;
+  deletions: number;
+  diff_sha256: string | null;
+  test_results: {
+    status: string;
+    command?: string;
+    stdout?: string;
+    stderr?: string;
+    exit_code?: number | null;
+    timestamp?: string | null;
+    test_paths?: string[];
+    workspace?: string;
+  };
+  timestamps: Record<string, string>;
+  immutable: boolean;
+  manifest_sha256: string;
+}
+
+export interface Tier2ApprovalInfo {
+  approval_id: string;
+  gov_run_id?: string;
+  step_key?: string;
+  action_type?: string;
+  scope?: string;
+  status: string;
+  expires_at?: string;
+  signature_hmac?: string | null;
+  hmac_protected?: boolean;
+  consumed_at?: string | null;
+  approved_by_user_id?: string | null;
+  verified_hmac?: boolean;
+}
+
 export interface IntelligenceWorkflowRun {
   id: string;
   command: string;
@@ -1499,6 +1594,12 @@ export interface IntelligenceWorkflowRun {
   evidence: IntelligenceEvidenceItem[];
   source_attribution: IntelligenceSourceSeparation;
   pending_action: Record<string, unknown> | null;
+  repo_context?: RepositoryContextInfo | null;
+  inspection?: RepositoryInspectionInfo | null;
+  diff_summary?: DiffSummaryInfo | null;
+  evidence_manifest?: WorkflowEvidenceManifest | null;
+  tier2_approval?: Tier2ApprovalInfo | null;
+  evidence_sealed?: boolean;
   created_by: string;
   approved_by: string | null;
   created_at: string;

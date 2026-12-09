@@ -100,11 +100,21 @@ const CORE_NAV_ITEMS: NavItemConfig[] = [
   },
 ];
 
+const ENGINEERING_PLATFORM_ITEMS: NavItemConfig[] = [
+  { id: 'eng-command', screen: 'overview', labelEn: 'Command Center', labelTh: 'ศูนย์บัญชาการ', icon: Home },
+  { id: 'eng-repo', screen: 'inspect', labelEn: 'Repository Workspace', labelTh: 'คลังโค้ด Git', icon: Search },
+  { id: 'eng-diff', screen: 'diff', labelEn: 'Code Diff Viewer', labelTh: 'ตรวจ Diff & SHA', icon: Code2 },
+  { id: 'eng-orchestrator', screen: 'test', labelEn: 'Workflow Orchestrator', labelTh: 'ตัวคุม DAG และทดสอบ', icon: TestTube2 },
+  { id: 'eng-evidence', screen: 'evidence', labelEn: 'Evidence Center', labelTh: 'ศูนย์หลักฐาน', icon: FileCheck2 },
+  { id: 'eng-governance', screen: 'approval', labelEn: 'Governance Console', labelTh: 'ธรรมาภิบาล Tier-2', icon: Shield },
+  { id: 'eng-memory', screen: 'memory', labelEn: 'Verified Memory', labelTh: 'ความจำที่ยืนยันแล้ว', icon: BookOpen },
+];
+
 const PRODUCT_NAV_ITEMS: NavItemConfig[] = [
-  { id: 'product-home', screen: 'overview', labelEn: 'Home', labelTh: 'หน้าหลัก', icon: Home },
-  { id: 'product-projects', screen: 'projects', labelEn: 'Projects', labelTh: 'โปรเจกต์', icon: FolderKanban },
-  { id: 'product-activity', screen: 'activity', labelEn: 'Activity', labelTh: 'กิจกรรม', icon: Activity },
-  { id: 'product-settings', screen: 'settings', settingsTab: 'account', labelEn: 'Settings', labelTh: 'ตั้งค่า', icon: Settings },
+  { id: 'product-home', screen: 'overview', labelEn: 'Command', labelTh: 'สั่งการ', icon: Home },
+  { id: 'product-repo', screen: 'inspect', labelEn: 'Repo', labelTh: 'คลังโค้ด', icon: FolderKanban },
+  { id: 'product-diff', screen: 'diff', labelEn: 'Diff', labelTh: 'Diff', icon: Code2 },
+  { id: 'product-evidence', screen: 'evidence', labelEn: 'Evidence', labelTh: 'หลักฐาน', icon: FileCheck2 },
 ];
 
 const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
@@ -114,6 +124,20 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelEn: 'My Tasks',
     labelTh: 'งานของฉัน',
     icon: CheckSquare,
+  },
+  {
+    id: 'projects',
+    screen: 'projects',
+    labelEn: 'Projects',
+    labelTh: 'โปรเจกต์',
+    icon: FolderKanban,
+  },
+  {
+    id: 'activity',
+    screen: 'activity',
+    labelEn: 'Activity',
+    labelTh: 'กิจกรรม',
+    icon: Activity,
   },
   {
     id: 'create',
@@ -136,6 +160,7 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelTh: 'คลังผลงาน',
     icon: Archive,
   },
+  { id: 'repair', screen: 'workspace', labelEn: 'Repair Session', labelTh: 'ห้องสนทนาซ่อม', icon: Wrench },
   {
     id: 'admin',
     screen: 'settings',
@@ -144,11 +169,6 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelTh: 'สิทธิ์และความปลอดภัย',
     icon: Shield,
   },
-  { id: 'inspect', screen: 'inspect', labelEn: 'Inspect', labelTh: 'ตรวจ repository', icon: Search },
-  { id: 'repair', screen: 'workspace', labelEn: 'Repair Workspace', labelTh: 'พื้นที่ซ่อมแซม', icon: Wrench },
-  { id: 'diff', screen: 'diff', labelEn: 'Code Diff', labelTh: 'ตรวจ diff', icon: Code2 },
-  { id: 'test', screen: 'test', labelEn: 'Test Center', labelTh: 'ศูนย์ทดสอบ', icon: TestTube2 },
-  { id: 'evidence', screen: 'evidence', labelEn: 'Evidence', labelTh: 'หลักฐาน', icon: FileCheck2 },
 ];
 
 function getItemLabel(item: NavItemConfig, language: UiLanguage): string {
@@ -349,9 +369,13 @@ export function AppShell({
         {/* Minimal Essential 5-Item Navigation */}
         <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-between overflow-y-auto px-3 py-4">
           <div className="space-y-4">
-            <nav aria-label="Product navigation" className="space-y-1.5">
-              {!sidebarCollapsed && <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">Engineering</p>}
-              {PRODUCT_NAV_ITEMS.map((item) => {
+            <nav aria-label="Engineering Platform" className="space-y-1">
+              {!sidebarCollapsed && (
+                <p className="px-2 text-[10px] font-semibold tracking-[0.14em] text-[var(--color-accent)]">
+                  Engineering Platform
+                </p>
+              )}
+              {ENGINEERING_PLATFORM_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const active = isItemActive(item, activeScreen, activeSettingsTab, user.role);
                 const label = getItemLabel(item, language);
@@ -749,9 +773,11 @@ export function AppShell({
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-3">
-              <nav aria-label="Product navigation มือถือ" className="space-y-1.5">
-                <p className="px-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--color-accent)]">Engineering</p>
-                {PRODUCT_NAV_ITEMS.map((item) => {
+              <nav aria-label="Engineering Platform มือถือ" className="space-y-1.5">
+                <p className="px-2 text-[10px] font-semibold tracking-[0.14em] text-[var(--color-accent)]">
+                  Engineering Platform
+                </p>
+                {ENGINEERING_PLATFORM_ITEMS.map((item) => {
                   const Icon = item.icon;
                   const active = isItemActive(item, activeScreen, activeSettingsTab, user.role);
                   const label = getItemLabel(item, language);
@@ -764,7 +790,7 @@ export function AppShell({
                         navigateItem(item);
                       }}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-[46px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
+                      className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                         active
                           ? 'border border-[var(--color-accent)]/35 bg-[var(--color-surface-raised)] text-[var(--color-accent)]'
                           : 'text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'

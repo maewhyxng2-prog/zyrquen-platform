@@ -17,12 +17,18 @@ import importlib.util
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 MAX_FILES = 20
 MAX_FILE_BYTES = 512 * 1024
 TEST_TIMEOUT_S = 180
+
+FORBIDDEN_SYSTEM_ROOTS = (
+    "/etc", "/proc", "/sys", "/dev", "/boot", "/bin", "/sbin",
+    "/usr", "/root", "/lib", "/lib64",
+)
 
 # Never writable through the agent, whatever the approval says.
 PROTECTED_TOP_DIRS = frozenset({
@@ -31,6 +37,10 @@ PROTECTED_TOP_DIRS = frozenset({
 })
 PROTECTED_SUFFIXES = (".gz", ".pt", ".pth", ".ckpt", ".safetensors", ".db", ".sqlite", ".sqlite3", ".pem", ".key")
 PROTECTED_NAMES = frozenset({"package-lock.json", "bun.lock"})
+
+
+def _now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
 def sha256_text(text: str) -> str:
@@ -46,6 +56,194 @@ def _unified_diff(rel: str, before: str, after: str) -> str:
             tofile=f"b/{rel}",
         )
     )
+
+
+def validate_repository_path(raw_path: str | Path | None) -> tuple[Path | None, str | None]:
+    """Validate an explicit local repository path fail-closed without modifying it."""
+    raw = str(raw_path or "").strip()
+    if not raw or "\x00" in raw:
+        return None, "Repository path is empty or contains invalid characters."
+    try:
+        candidate = Path(raw).expanduser()
+        if not candidate.exists():
+            return None, f"Repository path does not exist: '{raw}'."
+        if candidate.is_symlink() and not candidate.resolve().exists():
+            return None, f"Repository symlink is broken: '{raw}'."
+        resolved = candidate.resolve()
+    except OSError as exc:
+        return None, f"Cannot access repository path '{raw}': {exc}"
+
+    if not resolved.is_dir():
+        return None, f"Repository path is not a directory: '{resolved}'."
+    resolved_str = str(resolved)
+    if resolved_str == "/" or any(
+        resolved_str == sys_root or resolved_str.startswith(sys_root + "/")
+        for sys_root in FORBIDDEN_SYSTEM_ROOTS
+    ):
+        return None, f"System directory '{resolved_str}' is forbidden as a repair repository."
+    if not os.access(resolved, os.R_OK | os.X_OK):
+        return None, f"Repository directory is not readable: '{resolved_str}'."
+
+    has_git = (resolved / ".git").exists()
+    if not has_git:
+        try:
+            has_entries = any(
+                p.name not in PROTECTED_TOP_DIRS
+                for p in resolved.iterdir()
+            )
+        except OSError as exc:
+            return None, f"Cannot list repository directory '{resolved_str}': {exc}"
+        if not has_entries:
+            return None, f"Directory '{resolved_str}' is empty and is not a valid repository."
+
+    return resolved, None
+
+
+def _run_git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(repo_root), *args],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except Exception:
+        return None
+
+
+def capture_repo_context(raw_path: str | Path | None) -> dict[str, Any]:
+    """Capture branch, HEAD, working-tree status, and canonical repository identity read-only."""
+    repo_root, err = validate_repository_path(raw_path)
+    if err or repo_root is None:
+        return {"ok": False, "error": err or "Invalid repository path."}
+
+    has_git = (repo_root / ".git").exists()
+    branch = "NO_GIT_REPO"
+    head = "NO_GIT_HEAD"
+    working_tree_status = "NO_GIT_METADATA"
+    dirty = False
+    dirty_files: list[str] = []
+    remote_url = None
+
+    if has_git:
+        br_proc = _run_git(repo_root, "rev-parse", "--abbrev-ref", "HEAD")
+        if br_proc is not None and br_proc.returncode == 0:
+            branch = br_proc.stdout.strip() or "HEAD"
+        else:
+            sym_proc = _run_git(repo_root, "symbolic-ref", "--short", "HEAD")
+            branch = (sym_proc.stdout.strip() if sym_proc and sym_proc.returncode == 0 else "UNBORN_HEAD")
+
+        hd_proc = _run_git(repo_root, "rev-parse", "HEAD")
+        if hd_proc is not None and hd_proc.returncode == 0:
+            head = hd_proc.stdout.strip()
+        else:
+            head = "UNBORN_HEAD"
+
+        st_proc = _run_git(repo_root, "status", "--porcelain")
+        if st_proc is not None and st_proc.returncode == 0:
+            lines = [ln for ln in st_proc.stdout.splitlines() if ln.strip()]
+            dirty = len(lines) > 0
+            working_tree_status = "DIRTY" if dirty else "CLEAN"
+            dirty_files = [ln[3:].strip() if len(ln) > 3 else ln.strip() for ln in lines[:50]]
+        else:
+            working_tree_status = "GIT_STATUS_UNAVAILABLE"
+
+        rem_proc = _run_git(repo_root, "config", "--get", "remote.origin.url")
+        if rem_proc is not None and rem_proc.returncode == 0:
+            raw_rem = rem_proc.stdout.strip()
+            if "@" in raw_rem and "://" in raw_rem:
+                scheme, rest = raw_rem.split("://", 1)
+                raw_rem = f"{scheme}://{rest.split('@', 1)[1]}"
+            remote_url = raw_rem or None
+
+    # Compute deterministic tree fingerprint across inspectable source files (read-only)
+    file_entries: list[str] = []
+    try:
+        for p in sorted(repo_root.rglob("*")):
+            if not p.is_file():
+                continue
+            rel = p.relative_to(repo_root)
+            if any(part in PROTECTED_TOP_DIRS or part == ".venv" or part == "venv" for part in rel.parts):
+                continue
+            try:
+                file_sha = hashlib.sha256(p.read_bytes()).hexdigest()
+            except OSError:
+                continue
+            file_entries.append(f"{rel.as_posix()}:{file_sha}")
+            if len(file_entries) >= 500:
+                break
+    except OSError:
+        pass
+    tree_fingerprint = hashlib.sha256("\n".join(file_entries).encode("utf-8")).hexdigest()
+    identity_seed = "|".join([
+        str(repo_root),
+        str(remote_url or ""),
+        head if has_git else tree_fingerprint,
+    ])
+    repo_identity = hashlib.sha256(identity_seed.encode("utf-8")).hexdigest()
+
+    return {
+        "ok": True,
+        "repo_path": str(repo_root),
+        "repo_identity": repo_identity,
+        "has_git": has_git,
+        "branch": branch,
+        "head": head,
+        "working_tree_status": working_tree_status,
+        "dirty": dirty,
+        "dirty_files": dirty_files,
+        "remote_url": remote_url,
+        "tree_fingerprint": tree_fingerprint,
+        "file_count_sampled": len(file_entries),
+        "captured_at": _now_iso(),
+    }
+
+
+def compute_diff_summary(diffs: dict[str, str]) -> dict[str, Any]:
+    """Compute canonical unified diff bytes, server-side SHA-256, and additions/deletions counts."""
+    clean_diffs = {str(k): str(v) for k, v in sorted((diffs or {}).items()) if str(v)}
+    chunks: list[str] = []
+    additions = 0
+    deletions = 0
+    files_stats: list[dict[str, Any]] = []
+
+    for rel, diff_text in clean_diffs.items():
+        chunk = diff_text if diff_text.endswith("\n") else (diff_text + "\n")
+        chunks.append(chunk)
+        file_add = 0
+        file_del = 0
+        for line in chunk.splitlines():
+            if line.startswith(("+++", "---", "@@")):
+                continue
+            if line.startswith("+"):
+                file_add += 1
+            elif line.startswith("-"):
+                file_del += 1
+        additions += file_add
+        deletions += file_del
+        files_stats.append({
+            "file": rel,
+            "additions": file_add,
+            "deletions": file_del,
+            "diff_sha256": hashlib.sha256(chunk.encode("utf-8")).hexdigest(),
+        })
+
+    unified_diff = "".join(chunks)
+    is_empty = not bool(unified_diff)
+    diff_sha256 = None if is_empty else hashlib.sha256(unified_diff.encode("utf-8")).hexdigest()
+
+    return {
+        "changed_files": list(clean_diffs.keys()),
+        "additions": additions,
+        "deletions": deletions,
+        "files_stats": files_stats,
+        "diffs": clean_diffs,
+        "unified_diff": unified_diff,
+        "diff_sha256": diff_sha256,
+        "diff_bytes": len(unified_diff.encode("utf-8")),
+        "is_empty": is_empty,
+    }
 
 
 def _resolve_scoped(repo_root: Path, scope_rel: str, raw: str) -> tuple[Path | None, str, str | None]:
@@ -280,23 +478,35 @@ def _run_repo_tests_stdlib(repo_root: Path, test_paths: list[str]) -> dict[str, 
         return {
             "status": "FAIL",
             "returncode": None,
+            "exit_code": None,
             "command": f"python3 stdlib-runner {' '.join(test_paths)}",
+            "stdout": "",
+            "stderr": f"TIMEOUT after {TEST_TIMEOUT_S}s",
             "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s",
+            "timestamp": _now_iso(),
         }
     except Exception as exc:  # noqa: BLE001
         return {
             "status": "BLOCKED",
             "returncode": None,
+            "exit_code": None,
             "command": f"python3 stdlib-runner {' '.join(test_paths)}",
+            "stdout": "",
+            "stderr": f"runner error: {exc}",
             "tail": f"runner error: {exc}",
+            "timestamp": _now_iso(),
         }
     out = (proc.stdout or "") + (proc.stderr or "")
     status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
     return {
         "status": status,
         "returncode": proc.returncode,
+        "exit_code": proc.returncode,
         "command": f"python3 stdlib-runner {' '.join(test_paths)}",
+        "stdout": (proc.stdout or "")[-4000:],
+        "stderr": (proc.stderr or "")[-4000:],
         "tail": "\n".join(out.strip().splitlines()[-35:]),
+        "timestamp": _now_iso(),
     }
 
 
@@ -312,8 +522,46 @@ def _pytest_queue_safe_bootstrap() -> str:
     )
 
 
+def discover_repo_tests(repo_root: Path, scope_rel: str = ".") -> list[str]:
+    """Discover real Python test files in repository without mutating anything."""
+    root = repo_root.resolve()
+    base = root if scope_rel in {".", ""} else (root / scope_rel).resolve()
+    if not base.exists() or not base.is_relative_to(root):
+        base = root
+    found: list[str] = []
+    search_bases = [base]
+    if base != root:
+        search_bases.append(root)
+    seen: set[str] = set()
+    for sb in search_bases:
+        for p in sorted(sb.rglob("*.py")):
+            rel = p.relative_to(root)
+            if any(part in PROTECTED_TOP_DIRS or part in {".venv", "venv", "dist", "build"} for part in rel.parts):
+                continue
+            name = p.name
+            if name.startswith("test_") or name.endswith("_test.py"):
+                pos = rel.as_posix()
+                if pos not in seen:
+                    seen.add(pos)
+                    found.append(pos)
+                    if len(found) >= 25:
+                        return found
+    return found
+
+
 def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
     """Run the named tests with pytest (or Python 3.11 stdlib runner if pytest is unavailable). Never fakes PASS."""
+    if not test_paths:
+        return {
+            "status": "NOT RUN",
+            "returncode": None,
+            "exit_code": None,
+            "command": "",
+            "stdout": "",
+            "stderr": "No test paths provided.",
+            "tail": "No test paths provided.",
+            "timestamp": _now_iso(),
+        }
     if importlib.util.find_spec("pytest") is None:
         return _run_repo_tests_stdlib(repo_root, test_paths)
     resolved_root = repo_root.resolve()
@@ -335,15 +583,37 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return {"status": "FAIL", "returncode": None, "command": " ".join(display_cmd), "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s"}
+        return {
+            "status": "FAIL",
+            "returncode": None,
+            "exit_code": None,
+            "command": " ".join(display_cmd),
+            "stdout": "",
+            "stderr": f"TIMEOUT after {TEST_TIMEOUT_S}s",
+            "tail": f"TIMEOUT after {TEST_TIMEOUT_S}s",
+            "timestamp": _now_iso(),
+        }
     except Exception as exc:  # noqa: BLE001
-        return {"status": "BLOCKED", "returncode": None, "command": " ".join(display_cmd), "tail": f"runner error: {exc}"}
+        return {
+            "status": "BLOCKED",
+            "returncode": None,
+            "exit_code": None,
+            "command": " ".join(display_cmd),
+            "stdout": "",
+            "stderr": f"runner error: {exc}",
+            "tail": f"runner error: {exc}",
+            "timestamp": _now_iso(),
+        }
     out = (proc.stdout or "") + (proc.stderr or "")
     # pytest exit codes: 0 ok, 5 = no tests collected (not a pass)
     status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
     return {
         "status": status,
         "returncode": proc.returncode,
+        "exit_code": proc.returncode,
         "command": " ".join(display_cmd),
+        "stdout": (proc.stdout or "")[-4000:],
+        "stderr": (proc.stderr or "")[-4000:],
         "tail": "\n".join(out.strip().splitlines()[-35:]),
+        "timestamp": _now_iso(),
     }

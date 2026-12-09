@@ -69,6 +69,7 @@ type PerfMonitorWindow = {
 function readRouteFromUrl(): {
   screen: AppScreen;
   conversationId: string | null;
+  runId: string | null;
   settingsTab: SettingsTab;
   verifyToken: string | null;
   resetToken: string | null;
@@ -76,6 +77,7 @@ function readRouteFromUrl(): {
   const params = new URLSearchParams(window.location.search);
   const view = params.get('view');
   const cid = params.get('cid');
+  const runId = params.get('run');
   const tab = params.get('tab');
   const verifyToken = params.get('verify_token');
   const resetToken = params.get('reset_token');
@@ -103,6 +105,7 @@ function readRouteFromUrl(): {
   return {
     screen,
     conversationId: cid || null,
+    runId: runId || null,
     settingsTab,
     verifyToken: verifyToken || null,
     resetToken: resetToken || null,
@@ -112,7 +115,8 @@ function readRouteFromUrl(): {
 function buildUrl(
   screen: AppScreen,
   conversationId: string | null,
-  settingsTab: SettingsTab
+  settingsTab: SettingsTab,
+  runId: string | null = null
 ): string {
   const params = new URLSearchParams();
   if (screen !== 'overview') {
@@ -120,6 +124,17 @@ function buildUrl(
   }
   if (screen === 'workspace' && conversationId) {
     params.set('cid', conversationId);
+  }
+  if (
+    runId &&
+    (screen === 'overview' ||
+      screen === 'inspect' ||
+      screen === 'diff' ||
+      screen === 'test' ||
+      screen === 'evidence' ||
+      screen === 'approval')
+  ) {
+    params.set('run', runId);
   }
   if (screen === 'settings' && settingsTab !== 'account') {
     params.set('tab', settingsTab);
@@ -369,6 +384,7 @@ export default function App() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
     initialRoute.conversationId
   );
+  const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRoute.runId);
 
   const [homeSummary, setHomeSummary] = useState<HomeSummary | null>(null);
   const [homeLoading, setHomeLoading] = useState(false);
@@ -435,11 +451,16 @@ export default function App() {
   }, [handlePerfSample, messages.length, streamingContent]);
 
   const pushRoute = useCallback(
-    (nextScreen: AppScreen, nextCid: string | null = null, nextTab: SettingsTab = 'account') => {
-      const targetUrl = buildUrl(nextScreen, nextCid, nextTab);
+    (
+      nextScreen: AppScreen,
+      nextCid: string | null = null,
+      nextTab: SettingsTab = 'account',
+      nextRunId: string | null = selectedRunId
+    ) => {
+      const targetUrl = buildUrl(nextScreen, nextCid, nextTab, nextRunId);
       if (window.location.pathname + window.location.search !== targetUrl) {
         window.history.pushState(
-          { screen: nextScreen, conversationId: nextCid, settingsTab: nextTab },
+          { screen: nextScreen, conversationId: nextCid, settingsTab: nextTab, runId: nextRunId },
           '',
           targetUrl
         );
@@ -447,8 +468,26 @@ export default function App() {
       setScreen(nextScreen);
       setActiveConversationId(nextCid);
       setSettingsTab(nextTab);
+      if (nextRunId !== selectedRunId) {
+        setSelectedRunId(nextRunId);
+      }
     },
-    []
+    [selectedRunId]
+  );
+
+  const handleSelectRunId = useCallback(
+    (runId: string | null) => {
+      setSelectedRunId(runId);
+      const targetUrl = buildUrl(screen, activeConversationId, settingsTab, runId);
+      if (window.location.pathname + window.location.search !== targetUrl) {
+        window.history.replaceState(
+          { screen, conversationId: activeConversationId, settingsTab, runId },
+          '',
+          targetUrl
+        );
+      }
+    },
+    [activeConversationId, screen, settingsTab]
   );
 
   useEffect(() => {
@@ -456,6 +495,7 @@ export default function App() {
       const parsed = readRouteFromUrl();
       setScreen(parsed.screen);
       setActiveConversationId(parsed.conversationId);
+      setSelectedRunId(parsed.runId);
       setSettingsTab(parsed.settingsTab);
     };
     window.addEventListener('popstate', onPopState);
@@ -1120,7 +1160,7 @@ export default function App() {
 
   const screenTitle =
     screen === 'overview'
-      ? 'ภาพรวม'
+      ? 'Web Command Center'
       : screen === 'projects'
         ? 'โปรเจกต์'
         : screen === 'tasks' || screen === 'activity'
@@ -1132,19 +1172,19 @@ export default function App() {
               : screen === 'artifacts'
                 ? 'คลังผลงาน'
                 : screen === 'workspace'
-                  ? 'Repair Workspace'
+                  ? 'Repair Session'
                   : screen === 'inspect'
-                    ? 'Inspect Repository'
+                    ? 'Repository Workspace'
                     : screen === 'diff'
                       ? 'Code Diff Viewer'
                       : screen === 'test'
-                        ? 'Test Center'
+                        ? 'Workflow Orchestrator'
                         : screen === 'evidence'
                           ? 'Evidence Center'
                           : screen === 'approval'
-                            ? 'Approval Center'
+                            ? 'Governance Console'
                   : screen === 'memory'
-                    ? 'ความรู้และ Workflow'
+                    ? 'Verified Memory'
                     : settingsTab === 'developer'
                       ? 'โมเดลและการฝึก'
                       : settingsTab === 'admin'
@@ -1213,6 +1253,8 @@ export default function App() {
               nativeReady={nativeReady}
               loading={homeLoading}
               error={homeError}
+              selectedRunId={selectedRunId}
+              onSelectRunId={handleSelectRunId}
               uiPreferences={uiPreferences}
               defaultMode={defaultMode}
               selectedModelVariant={selectedModelVariant}
@@ -1376,11 +1418,20 @@ export default function App() {
                 nativeReady={nativeReady}
                 token={token}
                 userRole={user.role}
+                selectedRunId={selectedRunId}
+                onSelectRunId={handleSelectRunId}
                 onNavigate={(next) => pushRoute(next, null, settingsTab)}
               />
             )}
 
-            {screen === 'memory' && <MemoryWorkflowsView token={token} user={user} />}
+            {screen === 'memory' && (
+              <MemoryWorkflowsView
+                token={token}
+                user={user}
+                selectedRunId={selectedRunId}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+              />
+            )}
 
             {screen === 'settings' && (
               <SettingsView

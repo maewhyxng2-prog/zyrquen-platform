@@ -37,6 +37,8 @@ interface HomeViewProps {
   nativeReady: boolean;
   loading: boolean;
   error: string | null;
+  selectedRunId?: string | null;
+  onSelectRunId?: (runId: string | null) => void;
   uiPreferences?: Partial<UiPreferences>;
   defaultMode?: ReasoningMode;
   selectedModelVariant?: ModelVariantId;
@@ -96,6 +98,8 @@ export function HomeView({
   nativeReady,
   loading: _loading,
   error,
+  selectedRunId = null,
+  onSelectRunId,
   uiPreferences,
   defaultMode = 'auto',
   selectedModelVariant = 'zyrquen-omega-v1',
@@ -305,6 +309,8 @@ export function HomeView({
           token={token}
           userRole={user.role}
           nativeReady={nativeReady}
+          selectedRunId={selectedRunId}
+          onSelectRunId={onSelectRunId}
           onNavigate={(next) => onNavigate(next)}
         />
 

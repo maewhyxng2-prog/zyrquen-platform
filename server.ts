@@ -4192,6 +4192,11 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     }
     const useExternalAdvisory = Boolean(body.useExternalAdvisory ?? body.use_external_advisory ?? false);
     const extStatus = await invokeGeminiExternalAdvisory(command, useExternalAdvisory);
+    const rawRepoPath = body.repoPath ?? body.repo_path;
+    const rawVerifyTests = body.repoVerifyTests ?? body.repo_verify_tests ?? body.testPaths ?? body.test_paths;
+    const clientHashAttempted = Boolean(
+      body.diffSha256 ?? body.diff_sha256 ?? body.evidenceSha256 ?? body.evidence_sha256 ?? body.manifestSha256 ?? body.manifest_sha256 ?? body.evidenceManifest ?? body.evidence_manifest
+    );
     const result = await runPythonScript<{ ok: boolean; status?: string; error?: string; run?: unknown }>(
       'db_bridge.py',
       {
@@ -4200,13 +4205,17 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           command,
           mode: String(body.mode || 'auto').slice(0, 32),
           permission_policy: String(body.permissionPolicy ?? body.permission_policy ?? 'approval_required').slice(0, 32),
-          target_path: String(body.targetPath ?? body.target_path ?? 'python_core').slice(0, 200),
+          target_path: String(body.targetPath ?? body.target_path ?? (rawRepoPath ? '.' : 'python_core')).slice(0, 200),
+          repo_path: typeof rawRepoPath === 'string' && rawRepoPath.trim() ? rawRepoPath.trim().slice(0, 500) : undefined,
+          repo_verify_tests: Array.isArray(rawVerifyTests) ? rawVerifyTests.slice(0, 50) : undefined,
+          repo_edits: (body.repoEdits ?? body.repo_edits) && typeof (body.repoEdits ?? body.repo_edits) === 'object' ? (body.repoEdits ?? body.repo_edits) : undefined,
           workspace: String(body.workspace || 'default').slice(0, 64),
           sandbox_files: body.sandboxFiles ?? body.sandbox_files ?? null,
           candidate_edits: body.candidateEdits ?? body.candidate_edits ?? null,
           apply_repair: Boolean(body.applyRepair ?? body.apply_repair ?? false),
           stderr: typeof body.stderr === 'string' ? body.stderr.slice(0, 8000) : undefined,
           skip_verify: Boolean(body.skipVerify ?? body.skip_verify ?? false),
+          client_hash_attempted: clientHashAttempted,
           user_id: req.user!.id,
           user_role: req.user!.role,
           external_runtime_status: extStatus,
@@ -4232,17 +4241,86 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.status(201).json(result);
   });
 
+  app.post('/api/intelligence-workflow/repo-repair', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const repoPath = String(body.repoPath ?? body.repo_path ?? '').trim().slice(0, 500);
+    const command = String(body.command || '').trim().slice(0, 2000);
+    if (!repoPath) {
+      res.status(400).json({ ok: false, status: 'BLOCKED', reason: 'INVALID_REPOSITORY', error: 'repoPath is required.' });
+      return;
+    }
+    if (!command) {
+      res.status(400).json({ ok: false, status: 'BLOCKED', error: 'command is required.' });
+      return;
+    }
+    const rawVerifyTests = body.repoVerifyTests ?? body.repo_verify_tests ?? body.testPaths ?? body.test_paths;
+    const useExternalAdvisory = Boolean(body.useExternalAdvisory ?? body.use_external_advisory ?? false);
+    const extStatus = await invokeGeminiExternalAdvisory(command, useExternalAdvisory);
+    const clientHashAttempted = Boolean(
+      body.diffSha256 ?? body.diff_sha256 ?? body.evidenceSha256 ?? body.evidence_sha256 ?? body.manifestSha256 ?? body.manifest_sha256 ?? body.evidenceManifest ?? body.evidence_manifest
+    );
+    const result = await runPythonScript<{ ok: boolean; status?: string; reason?: string; error?: string; run?: unknown }>(
+      'db_bridge.py',
+      {
+        action: 'iw_submit_command',
+        payload: {
+          command,
+          mode: String(body.mode || 'auto').slice(0, 32),
+          permission_policy: String(body.permissionPolicy ?? body.permission_policy ?? 'approval_required').slice(0, 32),
+          target_path: String(body.targetPath ?? body.target_path ?? '.').slice(0, 200),
+          repo_path: repoPath,
+          repo_verify_tests: Array.isArray(rawVerifyTests) ? rawVerifyTests.slice(0, 50) : undefined,
+          repo_edits: (body.repoEdits ?? body.repo_edits) && typeof (body.repoEdits ?? body.repo_edits) === 'object' ? (body.repoEdits ?? body.repo_edits) : undefined,
+          apply_repair: body.applyRepair !== undefined ? Boolean(body.applyRepair) : (body.apply_repair !== undefined ? Boolean(body.apply_repair) : undefined),
+          stderr: typeof body.stderr === 'string' ? body.stderr.slice(0, 8000) : undefined,
+          client_hash_attempted: clientHashAttempted,
+          user_id: req.user!.id,
+          user_role: req.user!.role,
+          external_runtime_status: extStatus,
+        },
+      }
+    );
+    if (!result.ok) {
+      const code = result.reason === 'INVALID_REPOSITORY' ? 400 : (result.status === 'BLOCKED' ? 403 : 400);
+      res.status(code).json(result);
+      return;
+    }
+    const stagedRun = (result.run && typeof result.run === 'object' ? result.run : {}) as {
+      id?: string;
+      status?: string;
+    };
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: 'IW_REPO_REPAIR_WORKFLOW',
+        target: String(stagedRun.id || repoPath),
+        outcome: String(stagedRun.status || result.status || 'RECORDED'),
+      },
+    });
+    res.status(201).json(result);
+  });
+
   app.post(
     '/api/intelligence-workflow/runs/:id/approve',
     requireAuth,
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
-      const decision = req.body?.decision === 'reject' ? 'reject' : 'approve';
-      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const decision = body.decision === 'reject' ? 'reject' : 'approve';
+      const rawApprovalId = body.approvalId ?? body.approval_id ?? body.tier2ApprovalId ?? body.tier2_approval_id;
+      const rawHmac = body.approvalHmac ?? body.approval_hmac ?? body.signatureHmac ?? body.signature_hmac;
+      const rawExpectedDiff = body.expectedDiffSha256 ?? body.expected_diff_sha256 ?? body.diffSha256 ?? body.diff_sha256;
+      const result = await runPythonScript<{ ok: boolean; status?: string; reason?: string; error?: string }>('db_bridge.py', {
         action: 'iw_approve_run',
         payload: {
           run_id: req.params.id,
           decision,
+          approval_id: typeof rawApprovalId === 'string' ? rawApprovalId.slice(0, 128) : undefined,
+          approval_hmac: typeof rawHmac === 'string' ? rawHmac.slice(0, 256) : undefined,
+          expected_diff_sha256: typeof rawExpectedDiff === 'string' ? rawExpectedDiff.slice(0, 128) : undefined,
+          reason: typeof body.reason === 'string' ? body.reason.slice(0, 500) : undefined,
           admin_id: req.user!.id,
           admin_email: req.user!.email,
           user_role: req.user!.role,

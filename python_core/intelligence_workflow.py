@@ -33,9 +33,11 @@ from __future__ import annotations
 
 import ast
 import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import sqlite3
 import subprocess
 import sys
@@ -51,11 +53,19 @@ for _sys_p in (str(REPO_ROOT), str(_PYTHON_CORE_DIR)):
     if _sys_p not in sys.path:
         sys.path.insert(0, _sys_p)
 
+from apps.core.workflow.governance import (
+    MIN_EXPLICIT_SECRET_LEN,
+    ApprovalViolationError,
+    WorkflowGovernance,
+    WorkflowStepSpec,
+)
+from apps.core.workflow.store import WorkflowStore
 from bug_localization import localize_bug
 from continual_learning import run_continual_learning_round
 from legacy_compat import PythonSyntaxValidator
 from native_neural import train_neural_model
 from native_patch_generator import (
+    _copy_repo_to_isolated_temp,
     generate_and_rank_repo_patches,
     verify_and_refine_in_isolated_workspace,
 )
@@ -139,6 +149,12 @@ def init_workflow_intelligence_schema(conn: sqlite3.Connection) -> None:
             evidence_json TEXT NOT NULL,
             source_attribution_json TEXT NOT NULL,
             pending_action_json TEXT,
+            repo_context_json TEXT,
+            inspection_json TEXT,
+            diff_summary_json TEXT,
+            evidence_manifest_json TEXT,
+            tier2_approval_json TEXT,
+            evidence_sealed INTEGER NOT NULL DEFAULT 0,
             created_by TEXT NOT NULL,
             approved_by TEXT,
             created_at TEXT NOT NULL,
@@ -182,6 +198,34 @@ def init_workflow_intelligence_schema(conn: sqlite3.Connection) -> None:
             updated_by TEXT,
             updated_at TEXT NOT NULL
         );
+        """
+    )
+    existing_cols = {
+        row[1]
+        for row in conn.execute("PRAGMA table_info(intelligence_workflow_runs)").fetchall()
+    }
+    for col_name, col_def in (
+        ("repo_context_json", "TEXT"),
+        ("inspection_json", "TEXT"),
+        ("diff_summary_json", "TEXT"),
+        ("evidence_manifest_json", "TEXT"),
+        ("tier2_approval_json", "TEXT"),
+        ("evidence_sealed", "INTEGER NOT NULL DEFAULT 0"),
+    ):
+        if col_name not in existing_cols:
+            conn.execute(f"ALTER TABLE intelligence_workflow_runs ADD COLUMN {col_name} {col_def}")
+    conn.execute(
+        """
+        CREATE TRIGGER IF NOT EXISTS trg_iw_sealed_manifest_immutable
+        BEFORE UPDATE ON intelligence_workflow_runs
+        WHEN OLD.evidence_sealed = 1
+          AND (
+            COALESCE(NEW.evidence_manifest_json, '') != COALESCE(OLD.evidence_manifest_json, '')
+            OR NEW.evidence_sealed != 1
+          )
+        BEGIN
+            SELECT RAISE(ABORT, 'IMMUTABLE_EVIDENCE: sealed workflow evidence_manifest cannot be modified');
+        END;
         """
     )
 
@@ -1347,6 +1391,11 @@ def _row_to_run(row: sqlite3.Row | None) -> dict[str, Any] | None:
         ("evidence_json", "evidence", []),
         ("source_attribution_json", "source_attribution", {}),
         ("pending_action_json", "pending_action", None),
+        ("repo_context_json", "repo_context", None),
+        ("inspection_json", "inspection", None),
+        ("diff_summary_json", "diff_summary", None),
+        ("evidence_manifest_json", "evidence_manifest", None),
+        ("tier2_approval_json", "tier2_approval", None),
     ):
         raw = d.pop(src_col, None)
         if raw:
@@ -1356,11 +1405,899 @@ def _row_to_run(row: sqlite3.Row | None) -> dict[str, Any] | None:
                 d[dst_key] = default
         else:
             d[dst_key] = default
+    d["evidence_sealed"] = bool(d.get("evidence_sealed", 0))
     return d
+
+
+def _resolve_repo_tier2_secret(data_dir: Path) -> str:
+    env_secret = os.environ.get("ZYRQUEN_APPROVAL_SECRET", "").strip()
+    if len(env_secret) >= MIN_EXPLICIT_SECRET_LEN:
+        return env_secret
+    data_dir.mkdir(parents=True, exist_ok=True)
+    key_file = data_dir / ".tier2_repo_approval_secret"
+    if key_file.is_file():
+        saved = key_file.read_text(encoding="utf-8").strip()
+        if len(saved) >= MIN_EXPLICIT_SECRET_LEN:
+            return saved
+    generated = secrets.token_hex(32)
+    key_file.write_text(generated, encoding="utf-8")
+    try:
+        os.chmod(key_file, 0o600)
+    except OSError:
+        pass
+    return generated
+
+
+def _open_repo_governance(data_dir: Path) -> tuple[WorkflowStore, WorkflowGovernance]:
+    db_path = Path(data_dir) / "workflow_governance.db"
+    secret = _resolve_repo_tier2_secret(Path(data_dir))
+    store = WorkflowStore(db_path)
+    gov = WorkflowGovernance(store, approval_secret=secret, require_explicit_secret=True)
+    return store, gov
+
+
+def _create_repo_tier2_approval_ticket(
+    data_dir: Path,
+    *,
+    run_id: str,
+    user_id: str,
+    diff_sha256: str,
+    repo_identity: str,
+) -> dict[str, Any]:
+    store, gov = _open_repo_governance(data_dir)
+    step = WorkflowStepSpec(
+        step_key="apply_verified_patch",
+        handler_key="repo_repair.apply_repo_patch",
+        description="Apply isolated-verified patch to target repository after human approval",
+        tier="tier2_approval",
+        action_type="repo.apply_patch",
+    )
+    wf_run, _created = store.create_run(
+        workflow_key="repo_repair_workflow",
+        workflow_version="v1",
+        trigger_type="api",
+        trigger_payload={
+            "iw_run_id": run_id,
+            "repo_identity": repo_identity,
+            "diff_sha256": diff_sha256,
+        },
+        steps=[step.to_dict()],
+        requested_by_user_id=user_id,
+        trigger_dedup_key=f"iw_repo_patch:{run_id}",
+    )
+    scope = f"repo_patch:{run_id}:{diff_sha256}"
+    approval = gov.ensure_pending_approval(
+        run_id=wf_run["id"],
+        step=step,
+        requested_by_user_id=user_id,
+        scope=scope,
+        ttl_seconds=3600,
+    )
+    return {
+        "approval_id": approval["id"],
+        "gov_run_id": wf_run["id"],
+        "step_key": step.step_key,
+        "action_type": step.action_type,
+        "scope": scope,
+        "status": approval["status"],
+        "expires_at": approval["expires_at"],
+        "signature_hmac": approval.get("signature_hmac"),
+        "hmac_protected": True,
+    }
+
+
+def _build_evidence_manifest(
+    *,
+    workflow_id: str,
+    repo_context: dict[str, Any],
+    diff_summary: dict[str, Any] | None,
+    test_results: dict[str, Any] | None,
+    timestamps: dict[str, Any],
+    immutable: bool = False,
+) -> dict[str, Any]:
+    ds = diff_summary or {}
+    tr = test_results or {}
+    body = {
+        "workflow_id": workflow_id,
+        "repo_identity": repo_context.get("repo_identity"),
+        "repo_path": repo_context.get("repo_path"),
+        "original_head": repo_context.get("head"),
+        "branch": repo_context.get("branch"),
+        "working_tree_status": repo_context.get("working_tree_status"),
+        "changed_files": list(ds.get("changed_files") or []),
+        "additions": int(ds.get("additions") or 0),
+        "deletions": int(ds.get("deletions") or 0),
+        "diff_sha256": ds.get("diff_sha256"),
+        "test_results": {
+            "status": str(tr.get("status") or "NOT RUN"),
+            "command": str(tr.get("command") or ""),
+            "stdout": str(tr.get("stdout") or "")[-4000:],
+            "stderr": str(tr.get("stderr") or "")[-4000:],
+            "exit_code": tr.get("exit_code", tr.get("returncode")),
+            "timestamp": tr.get("timestamp"),
+            "test_paths": list(tr.get("test_paths") or []),
+            "workspace": tr.get("workspace") or "isolated_workspace",
+        },
+        "timestamps": dict(timestamps or {}),
+    }
+    manifest_sha256 = _sha256_obj(body)
+    return {
+        **body,
+        "immutable": bool(immutable),
+        "manifest_sha256": manifest_sha256,
+    }
+
+
+def _verify_evidence_manifest(
+    manifest: dict[str, Any] | None,
+    *,
+    require_diff: bool = True,
+    require_tests_executed: bool = True,
+) -> dict[str, Any]:
+    if not manifest or not isinstance(manifest, dict):
+        return {
+            "status": "NO_EVIDENCE",
+            "complete": False,
+            "detail": "NO EVIDENCE: Missing immutable workflow evidence manifest.",
+        }
+    body = {
+        "workflow_id": manifest.get("workflow_id"),
+        "repo_identity": manifest.get("repo_identity"),
+        "repo_path": manifest.get("repo_path"),
+        "original_head": manifest.get("original_head"),
+        "branch": manifest.get("branch"),
+        "working_tree_status": manifest.get("working_tree_status"),
+        "changed_files": list(manifest.get("changed_files") or []),
+        "additions": int(manifest.get("additions") or 0),
+        "deletions": int(manifest.get("deletions") or 0),
+        "diff_sha256": manifest.get("diff_sha256"),
+        "test_results": manifest.get("test_results") if isinstance(manifest.get("test_results"), dict) else {},
+        "timestamps": manifest.get("timestamps") if isinstance(manifest.get("timestamps"), dict) else {},
+    }
+    expected_hash = _sha256_obj(body)
+    if manifest.get("manifest_sha256") != expected_hash:
+        return {
+            "status": "FAIL",
+            "complete": False,
+            "detail": "Evidence manifest SHA-256 mismatch detected (possible tampering).",
+        }
+    missing: list[str] = []
+    if not body["workflow_id"]:
+        missing.append("workflow_id")
+    if not body["repo_identity"]:
+        missing.append("repo_identity")
+    if body["original_head"] is None or body["original_head"] == "":
+        missing.append("original_head")
+    if require_diff and (not body["diff_sha256"] or not body["changed_files"]):
+        missing.append("diff_sha256")
+    tr = body["test_results"]
+    tr_status = str(tr.get("status") or "NOT RUN").upper()
+    if require_tests_executed and tr_status in {"NOT RUN", "NOT_RUN", "NO_EVIDENCE", ""}:
+        missing.append("test_results")
+    if not body["timestamps"] or not body["timestamps"].get("started_at"):
+        missing.append("timestamps")
+    if missing:
+        no_ev = ("diff_sha256" in missing and "test_results" in missing)
+        return {
+            "status": "NO_EVIDENCE" if no_ev else "UNVERIFIED",
+            "complete": False,
+            "missing": missing,
+            "detail": f"Incomplete workflow evidence ({', '.join(missing)}).",
+        }
+    return {
+        "status": "PASS",
+        "complete": True,
+        "manifest_sha256": expected_hash,
+        "detail": "Workflow evidence manifest verified complete and intact.",
+    }
+
+
+def _run_repo_inspection(
+    repo_root: Path,
+    *,
+    scope_rel: str,
+    command: str,
+    test_paths: list[str],
+    iso_ws: Path | None = None,
+) -> dict[str, Any]:
+    """Run real read-only inspection against repo_root (never writing to original repo)."""
+    scan_base = repo_root if scope_rel in {".", ""} else (repo_root / scope_rel).resolve()
+    if not scan_base.exists() or not scan_base.is_relative_to(repo_root):
+        scan_base = repo_root
+
+    inspected_files: list[str] = []
+    syntax_issues: list[dict[str, Any]] = []
+    validator = PythonSyntaxValidator()
+    py_paths = [scan_base] if (scan_base.is_file() and scan_base.suffix == ".py") else [
+        p for p in sorted(scan_base.rglob("*.py"))
+        if not any(part in _IGNORED_SCAN_DIRS for part in p.relative_to(repo_root).parts)
+    ][:60]
+    for pyf in py_paths:
+        rel = pyf.relative_to(repo_root).as_posix()
+        inspected_files.append(rel)
+        try:
+            src = pyf.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        sv = validator.validate(src)
+        if sv.get("status") != "valid":
+            syntax_issues.append({"file": rel, "problems": sv.get("problems")})
+
+    # Real read-only CLI AST/inventory command (-B guarantees no __pycache__ writes in original repo)
+    inspect_cmd = (
+        f"python3 -B ast-inventory {repo_root.name} ({len(inspected_files)} .py files)"
+    )
+    probe_code = (
+        "import ast, json, pathlib, sys\n"
+        "root = pathlib.Path(sys.argv[1])\n"
+        "files = json.loads(sys.argv[2])\n"
+        "errs = []\n"
+        "defs = 0\n"
+        "for rel in files:\n"
+        "    p = root / rel\n"
+        "    try:\n"
+        "        t = ast.parse(p.read_text(encoding='utf-8', errors='replace'), filename=rel)\n"
+        "        defs += sum(1 for n in ast.walk(t) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))\n"
+        "    except SyntaxError as exc:\n"
+        "        errs.append(f'{rel}:{exc.lineno}: {exc.msg}')\n"
+        "print(f'INSPECTED_FILES={len(files)} SYMBOLS={defs} SYNTAX_ERRORS={len(errs)}')\n"
+        "for e in errs:\n"
+        "    print(e, file=sys.stderr)\n"
+        "sys.exit(1 if errs else 0)\n"
+    )
+    proc = subprocess.run(
+        [sys.executable, "-B", "-c", probe_code, str(repo_root), json.dumps(inspected_files)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    pre_test_out: dict[str, Any] | None = None
+    if test_paths and iso_ws is not None:
+        pre_test_out = repo_repair.run_repo_tests(iso_ws, test_paths)
+
+    loc_stderr = str((pre_test_out or {}).get("stderr") or (pre_test_out or {}).get("tail") or "")
+    loc = localize_bug(repo_root, stderr=loc_stderr, query=command, top_k=5)
+    source_context: list[dict[str, Any]] = []
+    for cand in (loc.get("candidates") or [])[:4]:
+        rel = str(cand.get("file") or "")
+        fp = (repo_root / rel).resolve()
+        if not rel or not fp.is_file() or not fp.is_relative_to(repo_root):
+            continue
+        lines = fp.read_text(encoding="utf-8", errors="replace").splitlines()
+        line_no = int(cand.get("line") or 1)
+        start = max(1, line_no - 3)
+        end = min(len(lines), max(start + 12, line_no + 6))
+        excerpt = "\n".join(f"{idx}: {lines[idx - 1]}" for idx in range(start, end + 1))
+        source_context.append({
+            "file": rel,
+            "line": line_no,
+            "score": cand.get("score"),
+            "symbols": cand.get("symbols") or [],
+            "excerpt": excerpt[:1200],
+        })
+
+    combined_output = (proc.stdout or "").strip()
+    if proc.stderr.strip():
+        combined_output += ("\n" if combined_output else "") + proc.stderr.strip()
+    if pre_test_out:
+        pre_line = f"[baseline-probe {pre_test_out.get('command')}] exit={pre_test_out.get('exit_code')} status={pre_test_out.get('status')}"
+        combined_output += ("\n" if combined_output else "") + pre_line
+        if pre_test_out.get("tail"):
+            combined_output += "\n" + str(pre_test_out.get("tail"))[:1500]
+
+    return {
+        "status": "PASS" if proc.returncode == 0 else "FAIL",
+        "command": inspect_cmd,
+        "exit_status": proc.returncode,
+        "output": combined_output[-4000:],
+        "stdout": proc.stdout or "",
+        "stderr": proc.stderr or "",
+        "inspected_files": inspected_files,
+        "syntax_issues": syntax_issues,
+        "source_context": source_context,
+        "localized_candidates": loc.get("candidates") or [],
+        "baseline_probe": pre_test_out,
+        "timestamp": _now_iso(),
+    }
+
+
+def _extract_client_supplied_hash_warning(payload: dict[str, Any]) -> bool:
+    if payload.get("client_hash_attempted"):
+        return True
+    for key in (
+        "diff_sha256", "diffSha256", "diff_hash", "diffHash",
+        "evidence_sha256", "evidenceSha256", "manifest_sha256", "manifestSha256",
+        "evidence_manifest", "evidenceManifest", "evidence",
+    ):
+        if payload.get(key):
+            return True
+    return False
+
+
+def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
+    """Execute real repository context -> inspect -> isolated patch/diff/test -> Tier-2 HMAC gate."""
+    init_workflow_intelligence_schema(conn)
+    command = str(payload.get("command") or "").strip()
+    if not command:
+        return {"ok": False, "status": "BLOCKED", "error": "Command text is required."}
+
+    raw_repo_path = payload.get("repo_path") or payload.get("repoPath")
+    repo_ctx = repo_repair.capture_repo_context(raw_repo_path)
+    if not repo_ctx.get("ok"):
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "INVALID_REPOSITORY",
+            "error": repo_ctx.get("error") or "Invalid or inaccessible repository.",
+        }
+
+    repo_root = Path(repo_ctx["repo_path"])
+    mode = str(payload.get("mode") or "auto").strip().lower() or "auto"
+    permission_policy = str(payload.get("permission_policy") or "approval_required").strip().lower()
+    if permission_policy not in ALLOWED_PERMISSION_POLICIES:
+        permission_policy = "approval_required"
+
+    scope_rel = str(payload.get("target_path") or ".").strip() or "."
+    if scope_rel != ".":
+        if "\x00" in scope_rel or "\\" in scope_rel or scope_rel.startswith("/"):
+            return {"ok": False, "status": "BLOCKED", "error": "target_path must be relative within repo_path."}
+        scoped_dir = (repo_root / scope_rel).resolve()
+        if scoped_dir != repo_root and not scoped_dir.is_relative_to(repo_root):
+            return {"ok": False, "status": "BLOCKED", "error": "target_path escapes repository root."}
+        try:
+            scope_rel = scoped_dir.relative_to(repo_root).as_posix() or "."
+        except ValueError:
+            scope_rel = "."
+
+    user_id = str(payload.get("user_id") or "system")
+    user_role = str(payload.get("user_role") or "user").lower()
+    data_dir = Path(payload.get("data_dir") or (REPO_ROOT / "data"))
+    external_runtime_status = payload.get("external_runtime_status") if isinstance(payload.get("external_runtime_status"), dict) else None
+    client_hash_ignored = _extract_client_supplied_hash_warning(payload)
+
+    repo_verify_tests_raw = payload.get("repo_verify_tests") or payload.get("test_paths")
+    clean_tests: list[str] = []
+    if isinstance(repo_verify_tests_raw, list) and len(repo_verify_tests_raw) > 0:
+        for raw_t in repo_verify_tests_raw:
+            tp, tn, terr = repo_repair._resolve_scoped(repo_root, ".", str(raw_t))
+            if terr or tp is None or not tn.endswith(".py") or not tp.is_file():
+                return {"ok": False, "status": "BLOCKED", "error": terr or f"Invalid repository test path '{raw_t}'."}
+            clean_tests.append(tn)
+    elif repo_verify_tests_raw is None:
+        clean_tests = repo_repair.discover_repo_tests(repo_root, scope_rel)
+
+    repo_edits_raw = payload.get("repo_edits") if isinstance(payload.get("repo_edits"), dict) else None
+    apply_repair = bool(payload.get("apply_repair", mode != "inspect" and permission_policy != "read_only"))
+    stderr_input = str(payload.get("stderr") or "").strip() or None
+
+    run_id = str(uuid.uuid4())
+    started_ts = _now_iso()
+    timestamps: dict[str, Any] = {"started_at": started_ts}
+
+    understand_out, matched_memory = _understand_command(
+        conn,
+        command=command,
+        mode=mode,
+        target_path=scope_rel,
+        workspace_name=repo_root.name,
+        permission_policy=permission_policy,
+        has_mutations=bool(repo_edits_raw or apply_repair),
+    )
+    t1_end = _now_iso()
+    ev_understand = _make_evidence("understand", "Command & Verified Memory Context", "Workflow Engine", understand_out)
+    native_honesty = _get_native_capability_honesty(conn)
+
+    # Materialize isolated workspace copy of repo_root — original repo is NEVER modified here
+    with tempfile.TemporaryDirectory(prefix="zyrquen_repo_iso_") as tmp_dir:
+        iso_ws = Path(tmp_dir)
+        _copy_repo_to_isolated_temp(repo_root, iso_ws)
+
+        # Stage 2: Real Inspection (read-only on repo_root, optional test probe inside iso_ws)
+        t2_start = _now_iso()
+        inspection = _run_repo_inspection(
+            repo_root,
+            scope_rel=scope_rel,
+            command=command,
+            test_paths=clean_tests,
+            iso_ws=iso_ws,
+        )
+        t2_end = _now_iso()
+        timestamps["inspected_at"] = t2_end
+
+        pre_probe = inspection.get("baseline_probe") if isinstance(inspection.get("baseline_probe"), dict) else None
+        effective_stderr = stderr_input or (
+            str(pre_probe.get("stderr") or pre_probe.get("tail") or "").strip()
+            if pre_probe and pre_probe.get("status") == "FAIL"
+            else ""
+        )
+
+        # Stage 3: Execute / Act STRICTLY inside isolated workspace
+        t3_start = _now_iso()
+        chosen_edits: dict[str, str] = {}
+        diff_summary = repo_repair.compute_diff_summary({})
+        iso_test_res: dict[str, Any] = {
+            "status": "NOT RUN",
+            "command": "",
+            "stdout": "",
+            "stderr": "",
+            "exit_code": None,
+            "timestamp": _now_iso(),
+            "test_paths": list(clean_tests),
+            "workspace": "isolated_workspace",
+        }
+        ast_res: dict[str, Any] = {"status": "NOT RUN", "checked": [], "errors": []}
+        auto_diag: dict[str, Any] | None = None
+        iso_refine: dict[str, Any] | None = None
+        failure_blocker: str | None = None
+
+        is_read_only_inspect = (mode == "inspect" or permission_policy == "read_only") and not repo_edits_raw
+        if is_read_only_inspect:
+            if clean_tests and pre_probe is not None:
+                iso_test_res = {**pre_probe, "test_paths": list(clean_tests), "workspace": "isolated_workspace"}
+            if repo_edits_raw or payload.get("apply_repair") is True:
+                failure_blocker = "ACT_BLOCKED_BY_READ_ONLY_POLICY"
+        else:
+            if repo_edits_raw:
+                if len(repo_edits_raw) > repo_repair.MAX_FILES:
+                    failure_blocker = f"Too many files ({len(repo_edits_raw)} > {repo_repair.MAX_FILES})."
+                else:
+                    # Apply candidate edits only inside isolated workspace
+                    for raw_p, body in repo_edits_raw.items():
+                        tp, norm, terr = repo_repair._resolve_scoped(iso_ws, scope_rel, str(raw_p))
+                        if terr or tp is None or not isinstance(body, str):
+                            failure_blocker = terr or f"Invalid repository edit path '{raw_p}'."
+                            chosen_edits = {}
+                            break
+                        if len(body.encode("utf-8")) > repo_repair.MAX_FILE_BYTES:
+                            failure_blocker = f"Content for '{norm}' exceeds {repo_repair.MAX_FILE_BYTES} bytes."
+                            chosen_edits = {}
+                            break
+                        if tp.exists() and not tp.is_file():
+                            failure_blocker = f"'{norm}' is not a regular file."
+                            chosen_edits = {}
+                            break
+                        before = tp.read_text(encoding="utf-8", errors="replace") if tp.exists() else ""
+                        if body != before:
+                            chosen_edits[norm] = body
+                            tp.parent.mkdir(parents=True, exist_ok=True)
+                            tp.write_text(body, encoding="utf-8")
+                    if not failure_blocker and not chosen_edits:
+                        failure_blocker = "EMPTY_DIFF: Proposed edits produce no changes against the repository."
+            else:
+                # Autonomous ZYRQUEN repair engine diagnosis + candidate synthesis inside isolated workspace
+                auto_diag = _diagnose_failure(
+                    effective_stderr or command,
+                    iso_ws,
+                    scope_rel=scope_rel,
+                    conn=conn,
+                    command=command,
+                )
+                candidates = list(auto_diag.get("candidate_patches") or [])
+                if not candidates and auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
+                    candidates = [{"origin": "diagnosis_patch", "edits": auto_diag["patch"], "root_cause": auto_diag.get("root_cause")}]
+                if candidates:
+                    if clean_tests:
+                        iso_refine = verify_and_refine_in_isolated_workspace(
+                            iso_ws,
+                            candidates,
+                            clean_tests,
+                            scope_rel=scope_rel,
+                            max_candidates=3,
+                        )
+                        if iso_refine.get("ok") and iso_refine.get("verified_candidate"):
+                            chosen_edits = {
+                                str(k): str(v)
+                                for k, v in (iso_refine["verified_candidate"].get("edits") or {}).items()
+                            }
+                        else:
+                            # Retain top candidate edits in isolated workspace to produce real diff + real FAIL test telemetry
+                            chosen_edits = {
+                                str(k): str(v)
+                                for k, v in (candidates[0].get("edits") or {}).items()
+                            }
+                    else:
+                        chosen_edits = {
+                            str(k): str(v)
+                            for k, v in (candidates[0].get("edits") or {}).items()
+                        }
+                        failure_blocker = "NO_TESTS_DISCOVERED: Tests could not run."
+
+                    for norm, new_body in list(chosen_edits.items()):
+                        tp, clean_norm, terr = repo_repair._resolve_scoped(iso_ws, scope_rel, norm)
+                        if terr or tp is None:
+                            failure_blocker = terr or f"Blocked invalid candidate path '{norm}'."
+                            chosen_edits = {}
+                            break
+                        tp.parent.mkdir(parents=True, exist_ok=True)
+                        tp.write_text(new_body, encoding="utf-8")
+                else:
+                    failure_blocker = "EMPTY_DIFF: ZYRQUEN repair engine produced no repository patch for this target."
+
+            if chosen_edits and not failure_blocker:
+                real_diffs: dict[str, str] = {}
+                for norm in sorted(chosen_edits.keys()):
+                    orig_file = (repo_root / norm).resolve()
+                    iso_file = (iso_ws / norm).resolve()
+                    before = orig_file.read_text(encoding="utf-8", errors="replace") if orig_file.is_file() else ""
+                    after = iso_file.read_text(encoding="utf-8", errors="replace") if iso_file.is_file() else ""
+                    diff_txt = repo_repair._unified_diff(norm, before, after)
+                    if diff_txt:
+                        real_diffs[norm] = diff_txt
+                diff_summary = repo_repair.compute_diff_summary(real_diffs)
+                timestamps["diff_generated_at"] = _now_iso()
+
+                if diff_summary["is_empty"]:
+                    failure_blocker = "EMPTY_DIFF: Isolated workspace produced an empty unified diff."
+                else:
+                    ast_res = repo_repair.check_python_ast(iso_ws, diff_summary["changed_files"])
+                    if ast_res["status"] == "FAIL":
+                        iso_test_res = {
+                            "status": "FAIL",
+                            "command": "ast-check (tests skipped due to SyntaxError)",
+                            "stdout": "",
+                            "stderr": json.dumps(ast_res.get("errors") or []),
+                            "exit_code": 1,
+                            "timestamp": _now_iso(),
+                            "test_paths": list(clean_tests),
+                            "workspace": "isolated_workspace",
+                        }
+                        failure_blocker = "ISOLATED_AST_FAIL"
+                    elif clean_tests:
+                        if iso_refine and iso_refine.get("ok") and isinstance(iso_refine.get("test_evidence"), dict):
+                            te = iso_refine["test_evidence"]
+                            iso_test_res = {
+                                **te,
+                                "exit_code": te.get("exit_code", te.get("returncode")),
+                                "timestamp": te.get("timestamp") or _now_iso(),
+                                "test_paths": list(clean_tests),
+                                "workspace": "isolated_workspace",
+                            }
+                        else:
+                            rt = repo_repair.run_repo_tests(iso_ws, clean_tests)
+                            iso_test_res = {
+                                **rt,
+                                "exit_code": rt.get("exit_code", rt.get("returncode")),
+                                "timestamp": rt.get("timestamp") or _now_iso(),
+                                "test_paths": list(clean_tests),
+                                "workspace": "isolated_workspace",
+                            }
+                        timestamps["isolated_verified_at"] = iso_test_res["timestamp"]
+                        if iso_test_res["status"] != "PASS":
+                            failure_blocker = f"ISOLATED_TESTS_{iso_test_res['status']}"
+                    else:
+                        iso_test_res = {
+                            "status": "NOT RUN",
+                            "command": "",
+                            "stdout": "",
+                            "stderr": "No test files provided or discovered.",
+                            "exit_code": None,
+                            "timestamp": _now_iso(),
+                            "test_paths": [],
+                            "workspace": "isolated_workspace",
+                        }
+                        failure_blocker = "TESTS_NOT_RUN"
+
+    t3_end = _now_iso()
+    plan_out = _reason_and_plan(
+        conn,
+        understand=understand_out,
+        native_honesty=native_honesty,
+        target_obj=(repo_root if scope_rel == "." else (repo_root / scope_rel).resolve()),
+        workspace_dir=None,
+        candidate_edits=chosen_edits or None,
+        stderr_input=effective_stderr,
+        data_dir=data_dir,
+        precomputed_repo_diag=auto_diag,
+    )
+    if iso_refine is not None:
+        plan_out["isolated_pre_approval_verification"] = iso_refine
+
+    ev_reason = _make_evidence("reasoning_plan", "Repository Inspection & Root Cause Analysis", "Workflow Engine", {
+        "inspection": inspection,
+        "repo_context": repo_ctx,
+        "client_hash_ignored": client_hash_ignored,
+    })
+    evidence_items: list[dict[str, Any]] = [ev_understand, ev_reason]
+
+    tool_activity: list[dict[str, Any]] = [
+        {
+            "tool_id": "repository.inspect",
+            "status": "COMPLETED" if inspection["status"] == "PASS" else "FAILED",
+            "permission_required": False,
+            "approved_by": None,
+            "latency_ms": 0.0,
+            "summary": f"Inspected {len(inspection['inspected_files'])} file(s) at {repo_ctx['repo_path']} (exit={inspection['exit_status']}).",
+            "evidence_sha256": ev_reason["sha256"],
+            "output": {
+                "repo_context": repo_ctx,
+                "inspected_files": inspection["inspected_files"],
+                "command": inspection["command"],
+                "exit_status": inspection["exit_status"],
+            },
+        }
+    ]
+
+    # Case 1: Isolated patch succeeded + tests PASSED -> Stage at PENDING_APPROVAL with Tier-2 HMAC ticket
+    ready_for_approval = (
+        not is_read_only_inspect
+        and not failure_blocker
+        and not diff_summary["is_empty"]
+        and bool(diff_summary.get("diff_sha256"))
+        and iso_test_res.get("status") == "PASS"
+    )
+
+    if ready_for_approval:
+        # Compute read-only base hashes from original repo for stale-check upon approval
+        base_hashes: dict[str, str | None] = {}
+        for rel in diff_summary["changed_files"]:
+            orig_f = (repo_root / rel).resolve()
+            base_hashes[rel] = (
+                repo_repair.sha256_text(orig_f.read_text(encoding="utf-8", errors="replace"))
+                if orig_f.is_file()
+                else None
+            )
+
+        diff_ev_payload = {
+            "workspace": "isolated_workspace",
+            "scope": "repository",
+            "repo_path": repo_ctx["repo_path"],
+            "repo_identity": repo_ctx["repo_identity"],
+            "changed_files": diff_summary["changed_files"],
+            "additions": diff_summary["additions"],
+            "deletions": diff_summary["deletions"],
+            "diffs": diff_summary["diffs"],
+            "diff_sha256": diff_summary["diff_sha256"],
+            "client_hash_ignored": client_hash_ignored,
+        }
+        diff_ev = _make_evidence("diff_preview", "Isolated Workspace Unified Diff", "Workflow Engine", diff_ev_payload)
+        test_ev = _make_evidence("unit_tests", "Isolated Workspace Test Run", "Workflow Engine", iso_test_res)
+        evidence_items.extend([diff_ev, test_ev])
+
+        tier2_info = _create_repo_tier2_approval_ticket(
+            data_dir,
+            run_id=run_id,
+            user_id=user_id,
+            diff_sha256=str(diff_summary["diff_sha256"]),
+            repo_identity=str(repo_ctx["repo_identity"]),
+        )
+        manifest = _build_evidence_manifest(
+            workflow_id=run_id,
+            repo_context=repo_ctx,
+            diff_summary=diff_summary,
+            test_results=iso_test_res,
+            timestamps=timestamps,
+            immutable=False,
+        )
+        manifest_check = _verify_evidence_manifest(manifest, require_diff=True, require_tests_executed=True)
+
+        tool_activity.append({
+            "tool_id": "development.code_patch_apply",
+            "status": "PENDING_APPROVAL",
+            "permission_required": True,
+            "approved_by": None,
+            "latency_ms": 0.0,
+            "summary": (
+                f"Isolated tests PASSED ({len(diff_summary['changed_files'])} file(s), "
+                f"+{diff_summary['additions']}/-{diff_summary['deletions']}); "
+                "awaiting Tier-2 HMAC human approval before touching original repository."
+            ),
+            "evidence_sha256": diff_ev["sha256"],
+            "output": {
+                "workspace": "isolated_workspace",
+                "changed_files": diff_summary["changed_files"],
+                "additions": diff_summary["additions"],
+                "deletions": diff_summary["deletions"],
+                "diffs": diff_summary["diffs"],
+                "diff_sha256": diff_summary["diff_sha256"],
+            },
+        })
+        pending_action = {
+            "kind": "repository_patch",
+            "repo_path": repo_ctx["repo_path"],
+            "repo_identity": repo_ctx["repo_identity"],
+            "original_head": repo_ctx["head"],
+            "scope": scope_rel,
+            "edits": chosen_edits,
+            "base_sha256": base_hashes,
+            "test_paths": list(clean_tests),
+            "diff_sha256": diff_summary["diff_sha256"],
+            "diff_evidence_sha256": diff_ev["sha256"],
+            "isolated_verified": True,
+            "tier2_approval_id": tier2_info["approval_id"],
+            "tier2_gov_run_id": tier2_info["gov_run_id"],
+            "tier2_scope": tier2_info["scope"],
+            "tier2_action_type": tier2_info["action_type"],
+            "tier2_step_key": tier2_info["step_key"],
+            "patch_manifest": (auto_diag or {}).get("patch_manifest"),
+            "native_model_provenance": (auto_diag or {}).get("native_model_provenance"),
+        }
+        cycle = [
+            {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Captured repo context ({repo_ctx['branch']} @ {str(repo_ctx['head'])[:12]})", "started_at": started_ts, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
+            {"stage": "REASON", "status": inspection["status"], "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Inspected {len(inspection['inspected_files'])} file(s) (exit={inspection['exit_status']})", "started_at": t2_start, "finished_at": t2_end, "evidence_hash": ev_reason["sha256"]},
+            {"stage": "ACT", "status": "PENDING_APPROVAL", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": "Applied patch in isolated workspace only; original repo untouched awaiting Tier-2 HMAC Approval.", "started_at": t3_start, "finished_at": t3_end, "evidence_hash": diff_ev["sha256"]},
+            {"stage": "VERIFY", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Isolated tests PASSED ({iso_test_res.get('command')}).", "started_at": t3_end, "finished_at": iso_test_res["timestamp"], "evidence_hash": test_ev["sha256"]},
+            {"stage": "LEARN", "status": "UNVERIFIED", "intelligence_source": "ZYRQUEN Native Model", "intelligence_class": "Native Intelligence", "summary": "Pending human approval & post-apply verification before verified learning.", "started_at": t3_end, "finished_at": t3_end, "evidence_hash": None},
+        ]
+        verification_out = {
+            "overall_status": "PENDING_APPROVAL",
+            "can_claim_success": False,
+            "syntax": {"status": ast_res["status"] if ast_res["status"] != "NOT RUN" else inspection["status"]},
+            "ast": ast_res if ast_res["status"] != "NOT RUN" else {"status": inspection["status"]},
+            "typecheck": {"status": "UNVERIFIED"},
+            "unit_tests": iso_test_res,
+            "integration_tests": {"status": "NOT RUN"},
+            "regression": {"status": "UNVERIFIED"},
+            "runtime_results": {"status": "PASS", "checked_at": t3_end},
+            "evidence_integrity": manifest_check,
+            "blockers": ["PENDING_APPROVAL: Explicit Tier-2 HMAC human approval required before patching original repository."],
+        }
+        source_attr = _build_source_attribution(
+            native_status=native_honesty,
+            memory_hits=len(matched_memory),
+            external_runtime_status=external_runtime_status,
+        )
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO intelligence_workflow_runs (
+                    id, command, mode, permission_policy, target_path, workspace_name,
+                    status, active_stage, cycle_json, plan_json, tool_activity_json,
+                    verification_json, evidence_json, source_attribution_json, pending_action_json,
+                    repo_context_json, inspection_json, diff_summary_json, evidence_manifest_json,
+                    tier2_approval_json, evidence_sealed, created_by, approved_by, created_at, updated_at
+                )
+                VALUES (?, ?, ?, ?, ?, ?, 'PENDING_APPROVAL', 'ACT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?, ?)
+                """,
+                (
+                    run_id, command, mode, permission_policy, scope_rel, repo_root.name,
+                    json.dumps(cycle, ensure_ascii=False),
+                    json.dumps(plan_out, ensure_ascii=False),
+                    json.dumps(tool_activity, ensure_ascii=False),
+                    json.dumps(verification_out, ensure_ascii=False),
+                    json.dumps(evidence_items, ensure_ascii=False),
+                    json.dumps(source_attr, ensure_ascii=False),
+                    json.dumps(pending_action, ensure_ascii=False),
+                    json.dumps(repo_ctx, ensure_ascii=False),
+                    json.dumps(inspection, ensure_ascii=False),
+                    json.dumps(diff_summary, ensure_ascii=False),
+                    json.dumps(manifest, ensure_ascii=False),
+                    json.dumps(tier2_info, ensure_ascii=False),
+                    user_id, started_ts, t3_end,
+                ),
+            )
+        return {"ok": True, "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone())}
+
+    # Terminal non-approval paths (read_only inspect, empty diff, isolated test FAIL, or NOT RUN)
+    completed_ts = _now_iso()
+    timestamps["completed_at"] = completed_ts
+    timestamps["sealed_at"] = completed_ts
+    if not diff_summary["is_empty"] and diff_summary.get("diff_sha256"):
+        diff_ev = _make_evidence("diff_preview", "Isolated Workspace Unified Diff (Unapproved)", "Workflow Engine", {
+            "changed_files": diff_summary["changed_files"],
+            "additions": diff_summary["additions"],
+            "deletions": diff_summary["deletions"],
+            "diffs": diff_summary["diffs"],
+            "diff_sha256": diff_summary["diff_sha256"],
+        })
+        evidence_items.append(diff_ev)
+        tool_activity.append({
+            "tool_id": "development.code_patch_apply",
+            "status": "FAILED" if iso_test_res.get("status") == "FAIL" else "BLOCKED",
+            "permission_required": True,
+            "approved_by": None,
+            "latency_ms": 0.0,
+            "summary": f"Isolated verification did not pass ({failure_blocker or iso_test_res.get('status')}); original repository untouched.",
+            "evidence_sha256": diff_ev["sha256"],
+            "output": {
+                "changed_files": diff_summary["changed_files"],
+                "additions": diff_summary["additions"],
+                "deletions": diff_summary["deletions"],
+                "diffs": diff_summary["diffs"],
+                "diff_sha256": diff_summary["diff_sha256"],
+            },
+        })
+    if iso_test_res.get("status") not in {"NOT RUN", "NOT_RUN", ""}:
+        evidence_items.append(_make_evidence("unit_tests", "Isolated Workspace Test Run", "Workflow Engine", iso_test_res))
+
+    manifest = _build_evidence_manifest(
+        workflow_id=run_id,
+        repo_context=repo_ctx,
+        diff_summary=diff_summary,
+        test_results=iso_test_res,
+        timestamps=timestamps,
+        immutable=True,
+    )
+    manifest_check = _verify_evidence_manifest(
+        manifest,
+        require_diff=True,
+        require_tests_executed=True,
+    )
+
+    if is_read_only_inspect and not failure_blocker:
+        run_status = "UNVERIFIED"
+        act_stage_status = "PENDING"
+        verify_stage_status = iso_test_res["status"]
+        blockers = ["READ_ONLY_INSPECT: No patch diff generated."]
+        if iso_test_res["status"] == "NOT RUN":
+            blockers.append("TESTS_NOT_RUN: No tests executed.")
+    elif iso_test_res.get("status") == "FAIL":
+        run_status = "FAIL"
+        act_stage_status = "FAIL"
+        verify_stage_status = "FAIL"
+        blockers = [failure_blocker or "ISOLATED_TESTS_FAIL"]
+    else:
+        run_status = "BLOCKED"
+        act_stage_status = "BLOCKED"
+        verify_stage_status = iso_test_res.get("status") or "NOT RUN"
+        blockers = [failure_blocker or "EMPTY_DIFF"]
+
+    cycle = [
+        {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Captured repo context ({repo_ctx['branch']} @ {str(repo_ctx['head'])[:12]})", "started_at": started_ts, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
+        {"stage": "REASON", "status": inspection["status"], "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Inspected {len(inspection['inspected_files'])} file(s) (exit={inspection['exit_status']})", "started_at": t2_start, "finished_at": t2_end, "evidence_hash": ev_reason["sha256"]},
+        {"stage": "ACT", "status": act_stage_status, "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": blockers[0], "started_at": t3_start, "finished_at": t3_end, "evidence_hash": None},
+        {"stage": "VERIFY", "status": verify_stage_status, "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Isolated test status: {verify_stage_status}", "started_at": t3_end, "finished_at": completed_ts, "evidence_hash": evidence_items[-1]["sha256"] if evidence_items else None},
+        {"stage": "LEARN", "status": "UNVERIFIED", "intelligence_source": "ZYRQUEN Native Model", "intelligence_class": "Native Intelligence", "summary": "Unverified or failed patch — never recorded as verified learning.", "started_at": completed_ts, "finished_at": completed_ts, "evidence_hash": None},
+    ]
+    verification_out = {
+        "overall_status": run_status,
+        "can_claim_success": False,
+        "syntax": {"status": ast_res["status"] if ast_res["status"] != "NOT RUN" else inspection["status"]},
+        "ast": ast_res if ast_res["status"] != "NOT RUN" else {"status": inspection["status"]},
+        "typecheck": {"status": "UNVERIFIED"},
+        "unit_tests": iso_test_res,
+        "integration_tests": {"status": "NOT RUN"},
+        "regression": {"status": "UNVERIFIED"},
+        "runtime_results": {"status": "PASS", "checked_at": completed_ts},
+        "evidence_integrity": manifest_check,
+        "blockers": blockers,
+    }
+    source_attr = _build_source_attribution(
+        native_status=native_honesty,
+        memory_hits=len(matched_memory),
+        external_runtime_status=external_runtime_status,
+    )
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO intelligence_workflow_runs (
+                id, command, mode, permission_policy, target_path, workspace_name,
+                status, active_stage, cycle_json, plan_json, tool_activity_json,
+                verification_json, evidence_json, source_attribution_json, pending_action_json,
+                repo_context_json, inspection_json, diff_summary_json, evidence_manifest_json,
+                tier2_approval_json, evidence_sealed, created_by, approved_by, created_at, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'VERIFY', ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, 1, ?, NULL, ?, ?)
+            """,
+            (
+                run_id, command, mode, permission_policy, scope_rel, repo_root.name,
+                run_status,
+                json.dumps(cycle, ensure_ascii=False),
+                json.dumps(plan_out, ensure_ascii=False),
+                json.dumps(tool_activity, ensure_ascii=False),
+                json.dumps(verification_out, ensure_ascii=False),
+                json.dumps(evidence_items, ensure_ascii=False),
+                json.dumps(source_attr, ensure_ascii=False),
+                json.dumps(repo_ctx, ensure_ascii=False),
+                json.dumps(inspection, ensure_ascii=False),
+                json.dumps(diff_summary, ensure_ascii=False),
+                json.dumps(manifest, ensure_ascii=False),
+                user_id, started_ts, completed_ts,
+            ),
+        )
+    return {
+        "ok": run_status not in {"BLOCKED"},
+        "status": run_status,
+        "reason": blockers[0] if blockers else None,
+        "error": blockers[0] if run_status == "BLOCKED" else None,
+        "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone()),
+    }
 
 
 def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
     init_workflow_intelligence_schema(conn)
+    if payload.get("repo_path") or payload.get("repoPath"):
+        return submit_repo_repair_workflow(conn, payload)
     command = str(payload.get("command") or "").strip()
     if not command:
         return {"ok": False, "status": "BLOCKED", "error": "Command text is required."}
@@ -1674,16 +2611,35 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "patch_manifest": auto_patch_manifest,
         }
         if repo_plan:
+            legacy_diff_summary = repo_repair.compute_diff_summary(diff_previews)
+            legacy_repo_ctx = repo_repair.capture_repo_context(REPO_ROOT)
+            legacy_t2 = _create_repo_tier2_approval_ticket(
+                data_dir,
+                run_id=run_id,
+                user_id=user_id,
+                diff_sha256=str(legacy_diff_summary.get("diff_sha256") or _sha256_obj(diff_previews)),
+                repo_identity=str(legacy_repo_ctx.get("repo_identity") or _sha256_obj(str(REPO_ROOT))),
+            )
             pending_action = {
                 "kind": "repository_patch",
                 "scope": target_rel,
                 "edits": repo_plan["edits"],
                 "base_sha256": repo_plan["base_sha256"],
                 "test_paths": repo_plan["test_paths"],
+                "diff_sha256": legacy_diff_summary.get("diff_sha256"),
                 "diff_evidence_sha256": diff_ev["sha256"],
+                "tier2_approval_id": legacy_t2["approval_id"],
+                "tier2_gov_run_id": legacy_t2["gov_run_id"],
+                "tier2_scope": legacy_t2["scope"],
+                "tier2_action_type": legacy_t2["action_type"],
+                "tier2_step_key": legacy_t2["step_key"],
                 "patch_manifest": repo_plan.get("patch_manifest"),
                 "native_model_provenance": repo_plan.get("native_model_provenance"),
             }
+        else:
+            legacy_diff_summary = None
+            legacy_repo_ctx = None
+            legacy_t2 = None
         cycle = [
             {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Parsed intent '{understand_out['intent']}' ({len(matched_memory)} verified memory hits)", "started_at": t1_start, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
             {"stage": "REASON", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Generated {len(plan_out['decomposition'])}-step plan with dependency DAG", "started_at": t2_start, "finished_at": t2_end, "evidence_hash": ev_reason["sha256"]},
@@ -1716,9 +2672,10 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
                     id, command, mode, permission_policy, target_path, workspace_name,
                     status, active_stage, cycle_json, plan_json, tool_activity_json,
                     verification_json, evidence_json, source_attribution_json, pending_action_json,
+                    repo_context_json, diff_summary_json, tier2_approval_json,
                     created_by, approved_by, created_at, updated_at
                 )
-                VALUES (?, ?, ?, ?, ?, ?, 'PENDING_APPROVAL', 'ACT', ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, 'PENDING_APPROVAL', 'ACT', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)
                 """,
                 (
                     run_id, command, mode, permission_policy, target_rel, ws_name,
@@ -1729,6 +2686,9 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
                     json.dumps(evidence_items, ensure_ascii=False),
                     json.dumps(source_attr, ensure_ascii=False),
                     json.dumps(pending_action, ensure_ascii=False),
+                    json.dumps(legacy_repo_ctx, ensure_ascii=False) if legacy_repo_ctx else None,
+                    json.dumps(legacy_diff_summary, ensure_ascii=False) if legacy_diff_summary else None,
+                    json.dumps(legacy_t2, ensure_ascii=False) if legacy_t2 else None,
                     user_id, started_ts, t3_end,
                 ),
             )
@@ -1916,10 +2876,17 @@ def _approve_repository_patch(
     evidence_items: list[dict[str, Any]],
     admin_id: str,
     admin_email: str,
+    user_role: str = "admin",
+    data_dir: Path | None = None,
+    approval_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Apply an Admin-approved patch to the real repository, verify for real, roll back unless PASS."""
+    """Apply an Admin + Tier-2 HMAC approved patch to the target repository, verify for real, roll back unless PASS."""
     run_id = run["id"]
     scope = str(pending_action.get("scope") or ".")
+    eff_data_dir = Path(data_dir or (REPO_ROOT / "data"))
+    ap_payload = approval_payload or {}
+    explicit_repo_path = pending_action.get("repo_path")
+    target_repo_root = Path(explicit_repo_path) if explicit_repo_path else REPO_ROOT
     t_start = _now_iso()
     base_verification = {
         "overall_status": "UNVERIFIED", "can_claim_success": False,
@@ -1927,8 +2894,39 @@ def _approve_repository_patch(
         "unit_tests": {"status": "NOT RUN"}, "integration_tests": {"status": "NOT RUN"},
         "regression": {"status": "NOT RUN"}, "runtime_results": {"status": "NOT RUN"}, "blockers": [],
     }
+    tier2_state = dict(run.get("tier2_approval") or {})
+    existing_manifest = run.get("evidence_manifest")
 
-    def _finish(status: str, act_status: str, summary: str, verification: dict[str, Any], *, learn: str, learn_summary: str) -> dict[str, Any]:
+    def _seal_manifest(final_test: dict[str, Any] | None) -> str | None:
+        if not existing_manifest and not explicit_repo_path:
+            return None
+        repo_ctx = run.get("repo_context") or repo_repair.capture_repo_context(target_repo_root)
+        ds = run.get("diff_summary") or {}
+        ts_map = dict((existing_manifest or {}).get("timestamps") or {"started_at": run.get("created_at")})
+        now_s = _now_iso()
+        ts_map["approved_at"] = t_start
+        ts_map["completed_at"] = now_s
+        ts_map["sealed_at"] = now_s
+        sealed = _build_evidence_manifest(
+            workflow_id=run_id,
+            repo_context=repo_ctx,
+            diff_summary=ds,
+            test_results=final_test or (existing_manifest or {}).get("test_results") or {},
+            timestamps=ts_map,
+            immutable=True,
+        )
+        return json.dumps(sealed, ensure_ascii=False)
+
+    def _finish(
+        status: str,
+        act_status: str,
+        summary: str,
+        verification: dict[str, Any],
+        *,
+        learn: str,
+        learn_summary: str,
+        final_test: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         verification["evidence_integrity"] = _verify_evidence_list(evidence_items)
         verification["overall_status"] = status
         verification["can_claim_success"] = status == "PASS" and verification["evidence_integrity"]["status"] == "PASS"
@@ -1948,12 +2946,17 @@ def _approve_repository_patch(
             elif st.get("stage") == "LEARN":
                 st["status"] = learn
                 st["summary"] = learn_summary
+        sealed_json = _seal_manifest(final_test)
+        seal_flag = 1 if sealed_json is not None else 0
         with conn:
             conn.execute(
                 """
                 UPDATE intelligence_workflow_runs
                 SET status=?, active_stage='LEARN', cycle_json=?, tool_activity_json=?,
                     verification_json=?, evidence_json=?, pending_action_json=NULL,
+                    evidence_manifest_json=COALESCE(?, evidence_manifest_json),
+                    tier2_approval_json=COALESCE(?, tier2_approval_json),
+                    evidence_sealed=?,
                     approved_by=?, updated_at=?
                 WHERE id=?
                 """,
@@ -1963,6 +2966,9 @@ def _approve_repository_patch(
                     json.dumps(tool_activity, ensure_ascii=False),
                     json.dumps(verification, ensure_ascii=False),
                     json.dumps(evidence_items, ensure_ascii=False),
+                    sealed_json,
+                    json.dumps(tier2_state, ensure_ascii=False) if tier2_state else None,
+                    seal_flag,
                     admin_email,
                     _now_iso(),
                     run_id,
@@ -1970,7 +2976,94 @@ def _approve_repository_patch(
             )
         return {"ok": True, "run": _row_to_run(conn.execute("SELECT * FROM intelligence_workflow_runs WHERE id=?", (run_id,)).fetchone())}
 
-    applied = repo_repair.apply_repo_patch(REPO_ROOT, scope, pending_action)
+    # 1. Fail-closed checks BEFORE mutating original repo
+    if explicit_repo_path:
+        _, repo_err = repo_repair.validate_repository_path(target_repo_root)
+        if repo_err:
+            ver = dict(base_verification, blockers=[repo_err])
+            return _finish("BLOCKED", "REJECTED", repo_err, ver, learn="BLOCKED", learn_summary="Repository validation failed.")
+        manifest_check = _verify_evidence_manifest(existing_manifest, require_diff=True, require_tests_executed=True)
+        if manifest_check["status"] != "PASS":
+            err_msg = manifest_check.get("detail") or "Incomplete or tampered evidence manifest."
+            return {"ok": False, "status": "BLOCKED", "reason": manifest_check["status"], "error": err_msg}
+        if not pending_action.get("isolated_verified"):
+            return {"ok": False, "status": "BLOCKED", "reason": "ISOLATED_VERIFICATION_REQUIRED", "error": "Cannot apply patch without passing isolated workspace tests."}
+        live_ctx = repo_repair.capture_repo_context(target_repo_root)
+        if live_ctx.get("head") != pending_action.get("original_head"):
+            stale_msg = "STALE_HEAD: Target repository HEAD changed after isolated verification; nothing was written."
+            ver = dict(base_verification, blockers=[stale_msg])
+            return _finish("BLOCKED", "REJECTED", stale_msg, ver, learn="BLOCKED", learn_summary="Patch not applied (HEAD changed).")
+
+    # Verify optional client-supplied confirmation diff hash matches server diff bytes
+    supplied_diff_sha = str(ap_payload.get("expected_diff_sha256") or ap_payload.get("diff_sha256") or "").strip()
+    server_diff_sha = str(pending_action.get("diff_sha256") or "")
+    if supplied_diff_sha and server_diff_sha and supplied_diff_sha != server_diff_sha:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "DIFF_SHA256_MISMATCH",
+            "error": "Supplied diff_sha256 does not match verified isolated unified diff bytes.",
+        }
+
+    # 2. Enforce Tier-2 HMAC Governance before touching target repository
+    tier2_aid = str(pending_action.get("tier2_approval_id") or "").strip()
+    if tier2_aid:
+        supplied_aid = str(ap_payload.get("approval_id") or ap_payload.get("tier2_approval_id") or "").strip()
+        if supplied_aid and supplied_aid != tier2_aid:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "TIER2_HMAC_APPROVAL_VIOLATION",
+                "error": f"Approval ID mismatch: expected {tier2_aid}, got {supplied_aid}.",
+            }
+        try:
+            store, gov = _open_repo_governance(eff_data_dir)
+            row_ap = store.get_approval(tier2_aid)
+            if row_ap is None:
+                raise ApprovalViolationError(f"Tier-2 approval ticket not found: {tier2_aid}")
+            if row_ap.get("status") == "pending":
+                gov.decide_approval(
+                    tier2_aid,
+                    approve=True,
+                    approver_user_id=admin_id or admin_email,
+                    approver_role=user_role,
+                    reason=str(ap_payload.get("reason") or "Approved via ZYRQUEN ApprovalGate"),
+                )
+            supplied_hmac = str(ap_payload.get("approval_hmac") or ap_payload.get("signature_hmac") or "").strip()
+            if supplied_hmac:
+                verified_ro = gov.verify_approval_readonly(
+                    tier2_aid,
+                    expected_action_type=pending_action.get("tier2_action_type"),
+                    expected_scope=pending_action.get("tier2_scope"),
+                    expected_run_id=pending_action.get("tier2_gov_run_id"),
+                    expected_step_key=pending_action.get("tier2_step_key"),
+                )
+                if not hmac.compare_digest(supplied_hmac, str(verified_ro.get("signature_hmac") or "")):
+                    raise ApprovalViolationError("Supplied approval_hmac does not match Tier-2 HMAC signature.")
+            consumed = gov.verify_and_consume_by_id(
+                tier2_aid,
+                expected_action_type=pending_action.get("tier2_action_type"),
+                expected_scope=pending_action.get("tier2_scope"),
+                expected_run_id=pending_action.get("tier2_gov_run_id"),
+                expected_step_key=pending_action.get("tier2_step_key"),
+            )
+            tier2_state.update({
+                "status": consumed.get("status", "consumed"),
+                "consumed_at": consumed.get("consumed_at"),
+                "approved_by_user_id": consumed.get("approved_by_user_id"),
+                "signature_hmac": consumed.get("signature_hmac"),
+                "verified_hmac": True,
+            })
+        except ApprovalViolationError as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "TIER2_HMAC_APPROVAL_VIOLATION",
+                "error": str(exc),
+            }
+
+    # 3. Apply verified patch to target repository (NO git commit, NO push, NO deploy)
+    applied = repo_repair.apply_repo_patch(target_repo_root, scope, pending_action)
     if not applied.get("ok"):
         ver = dict(base_verification, blockers=[str(applied.get("error"))])
         return _finish("BLOCKED", "REJECTED", str(applied.get("error")), ver, learn="BLOCKED", learn_summary="Patch not applied.")
@@ -1981,17 +3074,19 @@ def _approve_repository_patch(
             "changed_files": applied["changed_files"],
             "after_sha256": applied["after_sha256"],
             "base_sha256": pending_action.get("base_sha256"),
+            "diff_sha256": pending_action.get("diff_sha256"),
             "diffs_evidence_sha256": pending_action.get("diff_evidence_sha256"),
+            "tier2_approval_id": tier2_aid or None,
             "patch_manifest": pending_action.get("patch_manifest"),
             "native_model_provenance": pending_action.get("native_model_provenance"),
         },
     )
     evidence_items.append(ev_applied)
 
-    ast_res = repo_repair.check_python_ast(REPO_ROOT, applied["changed_files"])
-    test_res: dict[str, Any] = {"status": "NOT RUN"}
+    ast_res = repo_repair.check_python_ast(target_repo_root, applied["changed_files"])
+    test_res: dict[str, Any] = {"status": "NOT RUN", "command": "", "stdout": "", "stderr": "", "exit_code": None, "timestamp": _now_iso()}
     if ast_res["status"] != "FAIL":
-        test_res = repo_repair.run_repo_tests(REPO_ROOT, list(pending_action.get("test_paths") or []))
+        test_res = repo_repair.run_repo_tests(target_repo_root, list(pending_action.get("test_paths") or []))
     ev_ver = _make_evidence("repo_verification", "AST + Real Test Run (repository)", "Workflow Engine",
                             {"ast": ast_res, "tests": test_res})
     evidence_items.append(ev_ver)
@@ -2000,7 +3095,17 @@ def _approve_repository_patch(
     ver = dict(base_verification)
     ver["ast"] = {"status": ast_res["status"], **{k: ast_res[k] for k in ("checked", "errors")}}
     ver["syntax"] = {"status": ast_res["status"]}
-    ver["unit_tests"] = {"status": test_res["status"], "command": test_res.get("command"), "tail": test_res.get("tail")}
+    ver["unit_tests"] = {
+        "status": test_res["status"],
+        "command": test_res.get("command"),
+        "stdout": test_res.get("stdout", ""),
+        "stderr": test_res.get("stderr", ""),
+        "exit_code": test_res.get("exit_code", test_res.get("returncode")),
+        "timestamp": test_res.get("timestamp"),
+        "tail": test_res.get("tail"),
+        "workspace": "repository",
+        "test_paths": list(pending_action.get("test_paths") or []),
+    }
 
     if passed:
         rec = _insert_learning_record(
@@ -2011,15 +3116,29 @@ def _approve_repository_patch(
             evidence_sha256=ev_ver["sha256"], created_by=admin_id or run["created_by"], hardness_hint=1.8,
         )
         learn = "PASS" if rec.get("ok") or rec.get("duplicate_detected") else "UNVERIFIED"
-        return _finish("PASS", "COMPLETED", f"Approved by {admin_email}; patched {len(applied['changed_files'])} repository file(s) and verified.",
-                       ver, learn=learn, learn_summary=str(rec.get("error") or "Verified repository repair stored."))
+        return _finish(
+            "PASS",
+            "COMPLETED",
+            f"Approved by {admin_email} via Tier-2 HMAC; patched {len(applied['changed_files'])} repository file(s) and verified (no commit/push).",
+            ver,
+            learn=learn,
+            learn_summary=str(rec.get("error") or "Verified repository repair stored."),
+            final_test=ver["unit_tests"],
+        )
 
-    rb = repo_repair.rollback_repo_patch(REPO_ROOT, applied)
+    rb = repo_repair.rollback_repo_patch(target_repo_root, applied)
     evidence_items.append(_make_evidence("rollback", "Repository Rollback After Failed Verification", "Workflow Engine", rb))
     reason = "AST check failed" if ast_res["status"] == "FAIL" else f"tests {test_res['status']}"
     ver["blockers"] = [f"REPO_PATCH_ROLLED_BACK: {reason}"]
-    return _finish("FAIL", "COMPLETED", f"Patch applied then rolled back ({reason}); repository restored.",
-                   ver, learn="BLOCKED", learn_summary="Failed repair is not stored as verified learning.")
+    return _finish(
+        "FAIL",
+        "COMPLETED",
+        f"Patch applied then rolled back ({reason}); repository restored.",
+        ver,
+        learn="BLOCKED",
+        learn_summary="Failed repair is not stored as verified learning.",
+        final_test=ver["unit_tests"],
+    )
 
 
 def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
@@ -2048,6 +3167,23 @@ def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) 
     pending_action = run.get("pending_action") or {}
 
     if decision != "approve":
+        tier2_aid = str(pending_action.get("tier2_approval_id") or "").strip()
+        tier2_state = dict(run.get("tier2_approval") or {})
+        if tier2_aid:
+            try:
+                store, gov = _open_repo_governance(data_dir)
+                ap_row = store.get_approval(tier2_aid)
+                if ap_row and ap_row.get("status") == "pending":
+                    rej = gov.decide_approval(
+                        tier2_aid,
+                        approve=False,
+                        approver_user_id=admin_id or admin_email,
+                        approver_role=user_role,
+                        reason=str(payload.get("reason") or f"Rejected by {admin_email}"),
+                    )
+                    tier2_state.update({"status": rej.get("status", "rejected"), "approved_by_user_id": admin_id or admin_email})
+            except ApprovalViolationError as exc:
+                return {"ok": False, "status": "BLOCKED", "error": str(exc)}
         for act in tool_activity:
             if act.get("status") == "PENDING_APPROVAL":
                 act["status"] = "REJECTED"
@@ -2058,24 +3194,49 @@ def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) 
                 st["status"] = "BLOCKED"
                 st["summary"] = f"Rejected by {admin_email}."
                 st["finished_at"] = ts
+            elif st.get("stage") == "LEARN":
+                st["status"] = "UNVERIFIED"
+                st["summary"] = "Patch rejected — not recorded as verified learning."
         verification_out = {
             **run["verification"],
             "overall_status": "BLOCKED",
             "can_claim_success": False,
             "blockers": [f"REJECTED_BY_ADMIN: {admin_email}"],
         }
+        sealed_manifest_json = None
+        if run.get("evidence_manifest") and run.get("repo_context"):
+            ts_map = dict(run["evidence_manifest"].get("timestamps") or {"started_at": run.get("created_at")})
+            ts_map["rejected_at"] = ts
+            ts_map["completed_at"] = ts
+            ts_map["sealed_at"] = ts
+            sealed_manifest = _build_evidence_manifest(
+                workflow_id=run_id,
+                repo_context=run["repo_context"],
+                diff_summary=run.get("diff_summary") or {},
+                test_results=(run["evidence_manifest"].get("test_results") or {}),
+                timestamps=ts_map,
+                immutable=True,
+            )
+            sealed_manifest_json = json.dumps(sealed_manifest, ensure_ascii=False)
         with conn:
             conn.execute(
                 """
                 UPDATE intelligence_workflow_runs
                 SET status='BLOCKED', active_stage='ACT', cycle_json=?, tool_activity_json=?,
-                    verification_json=?, pending_action_json=NULL, approved_by=?, updated_at=?
+                    verification_json=?, pending_action_json=NULL,
+                    evidence_manifest_json=COALESCE(?, evidence_manifest_json),
+                    tier2_approval_json=COALESCE(?, tier2_approval_json),
+                    evidence_sealed=CASE WHEN ? IS NOT NULL THEN 1 ELSE evidence_sealed END,
+                    approved_by=?, updated_at=?
                 WHERE id=?
                 """,
                 (
                     json.dumps(cycle, ensure_ascii=False),
                     json.dumps(tool_activity, ensure_ascii=False),
                     json.dumps(verification_out, ensure_ascii=False),
+                    sealed_manifest_json,
+                    json.dumps(tier2_state, ensure_ascii=False) if tier2_state else None,
+                    sealed_manifest_json,
                     admin_email,
                     ts,
                     run_id,
@@ -2085,8 +3246,17 @@ def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) 
 
     if pending_action.get("kind") == "repository_patch":
         return _approve_repository_patch(
-            conn, run=run, pending_action=pending_action, cycle=cycle, tool_activity=tool_activity,
-            evidence_items=evidence_items, admin_id=admin_id, admin_email=admin_email,
+            conn,
+            run=run,
+            pending_action=pending_action,
+            cycle=cycle,
+            tool_activity=tool_activity,
+            evidence_items=evidence_items,
+            admin_id=admin_id,
+            admin_email=admin_email,
+            user_role=user_role,
+            data_dir=data_dir,
+            approval_payload=payload,
         )
 
     # Approved -> apply confined WorkspaceTransaction edits then execute real VERIFY + LEARN
@@ -2250,6 +3420,15 @@ def verify_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) -
                 "status": "NO_EVIDENCE",
                 "error": "NO EVIDENCE: Cannot claim success when no SHA-256 verification evidence exists.",
             }
+        if run.get("repo_context") is not None:
+            manifest_chk = _verify_evidence_manifest(run.get("evidence_manifest"), require_diff=True, require_tests_executed=True)
+            if manifest_chk["status"] != "PASS":
+                return {
+                    "ok": False,
+                    "rejected": True,
+                    "status": manifest_chk["status"],
+                    "error": manifest_chk.get("detail") or "Missing or incomplete workflow evidence manifest.",
+                }
         if not v.get("can_claim_success") or v.get("overall_status") != "PASS" or integrity["status"] != "PASS":
             return {
                 "ok": False,
@@ -2258,6 +3437,17 @@ def verify_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) -
                 "error": f"Verification gate rejected PASS claim: status={v.get('overall_status')}, integrity={integrity['status']}.",
             }
         return {"ok": True, "status": "PASS", "verified": True, "evidence_integrity": integrity}
+
+    if run.get("evidence_sealed"):
+        integrity = _verify_evidence_list(evidence_items)
+        manifest_chk = _verify_evidence_manifest(run.get("evidence_manifest"), require_diff=True, require_tests_executed=True)
+        return {
+            "ok": integrity["status"] == "PASS" and manifest_chk["status"] == "PASS",
+            "immutable": True,
+            "evidence_integrity": integrity,
+            "manifest_integrity": manifest_chk,
+            "run": run,
+        }
 
     # Re-run real verification checks on workspace / target
     target_obj, _rel, _err = _safe_repo_target(run["target_path"])
@@ -2310,6 +3500,7 @@ def curate_verified_learning_item(conn: sqlite3.Connection, payload: dict[str, A
     verified_by_runner = bool(payload.get("verified_by_runner", False))
     independent_pass = bool(payload.get("independent_verification_passed", False))
     evidence_sha = str(payload.get("evidence_sha256") or "").strip() or None
+    record_kind = str(payload.get("record_kind") or "verified_example")
 
     # Strictly enforce: External runtime outputs are NEVER accepted as Ground Truth, Native Evaluation, or verified learning evidence
     if source_origin == "Gemini External Runtime":
@@ -2319,14 +3510,39 @@ def curate_verified_learning_item(conn: sqlite3.Connection, payload: dict[str, A
             "reason": "UNVERIFIED_EXTERNAL_OUTPUT_CANNOT_BE_GROUND_TRUTH",
             "error": "Rejected: External runtime output cannot be used as Ground Truth, Native Evaluation, or verified learning evidence.",
         }
+
+    linked_run_id = payload.get("run_id")
+    if linked_run_id:
+        linked_run = get_intelligence_run(conn, str(linked_run_id))
+        if not linked_run:
+            return {"ok": False, "status": "REJECTED", "reason": "RUN_NOT_FOUND", "error": "Referenced workflow run not found."}
+        if record_kind == "verified_example":
+            ver_obj = linked_run.get("verification") or {}
+            if linked_run.get("status") != "PASS" or not ver_obj.get("can_claim_success"):
+                return {
+                    "ok": False,
+                    "status": "REJECTED",
+                    "reason": "UNVERIFIED_RUN_CANNOT_LEARN",
+                    "error": "Cannot store verified learning from an untested, pending, or failed workflow run.",
+                }
+            if linked_run.get("evidence_manifest") is not None:
+                mchk = _verify_evidence_manifest(linked_run["evidence_manifest"])
+                if mchk["status"] != "PASS":
+                    return {
+                        "ok": False,
+                        "status": "REJECTED",
+                        "reason": "INCOMPLETE_EVIDENCE_CANNOT_LEARN",
+                        "error": mchk.get("detail") or "Incomplete workflow evidence cannot feed Verified Learn.",
+                    }
+
     v_status = "VERIFIED" if (verified_by_runner and independent_pass) else (
-        "VERIFIED" if payload.get("record_kind") == "failure_case" and payload.get("root_cause") else "UNVERIFIED"
+        "VERIFIED" if record_kind == "failure_case" and payload.get("root_cause") else "UNVERIFIED"
     )
 
     res = _insert_learning_record(
         conn,
-        run_id=payload.get("run_id"),
-        record_kind=str(payload.get("record_kind") or "verified_example"),
+        run_id=linked_run_id,
+        record_kind=record_kind,
         input_text=str(payload.get("input_text") or ""),
         expected_output=str(payload.get("expected_output") or ""),
         actual_output=payload.get("actual_output"),

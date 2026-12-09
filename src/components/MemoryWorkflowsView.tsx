@@ -28,7 +28,9 @@ import {
   validateTracePlan,
 } from '../lib/clipboard';
 import type {
+  AppScreen,
   AutonomousMissionItem,
+  IntelligenceWorkflowOverview,
   KnowledgeTriple,
   MissionEvidenceItem,
   MissionNodeItem,
@@ -46,6 +48,8 @@ import { WorkflowLogsConsole } from './WorkflowLogsConsole';
 interface MemoryWorkflowsViewProps {
   token: string;
   user: User;
+  selectedRunId?: string | null;
+  onNavigate?: (screen: AppScreen) => void;
 }
 
 type KnowledgeTriplesPayload = { triples: KnowledgeTriple[] };
@@ -464,8 +468,13 @@ function ReasoningTraceRow({ item }: { item: ReasoningTraceRecord }) {
   );
 }
 
-export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
-  const [tab, setTab] = useState<'knowledge' | 'workflows' | 'missions'>('knowledge');
+export function MemoryWorkflowsView({
+  token,
+  user,
+  selectedRunId,
+  onNavigate,
+}: MemoryWorkflowsViewProps) {
+  const [tab, setTab] = useState<'knowledge' | 'workflows' | 'missions' | 'verified_learning'>('knowledge');
   const [triples, setTriples] = useState<KnowledgeTriple[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [subject, setSubject] = useState('');
@@ -489,6 +498,15 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
   const [missionActionId, setMissionActionId] = useState<string | null>(null);
   const [newMissionGoal, setNewMissionGoal] = useState('');
   const [launchingMission, setLaunchingMission] = useState(false);
+
+  const [iwOverview, setIwOverview] = useState<IntelligenceWorkflowOverview | null>(null);
+  const [curateRunId, setCurateRunId] = useState<string>('');
+  const [curateKind, setCurateKind] = useState<'verified_example' | 'failure_case'>('verified_example');
+  const [curateInput, setCurateInput] = useState('');
+  const [curateExpected, setCurateExpected] = useState('');
+  const [curateRootCause, setCurateRootCause] = useState('');
+  const [curatingLearning, setCuratingLearning] = useState(false);
+  const [curateMessage, setCurateMessage] = useState<string | null>(null);
 
   const [runningGroupId, setRunningGroupId] = useState<string | null>(null);
   const [decidingRunId, setDecidingRunId] = useState<string | null>(null);
@@ -563,7 +581,7 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
     setLoading(true);
     setError(null);
     try {
-      const [kRes, wRes, mRes] = await Promise.all([
+      const [kRes, wRes, mRes, iwRes] = await Promise.all([
         apiRequest<KnowledgeTriplesPayload>('/api/knowledge', { token }),
         apiRequest<WorkflowsPayload>('/api/workflows', {
           token,
@@ -571,18 +589,33 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
         apiRequest<MissionsPayload>('/api/autonomous/missions', {
           token,
         }).catch(() => ({ missions: [] as AutonomousMissionItem[] })),
+        apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', {
+          token,
+        }).catch(() => null),
       ]);
       setTriples(kRes.triples);
       setGroups(wRes.groups);
       setRuns(wRes.runs);
       setReasoningTraces(wRes.reasoning_traces || []);
       setMissions(mRes.missions || []);
+      if (iwRes && iwRes.ok) {
+        setIwOverview(iwRes);
+        const preferredRun =
+          (selectedRunId ? iwRes.runs?.find((r) => r.id === selectedRunId) : null) ||
+          iwRes.runs?.find((r) => r.status === 'PASS' && r.verification?.can_claim_success) ||
+          iwRes.latest_run ||
+          iwRes.runs?.[0] ||
+          null;
+        if (preferredRun) {
+          setCurateRunId((prev) => prev || preferredRun.id);
+        }
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'ไม่สามารถโหลดข้อมูลความจำและเวิร์กโฟลว์ได้');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [selectedRunId, token]);
 
   useEffect(() => {
     let active = true;
@@ -789,6 +822,92 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
     }
   }
 
+  const iwRuns = useMemo(() => iwOverview?.runs || [], [iwOverview]);
+  const selectedCurateRun = useMemo(
+    () => iwRuns.find((r) => r.id === curateRunId) || iwOverview?.latest_run || iwRuns[0] || null,
+    [curateRunId, iwOverview, iwRuns]
+  );
+
+  const selectedRunIsVerified = Boolean(
+    selectedCurateRun &&
+      selectedCurateRun.status === 'PASS' &&
+      selectedCurateRun.verification?.can_claim_success
+  );
+
+  function handleSelectCurateRun(nextRunId: string) {
+    setCurateRunId(nextRunId);
+    setCurateMessage(null);
+    const matched = iwRuns.find((r) => r.id === nextRunId);
+    if (matched) {
+      setCurateInput(matched.command || '');
+      const rcSummary = matched.plan?.root_cause_analysis?.[0];
+      setCurateRootCause(String(rcSummary?.root_cause || rcSummary?.detail || ''));
+      setCurateExpected(
+        matched.diff_summary?.changed_files?.length
+          ? `Verified patch for ${matched.diff_summary.changed_files.join(', ')} (${matched.diff_summary.diff_sha256 || 'no_sha'})`
+          : ''
+      );
+    }
+  }
+
+  async function handleCurateVerifiedLearning(e: React.FormEvent) {
+    e.preventDefault();
+    if (!selectedCurateRun) return;
+    setCuratingLearning(true);
+    setCurateMessage(null);
+    setError(null);
+    try {
+      const evidenceHash =
+        selectedCurateRun.evidence_manifest?.manifest_sha256 ||
+        selectedCurateRun.diff_summary?.diff_sha256 ||
+        selectedCurateRun.evidence?.find((ev) => ev.verified && ev.sha256)?.sha256 ||
+        null;
+      const verified = Boolean(
+        selectedCurateRun.status === 'PASS' && selectedCurateRun.verification?.can_claim_success
+      );
+      const res = await apiRequest<{
+        ok: boolean;
+        status?: string;
+        error?: string;
+        item?: Record<string, unknown>;
+      }>('/api/intelligence-workflow/learning/curate', {
+        method: 'POST',
+        token,
+        body: {
+          runId: selectedCurateRun.id,
+          recordKind: curateKind,
+          inputText: curateInput.trim() || selectedCurateRun.command,
+          expectedOutput:
+            curateExpected.trim() ||
+            `Verified repair on ${selectedCurateRun.target_path || 'repository'}`,
+          actualOutput: selectedCurateRun.status,
+          rootCause: curateRootCause.trim() || null,
+          sourceOrigin: 'Workflow Engine',
+          verifiedByRunner: verified,
+          independentVerificationPassed: verified,
+          evidenceSha256: evidenceHash,
+          buildManifest: true,
+        },
+      });
+      if (!res.ok) {
+        setError(res.error || 'ไม่สามารถบันทึกเข้าสู่ Verified Memory ได้');
+        return;
+      }
+      setCurateMessage('บันทึกผลการซ่อมที่ผ่านการยืนยันเข้าสู่ Verified Memory และอัปเดต Dataset Manifest แล้ว');
+      const refreshed = await apiRequest<IntelligenceWorkflowOverview>(
+        '/api/intelligence-workflow/overview',
+        { token }
+      ).catch(() => null);
+      if (refreshed && refreshed.ok) {
+        setIwOverview(refreshed);
+      }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'บันทึก Verified Memory ไม่สำเร็จ (fail-closed)');
+    } finally {
+      setCuratingLearning(false);
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -801,41 +920,53 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 sm:w-auto">
+        <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-1 sm:grid-cols-4 sm:w-auto">
           <button
             type="button"
             onClick={() => setTab('knowledge')}
-            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               tab === 'knowledge'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
             }`}
           >
-            <BrainCircuit className="h-3.5 w-3.5" />
+            <BrainCircuit className="h-3.5 w-3.5 shrink-0" />
             <span>กราฟความรู้ ({fuzzyTriples.length})</span>
           </button>
           <button
             type="button"
+            onClick={() => setTab('verified_learning')}
+            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              tab === 'verified_learning'
+                ? 'bg-[var(--color-primary)] text-white'
+                : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>Verified Learning ({iwOverview?.learning_queue?.verified_count ?? 0})</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('workflows')}
-            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               tab === 'workflows'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
             }`}
           >
-            <Workflow className="h-3.5 w-3.5" />
+            <Workflow className="h-3.5 w-3.5 shrink-0" />
             <span>ระบบเวิร์กโฟลว์ ({fuzzyGroups.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setTab('missions')}
-            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
               tab === 'missions'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
             }`}
           >
-            <Cpu className="h-3.5 w-3.5" />
+            <Cpu className="h-3.5 w-3.5 shrink-0" />
             <span>ภารกิจอัตโนมัติ ({missions.length})</span>
           </button>
         </div>
@@ -1301,7 +1432,7 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
             </div>
           </section>
         </div>
-      ) : (
+      ) : tab === 'missions' ? (
         <div className="space-y-6">
           <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
             <h3 className="text-base font-semibold text-[var(--color-text)]">
@@ -1543,7 +1674,300 @@ export function MemoryWorkflowsView({ token, user }: MemoryWorkflowsViewProps) {
             </section>
           </div>
         </div>
-      )}
+      ) : tab === 'verified_learning' ? (
+        <div className="space-y-6">
+          {/* Verified Learning Split & Leakage Metrics */}
+          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                  Verified Memory — Learning Queue & Split Isolation
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                  เรียนรู้เฉพาะจากผลการซ่อมที่ผ่านการยืนยันอิสระ (PASS + Evidence SHA-256) และแยก Train / Validation / Unseen Test แบบกัน Data Leakage
+                </p>
+              </div>
+              {onNavigate && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('evidence')}
+                    className="min-h-[34px] rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] whitespace-nowrap"
+                  >
+                    Evidence Center
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('approval')}
+                    className="min-h-[34px] rounded-xl border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] whitespace-nowrap"
+                  >
+                    Governance Console
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {!iwOverview ? (
+              <p className="mt-4 text-xs text-[var(--color-text-secondary)]">
+                UNVERIFIED / NO EVIDENCE — ยังไม่สามารถเชื่อมต่อข้อมูล Verified Learning Queue จาก Backend ได้
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Verified Examples
+                  </div>
+                  <div className="mt-1 text-xl font-bold text-[var(--color-success)] tabular-nums">
+                    {iwOverview.learning_queue.verified_count}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--color-text-secondary)] tabular-nums">
+                    Failure cases: {iwOverview.learning_queue.failure_cases_count}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Leakage Blocked
+                  </div>
+                  <div className="mt-1 text-xl font-bold text-[var(--color-warning)] tabular-nums">
+                    {iwOverview.learning_queue.leakage_blocked_count}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--color-text-secondary)] tabular-nums">
+                    Quarantine: {iwOverview.learning_queue.split_counts.blocked_quarantine}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Dataset Splits
+                  </div>
+                  <div className="mt-1 font-mono text-xs text-[var(--color-text)] tabular-nums">
+                    train {iwOverview.learning_queue.split_counts.train} · val{' '}
+                    {iwOverview.learning_queue.split_counts.validation} · test{' '}
+                    {iwOverview.learning_queue.split_counts.unseen_test}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--color-text-secondary)] tabular-nums">
+                    Manifests: {iwOverview.dataset_manifests.length}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+                  <div className="text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
+                    Native Model Guard
+                  </div>
+                  <div className="mt-1 text-xs font-semibold text-[var(--color-text)]">
+                    {iwOverview.native_model_status?.has_active_neural_checkpoint
+                      ? 'ACTIVE CHECKPOINT READY'
+                      : 'NO ACTIVE CHECKPOINT'}
+                  </div>
+                  <div className="mt-0.5 truncate text-[11px] text-[var(--color-text-secondary)]">
+                    {iwOverview.native_model_status?.honesty_guard || 'Verified outcomes only'}
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Curate Verified Run Form */}
+          <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5">
+            <h3 className="text-sm font-semibold text-[var(--color-text)]">
+              Curate Verified Run to Memory (Fail-Closed Gate)
+            </h3>
+            <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+              ระบบจะส่งสถานะการยืนยันจริงจาก Workflow Run เท่านั้น ห้ามบันทึกงานที่สถานะยังไม่เป็น PASS
+            </p>
+
+            {curateMessage && (
+              <div className="mt-3 rounded-xl border border-[var(--color-success)]/40 bg-[var(--color-success-bg)] px-3 py-2 text-xs text-[var(--color-success)]">
+                {curateMessage}
+              </div>
+            )}
+
+            {iwRuns.length === 0 ? (
+              <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+                NO EVIDENCE — ยังไม่มี Workflow Run ในระบบสำหรับนำเข้าสู่ Verified Memory
+              </p>
+            ) : (
+              <form onSubmit={(e) => void handleCurateVerifiedLearning(e)} className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="curate-run-select"
+                      className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
+                    >
+                      เลือก Workflow Run เพื่อเรียนรู้
+                    </label>
+                    <select
+                      id="curate-run-select"
+                      aria-label="เลือก Workflow Run เพื่อเรียนรู้"
+                      value={selectedCurateRun?.id || ''}
+                      onChange={(e) => handleSelectCurateRun(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+                    >
+                      {iwRuns.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          [{item.status}] {item.id.slice(0, 12)} — {item.command.slice(0, 60)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="curate-record-kind"
+                      className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
+                    >
+                      ประเภทข้อมูลเรียนรู้
+                    </label>
+                    <select
+                      id="curate-record-kind"
+                      aria-label="ประเภทข้อมูลเรียนรู้"
+                      value={curateKind}
+                      onChange={(e) =>
+                        setCurateKind(e.target.value as 'verified_example' | 'failure_case')
+                      }
+                      className="h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+                    >
+                      <option value="verified_example">Verified Repair Example</option>
+                      <option value="failure_case">Hard Failure Case (OHEM)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {selectedCurateRun && !selectedRunIsVerified && (
+                  <div className="rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">
+                    BLOCKED — Run {selectedCurateRun.id.slice(0, 12)} มีสถานะ {selectedCurateRun.status}{' '}
+                    (can_claim_success={String(Boolean(selectedCurateRun.verification?.can_claim_success))})
+                    ยังไม่ผ่านการยืนยันอิสระ จึงไม่ผ่านเกณฑ์ Verified Memory
+                  </div>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="curate-input-text"
+                      className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
+                    >
+                      Input / Defect Pattern
+                    </label>
+                    <input
+                      id="curate-input-text"
+                      type="text"
+                      value={curateInput || selectedCurateRun?.command || ''}
+                      onChange={(e) => setCurateInput(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="curate-expected-output"
+                      className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]"
+                    >
+                      Expected Verified Outcome
+                    </label>
+                    <input
+                      id="curate-expected-output"
+                      type="text"
+                      value={curateExpected}
+                      onChange={(e) => setCurateExpected(e.target.value)}
+                      placeholder="Verified patch + test PASS summary"
+                      className="h-10 w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <input
+                    type="text"
+                    aria-label="Root Cause"
+                    value={curateRootCause}
+                    onChange={(e) => setCurateRootCause(e.target.value)}
+                    placeholder="Root cause (optional)"
+                    className="h-10 min-w-[220px] flex-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={curatingLearning || !selectedRunIsVerified}
+                    className="flex min-h-[40px] items-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-xs font-semibold text-white hover:opacity-95 disabled:opacity-50 whitespace-nowrap"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>{curatingLearning ? 'กำลังบันทึก...' : 'Curate to Verified Memory'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+
+          {/* Learning Queue Items & Dataset Manifests */}
+          <div className="grid gap-6 lg:grid-cols-12">
+            <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 lg:col-span-7">
+              <h3 className="mb-3 text-sm font-semibold text-[var(--color-text)] tabular-nums">
+                Verified Learning Records ({iwOverview?.learning_queue?.items.length ?? 0})
+              </h3>
+              {!iwOverview || iwOverview.learning_queue.items.length === 0 ? (
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  ยังไม่มีรายการ Verified Learning — ต้องรันและยืนยันผล PASS ก่อนบันทึก
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {iwOverview.learning_queue.items.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono font-semibold text-[var(--color-accent)]">
+                          {item.record_kind} · split={item.split_assignment}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                            OHEM {item.ohem_weight.toFixed(2)}
+                          </span>
+                          {renderStatusLabel(item.verification_status)}
+                        </div>
+                      </div>
+                      <p className="mt-1.5 font-medium text-[var(--color-text)]">{item.input_text}</p>
+                      <p className="mt-1 text-[var(--color-text-secondary)]">{item.expected_output}</p>
+                      <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                        <span>origin: {item.source_origin}</span>
+                        {item.evidence_sha256 && <span>sha256: {item.evidence_sha256.slice(0, 16)}...</span>}
+                        {item.root_cause && <span>root_cause: {item.root_cause}</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 lg:col-span-5">
+              <h3 className="mb-3 text-sm font-semibold text-[var(--color-text)] tabular-nums">
+                Dataset Manifests ({iwOverview?.dataset_manifests?.length ?? 0})
+              </h3>
+              {!iwOverview || iwOverview.dataset_manifests.length === 0 ? (
+                <p className="text-xs text-[var(--color-text-secondary)]">
+                  ยังไม่มี Dataset Manifest ที่สร้างจาก Verified Queue
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {iwOverview.dataset_manifests.map((mf) => (
+                    <div
+                      key={mf.id}
+                      className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--color-text)]">{mf.name}</span>
+                        {renderStatusLabel(mf.status)}
+                      </div>
+                      <p className="mt-1 font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                        total={mf.total_records} (train {mf.train_count} / val {mf.val_count} / test {mf.test_count})
+                      </p>
+                      <p className="mt-1 font-mono text-[11px] text-[var(--color-text-secondary)] break-all tabular-nums">
+                        hash: {mf.manifest_hash}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

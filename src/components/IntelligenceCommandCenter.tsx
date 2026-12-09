@@ -1,17 +1,22 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock3,
+  Code2,
   Cpu,
   Database,
   FileCheck2,
+  FolderGit2,
   GitBranch,
-  Layers,
   Play,
   RefreshCw,
+  Shield,
   ShieldCheck,
   Terminal,
+  TestTube2,
   Wrench,
   XCircle,
 } from 'lucide-react';
@@ -29,6 +34,8 @@ interface IntelligenceCommandCenterProps {
   token: string | null;
   userRole: UserRole;
   nativeReady: boolean;
+  selectedRunId?: string | null;
+  onSelectRunId?: (runId: string | null) => void;
   onNavigate: (screen: AppScreen) => void;
 }
 
@@ -80,10 +87,12 @@ export function IntelligenceCommandCenter({
   token,
   userRole,
   nativeReady,
+  selectedRunId = null,
+  onSelectRunId,
   onNavigate,
 }: IntelligenceCommandCenterProps) {
   const [overview, setOverview] = useState<IntelligenceWorkflowOverview | null>(null);
-  const [activeRun, setActiveRun] = useState<IntelligenceWorkflowRun | null>(null);
+  const [internalRunId, setInternalRunId] = useState<string | null>(selectedRunId);
   const [activeTab, setActiveTab] = useState<CenterTab>('plan');
 
   const [command, setCommand] = useState('');
@@ -94,6 +103,20 @@ export function IntelligenceCommandCenter({
   const [tier2Confirmed, setTier2Confirmed] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'error' | 'info'; message: string } | null>(null);
 
+  const effectiveRunId = onSelectRunId ? selectedRunId : internalRunId;
+  const selectRun = useCallback(
+    (runId: string | null) => {
+      setInternalRunId(runId);
+      onSelectRunId?.(runId);
+    },
+    [onSelectRunId]
+  );
+
+  const activeRun: IntelligenceWorkflowRun | null =
+    (effectiveRunId && overview?.runs.find((r) => r.id === effectiveRunId)) ||
+    overview?.latest_run ||
+    null;
+
   const loadOverview = useCallback(async () => {
     if (!token) return;
     try {
@@ -102,13 +125,6 @@ export function IntelligenceCommandCenter({
       });
       if (data && data.ok) {
         setOverview(data);
-        setActiveRun((prev) => {
-          if (prev) {
-            const matched = data.runs.find((r) => r.id === prev.id);
-            if (matched) return matched;
-          }
-          return data.latest_run || null;
-        });
       }
     } catch {
       // Fail closed when endpoint is absent or unreachable in isolated test harnesses
@@ -122,13 +138,6 @@ export function IntelligenceCommandCenter({
       .then((data) => {
         if (!active || !data || !data.ok) return;
         setOverview(data);
-        setActiveRun((prev) => {
-          if (prev) {
-            const matched = data.runs.find((r) => r.id === prev.id);
-            if (matched) return matched;
-          }
-          return data.latest_run || null;
-        });
       })
       .catch(() => {
         // Fail closed when endpoint is absent or unreachable in isolated test harnesses
@@ -163,7 +172,7 @@ export function IntelligenceCommandCenter({
         }
       );
       if (res.run) {
-        setActiveRun(res.run);
+        selectRun(res.run.id);
         setCommand('');
         if (res.run.status === 'PENDING_APPROVAL') {
           setActiveTab('tools');
@@ -196,7 +205,7 @@ export function IntelligenceCommandCenter({
         }
       );
       if (res.run) {
-        setActiveRun(res.run);
+        selectRun(res.run.id);
         setActiveTab('verify');
       }
       await loadOverview();
@@ -223,7 +232,7 @@ export function IntelligenceCommandCenter({
           body: { action: 'reverify' },
         }
       );
-      if (res.run) setActiveRun(res.run);
+      if (res.run) selectRun(res.run.id);
       await loadOverview();
     } catch (err) {
       setFeedback({
@@ -332,10 +341,24 @@ export function IntelligenceCommandCenter({
             <StatusIcon status={overallRunStatus} />
             <span className={statusToneClass(overallRunStatus)}>Run {overallRunStatus}</span>
           </span>
+          {overview && overview.runs.length > 1 && (
+            <select
+              aria-label="Active Workflow Run"
+              value={activeRun?.id || ''}
+              onChange={(e) => selectRun(e.target.value || null)}
+              className="min-h-[34px] max-w-[220px] truncate rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 font-mono text-[11px] text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
+            >
+              {overview.runs.slice(0, 12).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.id.slice(0, 8)} · {normalizeStatusLabel(r.status)} · {r.repo_context?.branch || r.target_path}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             type="button"
             onClick={() => void loadOverview()}
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60 whitespace-nowrap shrink-0"
           >
             <RefreshCw className="h-3 w-3" aria-hidden="true" />
             รีเฟรช
@@ -508,21 +531,70 @@ export function IntelligenceCommandCenter({
             ))}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => onNavigate('inspect')}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60"
-            >
-              <Layers className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-              Inspect & Repair Views
-            </button>
+            {(
+              [
+                {
+                  screen: 'inspect' as AppScreen,
+                  label: 'Repository Workspace',
+                  status: activeRun ? (activeRun.repo_context ? 'VERIFIED' : activeRun.cycle.find((s) => s.stage === 'REASON')?.status || 'BLOCKED') : 'BLOCKED',
+                  icon: FolderGit2,
+                },
+                {
+                  screen: 'diff' as AppScreen,
+                  label: 'Code Diff Viewer',
+                  status: activeRun?.diff_summary && !activeRun.diff_summary.is_empty && activeRun.diff_summary.diff_sha256 ? 'VERIFIED' : 'NO EVIDENCE',
+                  icon: Code2,
+                },
+                {
+                  screen: 'test' as AppScreen,
+                  label: 'Workflow Orchestrator',
+                  status: activeRun?.verification?.unit_tests?.status || activeRun?.verification?.overall_status || 'NOT RUN',
+                  icon: TestTube2,
+                },
+                {
+                  screen: 'evidence' as AppScreen,
+                  label: 'Evidence Center',
+                  status: activeRun?.evidence?.length ? (activeRun.evidence_sealed ? 'VERIFIED' : 'VERIFIED') : 'NO EVIDENCE',
+                  icon: FileCheck2,
+                },
+                {
+                  screen: 'approval' as AppScreen,
+                  label: 'Governance Console',
+                  status: activeRun?.status === 'PENDING_APPROVAL' ? 'PENDING_APPROVAL' : activeRun?.status === 'BLOCKED' ? 'BLOCKED' : activeRun?.approved_by ? 'PASS' : 'PENDING',
+                  icon: Shield,
+                },
+                {
+                  screen: 'memory' as AppScreen,
+                  label: 'Verified Memory',
+                  status: learningQueue?.verified_count ? 'ACTIVE' : 'UNVERIFIED',
+                  icon: BookOpen,
+                },
+              ]
+            ).map((ws) => {
+              const WsIcon = ws.icon;
+              return (
+                <button
+                  key={ws.screen}
+                  type="button"
+                  onClick={() => onNavigate(ws.screen)}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60 whitespace-nowrap shrink-0"
+                >
+                  <WsIcon className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
+                  <span>{ws.label}</span>
+                  <span className={`font-mono text-[10px] ${statusToneClass(ws.status)}`}>
+                    {normalizeStatusLabel(ws.status)}
+                  </span>
+                  <ArrowRight className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+                </button>
+              );
+            })}
             <button
               type="button"
               onClick={() => onNavigate('workspace')}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60 whitespace-nowrap shrink-0"
             >
               <GitBranch className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-              Chat Workspace
+              Repair Session
             </button>
           </div>
         </div>

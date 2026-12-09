@@ -336,6 +336,24 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
             self.assertEqual(b2["r7_competitive_benchmark"]["status"], "UNVERIFIED")
             self.assertEqual(b2["overall_status"], "UNVERIFIED")
 
+    def test_classify_r7_agent_preserves_not_evaluated_regression_status(self) -> None:
+        cls = runner._classify_r7_agent(
+            {
+                "agent_id": "localization_only_abstainer",
+                "task_resolution_rate": 0.0,
+                "negative_abstention_rate": 1.0,
+                "regression_break_rate": None,
+                "regression_safety_status": "NOT_EVALUATED",
+                "regression_coverage": 0.0,
+                "regression_evaluated_count": 0,
+            },
+            "localization_only_abstainer",
+        )
+        self.assertEqual(cls["regression_safety_status"], "NOT_EVALUATED")
+        self.assertIsNone(cls["metrics"]["regression_break_rate"])
+        self.assertEqual(cls["metrics"]["regression_coverage"], 0.0)
+        self.assertEqual(cls["pipeline_status"], "FAIL")
+
 
 if __name__ == "__main__":
     unittest.main()
