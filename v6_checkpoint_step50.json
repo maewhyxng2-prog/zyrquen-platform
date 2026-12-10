@@ -1,0 +1,13 @@
+{
+  "version": "V6",
+  "step": 50,
+  "loss": 1.3074,
+  "loss_start": 1.3838,
+  "checkpoint_file": "v6_checkpoint_step50.pt",
+  "checkpoint_sha": "1e538a6f59387d1fe00b4ecb85f737404d66d3eae229fefa81d38dffad6b340a",
+  "checkpoint_location": "Drive ZYRQUEN_BACKUP/v6_approval/v6_checkpoint_step50.pt - NOT in Git",
+  "verified_sha": "ce472e7e9ee611b9",
+  "verified_count": 4,
+  "gpu": "Tesla T4",
+  "status": "TRAINED Step50"
+}
