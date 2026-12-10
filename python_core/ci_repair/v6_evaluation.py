@@ -1,7 +1,8 @@
 """V6 ranker evaluation with explicit blocked/invalid accounting.
 
-Metrics are computed only for tasks where every candidate is scorable and
-exactly one candidate has label=1. No labels are inferred or fabricated.
+Tasks may contain one or more accepted candidates (label=1). No labels are
+inferred or fabricated; a task's gold rank is the best rank among accepted
+candidates, matching the notebook's multi-acceptable-candidate fixtures.
 """
 from __future__ import annotations
 
@@ -74,6 +75,21 @@ def summarize_task_ranks(
     }
 
 
+def best_accepted_rank(ranked: list[Mapping[str, Any]], labels: list[int]) -> int:
+    """Return the best model rank among all accepted (label=1) candidates."""
+    accepted = {i for i, label in enumerate(labels) if label == 1}
+    if not accepted:
+        raise ValueError("At least one accepted candidate is required")
+    ranks = [
+        int(item["rank"])
+        for item in ranked
+        if int(item["candidate_index"]) in accepted
+    ]
+    if len(ranks) != len(accepted):
+        raise ValueError("A gold candidate is missing from ranked results")
+    return min(ranks)
+
+
 def evaluate_tasks(model: V6Ranker, tasks: Iterable[Mapping[str, Any]]) -> dict:
     evaluated = []
     blocked = 0
@@ -86,7 +102,7 @@ def evaluate_tasks(model: V6Ranker, tasks: Iterable[Mapping[str, Any]]) -> dict:
             invalid += 1
             continue
         labels = [candidate.get("label") for candidate in candidates]
-        if any(label not in (0, 1) for label in labels) or labels.count(1) != 1:
+        if any(label not in (0, 1) for label in labels) or labels.count(1) < 1:
             invalid += 1
             continue
 
@@ -95,12 +111,9 @@ def evaluate_tasks(model: V6Ranker, tasks: Iterable[Mapping[str, Any]]) -> dict:
             blocked += 1
             continue
 
-        gold_index = labels.index(1)
-        gold_rank = next(
-            item["rank"]
-            for item in result["ranked"]
-            if item["candidate_index"] == gold_index
-        )
+        gold_indices = [i for i, label in enumerate(labels) if label == 1]
+        gold_rank = best_accepted_rank(result["ranked"], labels)
+        gold_index = gold_indices[0]  # retained as a stable representative
         group = (
             task.get("defect_family")
             or task.get("category")
