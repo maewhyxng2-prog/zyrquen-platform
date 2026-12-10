@@ -13,6 +13,7 @@ describe('Full-Stack HTTP E2E: V2 Checkpoint 10056 Bridge & Tier-2 HMAC Governan
   let prevNoAutostart: string | undefined;
   let prevWorkflowDb: string | undefined;
   let prevApprovalSecret: string | undefined;
+  let prevForceNoCuda: string | undefined;
 
   beforeAll(async () => {
     tmpDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zyrquen-v2-10056-e2e-'));
@@ -20,6 +21,8 @@ describe('Full-Stack HTTP E2E: V2 Checkpoint 10056 Bridge & Tier-2 HMAC Governan
     prevNoAutostart = process.env.ZYRQUEN_NO_AUTOSTART;
     prevWorkflowDb = process.env.ZYRQUEN_WORKFLOW_DB_PATH;
     prevApprovalSecret = process.env.ZYRQUEN_APPROVAL_SECRET;
+    prevForceNoCuda = process.env.ZYRQUEN_FORCE_NO_CUDA;
+    process.env.ZYRQUEN_FORCE_NO_CUDA = '1';
 
     process.env.ZYRQUEN_DATA_DIR = tmpDataDir;
     process.env.ZYRQUEN_NO_AUTOSTART = '1';
@@ -51,6 +54,8 @@ describe('Full-Stack HTTP E2E: V2 Checkpoint 10056 Bridge & Tier-2 HMAC Governan
     else process.env.ZYRQUEN_WORKFLOW_DB_PATH = prevWorkflowDb;
     if (prevApprovalSecret === undefined) delete process.env.ZYRQUEN_APPROVAL_SECRET;
     else process.env.ZYRQUEN_APPROVAL_SECRET = prevApprovalSecret;
+    if (prevForceNoCuda === undefined) delete process.env.ZYRQUEN_FORCE_NO_CUDA;
+    else process.env.ZYRQUEN_FORCE_NO_CUDA = prevForceNoCuda;
 
     try {
       fs.rmSync(tmpDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

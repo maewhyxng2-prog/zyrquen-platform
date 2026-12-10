@@ -177,7 +177,8 @@ def probe_cuda_and_torch() -> dict[str, Any]:
             "reason": str(exc),
         }
 
-    cuda_ok = bool(torch.cuda.is_available())
+    force_no_cuda = os.environ.get("ZYRQUEN_FORCE_NO_CUDA", "").strip().lower() in ("1", "true", "yes")
+    cuda_ok = False if force_no_cuda else bool(torch.cuda.is_available())
     gpu_name = None
     vram_gb = 0.0
     device_count = int(torch.cuda.device_count()) if cuda_ok else 0
@@ -185,6 +186,13 @@ def probe_cuda_and_torch() -> dict[str, Any]:
         gpu_name = str(torch.cuda.get_device_name(0))
         props = torch.cuda.get_device_properties(0)
         vram_gb = round(props.total_memory / (1024 ** 3), 2)
+
+    if force_no_cuda:
+        reason = "forced_no_cuda"
+    elif cuda_ok:
+        reason = "ok"
+    else:
+        reason = "torch_cuda_is_available_false"
 
     return {
         "torch_installed": True,
@@ -195,7 +203,7 @@ def probe_cuda_and_torch() -> dict[str, Any]:
         "gpu_name": gpu_name,
         "vram_gb": vram_gb,
         "nvidia_smi_available": nvidia_smi,
-        "reason": "ok" if cuda_ok else "torch_cuda_is_available_false",
+        "reason": reason,
     }
 
 
@@ -1210,7 +1218,7 @@ def execute_v2_step10056_resume_training(
             (
                 cand_id,
                 next_ver,
-                None,
+                str(dataset_preset or "v2_step10056"),
                 int(tokenizer.vocab_size),
                 float(last_train_stats.get("final_loss") or post_eval["val"]["loss"]),
                 float(post_eval["val"]["loss"]),
