@@ -36,6 +36,9 @@ const AnalysisView = lazy(() =>
 const ArtifactsView = lazy(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.ArtifactsView }))
 );
+const GoogleDriveView = lazy(() =>
+  import('./components/GoogleDriveView').then((m) => ({ default: m.GoogleDriveView }))
+);
 import type { CreatePresetKind } from './components/IntelligenceWorkspaceViews';
 import { apiRequest, ApiError, streamConversationMessage } from './lib/api';
 import { useZyrquenTheme } from './lib/theme';
@@ -96,6 +99,7 @@ function readRouteFromUrl(): {
     view === 'evidence' ||
     view === 'approval' ||
     view === 'memory' ||
+    view === 'drive' ||
     view === 'settings'
       ? view
       : 'overview';
@@ -1185,7 +1189,9 @@ export default function App() {
                             ? 'Governance Console'
                   : screen === 'memory'
                     ? 'Verified Memory'
-                    : settingsTab === 'developer'
+                    : screen === 'drive'
+                      ? 'Google Drive'
+                      : settingsTab === 'developer'
                       ? 'โมเดลและการฝึก'
                       : settingsTab === 'admin'
                         ? 'สิทธิ์และความปลอดภัย'
@@ -1433,6 +1439,15 @@ export default function App() {
               />
             )}
 
+            {screen === 'drive' && (
+              <GoogleDriveView
+                token={token}
+                user={user}
+                onStartPrompt={handleStartPrompt}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+              />
+            )}
+
             {screen === 'settings' && (
               <SettingsView
                 token={token}
@@ -1447,6 +1462,7 @@ export default function App() {
                 onCapturePerfSample={handleCapturePerfSampleNow}
                 onChangeTab={(nextTab) => pushRoute('settings', null, nextTab)}
                 onOpenMemory={() => pushRoute('memory', null, 'account')}
+                onOpenDrive={() => pushRoute('drive', null, 'account')}
                 onOpenCustomizer={() => setCustomizerOpen(true)}
                 onUserUpdated={(updatedUser) => setUser(updatedUser)}
                 onUpdatePreferences={(prefs) => {

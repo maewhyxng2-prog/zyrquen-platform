@@ -11,6 +11,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderKanban,
+  HardDrive,
   Home,
   MessageSquare,
   Menu,
@@ -159,6 +160,13 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelEn: 'Artifacts',
     labelTh: 'คลังผลงาน',
     icon: Archive,
+  },
+  {
+    id: 'drive',
+    screen: 'drive',
+    labelEn: 'Google Drive',
+    labelTh: 'Google Drive',
+    icon: HardDrive,
   },
   { id: 'repair', screen: 'workspace', labelEn: 'Repair Session', labelTh: 'ห้องสนทนาซ่อม', icon: Wrench },
   {
@@ -686,6 +694,20 @@ export function AppShell({
                 </nav>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('drive')}
+                    aria-label="เปิด Google Drive"
+                    className={`flex h-8 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                      activeScreen === 'drive'
+                        ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/15 text-[var(--color-primary)]'
+                        : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]/50 hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    <HardDrive className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    <span>Google Drive</span>
+                  </button>
+
                   {onOpenCommandPalette && (
                     <button
                       type="button"

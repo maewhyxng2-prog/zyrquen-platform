@@ -6,6 +6,7 @@ import {
   CheckSquare,
   Command,
   FolderKanban,
+  HardDrive,
   LayoutDashboard,
   MessageSquarePlus,
   PenTool,
@@ -165,6 +166,14 @@ export function CommandPalette({
         keywords: 'memory workflow knowledge verified learning กราฟความรู้',
         icon: BrainCircuit,
         onSelect: () => onNavigate('memory'),
+      },
+      {
+        id: 'nav-google-drive',
+        label: 'ไปที่ Google Drive (ดึงรายการสำคัญ)',
+        hint: 'Drive',
+        keywords: 'google drive oauth folder file import sync สำคัญ ดึงไฟล์',
+        icon: HardDrive,
+        onSelect: () => onNavigate('drive'),
       },
       {
         id: 'nav-settings-account',

@@ -91,6 +91,7 @@ interface SettingsViewProps {
   onCapturePerfSample?: () => void;
   onChangeTab: (tab: SettingsTab) => void;
   onOpenMemory?: () => void;
+  onOpenDrive?: () => void;
   onOpenCustomizer?: () => void;
   onUserUpdated?: (user: User) => void;
   onUpdatePreferences: (prefs: {
@@ -114,6 +115,7 @@ export function SettingsView({
   onCapturePerfSample,
   onChangeTab,
   onOpenMemory,
+  onOpenDrive,
   onOpenCustomizer,
   onUserUpdated,
   onUpdatePreferences,
@@ -1600,6 +1602,25 @@ export function SettingsView({
                 );
               })}
             </div>
+            {onOpenDrive && (
+              <div className="mt-3 flex flex-col justify-between gap-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 sm:flex-row sm:items-center sm:p-4">
+                <div>
+                  <p className="text-sm font-semibold text-[var(--color-text)]">
+                    Google Drive Workspace (ดึงไฟล์สำคัญเข้า ZYRQUEN)
+                  </p>
+                  <p className="mt-0.5 text-xs text-[var(--color-text-secondary)]">
+                    เชื่อมต่อ Google Drive ผ่านหน้าเว็บเพื่อเปิดดูโฟลเดอร์ คัดกรองรายการสำคัญ และนำเข้าสู่พื้นที่ทำงาน (บัญชีหลัก: maewhyxng2@gmail.com)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onOpenDrive}
+                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-xs font-semibold text-white hover:opacity-90 whitespace-nowrap"
+                >
+                  <span>เปิดศูนย์ Google Drive</span>
+                </button>
+              </div>
+            )}
           </section>
 
           {viewport.isMobileViewport && (

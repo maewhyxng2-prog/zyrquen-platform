@@ -13,6 +13,7 @@ export type AppScreen =
   | 'evidence'
   | 'approval'
   | 'memory'
+  | 'drive'
   | 'restoreproof'
   | 'settings';
 export type SettingsTab = 'account' | 'developer' | 'admin';
