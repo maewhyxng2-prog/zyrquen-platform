@@ -1,9 +1,27 @@
 import unittest
 
-from python_core.ci_repair.v6_evaluation import summarize_task_ranks
+from python_core.ci_repair.v6_evaluation import (
+    best_accepted_rank,
+    summarize_task_ranks,
+)
 
 
 class V6EvaluationMetricsTests(unittest.TestCase):
+    def test_multiple_accepted_candidates_use_best_rank(self):
+        ranked = [
+            {"candidate_index": 0, "rank": 1},
+            {"candidate_index": 1, "rank": 2},
+            {"candidate_index": 2, "rank": 3},
+        ]
+        self.assertEqual(best_accepted_rank(ranked, [0, 1, 1]), 2)
+
+    def test_single_accepted_candidate(self):
+        ranked = [
+            {"candidate_index": 0, "rank": 1},
+            {"candidate_index": 1, "rank": 2},
+        ]
+        self.assertEqual(best_accepted_rank(ranked, [1, 0]), 1)
+
     def test_top1_top3_and_mrr(self):
         report = summarize_task_ranks(
             [
