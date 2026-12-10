@@ -1,0 +1,59 @@
+{
+  "schema": "zyrquen.r7_checkpoint_attribution_correction.v1",
+  "created_utc": "2026-12-11",
+  "correction_status": "ATTRIBUTION_CORRECTED_RERUN_NOT_RUN",
+  "source": {
+    "path": "reports/r7_closure_20261211/r6_r7_baseline_evidence_bundle.json",
+    "blob_sha": "4be0bef62f5d9ca0f19f6ba19ebfca02a469cd45",
+    "recorded_evidence_bundle_sha256": "c182bfab2cea311f0df87e676fea1ac01fc8c8495668182908599927338188d5"
+  },
+  "verified_checkpoint_identity": {
+    "baseline": {
+      "step": 12456,
+      "filename": "v2_exp205_b4_step12456.json.gz",
+      "sha256": "c06ddf002ccd740eeda7c413abbbf2ee33bcf4b9cdefa73c07f1ed22306dcb9c",
+      "size_bytes": 993027,
+      "source_path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_v2_step12056_to12556_b4/v2_exp205_b4_step12456.json.gz"
+    },
+    "candidate": {
+      "step": 12556,
+      "filename": "v2_exp205_b4_step12556.json.gz",
+      "sha256": "66fc663412d923310933f15df05c48a509a08066caf32dbae89e30706de3eb84",
+      "size_bytes": 993939,
+      "source_path": "/content/drive/MyDrive/ZYRQUEN_BACKUP/checkpoints_v2_step12056_to12556_b4/v2_exp205_b4_step12556.json.gz"
+    }
+  },
+  "incorrect_attribution_in_original_bundle": {
+    "champion_step": 110056,
+    "candidate_step": 130056,
+    "champion_role": "champion_110056",
+    "candidate_role": "candidate_130056",
+    "champion_agent_id": "zyrquen_baseline_step8500"
+  },
+  "corrected_comparison_metadata": {
+    "champion_step": 12456,
+    "candidate_step": 12556,
+    "champion_role": "baseline_step12456",
+    "candidate_role": "candidate_step12556",
+    "baseline_agent_id": "zyrquen_baseline_step12456"
+  },
+  "benchmark_result": {
+    "original_recorded_status": "PASS",
+    "original_recorded_candidate_vs_champion_r7_margin_delta": 0.00382,
+    "metrics_preserved_without_recalculation": true,
+    "interpretation": "The recorded R7 benchmark metrics are retained as historical run output, but their checkpoint attribution is corrected using the verified checkpoint filenames and SHA256 values above. This addendum does not independently reproduce the benchmark."
+  },
+  "rerun": {
+    "status": "NOT RUN",
+    "reason": "The checkpoint binaries are referenced in a Google Drive path and are not present in the GitHub repository tree available to the CI runner. A new benchmark execution requires the exact two checkpoint files and the R7 evaluator runtime.",
+    "neural_native_synthesis": "NOT RUN",
+    "hidden_tests": "NOT RUN"
+  },
+  "governance": {
+    "original_bundle_preserved": true,
+    "original_bundle_modified": false,
+    "main_modified": false,
+    "checkpoint_files_modified": false,
+    "benchmark_numbers_changed": false
+  }
+}
