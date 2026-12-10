@@ -70,6 +70,7 @@ from native_patch_generator import (
     verify_and_refine_in_isolated_workspace,
 )
 from repo_depgraph import build_dependency_graph, prepare_candidates_for_verification
+import repo_multifile_repair
 import repo_repair
 from tool_center import get_tool_center_registry
 from tool_center.sandbox import inspect_sandbox_code_policy, run_workspace_unittest
@@ -2212,6 +2213,17 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
                 candidates = list(auto_diag.get("candidate_patches") or [])
                 if not candidates and auto_diag.get("repairable") and isinstance(auto_diag.get("patch"), dict):
                     candidates = [{"origin": "diagnosis_patch", "edits": auto_diag["patch"], "root_cause": auto_diag.get("root_cause")}]
+                try:
+                    _cycle_blocker = repo_multifile_repair.circular_import_blocker(
+                        build_dependency_graph(iso_ws, scope_rel=scope_rel), effective_stderr
+                    )
+                except Exception:
+                    _cycle_blocker = None
+                if _cycle_blocker:
+                    candidates = []
+                    failure_blocker = _cycle_blocker
+                elif not candidates:
+                    candidates = repo_multifile_repair.interface_mismatch_candidates(iso_ws, effective_stderr)
                 if candidates:
                     if clean_tests:
                         try:
@@ -2241,11 +2253,20 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
                                 for k, v in (iso_refine["verified_candidate"].get("edits") or {}).items()
                             }
                         else:
-                            # Retain top candidate edits in isolated workspace to produce real diff + real FAIL test telemetry
-                            chosen_edits = {
-                                str(k): str(v)
-                                for k, v in (candidates[0].get("edits") or {}).items()
-                            }
+                            # Bounded multi-file rounds (isolated copy, real tests); otherwise keep the top candidate for real FAIL telemetry
+                            _mf = repo_multifile_repair.iterative_multifile_repair(
+                                iso_ws, clean_tests, effective_stderr, scope_rel=scope_rel,
+                                diagnose=_diagnose_failure, conn=conn, command=command,
+                            )
+                            if isinstance(iso_refine, dict):
+                                iso_refine["multifile_rounds"] = _mf.get("rounds") or []
+                            if _mf.get("ok") and _mf.get("edits"):
+                                chosen_edits = {str(k): str(v) for k, v in _mf["edits"].items()}
+                            else:
+                                chosen_edits = {
+                                    str(k): str(v)
+                                    for k, v in (candidates[0].get("edits") or {}).items()
+                                }
                     else:
                         chosen_edits = {
                             str(k): str(v)
@@ -2261,7 +2282,7 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
                             break
                         tp.parent.mkdir(parents=True, exist_ok=True)
                         tp.write_text(new_body, encoding="utf-8")
-                else:
+                elif not failure_blocker:
                     failure_blocker = "EMPTY_DIFF: ZYRQUEN repair engine produced no repository patch for this target."
 
             if chosen_edits and not failure_blocker:
