@@ -1,54 +1,56 @@
 import unittest
 
 from python_core.ci_repair.v6_tokenizer import (
-    MAX_SEQ_LEN, PAD, TOKENIZER_VERSION,
-    SEP_PATCH, SEP_FAIL, SEP_CTX,
-    buggy_failing_line, build_input, encode, encode_candidate,
+    MAX_SEQ_LEN, PAD, TOKENIZER_VERSION, FRAMING_METHOD,
+    build_input, build_short_input, parse_framed, encode, encode_candidate,
 )
 
 
 class V6TokenizerTests(unittest.TestCase):
     def setUp(self):
         self.task = {
+            "buggy_code": "def load_config():\n    return json.loads(data)",
             "symbol": "load_config",
             "category": "import_error",
             "buggy_text": "def load_config():\n    return json.loads(data)",
             "failure": "NameError: name 'json' is not defined",
         }
-        self.candidate = {
-            "label": 1,
-            "patch": "import json\n",
-        }
+        self.candidate = {"label": 1, "patch": "import json\n"}
 
-    def test_pipeline_contract_and_patch_first_order(self):
+    def test_exact_framed_contract(self):
         text = build_input(self.task, self.candidate)
-        self.assertTrue(text.startswith(SEP_PATCH + self.candidate["patch"]))
-        self.assertLess(text.index(SEP_PATCH), text.index(SEP_FAIL))
-        self.assertLess(text.index(SEP_FAIL), text.index(SEP_CTX))
-        self.assertEqual(TOKENIZER_VERSION, "byte_utf8_v2_256_patch_first_compact_buggy")
+        patch, failure, context = parse_framed(text)
+        self.assertEqual(patch, self.candidate["patch"])
+        self.assertEqual(failure, self.task["failure"])
+        self.assertEqual(context, "load_config|import_error|    return json.loads(data)")
+        self.assertEqual(TOKENIZER_VERSION, "byte_utf8_v2_256_framed")
+        self.assertEqual(FRAMING_METHOD, "length_prefixed_P_F_C")
 
-    def test_failing_line_uses_last_nonempty_line(self):
-        self.assertEqual(
-            buggy_failing_line(self.task),
-            "    return json.loads(data)",
-        )
+    def test_training_short_profile_matches_notebook(self):
+        text = build_short_input(self.task, self.candidate)
+        patch, failure, context = parse_framed(text)
+        self.assertEqual(patch, self.candidate["patch"])
+        self.assertEqual(failure, "X")
+        self.assertEqual(context, "H|H|    return json.loads(data)")
 
-    def test_utf8_byte_ids_and_padding_match_contract(self):
-        encoded, meta = encode("A")
+    def test_length_prefix_counts_utf8_bytes(self):
+        task = dict(self.task)
+        task["failure"] = "ก"
+        _, failure, _ = parse_framed(build_input(task, self.candidate))
+        self.assertEqual(failure, "ก")
+        raw = build_input(task, self.candidate).encode("latin-1")
+        self.assertIn(f"F{len('ก'.encode('utf-8'))}:".encode(), raw)
+
+    def test_encoder_uses_latin1_carrier_byte_for_byte(self):
+        text = build_short_input(self.task, self.candidate)
+        encoded, meta = encode(text)
         ids, mask = encoded
-        self.assertEqual(ids[0], ord("A") + 1)
-        self.assertEqual(ids[1], PAD)
-        self.assertEqual(mask[0], 1)
-        self.assertEqual(mask[1], 0)
-        self.assertEqual(meta["status"], "OK")
+        raw = text.encode("latin-1")
+        self.assertEqual(ids[:len(raw)], [byte + 1 for byte in raw])
+        self.assertEqual(sum(mask), len(raw))
         self.assertEqual(len(ids), MAX_SEQ_LEN)
-
-    def test_unicode_is_encoded_as_utf8_bytes(self):
-        encoded, meta = encode("ก")
-        ids, mask = encoded
-        self.assertEqual(ids[:3], [b + 1 for b in "ก".encode("utf-8")])
-        self.assertEqual(sum(mask), len("ก".encode("utf-8")))
-        self.assertEqual(meta["bytes"], len("ก".encode("utf-8")))
+        self.assertEqual(ids[len(raw)], PAD)
+        self.assertEqual(meta["status"], "OK")
 
     def test_oversized_input_is_blocked_not_truncated(self):
         encoded, meta = encode("x" * (MAX_SEQ_LEN + 1))
@@ -56,9 +58,11 @@ class V6TokenizerTests(unittest.TestCase):
         self.assertEqual(meta["status"], "BLOCKED")
         self.assertEqual(meta["reason"], "INPUT_EXCEEDS_256")
 
-    def test_candidate_encoder_retains_original_candidate(self):
+    def test_candidate_encoder_uses_training_profile(self):
         result = encode_candidate(self.task, self.candidate)
-        self.assertIs(result["candidate"], self.candidate)
+        _, failure, context = parse_framed(result["text"])
+        self.assertEqual(failure, "X")
+        self.assertTrue(context.startswith("H|H|"))
         self.assertEqual(result["meta"]["status"], "OK")
 
 
