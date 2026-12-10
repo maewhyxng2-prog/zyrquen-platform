@@ -5831,11 +5831,14 @@ def _execute_autonomous_improvement_approved(
         from tool_center import record_task_memory
         record_task_memory(
             conn,
+            trace_id=None,
             goal=str(plan_obj.get("hypothesis") or "autonomous_improvement")[:200],
-            capability_id="automation.outcome_learning",
-            success=True,
+            toolkit_ids=["automation"],
+            capability_sequence=["automation.outcome_learning"],
+            outcome_status="SUCCESS",
+            context_keys=[f"verified_plan_hash:{stored_hash[:12]}"],
             latency_ms=1.0,
-            detail=f"verified plan_hash={stored_hash[:12]}",
+            verified=True,
         )
     except Exception:
         pass
