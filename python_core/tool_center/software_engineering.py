@@ -538,7 +538,7 @@ def _collect_diagnosis_findings(
                 indent, num_expr, seq_var = m_len_div.group(1), m_len_div.group(2), m_len_div.group(3)
                 fallback_val_err = (
                     f"{indent}if not {seq_var}:\n"
-                    f"{indent}    raise ValueError('input collection must not be empty')\n"
+                    f"{indent}    return 0.0\n"
                     f"{indent}return {num_expr} / len({seq_var})"
                 )
                 fallback_zero = (
@@ -618,7 +618,7 @@ def _collect_diagnosis_findings(
                     guard_block = (
                         f"{indent}if not {seq_var}:\n"
                         + (
-                            f"{indent}    raise ValueError('input collection must not be empty')\n"
+                            f"{indent}    return 0.0\n"
                             f"{indent}{lhs_var} = {num_expr} / len({seq_var})\n"
                             if expects_value_error
                             else (
