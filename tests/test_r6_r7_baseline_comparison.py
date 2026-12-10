@@ -344,7 +344,7 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
             champ.write_bytes(b"step12456")
             cand.write_bytes(b"step12556")
             train_f = tmp_path / "train.jsonl"
-            train_f.write_text(json.dumps({"text": "def dummy(): return 1\\n"}) + "\\n", encoding="utf-8")
+            train_f.write_text(json.dumps({"text": "def dummy(): return 1\n"}) + "\n", encoding="utf-8")
             champ_sha = runner.sha256_file(champ)
             cand_sha = runner.sha256_file(cand)
             fake_r7 = {
