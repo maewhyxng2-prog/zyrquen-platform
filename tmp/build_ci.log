@@ -1,3 +1,12 @@
-[ZYRQUEN npm ci verification] started_at=2026-12-10T13:50:51.942Z
+[ZYRQUEN npm ci verification] started_at=2026-12-10T14:32:13.196Z
 node=v22.23.5 cwd=/app/applet
-ERROR: Missing package.json or package-lock.json
+package_json_sha256_before=795edb7585219ab5f8128fc83c6c13b022560debd247f86367edacc2a987389c
+package_lock_sha256_before=3930487dc04392f272a88d37047ca096f15148923d1ab4c423d59d9ac71c200c
+package_lock_valid_json_before=true
+forbidden_lockfiles=[]
+--- npm ci skipped (--skip-install) ---
+package_lock_sha256_after=3930487dc04392f272a88d37047ca096f15148923d1ab4c423d59d9ac71c200c immutable=true
+--- verification summary ---
+packages_verified=541 mismatches=0 missing_on_disk=0
+npm_ls_ok=true problems=[]
+verdict=PASS completed_at=2026-12-10T14:32:13.846Z

@@ -1,6 +1,6 @@
 {
   "schema": "zyrquen.consolidated_readiness.v5",
-  "generated_at": "2026-12-09T09:42:56.216Z",
+  "generated_at": "2026-12-10T14:32:44.188Z",
   "node_version": "v22.23.5",
   "working_directory": "/app/applet",
   "has_git_metadata": false,
@@ -18,20 +18,20 @@
     "build_ci_log": {
       "path": "tmp/build_ci.log",
       "exists": true,
-      "size_bytes": 695,
-      "sha256": "36d8c6106be077bf27895129e6eca2a516606a2cccc1fc332e9be1641050e251",
+      "size_bytes": 645,
+      "sha256": "6351a54a761de71713b3d2b2ff365117f8c31c2e67f3298ed8b75dbc845ee234",
       "parsed": {
-        "started_at": "2026-12-09T09:42:15.646Z",
-        "completed_at": "2026-12-09T09:42:28.692Z",
+        "started_at": "2026-12-10T14:32:13.196Z",
+        "completed_at": "2026-12-10T14:32:13.846Z",
         "node_version": "v22.23.5",
-        "npm_ci_exit_code": 0,
-        "npm_ci_duration_ms": 12121,
-        "package_json_sha256_before": "a02938e3255215a21d6b16bc536785f65712104c4d6bfce9164055efefed409e",
-        "package_lock_sha256_before": "ee87042af1b9dd9d3fe810f68d2aeb356557227889bdd1d9cf77a833bc2a901a",
-        "package_lock_sha256_after": "ee87042af1b9dd9d3fe810f68d2aeb356557227889bdd1d9cf77a833bc2a901a",
+        "npm_ci_exit_code": null,
+        "npm_ci_duration_ms": null,
+        "package_json_sha256_before": "795edb7585219ab5f8128fc83c6c13b022560debd247f86367edacc2a987389c",
+        "package_lock_sha256_before": "3930487dc04392f272a88d37047ca096f15148923d1ab4c423d59d9ac71c200c",
+        "package_lock_sha256_after": "3930487dc04392f272a88d37047ca096f15148923d1ab4c423d59d9ac71c200c",
         "lockfile_immutable": true,
         "forbidden_lockfiles": [],
-        "packages_verified": 436,
+        "packages_verified": 541,
         "mismatches": 0,
         "missing_on_disk": 0,
         "npm_ls_ok": true,
@@ -41,14 +41,14 @@
     "tmp_readiness_json": {
       "path": "tmp/readiness.json",
       "exists": true,
-      "size_bytes": 8673,
-      "sha256": "c5441b5af0ec05a2caabfeb6458dbce3dd506ea6a6119b2c3ca8947efe51a240"
+      "size_bytes": 8683,
+      "sha256": "803ec6746172a217e70869f8ef31c03dd70edc7a08f5a8f47eb7c41e6b92a741"
     }
   },
   "comparison": {
     "ci_vs_build_status": {
       "npm_ci_from_log": "PASS",
-      "npm_ci_duration_ms": 12121,
+      "npm_ci_duration_ms": null,
       "lockfile_sha256_consistent": true,
       "lint_status": "PASS",
       "lint_errors": 0,
@@ -63,25 +63,25 @@
     },
     "file_size_comparison": {
       "dependencies": {
-        "package_json_bytes": 1551,
-        "package_lock_bytes": 120226,
-        "build_ci_log_bytes": 695,
-        "tmp_readiness_json_bytes": 8673
+        "package_json_bytes": 1578,
+        "package_lock_bytes": 152554,
+        "build_ci_log_bytes": 645,
+        "tmp_readiness_json_bytes": 8683
       },
       "frontend": {
-        "root_src_bytes": 2533056,
-        "root_dist_total_bytes": 2865191,
+        "root_src_bytes": 2718183,
+        "root_dist_total_bytes": 3104266,
         "root_dist_index_html_bytes": 3009,
-        "root_dist_js_bytes": 2079787,
-        "root_dist_css_bytes": 78365,
-        "root_build_vs_src_pct": 113.1,
+        "root_dist_js_bytes": 2311647,
+        "root_dist_css_bytes": 85580,
+        "root_build_vs_src_pct": 114.2,
         "retired_apps_web_build_bytes": 0
       },
       "api": {
         "server_ts_bytes": 198880,
-        "python_core_total_bytes": 4073614,
+        "python_core_total_bytes": 4109084,
         "retired_apps_py_total_bytes": 59648,
-        "active_backend_combined_bytes": 4272494
+        "active_backend_combined_bytes": 4307964
       }
     }
   },
