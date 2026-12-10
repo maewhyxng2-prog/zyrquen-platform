@@ -336,6 +336,55 @@ class R6R7BaselineComparisonTests(unittest.TestCase):
             self.assertEqual(b2["r7_competitive_benchmark"]["status"], "UNVERIFIED")
             self.assertEqual(b2["overall_status"], "UNVERIFIED")
 
+    def test_custom_checkpoint_identity_is_forwarded_and_recorded(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            champ = tmp_path / "step12456.json.gz"
+            cand = tmp_path / "step12556.json.gz"
+            champ.write_bytes(b"step12456")
+            cand.write_bytes(b"step12556")
+            train_f = tmp_path / "train.jsonl"
+            train_f.write_text(json.dumps({"text": "def dummy(): return 1\\n"}) + "\\n", encoding="utf-8")
+            champ_sha = runner.sha256_file(champ)
+            cand_sha = runner.sha256_file(cand)
+            fake_r7 = {
+                "status": "PASS",
+                "agents": [
+                    {"agent_id": "zyrquen_candidate_step12556", "checkpoint_sha256": cand_sha,
+                     "task_resolution_rate": 1.0, "negative_abstention_rate": 1.0,
+                     "regression_break_rate": 0.0, "avg_contrastive_margin": 0.2},
+                    {"agent_id": "zyrquen_baseline_step12456", "checkpoint_sha256": champ_sha,
+                     "task_resolution_rate": 1.0, "negative_abstention_rate": 1.0,
+                     "regression_break_rate": 0.0, "avg_contrastive_margin": 0.1},
+                    {"agent_id": "untrained_native_cold_v4"},
+                    {"agent_id": "naive_heuristic"},
+                    {"agent_id": "localization_only_abstainer"},
+                ],
+            }
+            with mock.patch.object(
+                runner.r7, "evaluate_r7_competitive_benchmark", return_value=fake_r7
+            ) as evaluate:
+                bundle = runner.run_baseline_comparison(
+                    champion_path=champ,
+                    candidate_path=cand,
+                    champion_sha256=champ_sha,
+                    candidate_sha256=cand_sha,
+                    training_files=[train_f],
+                    out_dir=tmp_path / "out",
+                    run_r6=False,
+                    run_r7=True,
+                    champion_step=12456,
+                    candidate_step=12556,
+                    champion_agent_id="zyrquen_baseline_step12456",
+                    candidate_agent_id="zyrquen_candidate_step12556",
+                )
+            self.assertEqual(evaluate.call_args.kwargs["baseline_agent_id"], "zyrquen_baseline_step12456")
+            self.assertEqual(evaluate.call_args.kwargs["candidate_agent_id"], "zyrquen_candidate_step12556")
+            self.assertEqual(bundle["comparison"]["champion_step"], 12456)
+            self.assertEqual(bundle["comparison"]["candidate_step"], 12556)
+            self.assertEqual(bundle["r7_competitive_benchmark"]["champion"]["role"], "champion_step12456")
+            self.assertEqual(bundle["r7_competitive_benchmark"]["candidate"]["role"], "candidate_step12556")
+
     def test_classify_r7_agent_preserves_not_evaluated_regression_status(self) -> None:
         cls = runner._classify_r7_agent(
             {
