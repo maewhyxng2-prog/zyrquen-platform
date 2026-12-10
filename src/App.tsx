@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { GpuThermalProvider, GpuThermalToastHost } from './components/GpuThermalToastHost';
-import { HomeView } from './components/HomeView';
+import { HomeView, type HomeEngineeringExecuteParams } from './components/HomeView';
 import { PublicWebsite } from './components/PublicWebsite';
 import { RepositoryRepairView } from './components/RepositoryRepairViews';
 import { UiCustomizerDrawer } from './components/UiCustomizerDrawer';
@@ -49,6 +49,8 @@ import type {
   ClientLatencySample,
   ConversationSummary,
   HomeSummary,
+  IntelligenceWorkflowOverview,
+  IntelligenceWorkflowRun,
   MemorySnapshot,
   MessageItem,
   ModelVariantId,
@@ -389,6 +391,8 @@ export default function App() {
     initialRoute.conversationId
   );
   const [selectedRunId, setSelectedRunId] = useState<string | null>(initialRoute.runId);
+  const [activeWorkflowRun, setActiveWorkflowRun] = useState<IntelligenceWorkflowRun | null>(null);
+  const selectedRunIdRef = useRef<string | null>(initialRoute.runId);
 
   const [homeSummary, setHomeSummary] = useState<HomeSummary | null>(null);
   const [homeLoading, setHomeLoading] = useState(false);
@@ -481,6 +485,7 @@ export default function App() {
 
   const handleSelectRunId = useCallback(
     (runId: string | null) => {
+      selectedRunIdRef.current = runId;
       setSelectedRunId(runId);
       const targetUrl = buildUrl(screen, activeConversationId, settingsTab, runId);
       if (window.location.pathname + window.location.search !== targetUrl) {
@@ -566,18 +571,72 @@ export default function App() {
     setHomeLoading(true);
     setHomeError(null);
     try {
-      const [summary, convList] = await Promise.all([
+      const [summary, convList, wfOverview] = await Promise.all([
         apiRequest<HomeSummary>('/api/home', { token }),
         apiRequest<ConversationsListResponse>('/api/conversations', { token }),
+        apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', {
+          token,
+        }).catch(() => null),
       ]);
       setHomeSummary(summary);
       setConversations(convList.conversations);
+      if (wfOverview?.ok) {
+        const currentRunId = selectedRunIdRef.current;
+        const chosen =
+          (currentRunId && wfOverview.runs.find((r) => r.id === currentRunId)) ||
+          wfOverview.latest_run ||
+          null;
+        setActiveWorkflowRun(chosen);
+      }
     } catch (err) {
       setHomeError(err instanceof ApiError ? err.message : 'Unable to load workspace summary');
     } finally {
       setHomeLoading(false);
     }
   }, [token]);
+
+  const handleRunEngineeringCommand = useCallback(
+    async (params: HomeEngineeringExecuteParams): Promise<IntelligenceWorkflowRun | null> => {
+      if (!token) return null;
+      const res = params.useRepoRepair
+        ? await apiRequest<{ ok: boolean; run?: IntelligenceWorkflowRun }>(
+            '/api/intelligence-workflow/repo-repair',
+            {
+              method: 'POST',
+              token,
+              body: {
+                repoPath: params.targetPath,
+                command: params.command,
+                mode: params.permissionPolicy === 'read_only' ? 'inspect' : 'auto',
+                permissionPolicy: params.permissionPolicy,
+              },
+            }
+          )
+        : await apiRequest<{ ok: boolean; run?: IntelligenceWorkflowRun }>(
+            '/api/intelligence-workflow/commands',
+            {
+              method: 'POST',
+              token,
+              body: {
+                command: params.command,
+                targetPath: params.targetPath,
+                permissionPolicy: params.permissionPolicy,
+                mode: params.mode,
+              },
+            }
+          );
+
+      const runResult = res.run || null;
+      if (runResult) {
+        setActiveWorkflowRun(runResult);
+        handleSelectRunId(runResult.id);
+        setNativeReady(true);
+        void loadHomeAndConversations();
+      }
+      return runResult;
+    },
+    [handleSelectRunId, loadHomeAndConversations, token]
+  );
 
   useEffect(() => {
     if (!token || !user) return;
@@ -1045,6 +1104,9 @@ export default function App() {
     setHomeSummary(null);
     setConversations([]);
     setMessages([]);
+    setActiveWorkflowRun(null);
+    selectedRunIdRef.current = null;
+    setSelectedRunId(null);
     pushRoute('overview', null, 'account');
     void bootstrapAuthAndHealth();
   }
@@ -1204,7 +1266,8 @@ export default function App() {
         activeScreen={screen}
         activeSettingsTab={user.role !== 'admin' && settingsTab === 'admin' ? 'account' : settingsTab}
         screenTitle={screenTitle}
-      user={user}
+        user={user}
+        nativeReady={nativeReady}
       showBackOnMobile={
         screen === 'workspace' ||
         screen === 'memory' ||
@@ -1260,7 +1323,13 @@ export default function App() {
               loading={homeLoading}
               error={homeError}
               selectedRunId={selectedRunId}
+              activeWorkflowRun={activeWorkflowRun}
               onSelectRunId={handleSelectRunId}
+              onWorkflowRunUpdated={(updated) => {
+                setActiveWorkflowRun(updated);
+                handleSelectRunId(updated.id);
+              }}
+              onRunEngineeringCommand={handleRunEngineeringCommand}
               uiPreferences={uiPreferences}
               defaultMode={defaultMode}
               selectedModelVariant={selectedModelVariant}
@@ -1372,6 +1441,13 @@ export default function App() {
                 defaultModelVariant={selectedModelVariant}
                 composerPlaceholder={uiPreferences.composerPlaceholder}
                 showSecondaryControls={uiPreferences.showWorkspaceSecondaryBar}
+                activeWorkflowRun={activeWorkflowRun}
+                onWorkflowRunUpdated={(updated) => {
+                  setActiveWorkflowRun(updated);
+                  handleSelectRunId(updated.id);
+                }}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                onRunEngineeringCommand={handleRunEngineeringCommand}
                 onChangeMode={setDefaultMode}
                 onChangeModelVariant={setSelectedModelVariant}
                 onSelectConversation={(cid) => {

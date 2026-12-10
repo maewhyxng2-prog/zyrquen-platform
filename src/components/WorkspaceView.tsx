@@ -24,6 +24,7 @@ import {
   ShieldAlert,
   Square,
   Trash2,
+  Wrench,
   X,
 } from 'lucide-react';
 import { ApiError, apiRequest } from '../lib/api';
@@ -35,14 +36,18 @@ import {
 import { useVisualViewport } from '../lib/useVisualViewport';
 import {
   MODEL_VARIANTS,
+  type AppScreen,
   type ConversationSmartSummary,
   type ConversationSummary,
+  type IntelligenceWorkflowOverview,
+  type IntelligenceWorkflowRun,
   type MessageItem,
   type ModelVariantId,
   type NativeTrace,
   type ReasoningMode,
 } from '../types';
 import { CopyButton } from './CopyButton';
+import { EngineeringExecutionCard } from './EngineeringExecutionCard';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { SafeMessageText, toPlainAssistantCopyText } from './SafeMessageText';
 import { ZyrquenInfinityMark } from './ZyrquenEmblem';
@@ -71,6 +76,16 @@ interface WorkspaceViewProps {
   defaultModelVariant?: ModelVariantId;
   composerPlaceholder?: string;
   showSecondaryControls?: boolean;
+  activeWorkflowRun?: IntelligenceWorkflowRun | null;
+  onWorkflowRunUpdated?: (run: IntelligenceWorkflowRun) => void;
+  onNavigate?: (screen: AppScreen) => void;
+  onRunEngineeringCommand?: (params: {
+    command: string;
+    targetPath: string;
+    permissionPolicy: 'approval_required' | 'read_only';
+    mode: ReasoningMode;
+    useRepoRepair: boolean;
+  }) => Promise<IntelligenceWorkflowRun | null>;
   onChangeMode?: (mode: ReasoningMode) => void;
   onChangeModelVariant?: (variant: ModelVariantId) => void;
   onSelectConversation: (id: string) => void;
@@ -247,6 +262,10 @@ export function WorkspaceView({
   defaultModelVariant = 'zyrquen-omega-v1',
   composerPlaceholder,
   showSecondaryControls = false,
+  activeWorkflowRun = null,
+  onWorkflowRunUpdated,
+  onNavigate,
+  onRunEngineeringCommand,
   onChangeMode,
   onChangeModelVariant,
   onSelectConversation,
@@ -286,6 +305,13 @@ export function WorkspaceView({
   const [expandedArtifacts, setExpandedArtifacts] = useState<Record<string, boolean>>({});
   const [pendingStatusText, setPendingStatusText] = useState('กำลังดำเนินงาน...');
 
+  const [fetchedRun, setFetchedRun] = useState<IntelligenceWorkflowRun | null>(null);
+  const [engineeringOpen, setEngineeringOpen] = useState(false);
+  const [engineeringAction, setEngineeringAction] = useState<'chat' | 'inspect' | 'repair'>('chat');
+  const [engineeringTarget, setEngineeringTarget] = useState('python_core');
+  const [engineeringBusy, setEngineeringBusy] = useState(false);
+  const [engineeringError, setEngineeringError] = useState<string | null>(null);
+
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const scrollEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -294,6 +320,8 @@ export function WorkspaceView({
   const speechBaseTextRef = useRef<string>('');
   const speechFinalizedRef = useRef<string>('');
   const prevKeyboardOpenRef = useRef(viewport.keyboardOpen);
+
+  const displayedRun = activeWorkflowRun ?? fetchedRun;
 
   function handleSelectMode(nextMode: ReasoningMode) {
     setLocalMode(nextMode);
@@ -311,6 +339,22 @@ export function WorkspaceView({
       recognitionRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (!token || activeWorkflowRun) return undefined;
+    let active = true;
+    apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', { token })
+      .then((res) => {
+        if (!active || !res || !res.ok) return;
+        setFetchedRun((prev) => prev ?? (res.latest_run || null));
+      })
+      .catch(() => {
+        // Fail silently when endpoint is absent in isolated unit test harnesses
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeWorkflowRun, token]);
 
   useEffect(() => {
     if (!historyOpen && !modelPickerOpen) return;
@@ -395,13 +439,87 @@ export function WorkspaceView({
   async function handleSubmit(e?: React.FormEvent) {
     if (e) e.preventDefault();
     const trimmed = input.trim();
-    if ((!trimmed && !attachment) || sending) return;
+    if ((!trimmed && !attachment) || sending || engineeringBusy) return;
     if (listening && recognitionRef.current) {
       recognitionRef.current.stop();
       setListening(false);
     }
-    const contentToSend = trimmed;
+    const contentToSend = trimmed || `วิเคราะห์ไฟล์ ${attachment?.name || 'ที่แนบมา'}`;
     const attachmentContent = attachment?.content;
+
+    if (engineeringAction !== 'chat' && token) {
+      setEngineeringBusy(true);
+      setEngineeringError(null);
+      const trimmedTarget = engineeringTarget.trim() || 'python_core';
+      const isGitRepoPath =
+        engineeringAction === 'repair' &&
+        (trimmedTarget.startsWith('/') ||
+          trimmedTarget.startsWith('./') ||
+          trimmedTarget === '.' ||
+          trimmedTarget.includes('\\'));
+      const permissionPolicy = engineeringAction === 'inspect' ? 'read_only' : 'approval_required';
+
+      try {
+        let runResult: IntelligenceWorkflowRun | null = null;
+        if (onRunEngineeringCommand) {
+          runResult = await onRunEngineeringCommand({
+            command: contentToSend,
+            targetPath: trimmedTarget,
+            permissionPolicy,
+            mode: activeMode,
+            useRepoRepair: isGitRepoPath,
+          });
+        } else if (isGitRepoPath) {
+          const res = await apiRequest<{ ok: boolean; run?: IntelligenceWorkflowRun }>(
+            '/api/intelligence-workflow/repo-repair',
+            {
+              method: 'POST',
+              token,
+              body: {
+                repoPath: trimmedTarget,
+                command: contentToSend,
+                mode: 'auto',
+                permissionPolicy,
+              },
+            }
+          );
+          runResult = res.run || null;
+        } else {
+          const res = await apiRequest<{ ok: boolean; run?: IntelligenceWorkflowRun }>(
+            '/api/intelligence-workflow/commands',
+            {
+              method: 'POST',
+              token,
+              body: {
+                command: contentToSend,
+                targetPath: trimmedTarget,
+                permissionPolicy,
+                mode: activeMode,
+              },
+            }
+          );
+          runResult = res.run || null;
+        }
+        if (runResult) {
+          setFetchedRun(runResult);
+          onWorkflowRunUpdated?.(runResult);
+        }
+        setInput('');
+        setAttachment(null);
+        setAttachmentError(null);
+        if (textareaRef.current) {
+          textareaRef.current.style.height = 'auto';
+        }
+      } catch (err) {
+        setEngineeringError(
+          err instanceof ApiError ? err.message : 'ไม่สามารถรัน Engineering Workflow ได้'
+        );
+      } finally {
+        setEngineeringBusy(false);
+      }
+      return;
+    }
+
     setPendingStatusText(detectPendingToolActivity(contentToSend, activeMode));
     setInput('');
     setAttachment(null);
@@ -597,24 +715,23 @@ export function WorkspaceView({
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
-      <section aria-label="Repair workspace context" className="shrink-0 border-b border-[var(--color-border)] bg-[var(--color-surface)]/75 px-3 py-2.5 sm:px-6">
-        <p className="sr-only">พื้นที่ดำเนินงาน ZYRQUEN</p>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <FolderKanban className="h-4 w-4 shrink-0 text-[var(--color-accent)]" aria-hidden="true" />
-            <div className="min-w-0">
-              <p className="truncate text-xs font-semibold text-[var(--color-text)]">Repair Workspace{activeTitle ? ` · ${activeTitle}` : ''}</p>
-              <p className="truncate text-[10px] text-[var(--color-text-muted)]">Repository context is not verified by the current API contract</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] font-semibold">
-            <span className="rounded-full border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] px-2 py-1 text-[var(--color-danger)]">REPOSITORY BLOCKED</span>
-            <span className="rounded-full border border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] px-2 py-1 text-[var(--color-warning)]">DIFF NO EVIDENCE</span>
-            <span className="hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2 py-1 text-[var(--color-text-secondary)] sm:inline-flex">TEST NOT RUN</span>
+    <div className="zyrq-orbital-shell relative flex min-h-0 flex-1 flex-col overflow-hidden text-[var(--color-text)]">
+      {displayedRun && (
+        <div className="shrink-0 border-b border-[var(--color-border)]/50 bg-[var(--color-bg)]/75 px-3 py-2 backdrop-blur-md sm:px-6">
+          <div className="mx-auto max-w-3xl">
+            <EngineeringExecutionCard
+              token={token}
+              userRole={userRole}
+              run={displayedRun}
+              onRunUpdated={(updated) => {
+                setFetchedRun(updated);
+                onWorkflowRunUpdated?.(updated);
+              }}
+              onNavigate={onNavigate}
+            />
           </div>
         </div>
-      </section>
+      )}
 
       {/* Secondary Workspace Command Bar (hidden by default to keep focus on chat & input bar) */}
       {showSecondaryControls && (
@@ -762,10 +879,10 @@ export function WorkspaceView({
                   viewport.keyboardOpen ? 'mt-2 text-lg sm:text-xl' : 'mt-5 text-xl sm:text-2xl'
                 }`}
               >
-                เริ่มงานซ่อม repository
+                พื้นที่ดำเนินงาน ZYRQUEN
               </h2>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-[var(--color-text-secondary)] sm:text-sm">
-                ระบุเป้าหมายการตรวจหรือแนบไฟล์เพื่อเริ่ม Inspect → Analyze → Repair โดยผลลัพธ์ทุกขั้นต้องมาจาก backend จริง
+                ระบุเป้าหมายการตรวจ ซ่อม repository หรือแนบไฟล์เพื่อเริ่ม Inspect → Analyze → Repair โดยผลลัพธ์ทุกขั้นต้องมาจาก backend จริง
               </p>
             </div>
           ) : (
@@ -1232,9 +1349,26 @@ export function WorkspaceView({
             </div>
           )}
 
+          {engineeringError && (
+            <div
+              role="alert"
+              className="mb-2 flex items-center justify-between gap-2 rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]"
+            >
+              <span className="min-w-0 flex-1 truncate">{engineeringError}</span>
+              <button
+                type="button"
+                onClick={() => setEngineeringError(null)}
+                aria-label="ปิดข้อผิดพลาดวิศวกรรม"
+                className="shrink-0 p-1 hover:opacity-80"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
           <div
-            className={`overflow-hidden rounded-2xl border bg-[var(--color-surface-raised)] shadow-lg transition-colors focus-within:border-[var(--color-focus)] ${
-              dragActive ? 'border-[var(--color-accent)]' : 'border-[var(--color-border)]'
+            className={`zyrq-composer-glow overflow-hidden rounded-2xl transition-colors ${
+              dragActive ? 'border-[var(--color-accent)]' : ''
             }`}
           >
             {/* Optional secondary conversation selector & char count (hidden by default) */}
@@ -1345,6 +1479,33 @@ export function WorkspaceView({
               </div>
             )}
 
+            {engineeringOpen && (
+              <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/75 px-3 py-2 text-xs">
+                <select
+                  aria-label="รูปแบบคำสั่งวิศวกรรม"
+                  value={engineeringAction}
+                  onChange={(e) =>
+                    setEngineeringAction(e.target.value as 'chat' | 'inspect' | 'repair')
+                  }
+                  className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
+                >
+                  <option value="chat">Chat & Native Reasoning</option>
+                  <option value="inspect">Inspect Repo (Read-Only)</option>
+                  <option value="repair">Repair + Diff + Verify (Isolated)</option>
+                </select>
+                {engineeringAction !== 'chat' && (
+                  <input
+                    type="text"
+                    aria-label="Target path หรือ Repo path"
+                    value={engineeringTarget}
+                    onChange={(e) => setEngineeringTarget(e.target.value)}
+                    placeholder="python_core หรือ /path/to/repo"
+                    className="min-h-[34px] min-w-[140px] flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 font-mono text-[11px] text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
+                  />
+                )}
+              </div>
+            )}
+
             {/* Long-Text Auto-Expanding Command Input */}
             <textarea
               ref={textareaRef}
@@ -1439,6 +1600,40 @@ export function WorkspaceView({
                     {MODEL_VARIANTS.find((v) => v.id === activeModelVariant)?.shortLabel || 'Ω∞ Core'}
                   </span>
                 </button>
+
+                {token && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEngineeringOpen((prev) => {
+                        const next = !prev;
+                        if (next && engineeringAction === 'chat') {
+                          setEngineeringAction('inspect');
+                        } else if (!next) {
+                          setEngineeringAction('chat');
+                        }
+                        return next;
+                      });
+                    }}
+                    aria-label="ตั้งค่าคำสั่งวิศวกรรม Repository"
+                    aria-expanded={engineeringOpen}
+                    title="สั่งการ Engineering Workflow จริง"
+                    className={`flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+                      engineeringOpen || engineeringAction !== 'chat'
+                        ? 'bg-[var(--color-primary)]/15 text-[var(--color-accent)]'
+                        : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)]'
+                    }`}
+                  >
+                    <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="hidden md:inline">
+                      {engineeringAction === 'chat'
+                        ? 'Engineering'
+                        : engineeringAction === 'inspect'
+                          ? 'Inspect'
+                          : 'Repair'}
+                    </span>
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-2.5">
@@ -1460,9 +1655,9 @@ export function WorkspaceView({
                 ) : (
                   <button
                     type="submit"
-                    disabled={sending || (!input.trim() && !attachment)}
+                    disabled={sending || engineeringBusy || (!input.trim() && !attachment)}
                     aria-label="ส่งคำสั่งงาน"
-                    className="zyrq-nav-active flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-xl text-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-40"
+                    className="zyrq-nav-active flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full text-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-40"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                   </button>

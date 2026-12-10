@@ -188,6 +188,53 @@
     box-shadow: var(--shadow-glow);
   }
 
+  .zyrq-glass-card {
+    background: linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--color-surface-raised) 88%, var(--color-primary) 12%),
+      color-mix(in srgb, var(--color-surface) 92%, transparent)
+    );
+    border: 1px solid color-mix(in srgb, var(--color-accent) 32%, var(--color-border));
+    box-shadow:
+      0 12px 32px -12px rgb(0 0 0 / 32%),
+      inset 0 1px 0 rgb(255 255 255 / 6%);
+    backdrop-filter: blur(16px);
+  }
+
+  .zyrq-composer-glow {
+    border: 1px solid color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background-color: color-mix(in srgb, var(--color-surface-raised) 92%, var(--color-bg));
+    box-shadow:
+      0 10px 30px -10px rgb(0 0 0 / 35%),
+      0 0 24px -8px color-mix(in srgb, var(--color-primary) 26%, transparent);
+    backdrop-filter: blur(14px);
+  }
+
+  .zyrq-composer-glow:focus-within {
+    border-color: var(--color-focus);
+    box-shadow:
+      0 12px 34px -10px rgb(0 0 0 / 38%),
+      0 0 28px -4px color-mix(in srgb, var(--color-primary) 34%, transparent);
+  }
+
+  .zyrq-mobile-tab-active {
+    position: relative;
+    color: var(--color-accent);
+  }
+
+  .zyrq-mobile-tab-active::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    width: 32px;
+    height: 2.5px;
+    transform: translateX(-50%);
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+    box-shadow: 0 0 10px color-mix(in srgb, var(--color-primary) 65%, transparent);
+  }
+
   /* Shared Orbital Intelligence language used by dashboard, workspace and settings. */
   .zyrq-orbital-shell {
     background-color: var(--color-bg);

@@ -7,14 +7,15 @@ import {
   BookOpen,
   Box,
   CheckSquare,
+  ChevronLeft,
   Code2,
   ChevronDown,
   ChevronRight,
+  Folder,
   FolderKanban,
   HardDrive,
   Home,
   MessageSquare,
-  Menu,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -22,6 +23,7 @@ import {
   Search,
   Settings,
   Shield,
+  ShieldCheck,
   SlidersHorizontal,
   Sun,
   User as UserIcon,
@@ -34,13 +36,14 @@ import { useZyrquenTheme } from '../lib/theme';
 import type { UiDensity, UiLanguage } from '../lib/uiPreferences';
 import { useVisualViewport } from '../lib/useVisualViewport';
 import type { AppScreen, SettingsTab, User } from '../types';
-import { ZyrquenInfinityMark } from './ZyrquenEmblem';
+import { ZyrquenEmblem, ZyrquenInfinityMark } from './ZyrquenEmblem';
 
 interface AppShellProps {
   activeScreen: AppScreen;
   activeSettingsTab?: SettingsTab;
   screenTitle: string;
   user: User;
+  nativeReady?: boolean;
   showBackOnMobile?: boolean;
   hideBottomBarOnMobile?: boolean;
   isProcessing?: boolean;
@@ -112,10 +115,10 @@ const ENGINEERING_PLATFORM_ITEMS: NavItemConfig[] = [
 ];
 
 const PRODUCT_NAV_ITEMS: NavItemConfig[] = [
-  { id: 'product-home', screen: 'overview', labelEn: 'Command', labelTh: 'สั่งการ', icon: Home },
-  { id: 'product-repo', screen: 'inspect', labelEn: 'Repo', labelTh: 'คลังโค้ด', icon: FolderKanban },
+  { id: 'product-home', screen: 'overview', labelEn: 'Chat', labelTh: 'แชต', icon: MessageSquare },
+  { id: 'product-repo', screen: 'inspect', labelEn: 'Repo', labelTh: 'คลังโค้ด', icon: Folder },
   { id: 'product-diff', screen: 'diff', labelEn: 'Diff', labelTh: 'Diff', icon: Code2 },
-  { id: 'product-evidence', screen: 'evidence', labelEn: 'Evidence', labelTh: 'หลักฐาน', icon: FileCheck2 },
+  { id: 'product-evidence', screen: 'evidence', labelEn: 'Evidence', labelTh: 'หลักฐาน', icon: ShieldCheck },
 ];
 
 const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
@@ -204,9 +207,10 @@ export function AppShell({
   activeSettingsTab = 'account',
   screenTitle,
   user,
+  nativeReady = true,
   showBackOnMobile = false,
   hideBottomBarOnMobile = false,
-  isProcessing: _isProcessing = false,
+  isProcessing = false,
   sidebarCollapsed: controlledCollapsed,
   hideSidebarByDefault,
   language = 'bilingual',
@@ -562,18 +566,18 @@ export function AppShell({
 
       {/* Main Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]/70">
-        {/* Compact Responsive Top Bar */}
+        {/* Minimal Chat-First Responsive Top Bar */}
         <header
-          className={`sticky top-0 z-30 shrink-0 pt-safe ${
+          className={`app-header sticky top-0 z-30 shrink-0 pt-safe ${
             focusWorkspaceChrome
-              ? 'bg-[var(--color-bg)]/90 backdrop-blur-md'
-              : 'border-b border-[var(--color-border)]/80 bg-[var(--color-surface)]/78 backdrop-blur-xl'
+              ? 'border-b border-[var(--color-border)]/50 bg-[var(--color-bg)]/88 backdrop-blur-xl'
+              : 'border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/78 backdrop-blur-xl'
           }`}
         >
           {focusWorkspaceChrome ? (
-            /* Distraction-Free Workspace Minimal Bar (Menu drawer toggle + Brand mark only) */
-            <div className="flex h-[48px] items-center justify-between gap-2 px-2.5 sm:px-4">
-              <div className="flex items-center gap-1">
+            /* Distraction-Free Chat Workspace Header */
+            <div className="flex h-[52px] items-center justify-between gap-2 px-3 sm:px-5">
+              <div className="app-header-left flex items-center gap-2">
                 {showBackOnMobile && (
                   <button
                     type="button"
@@ -586,34 +590,63 @@ export function AppShell({
                 )}
                 <button
                   type="button"
+                  onClick={() => onNavigate('overview')}
+                  className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--color-surface-hover)]/70"
+                >
+                  <ZyrquenEmblem size={24} animated={false} active={isProcessing} />
+                  <span className="truncate font-display text-sm font-bold tracking-wide text-[var(--color-text)]">
+                    ZYRQUEN Ω∞
+                  </span>
+                </button>
+              </div>
+
+              <div className="app-header-right flex shrink-0 items-center gap-1.5">
+                <span
+                  aria-label={nativeReady ? 'สถานะระบบ: Ready' : 'สถานะระบบ: Offline'}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                    nativeReady
+                      ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                      : 'border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      nativeReady ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'
+                    }`}
+                  />
+                  <span>{nativeReady ? 'Ready' : 'Offline'}</span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
+                  className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)]"
+                >
+                  {theme === 'dark' ? (
+                    <Moon className="h-4 w-4 text-[var(--color-accent)]" />
+                  ) : (
+                    <Sun className="h-4 w-4 text-[var(--color-primary)]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setDrawerOpenAt(drawerOpen ? null : routeKey)}
                   aria-label="เปิดเมนูนำทาง"
                   aria-expanded={drawerOpen}
                   aria-haspopup="dialog"
-                  className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                  className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)]"
                 >
-                  <Menu className="h-5 w-5" />
+                  {drawerOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 </button>
               </div>
-
-              <button
-                type="button"
-                onClick={() => onNavigate('overview')}
-                className="flex min-w-0 items-center justify-center gap-2 rounded-lg px-2 py-1 text-center transition-colors hover:bg-[var(--color-surface-hover)]"
-              >
-                <ZyrquenInfinityMark size={22} glow={false} />
-                <span className="truncate font-display text-sm font-semibold tracking-tight text-[var(--color-text)]">
-                  ZYRQUEN Ω∞
-                </span>
-              </button>
-
-              <div className="w-[44px] sm:w-[36px] shrink-0" aria-hidden="true" />
             </div>
           ) : (
             <>
-              {/* Android / Mobile Header (52px, <= 15% viewport height) */}
-              <div className="flex h-[52px] items-center justify-between gap-2 px-2.5 md:hidden">
-                <div className="flex items-center gap-1">
+              {/* Mobile Minimal Header (Logo · Ready Dot · Dark/Light · Side Arrow Drawer Toggle) */}
+              <div className="flex h-[52px] items-center justify-between gap-2 px-3 md:hidden">
+                <div className="app-header-left flex min-w-0 items-center gap-1.5">
                   {showBackOnMobile && (
                     <button
                       type="button"
@@ -626,49 +659,55 @@ export function AppShell({
                   )}
                   <button
                     type="button"
-                    onClick={() => setDrawerOpenAt(drawerOpen ? null : routeKey)}
-                    aria-label="เปิดเมนูนำทาง"
-                    aria-expanded={drawerOpen}
-                    aria-haspopup="dialog"
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                    onClick={() => onNavigate('overview')}
+                    className="flex min-w-0 items-center gap-2 px-0.5"
                   >
-                    <Menu className="h-5 w-5" />
+                    <ZyrquenEmblem size={26} animated={false} active={isProcessing} />
+                    <span className="max-w-[165px] truncate font-display text-sm font-bold tracking-wide text-[var(--color-text)]">
+                      {activeScreen === 'overview' ? 'ZYRQUEN Ω∞' : screenTitle}
+                    </span>
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate('overview')}
-                  className="flex min-w-0 items-center justify-center gap-2 px-1"
-                >
-                  <ZyrquenInfinityMark size={26} glow={false} />
-                  <span className="max-w-[150px] truncate font-display text-sm font-semibold tracking-tight text-[var(--color-text)]">
-                    {activeScreen === 'overview' ? 'ZYRQUEN Ω∞' : screenTitle}
+                <div className="app-header-right flex shrink-0 items-center gap-1.5">
+                  <span
+                    aria-label={nativeReady ? 'สถานะระบบ: Ready' : 'สถานะระบบ: Offline'}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                      nativeReady
+                        ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                        : 'border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        nativeReady ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'
+                      }`}
+                    />
+                    <span>{nativeReady ? 'Ready' : 'Offline'}</span>
                   </span>
-                </button>
 
-                <div className="flex items-center gap-0.5">
-                  {onOpenCustomizer && (
-                    <button
-                      type="button"
-                      onClick={onOpenCustomizer}
-                      aria-label="ปรับแต่งหน้าตา UI"
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)]"
-                    >
-                      <SlidersHorizontal className="h-4 w-4" />
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={toggleTheme}
                     aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)]"
                   >
                     {theme === 'dark' ? (
-                      <Sun className="h-4 w-4 text-[var(--color-accent)]" />
+                      <Moon className="h-4 w-4 text-[var(--color-accent)]" />
                     ) : (
-                      <Moon className="h-4 w-4 text-[var(--color-primary)]" />
+                      <Sun className="h-4 w-4 text-[var(--color-primary)]" />
                     )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpenAt(drawerOpen ? null : routeKey)}
+                    aria-label="เปิดเมนูนำทาง"
+                    aria-expanded={drawerOpen}
+                    aria-haspopup="dialog"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)]"
+                  >
+                    {drawerOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
@@ -694,6 +733,22 @@ export function AppShell({
                 </nav>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    aria-label={nativeReady ? 'สถานะระบบ: Ready' : 'สถานะระบบ: Offline'}
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-[11px] font-medium ${
+                      nativeReady
+                        ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]'
+                        : 'border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        nativeReady ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'
+                      }`}
+                    />
+                    <span>{nativeReady ? 'Ready' : 'Offline'}</span>
+                  </span>
+
                   <button
                     type="button"
                     onClick={() => onNavigate('drive')}
@@ -734,6 +789,19 @@ export function AppShell({
                       <span>ปรับแต่ง UI</span>
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง' : 'เปลี่ยนเป็นโหมดมืด'}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/50 hover:text-[var(--color-text)]"
+                  >
+                    {theme === 'dark' ? (
+                      <Moon className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                    ) : (
+                      <Sun className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+                    )}
+                  </button>
 
                   <button
                     type="button"
@@ -941,24 +1009,27 @@ export function AppShell({
         </div>
       )}
 
-      {!hideBottomBarOnMobile && (
+      {!hideBottomBarOnMobile && !viewport.keyboardOpen && (
         <nav
           aria-label="เมนูหลักบนมือถือ"
-          className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 px-1 pb-safe shadow-[0_-8px_24px_rgb(0_0_0/18%)] backdrop-blur-md md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around divide-x divide-[var(--color-border)]/45 border-t border-[var(--color-border)]/80 bg-[var(--color-surface)]/92 px-1 pb-safe shadow-[0_-10px_28px_rgb(0_0_0/26%)] backdrop-blur-xl md:hidden"
         >
           {PRODUCT_NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const active = isItemActive(item, activeScreen, activeSettingsTab, user.role);
+            const active =
+              item.id === 'product-home'
+                ? activeScreen === 'overview' || activeScreen === 'workspace'
+                : isItemActive(item, activeScreen, activeSettingsTab, user.role);
             const label = getItemLabel(item, language);
             return (
               <button
                 key={`bottom-product-${item.id}`}
                 type="button"
                 onClick={() => navigateItem(item)}
-                aria-label={item.id === 'product-projects' ? `${label} (มือถือ)` : label}
+                aria-label={label}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
-                  active ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-muted)]'
+                className={`flex min-h-[54px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+                  active ? 'zyrq-mobile-tab-active text-[var(--color-accent)]' : 'text-[var(--color-text-muted)]'
                 }`}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
