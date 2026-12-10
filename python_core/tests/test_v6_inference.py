@@ -7,14 +7,12 @@ from python_core.ci_repair.v6_inference import rank_task_candidates
 
 
 class V6InferenceAdapterTests(unittest.TestCase):
-    def test_task_candidates_are_encoded_and_ranked(self):
+    def test_task_candidates_use_training_input_profile(self):
         torch.manual_seed(11)
         model = V6Ranker().eval()
         task = {
-            "symbol": "parse",
-            "category": "type_error",
-            "buggy_text": "def parse(x):\n    return int(x, base=10)",
-            "failure": "TypeError: unexpected keyword",
+            "task_id": "fixture-1",
+            "buggy_code": "def parse(x):\n    return int(x, base=10)",
             "candidates": [
                 {"label": 0, "patch": "return int(x)\n"},
                 {"label": 1, "patch": "return int(x, 10)\n"},
@@ -26,14 +24,13 @@ class V6InferenceAdapterTests(unittest.TestCase):
         self.assertEqual(result["blocked_count"], 0)
         self.assertEqual([x["rank"] for x in result["ranked"]], [1, 2])
         self.assertFalse(result["correctness_verified"])
+        self.assertEqual(result["input_profile"], "build_short:buggy_code+H/H/X")
+        self.assertEqual(result["tokenizer_version"], "byte_utf8_v2_256_framed")
 
     def test_oversized_candidate_is_blocked_without_truncation(self):
         model = V6Ranker().eval()
         task = {
-            "symbol": "x",
-            "category": "syntax",
-            "buggy_text": "x",
-            "failure": "failure",
+            "buggy_code": "x",
             "candidates": [
                 {"label": 1, "patch": "x" * 400},
                 {"label": 0, "patch": "ok"},
