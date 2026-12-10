@@ -1,0 +1,12 @@
+{
+  "provenance": "real",
+  "type": "VERIFIED",
+  "repo": "bottlepy/bottle",
+  "commit": "ba4efd126b964ecfcba926a2636ab44ce4a521aa",
+  "file": "bottle.py",
+  "before": "cfg._define('json.enable', default=True, validate=bool)",
+  "after": "cfg._define('json.enable', default=True, filter=bool)",
+  "root_cause": "validate hook not implemented, real hook is filter",
+  "detector_should_find": "validate kwarg is dead / mismatch with filter hook",
+  "note": "First VERIFIED real defect. NOT synthetic."
+}

@@ -1,0 +1,12 @@
+{
+  "provenance": "real",
+  "type": "VERIFIED",
+  "repo": "bottlepy/bottle",
+  "commit": "457a8fa82f2c96d18c6f5934288387ad83ac12fa",
+  "file": "bottle.py",
+  "func": "static_file",
+  "before": "etag = hashlib.sha1(...).hexdigest(); if inm and inm == etag",
+  "after": "etag = '\"%s\"' % hashlib.sha1(...).hexdigest(); if inm and etag and etag in inm",
+  "root_cause": "ETag must be quoted string, If-None-Match can be multi-valued",
+  "note": "Second VERIFIED real defect. NOT synthetic."
+}

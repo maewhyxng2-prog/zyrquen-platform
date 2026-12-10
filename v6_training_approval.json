@@ -1,0 +1,21 @@
+{
+  "scope": "B - V6 Training",
+  "status": "APPROVED",
+  "approver": "creator - Yuttaphum Phakphian",
+  "approval_type": "option 2 - creator self-approval with audit log",
+  "timestamp": "2026-12-10T07:57:48 +07",
+  "verified_dataset_sha": "ce472e7e9ee611b9",
+  "verified_count": 4,
+  "adversarial_pass": 2,
+  "v6_checkpoint_sha": "e05b6b1fe262f4aa",
+  "v6_checkpoint_status": "INIT - NOT TRAINED",
+  "v5_status": "IMMUTABLE - DO NOT MODIFY",
+  "prohibitions": [
+    "no V5 change",
+    "no original dataset change",
+    "no GitHub push without approval",
+    "no fake PASS without evidence"
+  ],
+  "expires": "single-use for this V6 training run",
+  "note": "Approval logged. Training may proceed with real evidence only."
+}

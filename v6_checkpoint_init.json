@@ -1,0 +1,11 @@
+{
+  "version": "V6",
+  "created": "2026-12-10T07:57:13",
+  "base": "empty - NOT from V5",
+  "v5_immutable": true,
+  "verified_dataset_sha": "ce472e7e9ee611b9",
+  "verified_count": 4,
+  "adversarial_pass": 2,
+  "status": "INIT - NOT TRAINED",
+  "note": "Empty V6 checkpoint. Training NOT started. Needs Tier-2 / creator approval."
+}
