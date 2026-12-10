@@ -50,7 +50,7 @@ class V6PipelineTests(unittest.TestCase):
             self.assertEqual(len(loaded), 1)
             self.assertEqual(rejected[0]["reason"], "DUPLICATE_PAIR")
 
-    def test_repository_groups_are_not_split_across_partitions(self):
+    def test_repositories_are_not_split_across_partitions(self):
         pairs = [
             pair(repo="org/a", commit="a" * 40, task="a1"),
             pair(repo="org/b", commit="b" * 40, task="b1"),
@@ -60,9 +60,9 @@ class V6PipelineTests(unittest.TestCase):
         result = repository_group_split(pairs)
         self.assertEqual(result["status"], "READY")
         partitions = result["partitions"]
-        all_groups = partitions["train"] + partitions["validation"] + partitions["unseen"]
-        self.assertEqual(len(all_groups), len(set(all_groups)))
-        self.assertEqual(set(all_groups), {f"{p.repo}@{p.base_commit}" for p in pairs})
+        all_repos = partitions["train"] + partitions["validation"] + partitions["unseen"]
+        self.assertEqual(len(all_repos), len(set(all_repos)))
+        self.assertEqual(set(all_repos), {p.repo for p in pairs})
 
 
 if __name__ == "__main__":
