@@ -1,7 +1,7 @@
-"""End-to-end V6 candidate scoring adapter.
+"""Checkpoint-compatible V6 candidate scoring adapter.
 
-This is ranking only. It does not apply patches, execute tests, or certify
-correctness. Oversized candidates remain BLOCKED and are never truncated.
+Scores candidate patches using the exact compact input profile from training.
+This is ranking only; it does not apply patches or certify correctness.
 """
 from __future__ import annotations
 
@@ -32,15 +32,16 @@ def rank_task_candidates(model: V6Ranker, task: Mapping[str, Any]) -> dict:
         model,
         [(ids, mask) for _, ids, mask in ready],
     )
-    mapped = [
-        {
+    mapped = []
+    for item in ranked:
+        original_index = ready[item["candidate_index"]][0]
+        mapped.append({
             **item,
-            "candidate_index": ready[item["candidate_index"]][0],
-            "label": encoded_rows[ready[item["candidate_index"]][0]]["candidate"].get("label"),
+            "candidate_index": original_index,
+            "label": encoded_rows[original_index]["candidate"].get("label"),
             "status": "SCORED",
-        }
-        for item in ranked
-    ]
+        })
+
     return {
         "status": "SCORED" if mapped else "NO_SCORABLE_CANDIDATES",
         "ranked": mapped,
@@ -48,5 +49,7 @@ def rank_task_candidates(model: V6Ranker, task: Mapping[str, Any]) -> dict:
         "scored_count": len(mapped),
         "blocked_count": len(blocked),
         "correctness_verified": False,
+        "input_profile": "build_short:buggy_code+H/H/X",
+        "tokenizer_version": "byte_utf8_v2_256_framed",
         "note": "Model score is a ranking signal, not proof that a patch is correct.",
     }
