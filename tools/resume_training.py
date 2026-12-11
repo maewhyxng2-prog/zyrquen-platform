@@ -468,6 +468,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--require-cuda", action="store_true", help="Fail fast unless CUDA GPU backend is active")
     parser.add_argument("--verify-only", action="store_true", help="Only verify SHA-256 and state restoration")
     parser.add_argument("--check-tpu", action="store_true", help="Only print Colab TPU / TorchTPU / GPU / CPU runtime diagnostics")
+    parser.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required to train)")
+    parser.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = parser.parse_args(argv)
 
     runtime_info = detect_runtime_accelerator()
@@ -586,6 +588,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     if trainer.global_step >= args.target_step:
         print(f"[3/3] Nothing to do     : global_step={trainer.global_step} >= target_step={args.target_step}")
         return 0
+
+    # Fail-closed Tier-2 gate: no valid single-use ticket bound to this data + base checkpoint -> no training.
+    from training_gate import gate_or_block  # noqa: E402
+
+    blocked = gate_or_block(
+        approval_id=args.approval_id,
+        approval_db=args.approval_db,
+        data_path=resolved_train_file,
+        base_checkpoint_sha256=str(restored["sha256"]),
+    )
+    if blocked is not None:
+        return blocked
 
     train_texts = load_texts(resolved_train_file, split=args.train_split)
     prefix = args.run_prefix or f"v2_teacher_transfer_run{trainer.global_step}"

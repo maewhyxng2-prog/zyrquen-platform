@@ -542,6 +542,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Optional deterministic RNG seed override after reload",
     )
+    parser.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required to train)")
+    parser.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = parser.parse_args(argv)
 
     try:
@@ -860,6 +862,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.target_step <= start_step:
         print(f"[4/4] Nothing to do     : current step {start_step} >= target {args.target_step}")
         return 0
+
+    # Fail-closed Tier-2 gate: no valid single-use ticket bound to this data + base checkpoint -> no training.
+    from training_gate import gate_or_block  # noqa: E402
+
+    blocked = gate_or_block(
+        approval_id=args.approval_id,
+        approval_db=args.approval_db,
+        data_path=args.train_file,
+        base_checkpoint_sha256=str(reloaded["sha256"]),
+    )
+    if blocked is not None:
+        return blocked
 
     prefix = args.run_prefix or f"v2_teacher_transfer_run{start_step}"
     print(f"[4/4] Continuing training from step {start_step} -> {args.target_step} ({len(train_texts)} examples)")
