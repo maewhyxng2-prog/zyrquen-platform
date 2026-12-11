@@ -361,6 +361,10 @@ def run_baseline_comparison(
     include_native_synthesis: bool = True,
     run_r6: bool = True,
     run_r7: bool = True,
+    champion_step: int = 110056,
+    candidate_step: int = 130056,
+    champion_agent_id: str = "zyrquen_baseline_step8500",
+    candidate_agent_id: str = "zyrquen_candidate_r1_r5",
 ) -> Dict[str, Any]:
     t0 = time.time()
     timestamp_utc = datetime.now(timezone.utc).isoformat()
@@ -490,12 +494,14 @@ def run_baseline_comparison(
     if not run_r7:
         r7_section = {"status": "NOT RUN"}
     else:
-        print("[4/4] Running R7 Competitive Benchmark (130056 vs 110056 + baselines)...", flush=True)
+        print(f"[4/4] Running R7 Competitive Benchmark (step {candidate_step} vs step {champion_step} + controls)...", flush=True)
         r7_raw = r7.evaluate_r7_competitive_benchmark(
             cases=r7_cases,
             training_texts=training_texts,
             candidate_checkpoint_path=cand_check["path"],
             baseline_checkpoint_path=champ_check["path"],
+            candidate_agent_id=candidate_agent_id,
+            baseline_agent_id=champion_agent_id,
         )
         r7_raw_status = str(r7_raw.get("status") or "UNVERIFIED").upper()
         if r7_raw_status in ("BLOCKED", "BLOCKED_LEAKAGE_DETECTED", "INVALID_FIXTURE"):
@@ -544,8 +550,8 @@ def run_baseline_comparison(
                 naive_agent = by_id.get("naive_heuristic")
                 loc_agent = by_id.get("localization_only_abstainer")
 
-                cand_r7_cls = _classify_r7_agent(cand_agent, "candidate_130056")
-                champ_r7_cls = _classify_r7_agent(champ_agent, "champion_110056")
+                cand_r7_cls = _classify_r7_agent(cand_agent, f"candidate_step{candidate_step}")
+                champ_r7_cls = _classify_r7_agent(champ_agent, f"champion_step{champion_step}")
                 cold_r7_cls = _classify_r7_agent(cold_agent or {}, "untrained_native_cold_v4")
                 naive_r7_cls = _classify_r7_agent(naive_agent or {}, "naive_heuristic")
                 loc_r7_cls = _classify_r7_agent(loc_agent or {}, "localization_only_abstainer")
@@ -572,15 +578,15 @@ def run_baseline_comparison(
                     "raw": r7_raw,
                 }
 
-    # 3) Head-to-head Champion (110056) vs Candidate (130056) synthesis & delta
+    # 3) Head-to-head comparison using the caller-supplied checkpoint identities
     comparison: Dict[str, Any] = {
-        "champion_step": 110056,
-        "candidate_step": 130056,
+        "champion_step": champion_step,
+        "candidate_step": candidate_step,
         "hidden_tests": "NOT RUN",
         "neural_patch_synthesis": "NOT RUN",
         "candidate_vs_champion_r6_margin_delta": None,
         "candidate_vs_champion_r7_margin_delta": None,
-        "recommendation": "KEEP_CHAMPION_110056_FOR_NOW",
+        "recommendation": f"KEEP_CHAMPION_{champion_step}_FOR_NOW",
     }
 
     if run_r6 and r6_section.get("status") not in ("BLOCKED", "NOT RUN"):
@@ -651,12 +657,16 @@ def run_baseline_comparison(
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     run_tag = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     parser = argparse.ArgumentParser(
-        description="Run identical R6 + R7 repository repair baseline comparison on Champion 110056 vs Candidate 130056."
+        description="Run identical R6 + R7 repository repair baseline comparison on caller-supplied champion and candidate checkpoints."
     )
     parser.add_argument("--champion", type=Path, default=DEFAULT_CHAMPION_PATH)
     parser.add_argument("--champion-sha256", type=str, default=DEFAULT_CHAMPION_SHA256)
     parser.add_argument("--candidate", type=Path, default=DEFAULT_CANDIDATE_PATH)
     parser.add_argument("--candidate-sha256", type=str, default=DEFAULT_CANDIDATE_SHA256)
+    parser.add_argument("--champion-step", type=int, default=110056)
+    parser.add_argument("--candidate-step", type=int, default=130056)
+    parser.add_argument("--champion-agent-id", type=str, default="zyrquen_baseline_step8500")
+    parser.add_argument("--candidate-agent-id", type=str, default="zyrquen_candidate_r1_r5")
     parser.add_argument(
         "--no-default-sha256",
         action="store_true",
@@ -700,6 +710,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         include_native_synthesis=not args.skip_native_synthesis,
         run_r6=not args.skip_r6,
         run_r7=not args.skip_r7,
+        champion_step=args.champion_step,
+        candidate_step=args.candidate_step,
+        champion_agent_id=args.champion_agent_id,
+        candidate_agent_id=args.candidate_agent_id,
     )
 
     summary = {

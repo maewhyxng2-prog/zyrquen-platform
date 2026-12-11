@@ -1111,12 +1111,14 @@ def evaluate_r7_competitive_benchmark(
     training_texts: Sequence[str] | None = None,
     candidate_checkpoint_path: str | Path | None = None,
     baseline_checkpoint_path: str | Path | None = None,
+    candidate_agent_id: str = "zyrquen_candidate_r1_r5",
+    baseline_agent_id: str = "zyrquen_baseline_step8500",
     conn: sqlite3.Connection | None = None,
     report_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """
-    Run reproducible head-to-head R7 evaluation comparing ZYRQUEN Candidate vs
-    Baseline Step8500 vs Untrained Cold V4 vs Naive Heuristic vs Localization-Only.
+    Run reproducible head-to-head R7 evaluation comparing the supplied candidate
+    and baseline checkpoint identities vs cold, naive, and localization-only controls.
     """
     t0 = time.time()
     eval_cases = list(cases) if cases is not None else build_r7_competitive_suite()
@@ -1173,13 +1175,13 @@ def evaluate_r7_competitive_benchmark(
 
     agents: list[dict[str, Any]] = [
         _run_zyrquen_agent(
-            "zyrquen_candidate_r1_r5",
+            candidate_agent_id,
             eval_cases,
             conn=conn,
             checkpoint_path=cand_ckpt,
         ),
         _run_zyrquen_agent(
-            "zyrquen_baseline_step8500",
+            baseline_agent_id,
             eval_cases,
             conn=None,
             checkpoint_path=base_ckpt,
