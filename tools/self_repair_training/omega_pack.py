@@ -73,7 +73,7 @@ def authorization_snapshot(*, requested_context: int, require_gpu: bool = True, 
     return {
         "status": "AUTHORIZED" if all(checks.values()) else "BLOCKED",
         "checks": checks,
-        "ticket": ticket or None,
+        # Raw ticket values must never be returned in status output.
         "requested_context": int(requested_context),
         "max_context": MAX_CONTEXT,
         "gpu_detail": gpu_detail,
