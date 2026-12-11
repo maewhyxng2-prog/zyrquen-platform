@@ -189,4 +189,66 @@ describe('SelfRepairPipelinePanel UI', () => {
     expect(screen.getByText(/Read-Only Web Governance/i)).toBeInTheDocument();
     expect(screen.getByText(/TIER2_TRAINING_BLOCKED_WAITING_FOR_CUDA/i)).toBeInTheDocument();
   });
+
+  it('filters verification run history by keyword and status, and triggers JSON export cleanly', async () => {
+    const overview = makeOverview();
+    overview.runs.push({
+      ...overview.runs[0],
+      id: 'srp_002',
+      repo_name: 'flask-broken',
+      lifecycle_stage: 'RESTORE',
+      verification_status: 'FAIL',
+      test_before_count: 4,
+      test_after_count: 0,
+      verified_pairs_count: 0,
+    });
+    overview.latest_run = {
+      ...overview.runs[0],
+      attempts: [
+        ...overview.runs[0].attempts,
+        {
+          parent_commit: 'eeee3333ffff',
+          child_commit: '999988887777',
+          changed_files: ['src/flask/app.py'],
+          verification: {
+            verified: false,
+            status: 'FAIL',
+            reason: 'test_after_failed',
+            test_before_count: 4,
+            test_after_count: 4,
+            before_passed: false,
+            after_passed: false,
+            regression_detected: false,
+          },
+        },
+      ],
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      return new Response(JSON.stringify(overview), { status: 200 });
+    });
+
+    render(<SelfRepairPipelinePanel token="test-token" userRole="admin" />);
+
+    await waitFor(() => {
+      expect(screen.getByText('click')).toBeInTheDocument();
+      expect(screen.getByText('flask-broken')).toBeInTheDocument();
+    });
+
+    const searchInput = screen.getByLabelText(/ค้นหาประวัติ Self-Repair Verification Run/i);
+    fireEvent.change(searchInput, { target: { value: 'flask' } });
+    expect(screen.queryByText('click')).not.toBeInTheDocument();
+    expect(screen.getByText('flask-broken')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^PASS$/i }));
+    expect(screen.getByText(/ไม่พบ Self-Repair Run ที่ตรงกับตัวกรองสถานะ PASS/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /ล้างคำค้นหา Self-Repair/i }));
+    expect(screen.getByText('click')).toBeInTheDocument();
+    expect(screen.queryByText('flask-broken')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Export JSON/i }));
+    expect(screen.getByText(/ส่งออกรายงาน Self-Repair JSON/i)).toBeInTheDocument();
+  });
 });
+

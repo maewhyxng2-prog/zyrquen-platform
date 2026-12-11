@@ -5649,14 +5649,37 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   const shouldAttachVite = options.attachVite ?? !isProductionEnv;
   if (shouldAttachVite) {
     const { createServer: createViteServer } = await import('vite');
-    const disableHmr = process.env.DISABLE_HMR === 'true';
+    const disableHmr =
+      process.env.DISABLE_HMR === 'true' || Boolean(process.env.K_SERVICE);
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
-        ...(disableHmr ? { hmr: false, ws: false } : {}),
+        ...(disableHmr ? { hmr: false, ws: false, watch: null } : {}),
       },
       appType: 'spa',
     });
+    if (disableHmr) {
+      app.get('/@vite/client', async (_req, res, next) => {
+        try {
+          const transformed = await vite.transformRequest('/@vite/client');
+          if (!transformed) {
+            next();
+            return;
+          }
+          const noWsCode = transformed.code.replace(
+            /const createWebSocketModuleRunnerTransport\s*=\s*\(([^)]*)\)\s*=>\s*\{/,
+            'const createWebSocketModuleRunnerTransport = () => ({ async connect() {}, disconnect() {}, send() {} });\nconst _unusedWebSocketModuleRunnerTransport = ($1) => {'
+          );
+          res
+            .status(200)
+            .type('application/javascript')
+            .set('Cache-Control', 'no-store')
+            .send(noWsCode);
+        } catch (err) {
+          next(err);
+        }
+      });
+    }
     app.use(vite.middlewares);
   } else if (isProductionEnv) {
     const distDir = path.resolve(__dirname, 'dist');

@@ -28,7 +28,10 @@ import {
   Square,
   Terminal,
   Trash2,
+  Volume2,
+  VolumeX,
   WifiOff,
+  X,
   XCircle,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -42,6 +45,13 @@ import {
   YAxis,
 } from 'recharts';
 import { apiRequest, ApiError } from '../lib/api';
+import {
+  downloadFormattedJson,
+  playVerificationAlertSound,
+  readAudioMutePreference,
+  writeAudioMutePreference,
+  type VerificationToastItem,
+} from '../lib/verificationAlerts';
 import type {
   RpAssistantResponse,
   RpBackupSource,
@@ -55,6 +65,7 @@ import type {
 } from '../types';
 import { CopyButton } from './CopyButton';
 import { RestoreProofPanel } from './RestoreProofPanel';
+import { VerificationToast } from './VerificationToast';
 
 export type RpTabId =
   | 'home'
@@ -215,8 +226,13 @@ export function RestoreProofControlCenter({
 
   // Jobs filter & selected run
   const [jobFilter, setJobFilter] = useState<'ALL' | RpRunStatus>('ALL');
+  const [jobSearch, setJobSearch] = useState('');
   const [selectedRunId, setSelectedRunId] = useState<string>('');
   const [evidenceSearch, setEvidenceSearch] = useState('');
+
+  // Subtle audio alert & toast state
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => readAudioMutePreference());
+  const [toast, setToast] = useState<VerificationToastItem | null>(null);
 
   // Run comparison
   const [compareRunA, setCompareRunA] = useState('');
@@ -228,6 +244,28 @@ export function RestoreProofControlCenter({
   const [workerEndpoint, setWorkerEndpoint] = useState('http://127.0.0.1:8787');
   const [workerMaxConc, setWorkerMaxConc] = useState(2);
   const [policyDraft, setPolicyDraft] = useState<RpSecurityPolicies | null>(null);
+
+  const notifyVerificationOutcome = useCallback(
+    (outcome: 'pass' | 'fail', title: string, detail: string) => {
+      playVerificationAlertSound(outcome, soundMuted);
+      setToast({
+        id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        outcome,
+        title,
+        detail,
+        timestamp: new Date().toISOString(),
+      });
+    },
+    [soundMuted]
+  );
+
+  function handleToggleSound() {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      writeAudioMutePreference(next);
+      return next;
+    });
+  }
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -293,9 +331,25 @@ export function RestoreProofControlCenter({
   );
 
   const filteredJobs = useMemo(() => {
-    if (jobFilter === 'ALL') return runs;
-    return runs.filter((r) => r.status === jobFilter);
-  }, [jobFilter, runs]);
+    const q = jobSearch.trim().toLowerCase();
+    return runs.filter((r) => {
+      if (jobFilter !== 'ALL' && r.status !== jobFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        r.run_id,
+        r.source_name,
+        r.status,
+        r.worker_id,
+        r.operator,
+        r.target_dbname,
+        r.backup_format,
+        ...r.discrepancies,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [jobFilter, jobSearch, runs]);
 
   const filteredEvidenceRuns = useMemo(() => {
     const q = evidenceSearch.trim().toLowerCase();
@@ -388,10 +442,19 @@ export function RestoreProofControlCenter({
         `/api/restoreproof/control/backups/${encodeURIComponent(backupId)}/check`,
         { method: 'POST', token }
       );
-      setActionFeedback(`ตรวจความสมบูรณ์ ${res.backup.name}: ${res.status}`);
+      const msg = `ตรวจความสมบูรณ์ ${res.backup.name}: ${res.status}`;
+      setActionFeedback(msg);
+      const passed = res.status === 'READY' || res.status === 'PASS';
+      notifyVerificationOutcome(
+        passed ? 'pass' : 'fail',
+        passed ? 'ตรวจความสมบูรณ์ Backup สำเร็จ' : `ตรวจ Backup พบสถานะ ${res.status}`,
+        msg
+      );
       await loadOverview();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'ตรวจ Backup ไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'ตรวจ Backup ไม่สำเร็จ';
+      setErrorMsg(errText);
+      notifyVerificationOutcome('fail', 'ตรวจ Backup ล้มเหลว', errText);
     } finally {
       setBusyAction(null);
     }
@@ -495,10 +558,20 @@ export function RestoreProofControlCenter({
         }
       );
       setSelectedRunId(res.run.run_id);
-      setActionFeedback(`ผลลัพธ์ ${res.run.run_id}: ${res.run.status}`);
+      const msg = `ผลลัพธ์ ${res.run.run_id}: ${res.run.status}`;
+      setActionFeedback(msg);
+      notifyVerificationOutcome(
+        res.run.status === 'PASS' ? 'pass' : 'fail',
+        res.run.status === 'PASS'
+          ? 'Backup Verification ผ่าน (PASS)'
+          : `Backup Verification ${res.run.status}`,
+        `${res.run.source_name} (${res.run.run_id})`
+      );
       await loadOverview();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'สั่ง Verification ไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'สั่ง Verification ไม่สำเร็จ';
+      setErrorMsg(errText);
+      notifyVerificationOutcome('fail', 'สั่ง Verification ล้มเหลว', errText);
     } finally {
       setBusyAction(null);
     }
@@ -537,10 +610,20 @@ export function RestoreProofControlCenter({
         }
       );
       setSelectedRunId(res.run.run_id);
-      setActionFeedback(`SQLite Isolated Restore (${res.run.run_id}): ${res.run.status}`);
+      const msg = `SQLite Isolated Restore (${res.run.run_id}): ${res.run.status}`;
+      setActionFeedback(msg);
+      notifyVerificationOutcome(
+        res.run.status === 'PASS' ? 'pass' : 'fail',
+        res.run.status === 'PASS'
+          ? 'SQLite Restore Verification ผ่าน (PASS)'
+          : `SQLite Restore ${res.run.status}`,
+        msg
+      );
       await loadOverview();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'ทดสอบ SQLite ไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'ทดสอบ SQLite ไม่สำเร็จ';
+      setErrorMsg(errText);
+      notifyVerificationOutcome('fail', 'ทดสอบ SQLite ล้มเหลว', errText);
     } finally {
       setBusyAction(null);
     }
@@ -554,16 +637,30 @@ export function RestoreProofControlCenter({
     setBusyAction('check-all-backups');
     setErrorMsg(null);
     try {
+      let readyCount = 0;
       for (const b of backups) {
-        await apiRequest(`/api/restoreproof/control/backups/${encodeURIComponent(b.id)}/check`, {
-          method: 'POST',
-          token,
-        });
+        const chk = await apiRequest<{ ok: boolean; status: string }>(
+          `/api/restoreproof/control/backups/${encodeURIComponent(b.id)}/check`,
+          {
+            method: 'POST',
+            token,
+          }
+        );
+        if (chk.status === 'READY' || chk.status === 'PASS') readyCount += 1;
       }
-      setActionFeedback(`ตรวจ SHA-256 และความสมบูรณ์ครบ ${backups.length} รายการแล้ว`);
+      const msg = `ตรวจ SHA-256 และความสมบูรณ์ครบ ${backups.length} รายการ (พร้อมใช้ ${readyCount}/${backups.length})`;
+      setActionFeedback(msg);
+      const allReady = readyCount === backups.length;
+      notifyVerificationOutcome(
+        allReady ? 'pass' : 'fail',
+        allReady ? 'ตรวจ Backup ทั้งหมดผ่านเกณฑ์' : 'พบ Backup ที่ไม่ผ่านเกณฑ์บางรายการ',
+        msg
+      );
       await loadOverview();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'ตรวจ Backup ทั้งหมดไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'ตรวจ Backup ทั้งหมดไม่สำเร็จ';
+      setErrorMsg(errText);
+      notifyVerificationOutcome('fail', 'ตรวจ Backup ทั้งหมดล้มเหลว', errText);
     } finally {
       setBusyAction(null);
     }
@@ -599,10 +696,18 @@ export function RestoreProofControlCenter({
         }
       );
       setSelectedRunId(res.run.run_id);
-      setActionFeedback(`รันซ้ำสำเร็จ -> ${res.run.run_id} (${res.run.status})`);
+      const msg = `รันซ้ำสำเร็จ -> ${res.run.run_id} (${res.run.status})`;
+      setActionFeedback(msg);
+      notifyVerificationOutcome(
+        res.run.status === 'PASS' ? 'pass' : 'fail',
+        res.run.status === 'PASS' ? 'Retry Verification ผ่าน (PASS)' : `Retry Verification ${res.run.status}`,
+        msg
+      );
       await loadOverview();
     } catch (err) {
-      setErrorMsg(err instanceof ApiError ? err.message : 'รันซ้ำไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'รันซ้ำไม่สำเร็จ';
+      setErrorMsg(errText);
+      notifyVerificationOutcome('fail', 'รันซ้ำไม่สำเร็จ', errText);
     } finally {
       setBusyAction(null);
     }
@@ -706,13 +811,8 @@ export function RestoreProofControlCenter({
   }
 
   function handleExportJson(run: RpRunDetail) {
-    const blob = new Blob([JSON.stringify(run, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `restoreproof_${run.run_id}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadFormattedJson(`restoreproof_${run.run_id}.json`, run);
+    setActionFeedback(`ส่งออกหลักฐาน JSON สำหรับ ${run.run_id} เรียบร้อย`);
   }
 
   function handleExportPdf(run: RpRunDetail) {
@@ -783,6 +883,20 @@ export function RestoreProofControlCenter({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-pressed={!soundMuted}
+            aria-label={soundMuted ? 'เปิดเสียงแจ้งเตือน' : 'ปิดเสียงแจ้งเตือน'}
+            className="flex min-h-[44px] items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] transition-colors hover:border-[var(--color-accent)]"
+          >
+            {soundMuted ? (
+              <VolumeX className="h-4 w-4 text-[var(--color-text-muted)]" />
+            ) : (
+              <Volume2 className="h-4 w-4 text-[var(--color-accent)]" />
+            )}
+            <span>{soundMuted ? 'ปิดเสียง' : 'เสียงแจ้งเตือน'}</span>
+          </button>
           <button
             type="button"
             onClick={() => void loadOverview()}
@@ -1692,31 +1806,80 @@ export function RestoreProofControlCenter({
       {/* TAB 5: Job Queue & Runs */}
       {activeTab === 'jobs' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
-            <div className="flex flex-wrap gap-1.5">
-              {(['ALL', 'PASS', 'FAIL', 'BLOCKED', 'RUNNING', 'CANCELLED'] as const).map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  onClick={() => setJobFilter(st)}
-                  className={`min-h-[38px] rounded-xl px-3 font-mono text-xs font-semibold ${
-                    jobFilter === st
-                      ? 'bg-[var(--color-primary)] text-white'
-                      : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
-                  }`}
-                >
-                  {st}
-                </button>
-              ))}
+          <div className="space-y-3 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                <input
+                  type="search"
+                  value={jobSearch}
+                  onChange={(e) => setJobSearch(e.target.value)}
+                  aria-label="ค้นหาประวัติ Verification Run"
+                  placeholder="ค้นหา Run ID, ชื่อ Backup, worker, operator, target DB หรือข้อขัดแย้ง..."
+                  className="min-h-[40px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] pr-9 pl-9 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
+                />
+                {jobSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setJobSearch('')}
+                    aria-label="ล้างคำค้นหา"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <span className="font-mono text-xs text-[var(--color-text-secondary)] tabular-nums">
+                แสดง {filteredJobs.length} จาก {runs.length} งาน
+              </span>
             </div>
-            <span className="font-mono text-xs text-[var(--color-text-secondary)] tabular-nums">
-              แสดง {filteredJobs.length} จาก {runs.length} งาน
-            </span>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="ตัวกรองสถานะ Verification Run">
+                {(['ALL', 'PASS', 'FAIL', 'BLOCKED', 'RUNNING', 'CANCELLED'] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setJobFilter(st)}
+                    aria-pressed={jobFilter === st}
+                    className={`min-h-[36px] rounded-xl px-3 font-mono text-xs font-semibold ${
+                      jobFilter === st
+                        ? 'bg-[var(--color-primary)] text-white'
+                        : 'border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)]'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                disabled={filteredJobs.length === 0}
+                onClick={() =>
+                  downloadFormattedJson(
+                    `restoreproof_history_${jobFilter.toLowerCase()}.json`,
+                    {
+                      exported_at: new Date().toISOString(),
+                      status_filter: jobFilter,
+                      search_query: jobSearch || null,
+                      count: filteredJobs.length,
+                      runs: filteredJobs,
+                    }
+                  )
+                }
+                className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] disabled:opacity-45"
+              >
+                <Download className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+                <span>Export Filtered JSON</span>
+              </button>
+            </div>
           </div>
 
           {filteredJobs.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-[var(--color-border)] p-8 text-center text-xs text-[var(--color-text-secondary)]">
-              ไม่พบงานในสถานะ {jobFilter}
+              ไม่พบงานที่ตรงกับตัวกรองสถานะ {jobFilter}
+              {jobSearch ? ` และคำค้น "${jobSearch}"` : ''}
             </div>
           ) : (
             <div className="space-y-3">
@@ -1765,6 +1928,24 @@ export function RestoreProofControlCenter({
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>Retry</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExportJson(r)}
+                        aria-label={`Export JSON ${r.run_id}`}
+                        className="flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleExportPdf(r)}
+                        aria-label={`Export PDF ${r.run_id}`}
+                        className="flex min-h-[38px] items-center gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-primary)]"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>PDF</span>
                       </button>
                       <button
                         type="button"
@@ -2210,6 +2391,8 @@ export function RestoreProofControlCenter({
           </section>
         </div>
       )}
+
+      <VerificationToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   Archive,
   CheckCircle2,
   Clock,
+  Download,
   FileCheck2,
   FolderUp,
   Loader2,
@@ -13,8 +14,11 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Volume2,
+  VolumeX,
   XCircle,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import {
   Bar,
   BarChart,
@@ -25,11 +29,19 @@ import {
   YAxis,
 } from 'recharts';
 import { apiRequest, ApiError } from '../lib/api';
+import {
+  downloadFormattedJson,
+  playVerificationAlertSound,
+  readAudioMutePreference,
+  writeAudioMutePreference,
+  type VerificationToastItem,
+} from '../lib/verificationAlerts';
 import type {
   RestoreProofStepStatus,
   RestoreProofUiPayload,
 } from '../types';
 import { CopyButton } from './CopyButton';
+import { VerificationToast } from './VerificationToast';
 
 const EMPTY_LIVE_PAYLOAD: RestoreProofUiPayload = {
   schema_version: '1.0.0',
@@ -240,6 +252,8 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
   const [error, setError] = useState<string | null>(null);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
   const [showCustomForm, setShowCustomForm] = useState(false);
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => readAudioMutePreference());
+  const [toast, setToast] = useState<VerificationToastItem | null>(null);
 
   const [bundleSourceName, setBundleSourceName] = useState('custom-service-backup.zip');
   const [bundleTamper, setBundleTamper] = useState<TamperSimulation>('none');
@@ -257,6 +271,25 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
   ]);
 
   const jsonUploadRef = useRef<HTMLInputElement | null>(null);
+
+  function notifyVerificationOutcome(outcome: 'pass' | 'fail', title: string, detail: string) {
+    playVerificationAlertSound(outcome, soundMuted);
+    setToast({
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      outcome,
+      title,
+      detail,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  function handleToggleSound() {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      writeAudioMutePreference(next);
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -307,12 +340,19 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
         setLiveBackup(res.ui_payload);
         setPayload(res.ui_payload);
         const passed = res.reports.filter((r) => r.overall_passed).length;
-        setStatusNotice(
-          `รันการตรวจสอบจริงใน Sandbox เสร็จสิ้น (${res.reports.length} รอบ · ผ่าน ${passed}/${res.reports.length})`
+        const allPassed = res.reports.length > 0 && passed === res.reports.length;
+        const msg = `รันการตรวจสอบจริงใน Sandbox เสร็จสิ้น (${res.reports.length} รอบ · ผ่าน ${passed}/${res.reports.length})`;
+        setStatusNotice(msg);
+        notifyVerificationOutcome(
+          allPassed ? 'pass' : 'fail',
+          allPassed ? 'การตรวจสอบ Backup ผ่าน (PASS)' : 'ตรวจพบปัญหาการกู้คืน Backup (FAIL)',
+          msg
         );
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'รันการตรวจสอบ RestoreProof ไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'รันการตรวจสอบ RestoreProof ไม่สำเร็จ';
+      setError(errText);
+      notifyVerificationOutcome('fail', 'การตรวจสอบ Backup ล้มเหลว', errText);
     } finally {
       setRunningAction(null);
     }
@@ -350,14 +390,22 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
       if (res.ui_payload) {
         setLiveBackup(res.ui_payload);
         setPayload(res.ui_payload);
-        setStatusNotice(
+        const msg = res.report.overall_passed
+          ? 'ตรวจสอบชุด Backup กำหนดเองเสร็จสิ้น: ผ่านทุกเกณฑ์ใน Sandbox'
+          : 'ตรวจสอบชุด Backup กำหนดเองเสร็จสิ้น: พบความคลาดเคลื่อนตามหลักฐานจริง';
+        setStatusNotice(msg);
+        notifyVerificationOutcome(
+          res.report.overall_passed ? 'pass' : 'fail',
           res.report.overall_passed
-            ? 'ตรวจสอบชุด Backup กำหนดเองเสร็จสิ้น: ผ่านทุกเกณฑ์ใน Sandbox'
-            : 'ตรวจสอบชุด Backup กำหนดเองเสร็จสิ้น: พบความคลาดเคลื่อนตามหลักฐานจริง'
+            ? 'Backup กำหนดเองผ่านการตรวจสอบ (PASS)'
+            : 'Backup กำหนดเองไม่ผ่านการตรวจสอบ (FAIL)',
+          msg
         );
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'ตรวจสอบชุด Backup กำหนดเองไม่สำเร็จ');
+      const errText = err instanceof ApiError ? err.message : 'ตรวจสอบชุด Backup กำหนดเองไม่สำเร็จ';
+      setError(errText);
+      notifyVerificationOutcome('fail', 'ตรวจสอบชุด Backup ล้มเหลว', errText);
     } finally {
       setRunningAction(null);
     }
@@ -414,6 +462,72 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
       setPayload(DEMO_FIXTURE_PAYLOAD);
       setStatusNotice(null);
     }
+  }
+
+  function handleExportReportJson() {
+    const runSlug = payload.latest_run?.run_id || 'report';
+    downloadFormattedJson(`restoreproof_${runSlug}.json`, {
+      exported_at: new Date().toISOString(),
+      ...payload,
+    });
+    setStatusNotice(`ส่งออกรายงาน JSON (${runSlug}) เรียบร้อย`);
+  }
+
+  function handleExportReportPdf() {
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    let y = 46;
+    const writeLine = (text: string, size = 10, bold = false) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFontSize(size);
+      const wrapped = doc.splitTextToSize(text, 500);
+      for (const line of wrapped) {
+        if (y > 780) {
+          doc.addPage();
+          y = 46;
+        }
+        doc.text(String(line), 46, y);
+        y += size + 5;
+      }
+    };
+
+    const runSlug = payload.latest_run?.run_id || 'unverified';
+    writeLine('RealityCheck - RestoreProof Verification Report', 15, true);
+    writeLine(`Mode: ${payload.is_demo ? 'DEMO FIXTURE' : 'LIVE VERIFICATION'} | Generated: ${payload.generated_at}`);
+    writeLine(
+      `Summary: Runs=${payload.summary.total_runs} | Passed=${payload.summary.passed_runs} | Failed=${payload.summary.failed_runs} | PassRate=${payload.summary.pass_rate_pct ?? 'N/A'}%`
+    );
+    y += 6;
+    if (payload.latest_run) {
+      writeLine(`Latest Run: ${payload.latest_run.run_id} [${payload.latest_run.status.toUpperCase()}]`, 12, true);
+      writeLine(`Source: ${payload.latest_run.source_name} | Checked: ${payload.latest_run.checked_at}`);
+      writeLine(`Size: ${payload.latest_run.data_size_label || '-'} | Duration: ${payload.latest_run.duration_label || '-'}`);
+      writeLine(`Headline: ${payload.latest_run.headline}`);
+    }
+    if (payload.technical_details) {
+      y += 6;
+      writeLine('Technical Details:', 12, true);
+      writeLine(`Type: ${payload.technical_details.backup_type} | Integrity: ${payload.technical_details.data_integrity_label}`);
+      writeLine(`SHA-256: ${payload.technical_details.checksum_sha256 || '-'}`);
+      writeLine(`Service Status: ${payload.technical_details.service_status}`);
+    }
+    if (payload.steps.length > 0) {
+      y += 6;
+      writeLine('Verification Steps:', 12, true);
+      for (const st of payload.steps) {
+        writeLine(`- [${st.status.toUpperCase()}] ${st.step_key} (${st.duration_label || '-'}): ${st.detail}`);
+      }
+    }
+    if (payload.latest_run?.discrepancies.length) {
+      y += 6;
+      writeLine('Discrepancies Detected:', 12, true);
+      for (const d of payload.latest_run.discrepancies) {
+        writeLine(`* ${d}`);
+      }
+    }
+    y += 6;
+    writeLine(`Reliability Score: ${payload.reliability.score_label || 'UNVERIFIED'} (${payload.reliability.computation_rule})`, 11, true);
+    doc.save(`restoreproof_${runSlug}.pdf`);
+    setStatusNotice(`ส่งออกรายงาน PDF (${runSlug}) เรียบร้อย`);
   }
 
   const totalRuns = payload.summary.total_runs;
@@ -513,6 +627,41 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
             >
               <Plus className="h-4 w-4 text-[var(--color-primary)]" />
               <span>ทดสอบชุดไฟล์กำหนดเอง</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-pressed={!soundMuted}
+              aria-label={soundMuted ? 'เปิดเสียงแจ้งเตือน' : 'ปิดเสียงแจ้งเตือน'}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] whitespace-nowrap shrink-0"
+            >
+              {soundMuted ? (
+                <VolumeX className="h-4 w-4 text-[var(--color-text-muted)]" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-[var(--color-accent)]" />
+              )}
+              <span>{soundMuted ? 'ปิดเสียง' : 'เสียงแจ้งเตือน'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isUnverified}
+              onClick={handleExportReportJson}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-accent)] disabled:opacity-45 whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <span>Export JSON</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isUnverified}
+              onClick={handleExportReportPdf}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] hover:border-[var(--color-primary)] disabled:opacity-45 whitespace-nowrap shrink-0"
+            >
+              <Download className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+              <span>Export PDF</span>
             </button>
 
             <button
@@ -1212,6 +1361,8 @@ export function RestoreProofPanel({ token }: RestoreProofPanelProps) {
           </div>
         )}
       </section>
+
+      <VerificationToast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );
 }

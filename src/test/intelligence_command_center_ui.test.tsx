@@ -399,13 +399,14 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     expect(step10056Calls).toHaveLength(1);
     govView.unmount();
 
-    // 4. AppShell exposes all 7 Engineering Platform workspaces
+    // 4. AppShell exposes unified minimal 6-item Engineering navigation
     render(
       <AppShell
         activeScreen="overview"
         activeSettingsTab="account"
         screenTitle="Web Command Center"
         user={{ id: 'u1', email: 'admin@zyrquen.local', display_name: 'Admin', role: 'admin', created_at: '2026-12-09T00:00:00Z' }}
+        sidebarCollapsed={false}
         onNavigate={vi.fn()}
         onBack={vi.fn()}
         onOpenProfile={vi.fn()}
@@ -413,15 +414,14 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
         <div>Body</div>
       </AppShell>
     );
-    const engNav = screen.getByRole('navigation', { name: 'Engineering Platform' });
-    expect(Array.from(engNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
-      'Command Center',
-      'Repository Workspace',
-      'Code Diff Viewer',
-      'Workflow Orchestrator',
-      'Evidence Center',
-      'Governance Console',
-      'Verified Memory',
+    const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
+    expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
+      'Home',
+      'Repair',
+      'Training',
+      'Monitor',
+      'Security',
+      'Settings',
     ]);
   });
 

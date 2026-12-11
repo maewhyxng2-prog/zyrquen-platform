@@ -5,21 +5,35 @@ import {
   CheckCircle2,
   Clock3,
   Cpu,
+  Download,
   FolderGit2,
   Lock,
   RefreshCw,
+  Search,
   ShieldCheck,
   Terminal,
   TestTube2,
+  Volume2,
+  VolumeX,
+  X,
   XCircle,
 } from 'lucide-react';
+import { jsPDF } from 'jspdf';
 import { apiRequest, ApiError } from '../lib/api';
+import {
+  downloadFormattedJson,
+  playVerificationAlertSound,
+  readAudioMutePreference,
+  writeAudioMutePreference,
+  type VerificationToastItem,
+} from '../lib/verificationAlerts';
 import type {
   LifecycleStage,
   SelfRepairOverviewResponse,
   SelfRepairVerificationStatus,
   UserRole,
 } from '../types';
+import { VerificationToast } from './VerificationToast';
 
 export type SelfRepairSectionTab =
   | 'mining'
@@ -51,6 +65,22 @@ const LIFECYCLE_FILTERS: Array<'ALL' | LifecycleStage> = [
   'RESTORE',
 ];
 
+type VerificationStatusFilter = 'ALL' | 'PASS' | 'FAIL' | 'BLOCKED' | 'UNVERIFIED' | 'NOT RUN';
+
+const VERIFICATION_STATUS_FILTERS: VerificationStatusFilter[] = [
+  'ALL',
+  'PASS',
+  'FAIL',
+  'BLOCKED',
+  'UNVERIFIED',
+  'NOT RUN',
+];
+
+function normalizeVerificationStatus(raw: string | null | undefined): string {
+  const norm = String(raw || 'UNVERIFIED').trim().toUpperCase().replace(/_/g, ' ');
+  return norm;
+}
+
 function StatusMark({ status }: { status: SelfRepairVerificationStatus | string }) {
   const norm = String(status || 'UNVERIFIED').toUpperCase();
   const isOk = norm === 'PASS' || norm === 'READY' || norm === 'VERIFIED' || norm === 'AUTHORIZED';
@@ -81,11 +111,23 @@ export function SelfRepairPipelinePanel({
 }: SelfRepairPipelinePanelProps) {
   const [section, setSection] = useState<SelfRepairSectionTab>(initialSection);
   const [lifecycleFilter, setLifecycleFilter] = useState<'ALL' | LifecycleStage>('ALL');
+  const [historySearch, setHistorySearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<VerificationStatusFilter>('ALL');
   const [data, setData] = useState<SelfRepairOverviewResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [probingEnv, setProbingEnv] = useState(false);
   const [probeMessage, setProbeMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [soundMuted, setSoundMuted] = useState<boolean>(() => readAudioMutePreference());
+  const [toast, setToast] = useState<VerificationToastItem | null>(null);
+
+  function handleToggleSound() {
+    setSoundMuted((prev) => {
+      const next = !prev;
+      writeAudioMutePreference(next);
+      return next;
+    });
+  }
 
   const loadOverview = useCallback(async () => {
     if (!token) return;
@@ -144,18 +186,159 @@ export function SelfRepairPipelinePanel({
           body: { targetPath: '.' },
         }
       );
-      setProbeMessage(`Environment Probe (${res.target_path}): ${res.status}`);
+      const msg = `Environment Probe (${res.target_path}): ${res.status}`;
+      setProbeMessage(msg);
+      const isPass = String(res.status).toUpperCase() === 'READY' || String(res.status).toUpperCase() === 'PASS';
+      playVerificationAlertSound(isPass ? 'pass' : 'fail', soundMuted);
+      setToast({
+        id: `${Date.now()}_probe`,
+        outcome: isPass ? 'pass' : 'fail',
+        title: isPass ? 'Workspace Environment พร้อมทำงาน' : `Environment Probe: ${res.status}`,
+        detail: msg,
+        timestamp: new Date().toISOString(),
+      });
       await loadOverview();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Environment probe failed');
+      const errText = err instanceof ApiError ? err.message : 'Environment probe failed';
+      setError(errText);
+      playVerificationAlertSound('fail', soundMuted);
+      setToast({
+        id: `${Date.now()}_probe_err`,
+        outcome: 'fail',
+        title: 'Environment Probe ล้มเหลว',
+        detail: errText,
+        timestamp: new Date().toISOString(),
+      });
     } finally {
       setProbingEnv(false);
     }
   };
 
-  const runs = data?.runs || [];
+  const runs = useMemo(() => data?.runs || [], [data]);
   const latestRun = data?.latest_run || null;
   const attempts = useMemo(() => latestRun?.attempts || [], [latestRun]);
+
+  const filteredRuns = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return runs.filter((run) => {
+      const normStatus = normalizeVerificationStatus(run.verification_status);
+      if (statusFilter !== 'ALL' && normStatus !== statusFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        run.id,
+        run.repo_name,
+        run.repo_path,
+        run.lifecycle_stage,
+        run.verification_status,
+        run.backend,
+        run.manifest_sha256 || '',
+        run.created_by,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [historySearch, runs, statusFilter]);
+
+  const filteredAttempts = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return attempts.filter((att) => {
+      const normStatus = normalizeVerificationStatus(att.verification.status);
+      if (statusFilter !== 'ALL' && normStatus !== statusFilter) return false;
+      if (!q) return true;
+      const haystack = [
+        att.parent_commit,
+        att.child_commit,
+        att.changed_files.join(' '),
+        att.verification.reason,
+        att.verification.status,
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [attempts, historySearch, statusFilter]);
+
+  function handleExportJson() {
+    if (!data) return;
+    downloadFormattedJson('zyrquen_self_repair_verification_report.json', {
+      schema: 'zyrquen.self-repair-verification-report.v1',
+      exported_at: new Date().toISOString(),
+      lifecycle_filter: lifecycleFilter,
+      status_filter: statusFilter,
+      search_query: historySearch || null,
+      summary: data.summary,
+      workspace_environment: data.workspace_environment,
+      training_monitor: {
+        active_backend: data.training_monitor.active_backend,
+        fallback_to_cpu_allowed: data.training_monitor.fallback_to_cpu_allowed,
+        cuda_probe: data.training_monitor.cuda_probe,
+        checkpoints: data.training_monitor.checkpoints,
+      },
+      security_status: data.security_status,
+      runs: filteredRuns,
+      latest_run_attempts: filteredAttempts,
+    });
+    setProbeMessage(`ส่งออกรายงาน Self-Repair JSON (${filteredRuns.length} รอบ) เรียบร้อย`);
+  }
+
+  function handleExportPdf() {
+    if (!data) return;
+    const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    let y = 46;
+    const writeLine = (text: string, size = 10, bold = false) => {
+      doc.setFont('helvetica', bold ? 'bold' : 'normal');
+      doc.setFontSize(size);
+      const wrapped = doc.splitTextToSize(text, 500);
+      for (const line of wrapped) {
+        if (y > 780) {
+          doc.addPage();
+          y = 46;
+        }
+        doc.text(String(line), 46, y);
+        y += size + 5;
+      }
+    };
+
+    writeLine('ZYRQUEN - Self-Repair Verification & Test Results Report', 15, true);
+    writeLine(
+      `Exported: ${new Date().toISOString()} | Lifecycle: ${lifecycleFilter} | Status Filter: ${statusFilter}`
+    );
+    y += 4;
+    writeLine(
+      `Summary: Runs=${data.summary.total_runs} | Commits=${data.summary.commits_seen} | Candidates=${data.summary.candidate_commits} | FilteredTestOnly=${data.summary.filtered_test_only_commits}`,
+      10,
+      true
+    );
+    writeLine(
+      `Tests: TEST_BEFORE=${data.summary.test_before_total} | TEST_AFTER=${data.summary.test_after_total} | VerifiedPairs=${data.summary.verified_pairs_total} | PASS=${data.summary.pass_count} | FAIL=${data.summary.fail_count} | BLOCKED=${data.summary.blocked_count}`
+    );
+    writeLine(
+      `Backend: ${data.training_monitor.active_backend} | CUDA Available: ${data.training_monitor.cuda_probe.cuda_available} (${data.training_monitor.cuda_probe.detail})`
+    );
+    y += 6;
+    writeLine(`Verification Run History (${filteredRuns.length} matched):`, 12, true);
+    if (filteredRuns.length === 0) {
+      writeLine('- No verification runs matching current filters.');
+    } else {
+      for (const run of filteredRuns.slice(0, 25)) {
+        writeLine(
+          `- [${run.verification_status}] ${run.repo_name} (${run.lifecycle_stage}) | BEFORE=${run.test_before_count} | AFTER=${run.test_after_count} | Verified=${run.verified_pairs_count} | ${run.created_at}`
+        );
+      }
+    }
+    if (filteredAttempts.length > 0) {
+      y += 6;
+      writeLine(`Latest Run Test Attempts (${filteredAttempts.length} matched):`, 12, true);
+      for (const att of filteredAttempts.slice(0, 25)) {
+        writeLine(
+          `- [${att.verification.status}] ${att.parent_commit.slice(0, 8)} -> ${att.child_commit.slice(0, 8)} | BEFORE=${att.verification.test_before_count} AFTER=${att.verification.test_after_count} | ${att.verification.reason} | Files: ${att.changed_files.join(', ') || '-'}`
+        );
+      }
+    }
+    doc.save('zyrquen_self_repair_verification_report.pdf');
+    setProbeMessage(`ส่งออกรายงาน Self-Repair PDF (${filteredRuns.length} รอบ) เรียบร้อย`);
+  }
 
   if (!token) {
     return (
@@ -206,6 +389,41 @@ export function SelfRepairPipelinePanel({
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={handleToggleSound}
+            aria-pressed={!soundMuted}
+            aria-label={soundMuted ? 'เปิดเสียงแจ้งเตือน' : 'ปิดเสียงแจ้งเตือน'}
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]"
+          >
+            {soundMuted ? (
+              <VolumeX className="h-3 w-3 text-[var(--color-text-muted)]" aria-hidden="true" />
+            ) : (
+              <Volume2 className="h-3 w-3 text-[var(--color-accent)]" aria-hidden="true" />
+            )}
+            <span>{soundMuted ? 'ปิดเสียง' : 'เสียง'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!data}
+            onClick={handleExportJson}
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-accent)]/60 disabled:opacity-45"
+          >
+            <Download className="h-3 w-3 text-[var(--color-accent)]" aria-hidden="true" />
+            <span>Export JSON</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!data}
+            onClick={handleExportPdf}
+            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-[11px] font-medium text-[var(--color-text)] hover:border-[var(--color-primary)]/60 disabled:opacity-45"
+          >
+            <Download className="h-3 w-3 text-[var(--color-primary)]" aria-hidden="true" />
+            <span>Export PDF</span>
+          </button>
 
           <button
             type="button"
@@ -263,6 +481,60 @@ export function SelfRepairPipelinePanel({
         </div>
       ) : data && (
         <>
+          {(section === 'mining' || section === 'verification') && (
+            <div className="space-y-2.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    aria-label="ค้นหาประวัติ Self-Repair Verification Run"
+                    placeholder="ค้นหาชื่อ repo, commit SHA, ไฟล์ที่แก้, backend, หรือเหตุผล..."
+                    className="h-8 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] pr-8 pl-8 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
+                  />
+                  {historySearch && (
+                    <button
+                      type="button"
+                      onClick={() => setHistorySearch('')}
+                      aria-label="ล้างคำค้นหา Self-Repair"
+                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+                <span className="font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                  {section === 'mining'
+                    ? `แสดง ${filteredRuns.length} / ${runs.length} runs`
+                    : `แสดง ${filteredAttempts.length} / ${attempts.length} attempts`}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="ตัวกรองสถานะ Verification">
+                {VERIFICATION_STATUS_FILTERS.map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    aria-pressed={statusFilter === st}
+                    onClick={() => setStatusFilter(st)}
+                    className={`rounded-lg px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors ${
+                      statusFilter === st
+                        ? 'bg-[var(--color-accent)] text-white'
+                        : 'border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* 1. MINING DASHBOARD */}
           {section === 'mining' && (
             <div className="space-y-3">
@@ -303,6 +575,11 @@ export function SelfRepairPipelinePanel({
                   <code className="font-mono text-[var(--color-text)]">omega_pack.py mine --record-db</code>{' '}
                   ข้อมูลจริงจะปรากฏที่นี่โดยอัตโนมัติ
                 </div>
+              ) : filteredRuns.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center text-xs text-[var(--color-text-secondary)]">
+                  ไม่พบ Self-Repair Run ที่ตรงกับตัวกรองสถานะ {statusFilter}
+                  {historySearch ? ` และคำค้น "${historySearch}"` : ''}
+                </div>
               ) : (
                 <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                   <table className="w-full text-left text-xs">
@@ -318,7 +595,7 @@ export function SelfRepairPipelinePanel({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--color-border)]/60 font-mono text-[11px] tabular-nums">
-                      {runs.slice(0, 10).map((run) => (
+                      {filteredRuns.slice(0, 20).map((run) => (
                         <tr key={run.id}>
                           <td className="px-3 py-2 text-[var(--color-text)]">{run.repo_name}</td>
                           <td className="px-3 py-2 text-[var(--color-accent)]">{run.lifecycle_stage}</td>
@@ -365,9 +642,14 @@ export function SelfRepairPipelinePanel({
                 <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs text-[var(--color-text-secondary)]">
                   ยังไม่มีรายละเอียด verification attempt ในรอบล่าสุด
                 </div>
+              ) : filteredAttempts.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-center text-xs text-[var(--color-text-secondary)]">
+                  ไม่พบ verification attempt ที่ตรงกับตัวกรองสถานะ {statusFilter}
+                  {historySearch ? ` และคำค้น "${historySearch}"` : ''}
+                </div>
               ) : (
                 <div className="divide-y divide-[var(--color-border)]/60 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3">
-                  {attempts.slice(0, 12).map((att, idx) => (
+                  {filteredAttempts.slice(0, 20).map((att, idx) => (
                     <div key={`${att.child_commit}-${idx}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
                       <div className="min-w-0">
                         <p className="font-mono text-[11px] font-semibold text-[var(--color-text)]">
@@ -602,6 +884,8 @@ export function SelfRepairPipelinePanel({
           )}
         </>
       )}
+
+      <VerificationToast toast={toast} onDismiss={() => setToast(null)} />
     </section>
   );
 }
