@@ -321,7 +321,9 @@ def _diagnose_failure(
     )
 
     ranked = r4_res.get("ranked_candidates") or []
-    if r4_res.get("ok") and r4_res.get("selected_patch"):
+    # Deterministic diagnosis is grounded in the observed traceback and test
+    # contract. Native ranking must not override a verified deterministic patch.
+    if not diag.get("patch") and r4_res.get("ok") and r4_res.get("selected_patch"):
         diag["patch"] = r4_res["selected_patch"]
         diag["repairable"] = True
         if not diag.get("target_file") and ranked:
