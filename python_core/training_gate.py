@@ -8,6 +8,7 @@ consumed (single use) only after every check passes. Nothing here issues tickets
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -69,3 +70,28 @@ def require_training_authorization(
     return gov.verify_and_consume_by_id(
         str(approval_id).strip(), expected_action_type=ACTION, expected_scope=expected
     )
+
+
+def gate_or_block(
+    *,
+    approval_id: Optional[str],
+    approval_db: Optional[str | Path],
+    data_path: Optional[str | Path],
+    base_checkpoint_sha256: Optional[str] = None,
+    secret: Optional[str] = None,
+) -> Optional[int]:
+    """CLI helper: return None when authorized (ticket consumed), else print BLOCKED JSON and return 2."""
+    try:
+        if not data_path or not Path(data_path).is_file():
+            raise ApprovalViolationError(f"BLOCKED: training data file not found: {data_path}")
+        require_training_authorization(
+            approval_id=approval_id,
+            store_db=approval_db,
+            data_sha256=sha256_file(data_path),
+            base_checkpoint_sha256=base_checkpoint_sha256,
+            secret=secret,
+        )
+    except ApprovalViolationError as exc:
+        print(json.dumps({"ok": False, "status": "BLOCKED", "reason": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    return None
