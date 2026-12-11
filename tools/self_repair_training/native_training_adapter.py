@@ -144,29 +144,17 @@ def _consume_tier2_approval(
     *,
     db_path: Path,
     approval_id: str,
-    run_id: str,
-    step_key: str,
     manifest_sha256: str,
 ) -> dict[str, Any]:
-    secret = os.environ.get("ZYRQUEN_APPROVAL_SECRET", "").strip()
-    if len(secret) < 32:
-        raise PermissionError("BLOCKED: explicit ZYRQUEN_APPROVAL_SECRET is required")
+    # Reuse the repository's canonical gate: exact training_scope binding,
+    # explicit secret, HMAC verification, expiry check and single-use consume.
+    from training_gate import require_training_authorization
 
-    from apps.core.workflow.governance import WorkflowGovernance
-    from apps.core.workflow.store import WorkflowStore
-
-    store = WorkflowStore(db_path)
-    governance = WorkflowGovernance(
-        store, approval_secret=secret, require_explicit_secret=True
+    return require_training_authorization(
+        approval_id=approval_id,
+        store_db=db_path,
+        data_sha256=manifest_sha256,
     )
-    return governance.verify_and_consume_by_id(
-        approval_id,
-        expected_action_type="training.execute",
-        expected_scope=manifest_sha256,
-        expected_run_id=run_id,
-        expected_step_key=step_key,
-    )
-
 
 def ingest_and_train(
     *,
@@ -203,8 +191,6 @@ def ingest_and_train(
     approval = _consume_tier2_approval(
         db_path=Path(db_path),
         approval_id=approval_id,
-        run_id=run_id,
-        step_key=step_key,
         manifest_sha256=manifest_sha,
     )
 
@@ -325,7 +311,7 @@ def main() -> int:
             dataset_dir=args.dataset_dir,
             conn=conn,
             checkpoint_dir=zyrquen_core.CHECKPOINT_DIR,
-            db_path=zyrquen_core.DB_PATH,
+            db_path=zyrquen_core.DATA_DIR / "workflow_governance.db",
             approval_id=args.approval_id,
             run_id=args.run_id,
             step_key=args.step_key,
