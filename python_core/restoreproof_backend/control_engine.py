@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -594,8 +595,10 @@ def execute_verification_run(
     if record.backup_format == "postgresql_custom":
         record.logs_tail.append(f"[START] PostgreSQL verification -> {record.target_dbname} ({record.isolation_mode})")
         store.save(record)
+        # Verify on a private copy: the store keeps handing out the live record to API readers,
+        # so mutating it in place would publish PASS/FAIL before store.save() persists it.
         updated = execute_postgresql_verification(
-            record=record, pg_host=pg_host, pg_port=pg_port, pg_user=pg_user
+            record=copy.deepcopy(record), pg_host=pg_host, pg_port=pg_port, pg_user=pg_user
         )
         if cancel_ev and cancel_ev.is_set():
             updated = _finalize_cancelled(updated, t_start)
