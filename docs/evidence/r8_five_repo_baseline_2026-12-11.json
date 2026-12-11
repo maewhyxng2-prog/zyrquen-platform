@@ -1,0 +1,60 @@
+{
+  "schema": "zyrquen.r8.external_repo_test_baseline.v1",
+  "classification": "EXTERNAL_REPO_TEST_BASELINE_NOT_REPAIR_BENCHMARK",
+  "provenance": "USER_REPORTED_COLAB_OUTPUT_NOT_INDEPENDENTLY_VERIFIED",
+  "created_at": "2026-12-11T06:32:17.360150+00:00",
+  "python": "3.13.18",
+  "repo_count": 5,
+  "passed": 1,
+  "failed_or_blocked": 4,
+  "patches_applied": 0,
+  "pushes_performed": 0,
+  "overall_status": "PARTIAL_OR_FAILED",
+  "evidence_dir": "/content/zyrquen_r8_five_repo_evidence_v3",
+  "repositories": [
+    {
+      "name": "flask",
+      "status": "TESTS_FAIL",
+      "head": "49943b5a94413a530761350f04e896f76e8d620e",
+      "pytest_exit": 1
+    },
+    {
+      "name": "requests",
+      "status": "TESTS_FAIL",
+      "head": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+      "pytest_exit": 1
+    },
+    {
+      "name": "httpx",
+      "status": "TESTS_FAIL",
+      "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "pytest_exit": 1
+    },
+    {
+      "name": "click",
+      "status": "TESTS_PASS",
+      "head": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+      "pytest_exit": 0
+    },
+    {
+      "name": "attrs",
+      "status": "TESTS_FAIL",
+      "head": "024bf0140284fa1c8134d3b0e2d950438c54ee4a",
+      "pytest_exit": 4
+    }
+  ],
+  "sha256sums": {
+    "attrs.json": "2a8d502b4ffb2623a10d5084e70537b7f70f355da76acdcc8b4bbfd9b99e38ab",
+    "batch_summary.json": "1dccdf63645b81369b71aefa406e08e9585a3088a9e540ea0fbb17c6bbeda76e",
+    "click.json": "9ae6b6a68798d7015728fcddcd8d96173eab9294a2eb79be7b00feca85b7500d",
+    "flask.json": "b818224f41287892fb17b27525c254fd1057dc34c6ad08c1f3ebd4283576e7d6",
+    "httpx.json": "723af2e7347d25055901eb8d5326116ce979f011f539408d893984b82da25d8c",
+    "requests.json": "72886d5af056370d54a9ebfa11b1357039ea7d4301ea8d6fa1b37b46d520696e"
+  },
+  "interpretation": {
+    "baseline_only": true,
+    "repair_benchmark": false,
+    "failure_causes": "NOT_CLASSIFIED_FROM_SUMMARY; per-repository JSON payloads are required",
+    "next_gate": "Inspect each repository JSON failure details, classify environment/dependency/collection/test failures, then rerun baseline where remediation is justified."
+  }
+}
