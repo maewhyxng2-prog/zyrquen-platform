@@ -1,22 +1,20 @@
 #!/usr/bin/env python3
 """
-ZYRQUEN Ω∞ — Pure-Python Autoregressive Transformer Neural Engine (P2)
+ZYRQUEN Ω∞ — Dual-Backend Autoregressive Transformer Neural Engine (P2)
 ------------------------------------------------------------------------
-100% Native Python 3.11 Standard Library implementation (zero external pretrained
-models, zero PyTorch/NumPy dependency):
-- Seeded Xavier/He Random Weight Initialization (never external weights)
-- Token Embedding + Learned Positional Embedding
-- Multi-Layer Causal Multi-Head Self-Attention (Q, K, V, O)
-- RMSNorm + Residual Connections + SiLU Feed-Forward Network
-- Autoregressive Cross-Entropy Loss + Exact Analytical Backpropagation
-- Finite-Difference Gradient Verification Helper (`verify_gradients`)
-- AdamW Optimizer + Gradient Accumulation + Gradient Clipping + Cosine LR Decay
-- Versioned `.json.gz` Checkpoint Persistence & Honest Entropy Abstention
+Supports:
+  1. Pure-Python 3.11 Standard Library implementation (zero external pretrained
+     models, deterministic CPU training via explicit CPU mode).
+  2. PyTorch CUDA acceleration (`pytorch_cuda`) for GPU training on CUDA
+     devices (e.g. Tesla T4) exporting compatible `.json.gz` checkpoints.
+  3. Fail-closed hardware policy: requesting GPU/CUDA never silently falls back
+     to CPU (`WAITING_FOR_CUDA` / `BLOCKED` if CUDA is unavailable).
 """
 
 from __future__ import annotations
 
 import gzip
+import importlib
 import json
 import math
 import random
@@ -677,6 +675,411 @@ def _grad_l2_norm(grads: Any, grad_scale: float) -> float:
     return math.sqrt(sq_sum)
 
 
+def probe_native_cuda_capability() -> dict[str, Any]:
+    """Inspect PyTorch + CUDA availability without importing torch at module import time."""
+    try:
+        torch = importlib.import_module("torch")
+    except Exception as exc:
+        return {
+            "torch_installed": False,
+            "cuda_available": False,
+            "device_count": 0,
+            "device_name": None,
+            "cuda_version": None,
+            "vram_total_mb": None,
+            "detail": f"PyTorch unavailable: {exc}",
+        }
+
+    try:
+        cuda_ok = bool(torch.cuda.is_available())
+        device_count = int(torch.cuda.device_count()) if cuda_ok else 0
+        device_name = str(torch.cuda.get_device_name(0)) if cuda_ok and device_count > 0 else None
+        vram_mb = None
+        if cuda_ok and device_count > 0 and hasattr(torch.cuda, "get_device_properties"):
+            try:
+                props = torch.cuda.get_device_properties(0)
+                vram_mb = round(float(props.total_memory) / (1024 * 1024), 1)
+            except Exception:
+                vram_mb = None
+        cuda_ver = getattr(getattr(torch, "version", None), "cuda", None)
+        return {
+            "torch_installed": True,
+            "cuda_available": cuda_ok,
+            "device_count": device_count,
+            "device_name": device_name,
+            "cuda_version": str(cuda_ver) if cuda_ver else None,
+            "vram_total_mb": vram_mb,
+            "detail": f"CUDA ready: {device_name}" if cuda_ok else "PyTorch installed but CUDA device unavailable",
+        }
+    except Exception as exc:
+        return {
+            "torch_installed": True,
+            "cuda_available": False,
+            "device_count": 0,
+            "device_name": None,
+            "cuda_version": None,
+            "vram_total_mb": None,
+            "detail": f"CUDA probe failed: {exc}",
+        }
+
+
+def resolve_native_training_backend(
+    requested_backend: str = "pure_python",
+    *,
+    require_cuda: bool = False,
+    allow_cpu: bool = False,
+) -> dict[str, Any]:
+    """Resolve training backend under strict fail-closed rules (never silent CPU fallback)."""
+    norm = str(requested_backend or "pure_python").strip().lower()
+    if norm in {"pure", "pure_python", "cpu"}:
+        if require_cuda:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "CONFLICTING_CPU_AND_REQUIRE_CUDA",
+                "backend": "pure_python",
+                "fallback_to_cpu": False,
+                "error": "Cannot require CUDA while explicitly requesting pure_python/CPU backend.",
+            }
+        cuda_probe = probe_native_cuda_capability()
+        return {
+            "ok": True,
+            "status": "READY",
+            "backend": "pure_python",
+            "device": "cpu",
+            "fallback_to_cpu": False,
+            "explicit_cpu": bool(allow_cpu or norm == "cpu"),
+            "cuda_probe": cuda_probe,
+        }
+
+    cuda_probe = probe_native_cuda_capability()
+    if norm in {"pytorch", "pytorch_cuda", "cuda", "gpu"} or require_cuda:
+        if not cuda_probe["cuda_available"]:
+            return {
+                "ok": False,
+                "status": "WAITING_FOR_CUDA",
+                "reason": "CUDA_REQUIRED_NOT_AVAILABLE",
+                "backend": "pytorch_cuda",
+                "device": None,
+                "fallback_to_cpu": False,
+                "cuda_probe": cuda_probe,
+                "error": f"Blocked: PyTorch CUDA requested/required but unavailable ({cuda_probe['detail']}). Silent CPU fallback is disabled.",
+            }
+        return {
+            "ok": True,
+            "status": "READY",
+            "backend": "pytorch_cuda",
+            "device": "cuda:0",
+            "fallback_to_cpu": False,
+            "explicit_cpu": False,
+            "cuda_probe": cuda_probe,
+        }
+
+    if norm == "auto":
+        if cuda_probe["cuda_available"]:
+            return {
+                "ok": True,
+                "status": "READY",
+                "backend": "pytorch_cuda",
+                "device": "cuda:0",
+                "fallback_to_cpu": False,
+                "explicit_cpu": False,
+                "cuda_probe": cuda_probe,
+            }
+        if not allow_cpu:
+            return {
+                "ok": False,
+                "status": "WAITING_FOR_CUDA",
+                "reason": "CUDA_REQUIRED_NOT_AVAILABLE",
+                "backend": "pytorch_cuda",
+                "device": None,
+                "fallback_to_cpu": False,
+                "cuda_probe": cuda_probe,
+                "error": "Blocked: CUDA unavailable and --cpu / allow_cpu was not explicitly enabled.",
+            }
+        return {
+            "ok": True,
+            "status": "READY",
+            "backend": "pure_python",
+            "device": "cpu",
+            "fallback_to_cpu": False,
+            "explicit_cpu": True,
+            "cuda_probe": cuda_probe,
+        }
+
+    return {
+        "ok": False,
+        "status": "BLOCKED",
+        "reason": "UNSUPPORTED_BACKEND",
+        "backend": norm,
+        "fallback_to_cpu": False,
+        "error": f"Unsupported native backend '{requested_backend}'. Expected pure_python, pytorch_cuda, or auto.",
+    }
+
+
+def _train_neural_model_pytorch_cuda(
+    train_seqs: list[list[int]],
+    val_seqs: list[list[int]],
+    test_seqs: list[list[int]],
+    tokenizer: NativeBPETokenizer,
+    tok_metrics: dict[str, Any],
+    *,
+    d_model: int,
+    n_heads: int,
+    n_layers: int,
+    d_ff: int,
+    max_seq_len: int,
+    epochs: int,
+    lr: float,
+    grad_accum_steps: int,
+    max_grad_norm: float,
+    seed: int,
+    cuda_probe: dict[str, Any],
+) -> dict[str, Any]:
+    """Train NativeTransformerLM architecture on PyTorch CUDA and export Pure-compatible params."""
+    import torch  # type: ignore
+    import torch.nn as nn  # type: ignore
+    import torch.nn.functional as F  # type: ignore
+
+    if not torch.cuda.is_available():
+        return {
+            "ok": False,
+            "status": "WAITING_FOR_CUDA",
+            "reason": "CUDA_REQUIRED_NOT_AVAILABLE",
+            "backend": "pytorch_cuda",
+            "fallback_to_cpu": False,
+            "cuda_probe": cuda_probe,
+            "error": "Blocked: torch.cuda.is_available() is False; refusing silent CPU fallback.",
+        }
+
+    device = torch.device("cuda")
+    torch.manual_seed(seed)
+    if hasattr(torch.cuda, "manual_seed_all"):
+        torch.cuda.manual_seed_all(seed)
+
+    native_ref = NativeTransformerLM(
+        vocab_size=tokenizer.vocab_size,
+        d_model=d_model,
+        n_heads=n_heads,
+        n_layers=n_layers,
+        d_ff=d_ff,
+        max_seq_len=max_seq_len,
+        seed=seed,
+    )
+
+    class _RMSNorm(nn.Module):
+        def __init__(self, dim: int, eps: float = 1e-5) -> None:
+            super().__init__()
+            self.eps = eps
+            self.gamma = nn.Parameter(torch.ones(dim))
+
+        def forward(self, x: Any) -> Any:
+            rms = torch.sqrt(torch.mean(x * x, dim=-1, keepdim=True) + self.eps)
+            return (x / rms) * self.gamma
+
+    class _CausalBlock(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.norm1 = _RMSNorm(d_model)
+            self.wq = nn.Linear(d_model, d_model, bias=False)
+            self.wk = nn.Linear(d_model, d_model, bias=False)
+            self.wv = nn.Linear(d_model, d_model, bias=False)
+            self.wo = nn.Linear(d_model, d_model, bias=False)
+            self.norm2 = _RMSNorm(d_model)
+            self.w1 = nn.Linear(d_model, d_ff)
+            self.w2 = nn.Linear(d_ff, d_model)
+
+        def forward(self, h: Any) -> Any:
+            B, T, D = h.shape
+            dh = D // n_heads
+            n1 = self.norm1(h)
+            q = self.wq(n1).view(B, T, n_heads, dh).transpose(1, 2)
+            k = self.wk(n1).view(B, T, n_heads, dh).transpose(1, 2)
+            v = self.wv(n1).view(B, T, n_heads, dh).transpose(1, 2)
+            scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(dh)
+            mask = torch.triu(torch.ones(T, T, device=h.device, dtype=torch.bool), diagonal=1)
+            scores = scores.masked_fill(mask, float("-inf"))
+            attn = torch.softmax(scores, dim=-1)
+            ctx = torch.matmul(attn, v).transpose(1, 2).contiguous().view(B, T, D)
+            h_mid = h + self.wo(ctx)
+            n2 = self.norm2(h_mid)
+            ff = self.w2(F.silu(self.w1(n2)))
+            return h_mid + ff
+
+    class _CudaTransformer(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.tok_emb = nn.Embedding(tokenizer.vocab_size, d_model)
+            self.pos_emb = nn.Embedding(max_seq_len, d_model)
+            self.blocks = nn.ModuleList([_CausalBlock() for _ in range(n_layers)])
+            self.final_norm = _RMSNorm(d_model)
+            self.lm_head = nn.Linear(d_model, tokenizer.vocab_size)
+
+        def forward(self, input_ids: Any) -> Any:
+            _, T = input_ids.shape
+            pos = torch.arange(T, device=input_ids.device).unsqueeze(0)
+            h = self.tok_emb(input_ids) + self.pos_emb(pos)
+            for blk in self.blocks:
+                h = blk(h)
+            return self.lm_head(self.final_norm(h))
+
+    pt_model = _CudaTransformer().to(device)
+    with torch.no_grad():
+        pt_model.tok_emb.weight.copy_(torch.tensor(native_ref.params["tok_emb"], dtype=torch.float32, device=device))
+        pt_model.pos_emb.weight.copy_(torch.tensor(native_ref.params["pos_emb"], dtype=torch.float32, device=device))
+        pt_model.final_norm.gamma.copy_(torch.tensor(native_ref.params["final_gamma"], dtype=torch.float32, device=device))
+        pt_model.lm_head.weight.copy_(torch.tensor(native_ref.params["lm_head_w"], dtype=torch.float32, device=device).t())
+        pt_model.lm_head.bias.copy_(torch.tensor(native_ref.params["lm_head_b"], dtype=torch.float32, device=device))
+        for idx, blk in enumerate(pt_model.blocks):
+            lyr = native_ref.params["layers"][idx]
+            blk.norm1.gamma.copy_(torch.tensor(lyr["gamma1"], dtype=torch.float32, device=device))
+            blk.wq.weight.copy_(torch.tensor(lyr["wq"], dtype=torch.float32, device=device).t())
+            blk.wk.weight.copy_(torch.tensor(lyr["wk"], dtype=torch.float32, device=device).t())
+            blk.wv.weight.copy_(torch.tensor(lyr["wv"], dtype=torch.float32, device=device).t())
+            blk.wo.weight.copy_(torch.tensor(lyr["wo"], dtype=torch.float32, device=device).t())
+            blk.norm2.gamma.copy_(torch.tensor(lyr["gamma2"], dtype=torch.float32, device=device))
+            blk.w1.weight.copy_(torch.tensor(lyr["w1"], dtype=torch.float32, device=device).t())
+            blk.w1.bias.copy_(torch.tensor(lyr["b1"], dtype=torch.float32, device=device))
+            blk.w2.weight.copy_(torch.tensor(lyr["w2"], dtype=torch.float32, device=device).t())
+            blk.w2.bias.copy_(torch.tensor(lyr["b2"], dtype=torch.float32, device=device))
+
+    def _eval_cuda(seqs: list[list[int]]) -> dict[str, Any]:
+        pt_model.eval()
+        tot_loss = 0.0
+        tot_tok = 0
+        tot_ok = 0
+        with torch.no_grad():
+            for seq in seqs:
+                if len(seq) < 2:
+                    continue
+                inp_l = seq[:-1][:max_seq_len]
+                tgt_l = seq[1 : len(inp_l) + 1]
+                x = torch.tensor([inp_l], dtype=torch.long, device=device)
+                y = torch.tensor([tgt_l], dtype=torch.long, device=device)
+                logits = pt_model(x)
+                loss = F.cross_entropy(logits.view(-1, tokenizer.vocab_size), y.view(-1), reduction="sum")
+                preds = logits.argmax(dim=-1)
+                tot_loss += float(loss.item())
+                tot_ok += int((preds == y).sum().item())
+                tot_tok += len(inp_l)
+        if tot_tok == 0:
+            return {"loss": 0.0, "perplexity": 1.0, "accuracy": 0.0, "tokens": 0}
+        avg_loss = tot_loss / tot_tok
+        return {
+            "loss": round(avg_loss, 4),
+            "perplexity": round(math.exp(min(avg_loss, 20.0)), 3),
+            "accuracy": round(tot_ok / tot_tok, 4),
+            "tokens": tot_tok,
+        }
+
+    init_train_eval = _eval_cuda(train_seqs)
+    init_val_eval = _eval_cuda(val_seqs) if val_seqs else init_train_eval
+    init_test_eval = _eval_cuda(test_seqs) if test_seqs else init_val_eval
+
+    optimizer = torch.optim.AdamW(pt_model.parameters(), lr=lr, betas=(0.9, 0.98), weight_decay=0.01)
+    total_opt_steps = max(1, (len(train_seqs) * epochs + grad_accum_steps - 1) // grad_accum_steps)
+    opt_step = 0
+    rng = random.Random(seed)
+    history: list[dict[str, Any]] = []
+    optimizer.zero_grad(set_to_none=True)
+    accum_count = 0
+
+    def _apply_step() -> None:
+        nonlocal opt_step, accum_count
+        opt_step += 1
+        warmup = max(1, int(0.1 * total_opt_steps))
+        if opt_step <= warmup:
+            cur_lr = lr * (opt_step / warmup)
+        else:
+            prog = min(1.0, (opt_step - warmup) / max(1, total_opt_steps - warmup))
+            cur_lr = lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * prog)))
+        for pg in optimizer.param_groups:
+            pg["lr"] = cur_lr
+        torch.nn.utils.clip_grad_norm_(pt_model.parameters(), max_grad_norm)
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)
+        accum_count = 0
+
+    for ep in range(1, epochs + 1):
+        pt_model.train()
+        order = list(range(len(train_seqs)))
+        rng.shuffle(order)
+        ep_loss = 0.0
+        ep_items = 0
+        for idx in order:
+            seq = train_seqs[idx]
+            if len(seq) < 2:
+                continue
+            inp_l = seq[:-1][:max_seq_len]
+            tgt_l = seq[1 : len(inp_l) + 1]
+            x = torch.tensor([inp_l], dtype=torch.long, device=device)
+            y = torch.tensor([tgt_l], dtype=torch.long, device=device)
+            logits = pt_model(x)
+            loss = F.cross_entropy(logits.view(-1, tokenizer.vocab_size), y.view(-1))
+            if torch.isnan(loss) or torch.isinf(loss):
+                return {"ok": False, "status": "FAIL", "error": "Training halted: NaN/Inf loss detected"}
+            (loss / grad_accum_steps).backward()
+            ep_loss += float(loss.item())
+            ep_items += 1
+            accum_count += 1
+            if accum_count >= grad_accum_steps:
+                _apply_step()
+        if accum_count > 0:
+            _apply_step()
+        history.append({"epoch": ep, "train_loss": round(ep_loss / max(1, ep_items), 4)})
+
+    final_train_eval = _eval_cuda(train_seqs)
+    final_val_eval = _eval_cuda(val_seqs) if val_seqs else final_train_eval
+    final_test_eval = _eval_cuda(test_seqs) if test_seqs else final_val_eval
+
+    # Sync trained CUDA parameters back into standard Pure-compatible NativeTransformerLM
+    with torch.no_grad():
+        native_ref.params["tok_emb"] = pt_model.tok_emb.weight.detach().cpu().tolist()
+        native_ref.params["pos_emb"] = pt_model.pos_emb.weight.detach().cpu().tolist()
+        native_ref.params["final_gamma"] = pt_model.final_norm.gamma.detach().cpu().tolist()
+        native_ref.params["lm_head_w"] = pt_model.lm_head.weight.detach().cpu().t().tolist()
+        native_ref.params["lm_head_b"] = pt_model.lm_head.bias.detach().cpu().tolist()
+        for idx, blk in enumerate(pt_model.blocks):
+            native_ref.params["layers"][idx] = {
+                "gamma1": blk.norm1.gamma.detach().cpu().tolist(),
+                "wq": blk.wq.weight.detach().cpu().t().tolist(),
+                "wk": blk.wk.weight.detach().cpu().t().tolist(),
+                "wv": blk.wv.weight.detach().cpu().t().tolist(),
+                "wo": blk.wo.weight.detach().cpu().t().tolist(),
+                "gamma2": blk.norm2.gamma.detach().cpu().tolist(),
+                "w1": blk.w1.weight.detach().cpu().t().tolist(),
+                "b1": blk.w1.bias.detach().cpu().tolist(),
+                "w2": blk.w2.weight.detach().cpu().t().tolist(),
+                "b2": blk.w2.bias.detach().cpu().tolist(),
+            }
+    native_ref.config["trained_backend"] = "pytorch_cuda"
+    native_ref.config["cuda_device"] = cuda_probe.get("device_name")
+
+    return {
+        "ok": True,
+        "status": "TRAINED",
+        "backend": "pytorch_cuda",
+        "device": f"cuda:0 ({cuda_probe.get('device_name') or 'CUDA'})",
+        "cuda_available": True,
+        "cuda_probe": cuda_probe,
+        "model": native_ref,
+        "tokenizer": tokenizer,
+        "tokenizer_metrics": tok_metrics,
+        "param_count": native_ref.parameter_count(),
+        "initial_train_loss": init_train_eval["loss"],
+        "initial_val_loss": init_val_eval["loss"],
+        "initial_test_loss": init_test_eval["loss"],
+        "initial_test_perplexity": init_test_eval["perplexity"],
+        "final_train_loss": final_train_eval["loss"],
+        "final_val_loss": final_val_eval["loss"],
+        "val_perplexity": final_val_eval["perplexity"],
+        "test_loss": final_test_eval["loss"],
+        "test_perplexity": final_test_eval["perplexity"],
+        "test_accuracy": final_test_eval["accuracy"],
+        "history": history,
+    }
+
+
 def train_neural_model(
     train_lines: list[str],
     val_lines: list[str],
@@ -693,12 +1096,23 @@ def train_neural_model(
     max_grad_norm: float = 1.0,
     target_vocab_size: int = 340,
     seed: int = 42,
+    backend: str = "pure_python",
+    require_cuda: bool = False,
+    allow_cpu: bool = False,
 ) -> dict[str, Any]:
     """
     Full random-initialized autoregressive neural training pipeline:
-    Tokenization -> Random Init -> Baseline Eval -> Forward/Loss/Backprop ->
-    Grad Accum + Clip + AdamW + Cosine LR -> Held-Out Eval.
+    Backend Gate -> Tokenization -> Random Init -> Baseline Eval ->
+    Forward/Loss/Backprop -> Grad Accum + Clip + AdamW + Cosine LR -> Held-Out Eval.
     """
+    resolved = resolve_native_training_backend(
+        backend,
+        require_cuda=require_cuda,
+        allow_cpu=allow_cpu,
+    )
+    if not resolved.get("ok"):
+        return resolved
+
     tokenizer = NativeBPETokenizer.train(
         train_lines,
         target_vocab_size=target_vocab_size,
@@ -710,6 +1124,26 @@ def train_neural_model(
     train_seqs = [tokenizer.encode(ln, add_bos=True, add_eos=True) for ln in train_lines if ln.strip()]
     val_seqs = [tokenizer.encode(ln, add_bos=True, add_eos=True) for ln in val_lines if ln.strip()]
     test_seqs = [tokenizer.encode(ln, add_bos=True, add_eos=True) for ln in test_lines if ln.strip()]
+
+    if resolved["backend"] == "pytorch_cuda":
+        return _train_neural_model_pytorch_cuda(
+            train_seqs,
+            val_seqs,
+            test_seqs,
+            tokenizer,
+            tok_metrics,
+            d_model=d_model,
+            n_heads=n_heads,
+            n_layers=n_layers,
+            d_ff=d_ff,
+            max_seq_len=max_seq_len,
+            epochs=epochs,
+            lr=lr,
+            grad_accum_steps=grad_accum_steps,
+            max_grad_norm=max_grad_norm,
+            seed=seed,
+            cuda_probe=resolved["cuda_probe"],
+        )
 
     model = NativeTransformerLM(
         vocab_size=tokenizer.vocab_size,
@@ -818,6 +1252,11 @@ def train_neural_model(
 
     return {
         "ok": True,
+        "status": "TRAINED",
+        "backend": "pure_python",
+        "device": "cpu",
+        "cuda_available": bool(resolved["cuda_probe"]["cuda_available"]),
+        "cuda_probe": resolved["cuda_probe"],
         "model": model,
         "tokenizer": tokenizer,
         "tokenizer_metrics": tok_metrics,

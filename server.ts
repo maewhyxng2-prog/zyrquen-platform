@@ -4411,6 +4411,13 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         });
         return;
       }
+      const backendRaw = typeof body.backend === 'string' ? body.backend.trim().slice(0, 32) : undefined;
+      const requireCuda = body.requireCuda !== undefined || body.require_cuda !== undefined
+        ? Boolean(body.requireCuda ?? body.require_cuda)
+        : undefined;
+      const allowCpu = body.allowCpu !== undefined || body.allow_cpu !== undefined
+        ? Boolean(body.allowCpu ?? body.allow_cpu)
+        : undefined;
       const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
         action: 'iw_train_candidate',
         payload: {
@@ -4421,10 +4428,14 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           dataset_name: body.datasetName ?? body.dataset_name ?? 'verified-ohem-manifest',
           epochs: Number(body.epochs ?? 5),
           seed: Number(body.seed ?? 42),
+          ...(backendRaw ? { backend: backendRaw } : {}),
+          ...(requireCuda !== undefined ? { require_cuda: requireCuda } : {}),
+          ...(allowCpu !== undefined ? { allow_cpu: allowCpu } : {}),
         },
       });
       if (!result.ok) {
-        res.status(result.status === 'BLOCKED' ? 403 : 400).json(result);
+        const code = result.status === 'WAITING_FOR_CUDA' ? 409 : result.status === 'BLOCKED' ? 403 : 400;
+        res.status(code).json(result);
         return;
       }
       res.status(201).json(result);
@@ -4462,6 +4473,119 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         return;
       }
       res.json(result);
+    }
+  );
+
+  app.get('/api/self-repair/overview', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const rawLife = String(req.query.lifecycle ?? '').trim().toUpperCase();
+    const allowedLifecycles = new Set(['TRAINING', 'EVALUATION', 'BACKUP', 'RESTORE']);
+    const lifecycle = allowedLifecycles.has(rawLife) ? rawLife : undefined;
+    const rawLimit = Number(req.query.limit ?? 25);
+    const limit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(100, Math.trunc(rawLimit))) : 25;
+
+    const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {
+      action: 'self_repair_overview',
+      payload: {
+        user_id: req.user!.id,
+        user_role: req.user!.role,
+        ...(lifecycle ? { lifecycle } : {}),
+        limit,
+      },
+    });
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.status(result.ok ? 200 : 500).json(result);
+  });
+
+  app.post(
+    '/api/self-repair/probe-environment',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const targetPath = String(body.targetPath ?? body.target_path ?? '.').trim() || '.';
+      if (
+        targetPath.includes('\0') ||
+        targetPath.includes('\\') ||
+        targetPath.startsWith('/') ||
+        targetPath.split('/').some((seg) => seg === '..')
+      ) {
+        res.status(400).json({ ok: false, status: 'BLOCKED', error: 'Invalid relative targetPath.' });
+        return;
+      }
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'self_repair_probe_env',
+        payload: {
+          user_id: req.user!.id,
+          actor_email: req.user!.email,
+          target_path: targetPath.slice(0, 200),
+        },
+      });
+      res.status(result.ok ? 200 : result.status === 'BLOCKED' ? 403 : 400).json(result);
+    }
+  );
+
+  app.post(
+    '/api/self-repair/ingest',
+    requireAuth,
+    requireAdmin,
+    async (req: AuthedRequest, res: Response) => {
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+      const rawRepoPath = String(body.repoPath ?? body.repo_path ?? '.').trim() || '.';
+      if (rawRepoPath.includes('\0') || rawRepoPath.includes('..')) {
+        res.status(400).json({ ok: false, status: 'BLOCKED', error: 'Invalid repoPath.' });
+        return;
+      }
+      const rawLife = String(body.lifecycleStage ?? body.lifecycle_stage ?? 'EVALUATION').trim().toUpperCase();
+      const lifecycleStage = ['TRAINING', 'EVALUATION', 'BACKUP', 'RESTORE'].includes(rawLife)
+        ? rawLife
+        : 'EVALUATION';
+      const rawStatus = String(body.verificationStatus ?? body.verification_status ?? 'UNVERIFIED')
+        .trim()
+        .toUpperCase()
+        .replace(/_/g, ' ');
+      const verificationStatus = ['PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED', 'NOT RUN'].includes(rawStatus)
+        ? rawStatus
+        : 'UNVERIFIED';
+
+      const result = await runPythonScript<{ ok: boolean; status?: string; error?: string }>('db_bridge.py', {
+        action: 'self_repair_record_run',
+        payload: {
+          user_id: req.user!.id,
+          actor_email: req.user!.email,
+          repo_path: rawRepoPath.slice(0, 240),
+          repo_name: String(body.repoName ?? body.repo_name ?? '').trim().slice(0, 120),
+          lifecycle_stage: lifecycleStage,
+          commits_seen: Math.max(0, Math.trunc(Number(body.commitsSeen ?? body.commits_seen ?? 0) || 0)),
+          candidate_commits: Math.max(0, Math.trunc(Number(body.candidateCommits ?? body.candidate_commits ?? 0) || 0)),
+          filtered_test_only_commits: Math.max(
+            0,
+            Math.trunc(Number(body.filteredTestOnlyCommits ?? body.filtered_test_only_commits ?? 0) || 0)
+          ),
+          test_before_count: Math.max(0, Math.trunc(Number(body.testBeforeCount ?? body.test_before_count ?? 0) || 0)),
+          test_after_count: Math.max(0, Math.trunc(Number(body.testAfterCount ?? body.test_after_count ?? 0) || 0)),
+          verified_pairs_count: Math.max(
+            0,
+            Math.trunc(Number(body.verifiedPairsCount ?? body.verified_pairs_count ?? 0) || 0)
+          ),
+          verification_status: verificationStatus,
+          backend: String(body.backend ?? 'pure_python').trim().slice(0, 64),
+          cuda_available: Boolean(body.cudaAvailable ?? body.cuda_available ?? false),
+          manifest_sha256:
+            typeof (body.manifestSha256 ?? body.manifest_sha256) === 'string'
+              ? String(body.manifestSha256 ?? body.manifest_sha256).trim().slice(0, 128)
+              : null,
+          checkpoint_sha256:
+            typeof (body.checkpointSha256 ?? body.checkpoint_sha256) === 'string'
+              ? String(body.checkpointSha256 ?? body.checkpoint_sha256).trim().slice(0, 128)
+              : null,
+          environment: body.environment && typeof body.environment === 'object' ? body.environment : {},
+          attempts: Array.isArray(body.attempts) ? body.attempts.slice(0, 40) : [],
+          training: body.training && typeof body.training === 'object' ? body.training : {},
+          // Web ingest never accepts client-supplied Tier-2 approvals or secret overrides
+          security: { read_only: true },
+        },
+      });
+      res.status(result.ok ? 201 : 400).json(result);
     }
   );
 

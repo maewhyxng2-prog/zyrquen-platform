@@ -1680,3 +1680,159 @@ export interface IntelligenceWorkflowOverview {
   native_model_status: NativeModelStatusSummary;
   source_separation: IntelligenceSourceSeparation;
 }
+
+export type LifecycleStage = 'TRAINING' | 'EVALUATION' | 'BACKUP' | 'RESTORE';
+
+export type SelfRepairVerificationStatus = 'PASS' | 'FAIL' | 'BLOCKED' | 'UNVERIFIED' | 'NOT RUN';
+
+export interface SelfRepairVerificationAttempt {
+  parent_commit: string;
+  child_commit: string;
+  changed_files: string[];
+  all_py_changed?: string[];
+  verification: {
+    verified: boolean;
+    status: SelfRepairVerificationStatus;
+    reason?: string;
+    test_before_count: number;
+    test_after_count: number;
+    before_passed?: boolean;
+    after_passed?: boolean;
+    regression_detected?: boolean;
+  };
+}
+
+export interface SelfRepairWorkspaceEnvironment {
+  ok: boolean;
+  ready: boolean;
+  repo_path?: string;
+  src_detected?: boolean;
+  pythonpath_entries?: string[];
+  venv_detected?: boolean;
+  venv_path?: string | null;
+  pyproject_present?: boolean;
+  setup_py_present?: boolean;
+  requirements_files?: string[];
+  test_files_count?: number;
+  impl_files_count?: number;
+  sample_test_files?: string[];
+  error?: string;
+}
+
+export interface SelfRepairCudaProbe {
+  torch_installed: boolean;
+  cuda_available: boolean;
+  device_count: number;
+  device_name: string | null;
+  cuda_version: string | null;
+  vram_total_mb: number | null;
+  detail: string;
+}
+
+export interface SelfRepairPipelineRun {
+  id: string;
+  repo_path: string;
+  repo_name: string;
+  lifecycle_stage: LifecycleStage;
+  commits_seen: number;
+  candidate_commits: number;
+  filtered_test_only_commits: number;
+  test_before_count: number;
+  test_after_count: number;
+  verified_pairs_count: number;
+  verification_status: SelfRepairVerificationStatus;
+  backend: string;
+  cuda_available: boolean;
+  manifest_sha256: string | null;
+  checkpoint_sha256: string | null;
+  environment: Record<string, unknown>;
+  attempts: SelfRepairVerificationAttempt[];
+  training: Record<string, unknown>;
+  security: {
+    status: string;
+    checks: Record<string, boolean>;
+    requested_context: number;
+    max_context: number;
+    gpu_detail: string;
+    read_only: boolean;
+  };
+  created_by: string;
+  created_at: string;
+}
+
+export interface SelfRepairAuditLifecycleEvent {
+  id: string;
+  actor_email: string;
+  action: string;
+  target: string;
+  outcome: string;
+  lifecycle_stage: LifecycleStage;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface SelfRepairOverviewResponse {
+  ok: boolean;
+  lifecycle_filter: 'ALL' | LifecycleStage;
+  summary: {
+    total_runs: number;
+    commits_seen: number;
+    candidate_commits: number;
+    filtered_test_only_commits: number;
+    test_before_total: number;
+    test_after_total: number;
+    verified_pairs_total: number;
+    pass_count: number;
+    fail_count: number;
+    blocked_count: number;
+    unverified_count: number;
+  };
+  runs: SelfRepairPipelineRun[];
+  latest_run: SelfRepairPipelineRun | null;
+  workspace_environment: SelfRepairWorkspaceEnvironment;
+  training_monitor: {
+    active_backend: 'pytorch_cuda' | 'pure_python';
+    fallback_to_cpu_allowed: boolean;
+    cuda_probe: SelfRepairCudaProbe;
+    native_status: NativeModelStatusSummary;
+    checkpoints: Array<{
+      id: string;
+      version: number;
+      dataset_id: string;
+      vocab_size: number;
+      train_loss: number;
+      val_loss: number;
+      perplexity: number;
+      eval_accuracy: number | null;
+      eval_status: string;
+      weights_path: string;
+      sha256: string | null;
+      sha256_verified: boolean;
+      weights_present: boolean;
+      created_at: string;
+    }>;
+  };
+  security_status: {
+    status: string;
+    checks: {
+      pr_merged: boolean;
+      training_ticket_present: boolean;
+      admin_approved: boolean;
+      context_within_governance: boolean;
+      gpu_available: boolean;
+      manifest_sha256_verified: boolean;
+      leakage_detected: boolean;
+    };
+    requested_context: number;
+    max_context: number;
+    gpu_detail: string;
+    tier2_secret_configured: boolean;
+    read_only_web_governance: boolean;
+  };
+  audit_lifecycle: {
+    counts: Record<LifecycleStage, number>;
+    restricted_to_admin: boolean;
+    events_by_stage: Record<LifecycleStage, SelfRepairAuditLifecycleEvent[]>;
+  };
+}
+

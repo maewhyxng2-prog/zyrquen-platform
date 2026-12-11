@@ -31,6 +31,7 @@ import type {
   IntelligenceWorkflowRun,
   UserRole,
 } from '../types';
+import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
 import { WorkflowLogsConsole } from './WorkflowLogsConsole';
 
 export type VerificationStatus =
@@ -1581,6 +1582,22 @@ export function RepositoryRepairView({
           );
         })}
       </section>
+
+      {screen !== 'diff' && (
+        <SelfRepairPipelinePanel
+          token={token}
+          userRole={userRole}
+          initialSection={
+            screen === 'test'
+              ? 'verification'
+              : screen === 'approval'
+                ? 'security'
+                : screen === 'inspect'
+                  ? 'environment'
+                  : 'mining'
+          }
+        />
+      )}
     </div>
   );
 }
