@@ -546,17 +546,12 @@ def _collect_diagnosis_findings(
                     f"{indent}    return 0.0\n"
                     f"{indent}return {num_expr} / len({seq_var})"
                 )
+                # Keep the repair contract aligned with the observed test expectation.
+                # Offering the opposite behavior as a ranked alternative (return 0.0 vs
+                # raise ValueError) lets the patch ranker select a semantically invalid
+                # candidate even after the primary repair was chosen correctly.
                 primary_stmt = fallback_val_err if expects_value_error else fallback_zero
-                alt_stmt = fallback_zero if expects_value_error else fallback_val_err
                 fixed = src.replace(m_len_div.group(0), primary_stmt, 1)
-                alt_fixed = src.replace(m_len_div.group(0), alt_stmt, 1)
-                if alt_fixed != src and validator.validate(alt_fixed).get("status") == "valid":
-                    extra_candidates.append({
-                        "origin": "native_ranked_structural_candidate",
-                        "root_cause": "zero_division_empty_collection",
-                        "detail": f"Alternative empty-collection guard for '{seq_var}' in {rel}.",
-                        "patch": {rel: alt_fixed},
-                    })
                 if fixed != src and validator.validate(fixed).get("status") == "valid":
                     return _ret({
                         "root_cause": "zero_division_empty_collection",
