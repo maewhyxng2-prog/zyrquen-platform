@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "branch": "feat/colab-repair-core-runner",
+  "tested_head": "eb375ce540708ecfc36bbdcb781351f75300e071",
+  "baseline_ancestor": "8f8474dd76df7451271a702b0b71680b5d81fb72",
+  "test_files": 7,
+  "collected": 42,
+  "passed": 42,
+  "subtests_passed": 12,
+  "failed": 0,
+  "collection_exit_code": 0,
+  "test_exit_code": 0,
+  "worktree_before": "CLEAN",
+  "worktree_after_tests": "CLEAN",
+  "run_id_utc": "20261211T051649Z",
+  "python": "3.13.18 (main, Oct 26 2026, 15:28:15) [GCC 13.3.0]",
+  "evidence_scope": "7 targeted Repair Core test modules; not whole-repository suite"
+}
