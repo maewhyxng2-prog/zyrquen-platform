@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 
 from apps.core.workflow import WorkflowGovernance, WorkflowStore
 from apps.core.workflow.governance import WorkflowStepSpec
-from python_core.training_gate import SECRET_ENV, sha256_file, training_scope
+from python_core.approval_secret import ApprovalSecretUnavailable, load_approval_secret\nfrom python_core.training_gate import sha256_file, training_scope
 
 OWNER_AUDIT_ID = "github:maewhyxng2-prog"
 ACTION = "training.execute"
