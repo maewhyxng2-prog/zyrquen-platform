@@ -44,18 +44,30 @@ def main() -> int:
                 },
             }
         )
+        is_new = True
     except AlreadyExists:
-        print(
-            "BLOCKED: the persistent secret already exists. It was NOT overwritten. "
-            "Use its existing version and grant the runtime Secret Accessor permission."
-        )
-        return 3
+        secret = client.get_secret(request={"name": f"{parent}/secrets/{secret_id}"})
+        is_new = False
     except Exception:
         print(
-            "BLOCKED: unable to create Secret Manager secret. Check project, "
+            "BLOCKED: unable to create or inspect Secret Manager secret. Check project, "
             "Secret Manager API, ADC authentication, and Secret Manager Admin permission."
         )
         return 2
+
+    if not is_new:
+        try:
+            versions = client.list_secret_versions(request={"parent": secret.name})
+            if any(v.state == secretmanager.SecretVersion.State.ENABLED for v in versions):
+                print(
+                    "BLOCKED: the persistent secret already has an enabled version. "
+                    "It was NOT overwritten. Reuse the existing secret and grant the "
+                    "runtime Secret Accessor permission."
+                )
+                return 3
+        except Exception:
+            print("BLOCKED: unable to inspect existing secret versions; no changes made.")
+            return 2
 
     value = secrets.token_urlsafe(48).encode("utf-8")
     try:
@@ -63,12 +75,11 @@ def main() -> int:
             request={"parent": secret.name, "payload": {"data": value}}
         )
     except Exception:
-        # The secret container may exist without a version. Never print or persist
-        # the generated value; an operator can safely rerun after inspecting state.
+        # Never print or persist the generated value. If no version was committed,
+        # rerunning can safely retry because the container remains versionless.
         print(
-            "BLOCKED: secret container was created but adding its first version failed. "
-            "No secret value was displayed or saved elsewhere. Inspect Secret Manager "
-            "before retrying; do not create a replacement automatically."
+            "BLOCKED: unable to add the secret version. The secret value was not "
+            "displayed or saved elsewhere. Inspect Secret Manager state before retrying."
         )
         return 2
 
