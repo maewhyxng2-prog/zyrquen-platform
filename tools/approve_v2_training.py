@@ -41,6 +41,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--checkpoint", required=True, help="Exact base checkpoint file.")
     parser.add_argument("--approval-db", required=True, help="SQLite WorkflowStore path.")
     parser.add_argument("--ttl-seconds", type=int, default=900, help="Ticket lifetime (60..3600; default 900).")
+    parser.add_argument("--confirm", default="", help="Exact confirmation phrase printed by the first run.")
     return parser.parse_args()
 
 
