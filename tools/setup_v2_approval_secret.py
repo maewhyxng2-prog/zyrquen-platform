@@ -48,11 +48,19 @@ def main() -> int:
     except AlreadyExists:
         secret = client.get_secret(request={"name": f"{parent}/secrets/{secret_id}"})
         is_new = False
-    except Exception:
-        print(
-            "BLOCKED: unable to create or inspect Secret Manager secret. Check project, "
-            "Secret Manager API, ADC authentication, and Secret Manager Admin permission."
-        )
+    except Exception as exc:
+        # Safe diagnostics: exception metadata only; never print credentials or secret data.
+        code = getattr(exc, "code", None)
+        try:
+            code = code() if callable(code) else code
+        except Exception:
+            code = None
+        print("BLOCKED: unable to create or inspect Secret Manager secret.")
+        print(f"ERROR_TYPE: {type(exc).__name__}")
+        if code is not None:
+            print(f"GOOGLE_API_CODE: {code}")
+        print(f"ERROR_DETAIL: {str(exc)[:600]}")
+        print("CHECK: project ID, ADC login, Secret Manager API, and roles/secretmanager.admin.")
         return 2
 
     if not is_new:
