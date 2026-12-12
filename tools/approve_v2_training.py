@@ -41,7 +41,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--checkpoint", required=True, help="Exact base checkpoint file.")
     parser.add_argument("--approval-db", required=True, help="SQLite WorkflowStore path.")
     parser.add_argument("--ttl-seconds", type=int, default=900, help="Ticket lifetime (60..3600; default 900).")
-    parser.add_argument("--confirm", default="", help="Exact confirmation phrase printed by the first run.")
+    parser.add_argument("--confirm", default="", help="Exact owner confirmation phrase; when supplied, avoids an interactive stdin prompt in Colab.")
     return parser.parse_args()
 
 
@@ -81,10 +81,13 @@ def main() -> int:
         "expires_in_seconds": args.ttl_seconds,
         "required_confirmation": confirmation,
     }, ensure_ascii=False, indent=2))
-    try:
-        typed = input("\nOwner confirmation (exact text): ").strip()
-    except EOFError:
-        raise SystemExit("BLOCKED: interactive owner confirmation unavailable.")
+    if args.confirm:
+        typed = args.confirm.strip()
+    else:
+        try:
+            typed = input("\nOwner confirmation (exact text): ").strip()
+        except EOFError:
+            raise SystemExit("BLOCKED: provide --confirm in non-interactive environments.")
     if typed != confirmation:
         raise SystemExit("BLOCKED: owner confirmation did not match; no approval was created.")
 
