@@ -25,7 +25,7 @@ from apps.core.workflow import (  # noqa: E402
 )
 
 ACTION = "training.execute"
-SECRET_ENV = "ZYRQUEN_APPROVAL_SECRET"
+from python_core.approval_secret import (  # noqa: E402\n    ApprovalSecretUnavailable,\n    load_approval_secret,\n)
 
 
 def sha256_file(path: str | Path) -> str:
@@ -56,7 +56,7 @@ def require_training_authorization(
         raise ApprovalViolationError("BLOCKED: training requires a Tier-2 training.execute approval id.")
     if not store_db or not Path(store_db).is_file():
         raise ApprovalViolationError("BLOCKED: approval store database not found.")
-    sec = (secret if secret is not None else os.environ.get(SECRET_ENV, "")).strip()
+    try:\n        sec = (secret.strip() if secret is not None else load_approval_secret())\n    except ApprovalSecretUnavailable as exc:\n        raise ApprovalViolationError(str(exc)) from exc
     try:
         gov = WorkflowGovernance(WorkflowStore(Path(store_db)), secret=sec, require_explicit_secret=True)
     except ValueError as exc:
