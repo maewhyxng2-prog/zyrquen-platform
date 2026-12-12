@@ -93,9 +93,9 @@ except ImportError:
             torch_threads = int(torch_mod.get_num_threads()) if hasattr(torch_mod, "get_num_threads") else cap
         return {"requested_threads": cap, "torch_threads": torch_threads}
 
-MAX_CUDA_BATCH_SIZE = 64
-MAX_CUDA_RESUME_STEPS = 50_000
-MAX_CUDA_SEQUENCE_LENGTH = 2048
+MAX_CUDA_BATCH_SIZE = 4
+MAX_CUDA_RESUME_STEPS = 500
+MAX_CUDA_SEQUENCE_LENGTH = 256
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 
