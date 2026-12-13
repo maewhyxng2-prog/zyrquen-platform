@@ -1210,7 +1210,7 @@ def execute_v2_step10056_resume_training(
             (
                 cand_id,
                 next_ver,
-                None,
+                dataset_preset or "unknown_dataset",
                 int(tokenizer.vocab_size),
                 float(last_train_stats.get("final_loss") or post_eval["val"]["loss"]),
                 float(post_eval["val"]["loss"]),
