@@ -1,0 +1,74 @@
+{"step": 150500, "loss": 4.5093, "saved": null}
+{"step": 151000, "loss": 5.4021, "saved": null}
+{"step": 151500, "loss": 4.5414, "saved": null}
+{"step": 152000, "loss": 3.3063, "saved": null}
+{"step": 152500, "loss": 2.8044, "saved": null}
+{"step": 153000, "loss": 2.4787, "saved": null}
+{"step": 153500, "loss": 2.2034, "saved": null}
+{"step": 154000, "loss": 2.1451, "saved": null}
+{"step": 154500, "loss": 2.204, "saved": null}
+{"step": 155000, "loss": 2.2663, "saved": null}
+{"step": 155500, "loss": 2.0202, "saved": null}
+{"step": 156000, "loss": 1.3297, "saved": null}
+{"step": 156500, "loss": 1.7886, "saved": null}
+{"step": 157000, "loss": 1.5976, "saved": null}
+{"step": 157500, "loss": 1.3526, "saved": null}
+{"step": 158000, "loss": 2.1578, "saved": null}
+{"step": 158500, "loss": 1.4507, "saved": null}
+{"step": 159000, "loss": 1.2402, "saved": null}
+{"step": 159500, "loss": 1.6911, "saved": null}
+{"step": 160000, "loss": 1.888, "saved": null}
+{"step": 160500, "loss": 1.0003, "saved": null}
+{"step": 161000, "loss": 1.204, "saved": null}
+{"step": 151500, "loss": 2.4035, "saved": null}
+{"step": 153000, "loss": 2.6565, "saved": null}
+{"step": 154500, "loss": 2.0464, "saved": null}
+{"step": 156000, "loss": 1.9139, "saved": null}
+{"step": 157500, "loss": 2.0057, "saved": null}
+{"step": 159000, "loss": 2.0817, "saved": null}
+{"step": 160500, "loss": 1.6138, "saved": null}
+{"step": 162000, "loss": 1.0563, "saved": null}
+{"step": 163500, "loss": 1.2859, "saved": null}
+{"step": 165000, "loss": 0.5867, "saved": null}
+{"step": 166500, "loss": 0.942, "saved": null}
+{"step": 168000, "loss": 1.2812, "saved": null}
+{"step": 169500, "loss": 0.6521, "saved": null}
+{"step": 173500, "loss": 0.8894, "best_loss": 0.5867, "bad_count": 0, "saved": null}
+{"step": 175000, "loss": 1.1742, "best_loss": 0.5867, "bad_count": 1, "saved": {"file": "native_v2_step175000.json.gz", "sha256": "0b12dc353c425bac860a79bd7334519b109757bf0516858a1f94e4d282dbbcff"}}
+{"step": 177500, "loss": 1.5492, "best_loss": 0.5867, "bad_count": 2, "saved": null}
+{"step": 182000, "loss": 0.8862, "best_loss": 0.5867, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 184000, "loss": 0.7114, "best_loss": 0.5867, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 186000, "loss": 0.6989, "best_loss": 0.5867, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 188000, "loss": 1.0224, "best_loss": 0.5867, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 190000, "loss": 0.3671, "best_loss": 0.3671, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 192000, "loss": 0.3952, "best_loss": 0.3671, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 194000, "loss": 0.2724, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 196000, "loss": 1.2809, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 198000, "loss": 0.6488, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 200000, "loss": 0.7113, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": {"file": "native_v2_step200000.json.gz", "sha256": "d1ed6415000d4b2685d70b68a878844ca59f7a5689519047b2697be30997b54d"}}
+{"step": 202000, "loss": 0.6717, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 204000, "loss": 0.3444, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 206000, "loss": 0.604, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 208000, "loss": 1.3104, "best_loss": 0.2724, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 210000, "loss": 0.2227, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 212000, "loss": 1.2252, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 214000, "loss": 1.2035, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 216000, "loss": 0.7378, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 218000, "loss": 1.0701, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 220000, "loss": 1.091, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 222000, "loss": 0.9818, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 224000, "loss": 0.9576, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 225000, "loss": 0.7255, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": {"file": "native_v2_step225000.json.gz", "sha256": "bfe6a0c55b50bbb1dfd67cf52e9cafeb47d5c58dc1390a992c711cfdc9863da2"}}
+{"step": 227000, "loss": 0.6894, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 229000, "loss": 1.5359, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 231000, "loss": 1.1244, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 233000, "loss": 1.6079, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 235000, "loss": 0.8817, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 237000, "loss": 1.0247, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 239000, "loss": 0.7248, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 241000, "loss": 0.5558, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 243000, "loss": 0.5719, "best_loss": 0.2227, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 245000, "loss": 0.1966, "best_loss": 0.1966, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 247000, "loss": 0.7328, "best_loss": 0.1966, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 249000, "loss": 1.2559, "best_loss": 0.1966, "bad_count": 0, "phase": "180k_chunk2000", "saved": null}
+{"step": 250000, "loss": 0.7886, "best_loss": 0.1966, "bad_count": 0, "phase": "180k_chunk2000", "saved": {"file": "native_v2_step250000.json.gz", "sha256": "9c4f3dc26b681a8df35367082e95de390a9600aece686c3880d6a5573bb8fe8a"}}
