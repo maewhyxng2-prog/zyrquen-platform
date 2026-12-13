@@ -94,8 +94,8 @@ except ImportError:
         return {"requested_threads": cap, "torch_threads": torch_threads}
 
 MAX_CUDA_BATCH_SIZE = 4
-MAX_CUDA_RESUME_STEPS = 500
-MAX_CUDA_SEQUENCE_LENGTH = 256
+MAX_CUDA_RESUME_STEPS = 30056
+MAX_CUDA_SEQUENCE_LENGTH = 2048
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 
