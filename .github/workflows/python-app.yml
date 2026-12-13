@@ -43,6 +43,7 @@ jobs:
       PYTHON_DOTENV_DISABLED: "1"
       ZYRQUEN_ENV: unit_test
       DATABASE_URL: "sqlite:///:memory:"
+      GOOGLE_CLOUD_PROJECT: ${{ vars.GOOGLE_CLOUD_PROJECT }}
 
     steps:
       - name: Checkout source
