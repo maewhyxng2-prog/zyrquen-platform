@@ -1,0 +1,43 @@
+{
+  "counts": {
+    "train": 4,
+    "unseen_test": 1,
+    "validation": 1
+  },
+  "created_utc": "2026-12-13T06:11:56.535844+00:00",
+  "dataset_dir": "/tmp/zyrquen_verified_repair_dataset/native_training_20261213T061156Z",
+  "files": {
+    "train.jsonl": "de6223be2d42a85dbf12bea016bad8c8d5a2c9adaff8f294a5d565f815b880a8",
+    "unseen.jsonl": "b23d23256cb492b79bc0f5ef86d1c857118748cf437f8c79000943c39dbb42bf",
+    "validation.jsonl": "36925d68c33cc009caed591049646b0a1cca2a17856e2743110ee5d22a07caf4"
+  },
+  "gates": {
+    "leakage_free": true,
+    "repository_split": true,
+    "source_errors": true,
+    "train_minimum": true,
+    "unseen_minimum": true,
+    "validation_minimum": true,
+    "verified_rows": true
+  },
+  "manifest_sha256": "58ad5d14410c12f8b773a9f8294af631695cd73cfb9d6389754136fe76674e54",
+  "repositories": {
+    "train": [
+      "bottlepy/bottle"
+    ],
+    "unseen_test": [
+      "pallets/jinja"
+    ],
+    "validation": [
+      "pallets/click"
+    ]
+  },
+  "schema": "zyrquen.native.verified-repair-dataset.v1",
+  "source_errors": [],
+  "source_manifest_count": 0,
+  "source_root": "/tmp",
+  "split_error": null,
+  "status": "READY",
+  "training_authorization": "REQUIRED_SEPARATELY",
+  "training_executed": false
+}
