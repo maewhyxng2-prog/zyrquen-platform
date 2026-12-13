@@ -109,6 +109,8 @@ jobs:
       - name: Train Native V2 from random weights with replay & SHA-256 checkpoint
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             train \
@@ -118,6 +120,10 @@ jobs:
             --steps-p1 "${{ inputs.steps_p1 || '20' }}" \
             --steps-p2 "${{ inputs.steps_p2 || '25' }}" \
             --replay-ratio 0.5
+
+      - name: Fix artifact permissions (root-owned Docker outputs)
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || sudo chmod -R a+rX artifacts
 
       - name: Upload checkpoints & training manifest
         uses: actions/upload-artifact@v4
@@ -149,9 +155,15 @@ jobs:
       - name: Evaluate candidate checkpoint on unseen tasks
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             evaluate --artifact-dir /artifacts
+
+      - name: Fix artifact permissions (root-owned Docker outputs)
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || sudo chmod -R a+rX artifacts
 
       - name: Upload evaluation report
         uses: actions/upload-artifact@v4
@@ -183,9 +195,15 @@ jobs:
       - name: Run regression retention tests in sandbox
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             regression --artifact-dir /artifacts
+
+      - name: Fix artifact permissions (root-owned Docker outputs)
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || sudo chmod -R a+rX artifacts
 
       - name: Upload regression report
         uses: actions/upload-artifact@v4
@@ -221,9 +239,15 @@ jobs:
             EXTRA_FLAG="--report-only"
           fi
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             approve --artifact-dir /artifacts $EXTRA_FLAG
+
+      - name: Fix artifact permissions (root-owned Docker outputs)
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || sudo chmod -R a+rX artifacts
 
       - name: Upload approval decision record
         if: always()
@@ -259,10 +283,16 @@ jobs:
           done
           chmod -R 777 backup
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             -v "$PWD/backup:/artifacts" \
             zyrquen-native-training:ci \
             resume --artifact-dir /artifacts --steps 3 --replay-ratio 0.5
           ls -la backup backup/checkpoints || true
+
+      - name: Fix artifact permissions (root-owned Docker outputs)
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" backup || sudo chmod -R a+rX backup
 
       - name: Upload long-term resumable checkpoint backup
         uses: actions/upload-artifact@v4
