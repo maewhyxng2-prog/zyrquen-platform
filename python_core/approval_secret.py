@@ -42,6 +42,9 @@ def _secret_resource() -> str:
 @lru_cache(maxsize=1)
 def load_approval_secret() -> str:
     """Load the same durable secret on every runtime; never create or rotate it."""
+    env_secret = os.environ.get("ZYRQUEN_APPROVAL_SECRET", "").strip()
+    if env_secret:
+        return env_secret
     resource = _secret_resource()
     try:
         from google.cloud import secretmanager
