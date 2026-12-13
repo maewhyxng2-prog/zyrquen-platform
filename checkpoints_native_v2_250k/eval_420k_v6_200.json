@@ -1,0 +1,7 @@
+{
+  "step_400k": 3.74025,
+  "step_420k": 3.1426,
+  "n": 200,
+  "holdout": "V6 focused",
+  "holdout_sha": "7323ca1266b74a5d"
+}
