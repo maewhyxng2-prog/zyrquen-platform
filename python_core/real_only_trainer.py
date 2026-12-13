@@ -682,7 +682,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-samples", type=int, default=30)
     ap.add_argument("--sandbox-audit", action="store_true", help="รันตรวจ subprocess sandbox บนโค้ดแต่ละรายการ")
     ap.add_argument("--require-sandbox-pass", action="store_true", help="คัดกรองเฉพาะโค้ดที่รันผ่าน sandbox")
+    ap.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required)")
+    ap.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = ap.parse_args(argv)
+
+    # Fail-closed Tier-2 gate: no valid single-use ticket bound to this data SHA-256 -> no training.
+    from training_gate import ApprovalViolationError, require_training_authorization, sha256_file
+
+    try:
+        if not Path(args.data).is_file():
+            raise ApprovalViolationError(f"BLOCKED: data file not found: {args.data}")
+        require_training_authorization(
+            approval_id=args.approval_id,
+            store_db=args.approval_db,
+            data_sha256=sha256_file(args.data),
+        )
+    except ApprovalViolationError as exc:
+        print(json.dumps({"ok": False, "status": "BLOCKED", "reason": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
 
     result = run_real_only_training(
         data_path=args.data,

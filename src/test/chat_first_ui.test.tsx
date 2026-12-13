@@ -363,24 +363,20 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(screen.getAllByText('ZYRQUEN Ω∞').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('Ready').length).toBeGreaterThanOrEqual(1);
 
-    const mobileNav = screen.getByRole('navigation', { name: 'เมนูหลักบนมือถือ' });
-    const tabButtons = within(mobileNav).getAllByRole('button');
-    expect(tabButtons.map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Chat',
-      'Repo',
-      'Diff',
-      'Evidence',
-    ]);
+    // Mobile omits persistent bottom tab bar so Command Input is never obstructed
+    expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).toBeNull();
 
-    fireEvent.click(within(mobileNav).getByRole('button', { name: 'Diff' }));
-    expect(onNavigate).toHaveBeenCalledWith('diff');
-
-    // Open side drawer using top-right arrow button
+    // Open side drawer using top-left menu toggle, click Repair, verify onNavigate & auto-close
     const sideMenuBtn = screen.getAllByRole('button', { name: 'เปิดเมนูนำทาง' })[0];
     fireEvent.click(sideMenuBtn);
-    expect(screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).toBeInTheDocument();
+    const drawerDialog = screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' });
+    expect(drawerDialog).toBeInTheDocument();
 
-    // Virtual keyboard open hides bottom bar cleanly
+    fireEvent.click(within(drawerDialog).getByRole('button', { name: 'Repair' }));
+    expect(onNavigate).toHaveBeenCalledWith('inspect');
+    expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).toBeNull();
+
+    // Virtual keyboard open updates data-keyboard-open cleanly
     act(() => {
       vv.height = 470;
       vv.dispatch('resize');
@@ -406,7 +402,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(screen.getAllByText('Offline').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('HomeView renders minimal Chat-First opening card, hides full Command Center by default, and executes real Engineering commands from Chat', async () => {
+  it('HomeView renders minimal Zero-Clutter opening workspace and reveals engineering/monitoring panels contextually', async () => {
     const inspectedRun = makeWorkflowRun({
       id: 'run-inspect-007',
       command: 'ตรวจสอบ AST และสถานะโค้ดใน python_core',
@@ -455,14 +451,19 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
       />
     );
 
-    expect(screen.getByText('ต้องการให้ช่วยอะไร?')).toBeInTheDocument();
-    // Full dashboard wall stays collapsed until user explicitly expands it
+    // Zero clutter on initial render: only ZYRQUEN Ω∞, command input & submit; no dashboard cards
+    expect(screen.getByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
+    expect(screen.getByLabelText('ช่องป้อนคำสั่งหลัก')).toBeInTheDocument();
     expect(screen.queryByText('Primary Intelligence')).toBeNull();
+    expect(screen.queryByLabelText('Autonomous Engineering Execution Status')).toBeNull();
 
-    // Trigger real repository inspect starter + submit
-    fireEvent.click(screen.getByRole('button', { name: 'ตรวจ Repository & AST' }));
-    expect(screen.getByLabelText('รูปแบบคำสั่งวิศวกรรม')).toHaveValue('inspect');
-
+    // Select Inspect via inline Repository selector and submit real command
+    fireEvent.change(screen.getByLabelText('รูปแบบคำสั่งวิศวกรรม'), {
+      target: { value: 'inspect' },
+    });
+    fireEvent.change(screen.getByLabelText('ช่องป้อนคำสั่งหลัก'), {
+      target: { value: 'ตรวจสอบ AST และสถานะโค้ดใน python_core' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
 
     await waitFor(() => {
@@ -473,13 +474,18 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
       permissionPolicy: 'read_only',
     });
 
-    // Live EngineeringExecutionCard surfaces the real PASS run inside HomeView
+    // Live EngineeringExecutionCard surfaces contextually ONLY after real command runs
     expect(await screen.findByLabelText('Autonomous Engineering Execution Status')).toBeInTheDocument();
     expect(screen.getByText('PASS')).toBeInTheDocument();
 
-    // Expanding full Command Center on demand loads IntelligenceCommandCenter
-    fireEvent.click(screen.getByRole('button', { name: /เปิด Command Center เต็มรูปแบบ/i }));
+    // Contextual /monitor command reveals Monitoring surface on demand, then closes cleanly back to minimal view
+    fireEvent.change(screen.getByLabelText('ช่องป้อนคำสั่งหลัก'), {
+      target: { value: '/monitor' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
     expect(await screen.findByText('Primary Intelligence')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'ปิดรายละเอียดบริบท' }));
+    expect(screen.queryByText('Primary Intelligence')).toBeNull();
   });
 
   it('EngineeringExecutionCard expands Code Diff & Tests/Evidence and triggers Tier-2 ApprovalGate and PASS-gated Verified Memory', async () => {

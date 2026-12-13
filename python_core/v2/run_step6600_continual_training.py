@@ -37,6 +37,7 @@ for _p in (_REPO_ROOT, _PYTHON_CORE):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+from training_gate import ApprovalViolationError, require_training_authorization  # noqa: E402
 from v2.corpus_dry_run_audit import (  # noqa: E402
     EXPECTED_COMBINED_SHA256,
     EXPECTED_PHASE1_COUNT,
@@ -346,8 +347,16 @@ def run_step6600_continual_training(
     expected_p1_sha256: Optional[str] = EXPECTED_PHASE1_SHA256,
     expected_p2_sha256: Optional[str] = EXPECTED_PHASE2_SHA256,
     expected_combined_sha256: Optional[str] = EXPECTED_COMBINED_SHA256,
+    approval_id: Optional[str] = None,
+    approval_db: Optional[Path] = None,
+    approval_secret: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Resume continual training from Step 6600 checkpoint and run strict gate evaluation."""
+    """Resume continual training from Step 6600 checkpoint and run strict gate evaluation.
+
+    Fail-closed Tier-2 gate: after the checkpoint/corpus/leakage audits pass and before the
+    checkpoint is loaded or anything is written, a valid single-use `training.execute` ticket
+    bound exactly to the audited corpus SHA-256 and the source checkpoint SHA-256 is required.
+    """
     resolved_backend, resolved_device = _resolve_backend_with_device(
         backend, require_cuda=require_cuda
     )
@@ -404,6 +413,14 @@ def run_step6600_continual_training(
         raise RuntimeError(
             f"Unseen leakage detected in continuation corpus: {corpus_unseen_leaks}"
         )
+
+    require_training_authorization(
+        approval_id=approval_id,
+        store_db=approval_db,
+        data_sha256=str(integrity_res["recomputed_sha256"]["combined"]),
+        base_checkpoint_sha256=source_sha256,
+        secret=approval_secret,
+    )
 
     tok = ByteTokenizer()
     load_backend = (
@@ -675,6 +692,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="In --verify-only mode, inspect checkpoint state even if no .sha256 sidecar or expected digest exists",
     )
+    ap.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required to train)")
+    ap.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = ap.parse_args(argv)
 
     try:
@@ -719,7 +738,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             seed=args.seed,
             backend=args.backend,
             require_cuda=args.require_cuda,
+            approval_id=args.approval_id,
+            approval_db=Path(args.approval_db) if args.approval_db else None,
         )
+    except ApprovalViolationError as exc:
+        print(json.dumps({"ok": False, "status": "BLOCKED", "reason": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
     except (RuntimeError, ValueError, FileNotFoundError) as exc:
         print(str(exc), file=sys.stderr)
         return 2

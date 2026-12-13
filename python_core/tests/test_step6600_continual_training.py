@@ -13,6 +13,8 @@ if str(PYTHON_CORE_DIR) not in sys.path:
     sys.path.insert(0, str(PYTHON_CORE_DIR))
 
 from tests.test_corpus_dry_run_audit import _write_synthetic_corpus_dir  # noqa: E402
+from tests.tier2_test_support import TEST_SECRET, TicketBench  # noqa: E402
+from training_gate import training_scope  # noqa: E402
 from v2.run_step6600_continual_training import run_step6600_continual_training  # noqa: E402
 from v2.zyrquen_v2_pure import (  # noqa: E402
     PureContinualTrainerV2,
@@ -63,7 +65,13 @@ class TestStep6600ContinualTraining(unittest.TestCase):
             seed_trainer.global_step = 6600
             seed_ckpt, seed_sha = seed_trainer.save_checkpoint(tmp_path / "seed_step6600.json.gz")
 
+            bench = TicketBench(tmp_path)  # test-local ticket store, test secret; not a real approval
+            aid = bench.issue(training_scope(hashes["comb"], seed_sha))
+
             res = run_step6600_continual_training(
+                approval_id=aid,
+                approval_db=bench.db,
+                approval_secret=TEST_SECRET,
                 checkpoint_path=seed_ckpt,
                 expected_checkpoint_sha256=seed_sha,
                 corpus_dir=cdir,

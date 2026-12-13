@@ -42,6 +42,7 @@ import { useGpuThermalMonitor } from './GpuThermalToastHost';
 import { MetricHelpTooltip } from './MetricHelpTooltip';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { ModelRegistryModal, type ModelRegistryModalTab } from './ModelRegistryModal';
+import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
 import { ToolRegistry } from './ToolRegistry';
 
 const AdminStabilityPanel = lazy(() =>
@@ -1703,6 +1704,13 @@ export function SettingsView({
                 </div>
               </section>
 
+              <SelfRepairPipelinePanel
+                token={token}
+                userRole={user.role}
+                initialSection="training"
+                compact
+              />
+
               <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -2914,6 +2922,12 @@ export function SettingsView({
               );
             })()}
           </div>
+
+          <SelfRepairPipelinePanel
+            token={token}
+            userRole={user.role}
+            initialSection="security"
+          />
 
           {(gitStatus || loadingGitStatus || gitStatusError) && (
             <section

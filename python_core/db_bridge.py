@@ -33,7 +33,10 @@ from intelligence_workflow import (
     curate_verified_learning_item,
     get_intelligence_run,
     get_intelligence_workflow_overview,
+    get_self_repair_pipeline_overview,
+    probe_self_repair_environment,
     promote_candidate_checkpoint_tier2,
+    record_self_repair_pipeline_run,
     submit_intelligence_command,
     train_candidate_checkpoint_tier2,
     verify_intelligence_run,
@@ -2828,6 +2831,26 @@ def handle_action(action: str, payload: dict) -> dict:
 
     if action == "v2_step10056_resume_train":
         res = execute_v2_step10056_resume_training(conn, CHECKPOINT_DIR, DATA_DIR, payload)
+        conn.close()
+        return res
+
+    if action == "self_repair_overview":
+        res = get_self_repair_pipeline_overview(
+            conn,
+            lifecycle=payload.get("lifecycle"),
+            is_admin=str(payload.get("user_role") or "").lower() == "admin",
+            limit=int(payload.get("limit") or 25),
+        )
+        conn.close()
+        return res
+
+    if action == "self_repair_probe_env":
+        res = probe_self_repair_environment(conn, payload)
+        conn.close()
+        return res
+
+    if action == "self_repair_record_run":
+        res = record_self_repair_pipeline_run(conn, payload)
         conn.close()
         return res
 

@@ -16,9 +16,36 @@ PYTHON_CORE = ROOT.parent / "python_core"
 if str(PYTHON_CORE) not in sys.path:
     sys.path.insert(0, str(PYTHON_CORE))
 
-from tools.resume_v2_lab import KNOWN_CHECKPOINT_SHA256, main as resume_lab_main, sha256_file
+import importlib.util
+import os
+from unittest import mock
+
+from tools.resume_v2_lab import KNOWN_CHECKPOINT_SHA256, find_latest_checkpoint, main as _real_resume_lab_main, sha256_file
 from v2.zyrquen_v2_pure import PureContinualTrainerV2, PureNativeTransformerLMV2, PureZyrquenV2Config
 from v2.zyrquen_v2_trainer import ByteTokenizer
+
+_spec = importlib.util.spec_from_file_location(
+    "_tier2_test_support", PYTHON_CORE / "tests" / "tier2_test_support.py"
+)
+_t2 = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_t2)
+from training_gate import SECRET_ENV, training_scope  # noqa: E402
+
+
+def resume_lab_main(argv):
+    """Real main(); training calls get a test-local Tier-2 ticket (temp sqlite, test secret, not a real approval)."""
+    argv = list(argv)
+
+    def _opt(name):
+        return argv[argv.index(name) + 1] if name in argv else None
+
+    if _opt("--train-file") and _opt("--target-step") and "--verify-only" not in argv:
+        ckpt = Path(_opt("--checkpoint")) if _opt("--checkpoint") else find_latest_checkpoint(Path(_opt("--out-dir")))[0]
+        bench = _t2.TicketBench(Path(tempfile.mkdtemp()))
+        aid = bench.issue(training_scope(sha256_file(Path(_opt("--train-file"))), sha256_file(ckpt)))
+        argv += ["--approval-id", aid, "--approval-db", str(bench.db)]
+    with mock.patch.dict(os.environ, {SECRET_ENV: _t2.TEST_SECRET}):
+        return _real_resume_lab_main(argv)
 
 
 def _make_tiny_checkpoint(out_dir: Path, name: str, *, step_count: int = 12) -> tuple[Path, str]:

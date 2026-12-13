@@ -93,9 +93,9 @@ except ImportError:
             torch_threads = int(torch_mod.get_num_threads()) if hasattr(torch_mod, "get_num_threads") else cap
         return {"requested_threads": cap, "torch_threads": torch_threads}
 
-MAX_CUDA_BATCH_SIZE = 64
-MAX_CUDA_RESUME_STEPS = 50_000
-MAX_CUDA_SEQUENCE_LENGTH = 2048
+MAX_CUDA_BATCH_SIZE = 4
+MAX_CUDA_RESUME_STEPS = 500
+MAX_CUDA_SEQUENCE_LENGTH = 256
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
 
@@ -197,11 +197,30 @@ def _extract_text_entry(item: Any) -> Optional[str]:
     if isinstance(item, str):
         return item if item.strip() else None
     if isinstance(item, dict):
+        # Repository-repair records must preserve the full supervised pair.
+        # Returning only "instruction" silently drops both buggy and fixed code.
+        instruction = item.get("instruction")
+        buggy_code = item.get("buggy_code")
+        fixed_code = item.get("fixed_code")
+        if all(isinstance(v, str) and v.strip() for v in (instruction, buggy_code, fixed_code)):
+            test_vals = item.get("test_vals")
+            parts = [
+                "### TASK",
+                instruction.strip(),
+                "### BUGGY_CODE",
+                buggy_code.strip(),
+                "### FIXED_CODE",
+                fixed_code.strip(),
+            ]
+            if isinstance(test_vals, list):
+                parts.extend(["### TEST_CASES", json.dumps(test_vals, ensure_ascii=False, separators=(",", ":"))])
+            return "\n".join(parts)
+
         for key in ("full_text", "text", "content"):
             val = item.get(key)
             if isinstance(val, str) and val.strip():
                 return val
-        prompt = item.get("input") or item.get("prompt") or item.get("instruction")
+        prompt = item.get("input") or item.get("prompt") or instruction
         if isinstance(prompt, str):
             for ans_key in ("response", "completion", "reference_solution", "output", "answer", "target"):
                 ans = item.get(ans_key)
@@ -542,6 +561,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Optional deterministic RNG seed override after reload",
     )
+    parser.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required to train)")
+    parser.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = parser.parse_args(argv)
 
     try:
@@ -860,6 +881,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.target_step <= start_step:
         print(f"[4/4] Nothing to do     : current step {start_step} >= target {args.target_step}")
         return 0
+
+    # Fail-closed Tier-2 gate: no valid single-use ticket bound to this data + base checkpoint -> no training.
+    from training_gate import gate_or_block  # noqa: E402
+
+    blocked = gate_or_block(
+        approval_id=args.approval_id,
+        approval_db=args.approval_db,
+        data_path=args.train_file,
+        base_checkpoint_sha256=str(reloaded["sha256"]),
+    )
+    if blocked is not None:
+        return blocked
 
     prefix = args.run_prefix or f"v2_teacher_transfer_run{start_step}"
     print(f"[4/4] Continuing training from step {start_step} -> {args.target_step} ({len(train_texts)} examples)")

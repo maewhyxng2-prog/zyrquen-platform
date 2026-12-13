@@ -63,7 +63,11 @@ from apps.core.workflow.store import WorkflowStore
 from bug_localization import localize_bug
 from continual_learning import run_continual_learning_round
 from legacy_compat import PythonSyntaxValidator
-from native_neural import train_neural_model
+from native_neural import (
+    probe_native_cuda_capability,
+    resolve_native_training_backend,
+    train_neural_model,
+)
 from native_patch_generator import (
     _copy_repo_to_isolated_temp,
     generate_and_rank_repo_patches,
@@ -200,6 +204,35 @@ def init_workflow_intelligence_schema(conn: sqlite3.Connection) -> None:
             updated_by TEXT,
             updated_at TEXT NOT NULL
         );
+
+        CREATE TABLE IF NOT EXISTS self_repair_pipeline_runs (
+            id TEXT PRIMARY KEY,
+            repo_path TEXT NOT NULL,
+            repo_name TEXT NOT NULL,
+            lifecycle_stage TEXT NOT NULL CHECK(lifecycle_stage IN ('TRAINING', 'EVALUATION', 'BACKUP', 'RESTORE')),
+            commits_seen INTEGER NOT NULL DEFAULT 0,
+            candidate_commits INTEGER NOT NULL DEFAULT 0,
+            filtered_test_only_commits INTEGER NOT NULL DEFAULT 0,
+            test_before_count INTEGER NOT NULL DEFAULT 0,
+            test_after_count INTEGER NOT NULL DEFAULT 0,
+            verified_pairs_count INTEGER NOT NULL DEFAULT 0,
+            verification_status TEXT NOT NULL CHECK(verification_status IN ('PASS', 'FAIL', 'BLOCKED', 'UNVERIFIED', 'NOT RUN')),
+            backend TEXT NOT NULL DEFAULT 'pure_python',
+            cuda_available INTEGER NOT NULL DEFAULT 0,
+            manifest_sha256 TEXT,
+            checkpoint_sha256 TEXT,
+            environment_json TEXT NOT NULL,
+            attempts_json TEXT NOT NULL,
+            training_json TEXT NOT NULL,
+            security_json TEXT NOT NULL,
+            created_by TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_sr_pipeline_created
+            ON self_repair_pipeline_runs(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_sr_pipeline_lifecycle
+            ON self_repair_pipeline_runs(lifecycle_stage, created_at DESC);
         """
     )
     existing_cols = {
@@ -4059,6 +4092,52 @@ def train_candidate_checkpoint_tier2(
 
     epochs = max(2, min(12, int(payload.get("epochs") or 5)))
     seed = int(payload.get("seed") or 42)
+    requested_backend = str(payload.get("backend") or "pure_python").strip().lower()
+    require_cuda = bool(payload.get("require_cuda", False))
+    allow_cpu = bool(payload.get("allow_cpu", False))
+    resolved_backend = resolve_native_training_backend(
+        requested_backend,
+        require_cuda=require_cuda,
+        allow_cpu=allow_cpu,
+    )
+    if not resolved_backend.get("ok"):
+        ts_block = _now_iso()
+        with conn:
+            conn.execute(
+                """
+                INSERT INTO audit_logs (id, actor_id, actor_email, action, target, outcome, details_json, created_at)
+                VALUES (?, ?, ?, 'TIER2_TRAINING_BLOCKED_WAITING_FOR_CUDA', ?, ?, ?, ?)
+                """,
+                (
+                    str(uuid.uuid4()),
+                    user_id,
+                    actor_email,
+                    ds_id,
+                    str(resolved_backend.get("status") or "WAITING_FOR_CUDA"),
+                    json.dumps(
+                        {
+                            "lifecycle_stage": "TRAINING",
+                            "requested_backend": requested_backend,
+                            "require_cuda": require_cuda,
+                            "allow_cpu": allow_cpu,
+                            "fallback_to_cpu": False,
+                            "reason": resolved_backend.get("reason"),
+                            "cuda_probe": resolved_backend.get("cuda_probe"),
+                        },
+                        ensure_ascii=False,
+                    ),
+                    ts_block,
+                ),
+            )
+        return {
+            "ok": False,
+            "status": resolved_backend.get("status", "WAITING_FOR_CUDA"),
+            "reason": resolved_backend.get("reason", "CUDA_REQUIRED_NOT_AVAILABLE"),
+            "backend": resolved_backend.get("backend"),
+            "fallback_to_cpu": False,
+            "cuda_probe": resolved_backend.get("cuda_probe"),
+            "error": resolved_backend.get("error") or "Blocked: requested CUDA backend unavailable.",
+        }
 
     if active_ckpt and Path(active_ckpt["weights_path"]).exists() and str(active_ckpt["eval_status"]).startswith("NEURAL"):
         # Continual round with replay + L2 anchor protection (writes candidate without touching active pointer)
@@ -4109,6 +4188,9 @@ def train_candidate_checkpoint_tier2(
             )
         retention_eval = {
             "mode": "continual_l2_anchor",
+            "backend": resolved_backend["backend"],
+            "device": resolved_backend.get("device"),
+            "cuda_available": bool((resolved_backend.get("cuda_probe") or {}).get("cuda_available")),
             "parent_checkpoint_id": active_ckpt_id,
             "retention_score": float(cm.get("retention_rate") or 0.0),
             "forgetting_loss_delta": float(cm.get("forgetting_loss_delta") or 0.0),
@@ -4119,9 +4201,25 @@ def train_candidate_checkpoint_tier2(
         }
     else:
         # Train fresh Candidate Checkpoint from random initialization; never overwrites prior checkpoints
-        tr = train_neural_model(train_lines, val_lines, test_lines, epochs=epochs, seed=seed)
+        tr = train_neural_model(
+            train_lines,
+            val_lines,
+            test_lines,
+            epochs=epochs,
+            seed=seed,
+            backend=resolved_backend["backend"],
+            require_cuda=require_cuda,
+            allow_cpu=allow_cpu,
+        )
         if not tr.get("ok"):
-            return {"ok": False, "status": "FAIL", "error": tr.get("error") or "Candidate training failed."}
+            return {
+                "ok": False,
+                "status": tr.get("status") or "FAIL",
+                "reason": tr.get("reason"),
+                "fallback_to_cpu": False,
+                "cuda_probe": tr.get("cuda_probe"),
+                "error": tr.get("error") or "Candidate training failed.",
+            }
 
         max_ver_row = conn.execute("SELECT COALESCE(MAX(version), 0) AS mv FROM checkpoints").fetchone()
         next_ver = int(max_ver_row["mv"] or 0) + 1
@@ -4131,6 +4229,9 @@ def train_candidate_checkpoint_tier2(
             "role": "candidate",
             "dataset_id": ds_id,
             "manifest_hash": manifest_res["dataset"]["manifest_hash"],
+            "backend": tr.get("backend"),
+            "device": tr.get("device"),
+            "cuda_available": tr.get("cuda_available"),
             "initial_train_loss": tr["initial_train_loss"],
             "final_train_loss": tr["final_train_loss"],
             "initial_val_loss": tr["initial_val_loss"],
@@ -4175,6 +4276,9 @@ def train_candidate_checkpoint_tier2(
             )
         retention_eval = {
             "mode": "baseline_vs_candidate_anchor",
+            "backend": tr.get("backend"),
+            "device": tr.get("device"),
+            "cuda_available": bool(tr.get("cuda_available")),
             "checkpoint_sha256": ckpt_sha,
             "initial_val_loss": tr["initial_val_loss"],
             "final_val_loss": tr["final_val_loss"],
@@ -4217,7 +4321,14 @@ def train_candidate_checkpoint_tier2(
                 actor_email,
                 cand_id,
                 "CANDIDATE_READY" if retention_eval["passed"] else "RETENTION_WARNING",
-                json.dumps({"dataset_id": ds_id, "manifest_hash": manifest_res["dataset"]["manifest_hash"], **retention_eval}),
+                json.dumps(
+                    {
+                        "lifecycle_stage": "TRAINING",
+                        "dataset_id": ds_id,
+                        "manifest_hash": manifest_res["dataset"]["manifest_hash"],
+                        **retention_eval,
+                    }
+                ),
                 now,
             ),
         )
@@ -4226,6 +4337,9 @@ def train_candidate_checkpoint_tier2(
     return {
         "ok": True,
         "status": "CANDIDATE_CREATED",
+        "backend": retention_eval.get("backend"),
+        "device": retention_eval.get("device"),
+        "cuda_available": bool(retention_eval.get("cuda_available")),
         "candidate_checkpoint": dict(cand_row) if cand_row else {"id": cand_id},
         "active_checkpoint_id": active_ckpt_id,
         "dataset": manifest_res["dataset"],
@@ -4380,3 +4494,407 @@ def get_intelligence_workflow_overview(
         "native_model_status": native_status,
         "source_separation": source_sep,
     }
+
+
+ALLOWED_LIFECYCLE_STAGES = frozenset({"TRAINING", "EVALUATION", "BACKUP", "RESTORE"})
+ALLOWED_VERIFICATION_STATUSES = frozenset({"PASS", "FAIL", "BLOCKED", "UNVERIFIED", "NOT RUN"})
+
+
+def _redact_security_payload(sec: Any) -> dict[str, Any]:
+    """Strip any raw secrets, HMAC tokens, API keys, or training tickets; retain only booleans/masked metadata."""
+    raw = sec if isinstance(sec, dict) else {}
+    checks_raw = raw.get("checks") if isinstance(raw.get("checks"), dict) else {}
+    ticket_present = bool(
+        checks_raw.get("training_ticket_present")
+        or raw.get("ticket_present")
+        or raw.get("ticket")
+        or os.environ.get("ZYRQUEN_TRAINING_TICKET")
+    )
+    checks = {
+        "pr_merged": bool(checks_raw.get("pr_merged", False)),
+        "training_ticket_present": ticket_present,
+        "admin_approved": bool(checks_raw.get("admin_approved", False)),
+        "context_within_governance": bool(checks_raw.get("context_within_governance", True)),
+        "gpu_available": bool(checks_raw.get("gpu_available", False)),
+        "manifest_sha256_verified": bool(raw.get("manifest_sha256_verified", checks_raw.get("manifest_sha256_verified", False))),
+        "leakage_detected": bool(raw.get("leakage_detected", checks_raw.get("leakage_detected", False))),
+    }
+    return {
+        "status": str(raw.get("status") or ("AUTHORIZED" if all(checks[k] for k in ("pr_merged", "training_ticket_present", "admin_approved", "context_within_governance")) else "BLOCKED")),
+        "checks": checks,
+        "requested_context": int(raw.get("requested_context") or 256),
+        "max_context": int(raw.get("max_context") or 256),
+        "gpu_detail": str(raw.get("gpu_detail") or "not checked"),
+        "read_only": True,
+    }
+
+
+def _classify_audit_lifecycle(action: str, details_json: str | None) -> str:
+    if details_json:
+        try:
+            parsed = json.loads(details_json)
+            if isinstance(parsed, dict):
+                explicit = str(parsed.get("lifecycle_stage") or "").upper()
+                if explicit in ALLOWED_LIFECYCLE_STAGES:
+                    return explicit
+        except Exception:
+            pass
+    up = str(action or "").upper()
+    if any(k in up for k in ("RESTORE", "ROLLBACK", "RECOVER")):
+        return "RESTORE"
+    if any(k in up for k in ("BACKUP", "SNAPSHOT", "ARCHIVE", "EXPORT")):
+        return "BACKUP"
+    if any(k in up for k in ("TRAIN", "CURATE", "PROMOTE", "CANDIDATE", "CUDA", "STEP10056", "ADAPTER", "LEARNING")):
+        return "TRAINING"
+    return "EVALUATION"
+
+
+def _mask_audit_email(email: str | None) -> str:
+    raw = str(email or "").strip()
+    if "@" not in raw:
+        return "system" if raw == "system" else "[REDACTED]"
+    local, domain = raw.split("@", 1)
+    return f"{local[:2]}***@{domain}" if len(local) > 2 else f"{local[:1]}***@{domain}"
+
+
+def _scrub_audit_details(details_json: str | None) -> dict[str, Any]:
+    if not details_json:
+        return {}
+    try:
+        obj = json.loads(details_json)
+    except Exception:
+        return {}
+    if not isinstance(obj, dict):
+        return {}
+    redacted: dict[str, Any] = {}
+    blocked_keys = {"ticket", "secret", "password", "token", "signature", "hmac", "authorization", "api_key", "private_key"}
+    for k, v in obj.items():
+        if any(b in str(k).lower() for b in blocked_keys):
+            redacted[k] = "[REDACTED]"
+        elif isinstance(v, dict):
+            redacted[k] = {
+                sk: ("[REDACTED]" if any(b in str(sk).lower() for b in blocked_keys) else sv)
+                for sk, sv in v.items()
+            }
+        else:
+            redacted[k] = v
+    return redacted
+
+
+def record_self_repair_pipeline_run(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
+    init_workflow_intelligence_schema(conn)
+    lifecycle = str(payload.get("lifecycle_stage") or "EVALUATION").strip().upper()
+    if lifecycle not in ALLOWED_LIFECYCLE_STAGES:
+        lifecycle = "EVALUATION"
+    status = str(payload.get("verification_status") or "UNVERIFIED").strip().upper().replace("_", " ")
+    if status not in ALLOWED_VERIFICATION_STATUSES:
+        status = "UNVERIFIED"
+
+    raw_repo = str(payload.get("repo_path") or ".").strip() or "."
+    repo_name = str(payload.get("repo_name") or Path(raw_repo).name or "repository").strip()[:120]
+    run_id = str(payload.get("id") or f"srp_{str(uuid.uuid4())[:10]}")
+    actor_id = str(payload.get("user_id") or "system")
+    actor_email = str(payload.get("actor_email") or "system")
+
+    environment = payload.get("environment") if isinstance(payload.get("environment"), dict) else {}
+    attempts = payload.get("attempts") if isinstance(payload.get("attempts"), list) else []
+    training = payload.get("training") if isinstance(payload.get("training"), dict) else {}
+    security = _redact_security_payload(payload.get("security"))
+
+    manifest_sha = str(payload.get("manifest_sha256") or "")[:128] or None
+    ckpt_sha = str(payload.get("checkpoint_sha256") or "")[:128] or None
+    backend = str(payload.get("backend") or training.get("backend") or "pure_python")[:64]
+    cuda_available = 1 if bool(payload.get("cuda_available") or training.get("cuda_available")) else 0
+    ts = _now_iso()
+
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO self_repair_pipeline_runs (
+                id, repo_path, repo_name, lifecycle_stage,
+                commits_seen, candidate_commits, filtered_test_only_commits,
+                test_before_count, test_after_count, verified_pairs_count,
+                verification_status, backend, cuda_available,
+                manifest_sha256, checkpoint_sha256,
+                environment_json, attempts_json, training_json, security_json,
+                created_by, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                run_id,
+                raw_repo[:300],
+                repo_name,
+                lifecycle,
+                max(0, int(payload.get("commits_seen") or 0)),
+                max(0, int(payload.get("candidate_commits") or 0)),
+                max(0, int(payload.get("filtered_test_only_commits") or 0)),
+                max(0, int(payload.get("test_before_count") or 0)),
+                max(0, int(payload.get("test_after_count") or 0)),
+                max(0, int(payload.get("verified_pairs_count") or 0)),
+                status,
+                backend,
+                cuda_available,
+                manifest_sha,
+                ckpt_sha,
+                json.dumps(environment, ensure_ascii=False),
+                json.dumps(attempts[:40], ensure_ascii=False),
+                json.dumps(training, ensure_ascii=False),
+                json.dumps(security, ensure_ascii=False),
+                actor_id,
+                ts,
+            ),
+        )
+        conn.execute(
+            """
+            INSERT INTO audit_logs (id, actor_id, actor_email, action, target, outcome, details_json, created_at)
+            VALUES (?, ?, ?, 'SELF_REPAIR_PIPELINE_RECORDED', ?, ?, ?, ?)
+            """,
+            (
+                str(uuid.uuid4()),
+                actor_id,
+                actor_email,
+                run_id,
+                status,
+                json.dumps(
+                    {
+                        "lifecycle_stage": lifecycle,
+                        "repo_name": repo_name,
+                        "verified_pairs_count": int(payload.get("verified_pairs_count") or 0),
+                        "test_before_count": int(payload.get("test_before_count") or 0),
+                        "test_after_count": int(payload.get("test_after_count") or 0),
+                        "backend": backend,
+                        "manifest_sha256": manifest_sha,
+                    },
+                    ensure_ascii=False,
+                ),
+                ts,
+            ),
+        )
+    return {"ok": True, "id": run_id, "lifecycle_stage": lifecycle, "verification_status": status, "created_at": ts}
+
+
+def probe_self_repair_environment(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
+    init_workflow_intelligence_schema(conn)
+    target_dir, rel_target, err = _safe_repo_target(payload.get("target_path") or ".")
+    if err or target_dir is None or not target_dir.exists():
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "error": err or f"Target repository path '{rel_target}' does not exist.",
+        }
+
+    from tools.self_repair_training.omega_pack import inspect_repo_environment
+
+    env_info = inspect_repo_environment(target_dir)
+    cuda_probe = probe_native_cuda_capability()
+    actor_id = str(payload.get("user_id") or "system")
+    actor_email = str(payload.get("actor_email") or "system")
+    ts = _now_iso()
+    with conn:
+        conn.execute(
+            """
+            INSERT INTO audit_logs (id, actor_id, actor_email, action, target, outcome, details_json, created_at)
+            VALUES (?, ?, ?, 'SELF_REPAIR_ENV_PROBED', ?, ?, ?, ?)
+            """,
+            (
+                str(uuid.uuid4()),
+                actor_id,
+                actor_email,
+                rel_target,
+                "READY" if env_info.get("ready") else "ATTENTION",
+                json.dumps(
+                    {
+                        "lifecycle_stage": "EVALUATION",
+                        "target": rel_target,
+                        "test_files_count": env_info.get("test_files_count", 0),
+                        "impl_files_count": env_info.get("impl_files_count", 0),
+                        "venv_detected": env_info.get("venv_detected", False),
+                        "cuda_available": cuda_probe.get("cuda_available", False),
+                    },
+                    ensure_ascii=False,
+                ),
+                ts,
+            ),
+        )
+    return {
+        "ok": True,
+        "status": "READY" if env_info.get("ready") else "ATTENTION",
+        "target_path": rel_target,
+        "environment": env_info,
+        "cuda_probe": cuda_probe,
+        "probed_at": ts,
+    }
+
+
+def get_self_repair_pipeline_overview(
+    conn: sqlite3.Connection,
+    *,
+    lifecycle: str | None = None,
+    is_admin: bool = False,
+    limit: int = 25,
+) -> dict[str, Any]:
+    init_workflow_intelligence_schema(conn)
+    norm_life = str(lifecycle or "").strip().upper()
+    filter_life = norm_life if norm_life in ALLOWED_LIFECYCLE_STAGES else None
+    safe_limit = max(1, min(100, int(limit or 25)))
+
+    if filter_life:
+        rows = conn.execute(
+            """
+            SELECT * FROM self_repair_pipeline_runs
+            WHERE lifecycle_stage = ?
+            ORDER BY created_at DESC
+            LIMIT ?
+            """,
+            (filter_life, safe_limit),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            """
+            SELECT * FROM self_repair_pipeline_runs
+            ORDER BY created_at DESC
+            LIMIT ?
+            """,
+            (safe_limit,),
+        ).fetchall()
+
+    runs: list[dict[str, Any]] = []
+    for r in rows:
+        item = dict(r)
+        for col, key in (
+            ("environment_json", "environment"),
+            ("attempts_json", "attempts"),
+            ("training_json", "training"),
+            ("security_json", "security"),
+        ):
+            try:
+                parsed = json.loads(item.pop(col) or "{}")
+            except Exception:
+                parsed = [] if key == "attempts" else {}
+            item[key] = _redact_security_payload(parsed) if key == "security" else parsed
+        item["cuda_available"] = bool(item.get("cuda_available"))
+        runs.append(item)
+
+    from tools.self_repair_training.omega_pack import inspect_repo_environment
+
+    workspace_env = inspect_repo_environment(REPO_ROOT)
+    cuda_probe = probe_native_cuda_capability()
+    native_status = _get_native_capability_honesty(conn)
+
+    # Read-only redacted security & Tier-2 governance status (never leaks raw tickets/HMAC keys)
+    env_sec = _redact_security_payload(
+        {
+            "checks": {
+                "pr_merged": str(os.environ.get("ZYRQUEN_PR_MERGED", "")).strip().lower() == "true",
+                "training_ticket_present": bool(str(os.environ.get("ZYRQUEN_TRAINING_TICKET", "")).strip()),
+                "admin_approved": str(os.environ.get("ZYRQUEN_ADMIN_APPROVED", "")).strip().lower() == "true",
+                "context_within_governance": True,
+                "gpu_available": bool(cuda_probe.get("cuda_available")),
+                "manifest_sha256_verified": bool(runs and runs[0].get("manifest_sha256")),
+                "leakage_detected": any(
+                    bool((r.get("security") or {}).get("checks", {}).get("leakage_detected")) for r in runs
+                ),
+            },
+            "gpu_detail": cuda_probe.get("detail") or "CUDA unavailable",
+            "requested_context": 256,
+            "max_context": 256,
+        }
+    )
+
+    ckpt_rows = conn.execute(
+        """
+        SELECT id, version, dataset_id, vocab_size, train_loss, val_loss, perplexity, eval_accuracy, eval_status, weights_path, created_at
+        FROM checkpoints
+        ORDER BY version DESC
+        LIMIT 12
+        """
+    ).fetchall()
+    checkpoints_out: list[dict[str, Any]] = []
+    for ck in ckpt_rows:
+        d = dict(ck)
+        wp = Path(str(d.get("weights_path") or ""))
+        sha_sidecar = wp.with_suffix(wp.suffix + ".sha256")
+        sha_hex = None
+        sha_verified = False
+        if wp.is_file() and sha_sidecar.is_file():
+            try:
+                expected_hex = sha_sidecar.read_text(encoding="utf-8").strip().split()[0]
+                h = hashlib.sha256()
+                with wp.open("rb") as fh:
+                    for chunk in iter(lambda: fh.read(1 << 20), b""):
+                        h.update(chunk)
+                actual_hex = h.hexdigest()
+                sha_hex = actual_hex
+                sha_verified = actual_hex == expected_hex
+            except Exception:
+                sha_verified = False
+        d["sha256"] = sha_hex
+        d["sha256_verified"] = sha_verified
+        d["weights_present"] = wp.is_file()
+        checkpoints_out.append(d)
+
+    raw_audits = conn.execute(
+        "SELECT id, actor_id, actor_email, action, target, outcome, details_json, created_at FROM audit_logs ORDER BY created_at DESC LIMIT 80"
+    ).fetchall()
+    audit_by_lifecycle: dict[str, list[dict[str, Any]]] = {k: [] for k in ("TRAINING", "EVALUATION", "BACKUP", "RESTORE")}
+    audit_counts: dict[str, int] = {k: 0 for k in ("TRAINING", "EVALUATION", "BACKUP", "RESTORE")}
+    for a in raw_audits:
+        stage = _classify_audit_lifecycle(a["action"], a["details_json"])
+        audit_counts[stage] += 1
+        if filter_life and stage != filter_life:
+            continue
+        if is_admin and len(audit_by_lifecycle[stage]) < 25:
+            audit_by_lifecycle[stage].append(
+                {
+                    "id": a["id"],
+                    "actor_email": _mask_audit_email(a["actor_email"]),
+                    "action": a["action"],
+                    "target": a["target"],
+                    "outcome": a["outcome"],
+                    "lifecycle_stage": stage,
+                    "details": _scrub_audit_details(a["details_json"]),
+                    "created_at": a["created_at"],
+                }
+            )
+
+    summary = {
+        "total_runs": len(runs),
+        "commits_seen": sum(int(r.get("commits_seen") or 0) for r in runs),
+        "candidate_commits": sum(int(r.get("candidate_commits") or 0) for r in runs),
+        "filtered_test_only_commits": sum(int(r.get("filtered_test_only_commits") or 0) for r in runs),
+        "test_before_total": sum(int(r.get("test_before_count") or 0) for r in runs),
+        "test_after_total": sum(int(r.get("test_after_count") or 0) for r in runs),
+        "verified_pairs_total": sum(int(r.get("verified_pairs_count") or 0) for r in runs),
+        "pass_count": sum(1 for r in runs if r.get("verification_status") == "PASS"),
+        "fail_count": sum(1 for r in runs if r.get("verification_status") == "FAIL"),
+        "blocked_count": sum(1 for r in runs if r.get("verification_status") == "BLOCKED"),
+        "unverified_count": sum(1 for r in runs if r.get("verification_status") in {"UNVERIFIED", "NOT RUN"}),
+    }
+
+    return {
+        "ok": True,
+        "lifecycle_filter": filter_life or "ALL",
+        "summary": summary,
+        "runs": runs,
+        "latest_run": runs[0] if runs else None,
+        "workspace_environment": workspace_env,
+        "training_monitor": {
+            "active_backend": "pytorch_cuda" if cuda_probe.get("cuda_available") else "pure_python",
+            "fallback_to_cpu_allowed": False,
+            "cuda_probe": cuda_probe,
+            "native_status": native_status,
+            "checkpoints": checkpoints_out,
+        },
+        "security_status": {
+            **env_sec,
+            "tier2_secret_configured": bool((native_status.get("v2_step10056") or {}).get("tier2_secret_configured")),
+            "read_only_web_governance": True,
+        },
+        "audit_lifecycle": {
+            "counts": audit_counts,
+            "restricted_to_admin": not is_admin,
+            "events_by_stage": audit_by_lifecycle,
+        },
+    }
+

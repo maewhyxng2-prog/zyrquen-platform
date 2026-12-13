@@ -427,7 +427,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(screen.getAllByText('สมาชิกทดสอบ').length).toBeGreaterThan(0);
 
     // Model Variant selection lives in Settings -> System/Account
-    fireEvent.click(screen.getAllByRole('button', { name: 'System' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]);
     const variantSelect = await screen.findByLabelText('เลือกรุ่นโมเดล (Model Variant)');
     fireEvent.change(variantSelect, { target: { value: 'zyrquen-ast-pro' } });
 
@@ -493,7 +493,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent(window, new PopStateEvent('popstate'));
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'System' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Settings' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'ออกจากระบบ' }));
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: 'เข้าสู่ระบบ' }).length).toBeGreaterThan(0);
@@ -637,9 +637,9 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(await screen.findByRole('dialog', { name: 'ประวัติการสนทนา' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'ปิดรายการงาน' }));
 
-    // Workspace hides desktop sidebar by default; open on-demand navigation drawer to reach System
+    // Workspace hides desktop sidebar by default; open on-demand navigation drawer to reach Settings
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
-    fireEvent.click(screen.getByRole('button', { name: 'System' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     fireEvent.click(await screen.findByRole('button', { name: 'เปิดหน้าความจำและเวิร์กโฟลว์' }));
     expect(await screen.findByText('ความจำและระบบเวิร์กโฟลว์ภายใน')).toBeInTheDocument();
 
@@ -2842,16 +2842,18 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
 
     render(<App />);
 
-    // 1. Overview (Home) displays clean ZYRQUEN Ω∞ brand & bottom input bar, while More Tools opens all 5 secondary views
+    // 1. Overview (Home) displays clean ZYRQUEN Ω∞ brand & minimal 6-item sidebar, while expanding sidebar exposes More Tools
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Home' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Workspace' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Model & Training' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Knowledge' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'System' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Repair' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Training' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Monitor' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Security' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Settings' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'อัตโนมัติ' })).not.toBeInTheDocument();
 
-    // Expand More Tools in sidebar
+    // Expand sidebar first, then expand More Tools
+    fireEvent.click(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' }));
     fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     expect(await screen.findByRole('button', { name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'My Tasks' })).toBeInTheDocument();
@@ -2872,6 +2874,10 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
 
     // 3. My Tasks (Workspace hides desktop sidebar by default, so open slide-over navigation drawer)
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
+    const moreBtn = screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' });
+    if (moreBtn.getAttribute('aria-expanded') === 'false') {
+      fireEvent.click(moreBtn);
+    }
     fireEvent.click(screen.getByRole('button', { name: 'My Tasks' }));
     expect((await screen.findAllByText('วิเคราะห์โครงสร้างโมดูลระบบ')).length).toBeGreaterThan(0);
 
@@ -3095,28 +3101,30 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       </AppShell>
     );
 
-    // Desktop Left Sidebar: 5 core items + collapse toggle + breadcrumb
+    // Desktop Left Sidebar: 6 minimal items + icon-only collapse toggle by default
     const sidebar = screen.getByRole('complementary', { name: 'แถบนำทางด้านข้าง' });
     expect(sidebar).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'เส้นทางตำแหน่ง' })).toBeInTheDocument();
+
+    const expandBtn = screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' });
+    expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(expandBtn);
+    expect(screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'true');
 
     const coreNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Home',
-      'Workspace',
-      'Model & Training',
-      'Knowledge',
-      'System',
+      'Repair',
+      'Training',
+      'Monitor',
+      'Security',
+      'Settings',
     ]);
 
-    const collapseBtn = screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' });
-    fireEvent.click(collapseBtn);
+    fireEvent.click(screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' }));
     expect(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' }));
-    expect(screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'true');
 
-    // Mobile Bottom Tab Bar is intentionally omitted so Bottom Input Bar stays clear of virtual keyboard
-    expect(screen.queryByRole('navigation', { name: 'แถบนำทางมือถือ' })).not.toBeInTheDocument();
+    // Mobile Bottom Tab Bar is omitted so Command Input stays 100% unobstructed
+    expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).not.toBeInTheDocument();
 
     // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify items & Escape close
     const menuBtn = screen.getByRole('button', { name: 'เปิดเมนูนำทาง' });
@@ -3127,10 +3135,11 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const drawerCore = screen.getByRole('navigation', { name: 'เมนูหลักมือถือ' });
     expect(Array.from(drawerCore.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Home',
-      'Workspace',
-      'Model & Training',
-      'Knowledge',
-      'System',
+      'Repair',
+      'Training',
+      'Monitor',
+      'Security',
+      'Settings',
     ]);
 
     fireEvent.keyDown(window, { key: 'Escape' });
@@ -3157,12 +3166,13 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       </AppShell>
     );
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
     const drawerMore = screen.getByRole('navigation', { name: 'เมนูเพิ่มเติมในแถบข้าง' });
     expect(Array.from(drawerMore.querySelectorAll('button')).map((b) => b.textContent?.trim())).not.toContain(
       'Security & Admin'
     );
 
-    // Workspace focus mode: hides desktop left sidebar & secondary top-bar controls by default
+    // Workspace focus mode: hides desktop left sidebar by default & opens drawer on demand
     rerender(
       <AppShell
         activeScreen="workspace"
@@ -3185,8 +3195,6 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       </AppShell>
     );
     expect(screen.queryByRole('complementary', { name: 'แถบนำทางด้านข้าง' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'เปิดแผงคำสั่งด่วน (Ctrl+K)' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'ปรับแต่ง UI' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
     expect(screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });

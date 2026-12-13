@@ -1340,6 +1340,9 @@ export default function App() {
               }
               onOpenConversation={(cid) => pushRoute('workspace', cid, settingsTab)}
               onOpenAccountSettings={() => pushRoute('settings', null, 'account')}
+              onOpenDeveloperSettings={() => pushRoute('settings', null, 'developer')}
+              onOpenCustomizer={() => setCustomizerOpen(true)}
+              onLogout={() => void handleLogout()}
               onNavigate={(next, options) => {
                 if (next === 'create' && options?.preset) {
                   const preset = options.preset;

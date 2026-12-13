@@ -23,7 +23,7 @@ export interface UiPreferences {
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   accentPreset: 'purple-blue',
   density: 'comfortable',
-  sidebarCollapsed: false,
+  sidebarCollapsed: true,
   showWorkspaceSidebar: false,
   showWorkspaceSecondaryBar: false,
   language: 'bilingual',
@@ -32,7 +32,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   ambientGlow: true,
   heroTitle: 'ZYRQUEN Ω∞',
   heroSubtitle: 'Think · Reason · Act',
-  composerPlaceholder: 'Ask ZYRQUEN anything...',
+  composerPlaceholder: 'Describe what you want ZYRQUEN to engineer...',
 };
 
 export interface AccentPresetConfig {
@@ -144,7 +144,10 @@ function sanitizePrefs(raw: Partial<UiPreferences> | null | undefined): UiPrefer
         ? raw.accentPreset
         : DEFAULT_UI_PREFERENCES.accentPreset,
     density: raw.density === 'compact' ? 'compact' : 'comfortable',
-    sidebarCollapsed: Boolean(raw.sidebarCollapsed),
+    sidebarCollapsed:
+      typeof raw.sidebarCollapsed === 'boolean'
+        ? raw.sidebarCollapsed
+        : DEFAULT_UI_PREFERENCES.sidebarCollapsed,
     showWorkspaceSidebar: Boolean(raw.showWorkspaceSidebar),
     showWorkspaceSecondaryBar: Boolean(raw.showWorkspaceSecondaryBar),
     language:

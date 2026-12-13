@@ -33,6 +33,7 @@ for _p in (_REPO_ROOT, _PYTHON_CORE):
         sys.path.insert(0, str(_p))
 
 from native_neural import NativeTransformerLM, _adamw_step, _grad_l2_norm  # noqa: E402
+from training_gate import ApprovalViolationError, require_training_authorization  # noqa: E402
 from native_tokenizer import NativeBPETokenizer  # noqa: E402
 from v2.corpus_dry_run_audit import (  # noqa: E402
     EXPECTED_COMBINED_SHA256,
@@ -404,8 +405,16 @@ def run_repo_corpus_training(
     expected_p1_sha256: Optional[str] = EXPECTED_PHASE1_SHA256,
     expected_p2_sha256: Optional[str] = EXPECTED_PHASE2_SHA256,
     expected_combined_sha256: Optional[str] = EXPECTED_COMBINED_SHA256,
+    approval_id: Optional[str] = None,
+    approval_db: Optional[Path] = None,
+    approval_secret: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Verify corpus integrity/leakage, then run isolated multi-seed training."""
+    """Verify corpus integrity/leakage, then run isolated multi-seed training.
+
+    Fail-closed Tier-2 gate: after the corpus audits pass and before any output is written,
+    a valid single-use `training.execute` ticket whose scope is exactly bound to the audited
+    combined corpus SHA-256 is required (ApprovalViolationError otherwise).
+    """
     resolved_backend = _resolve_backend(backend)
     if resolved_backend != "pure_python_3.11_stdlib":
         # Current corpus runner targets the deterministic pure-Python engine when torch is absent,
@@ -443,6 +452,13 @@ def run_repo_corpus_training(
     direct_leaks = detect_task_leakage(p1_texts + p2_texts, unseen_tasks)
     if direct_leaks:
         raise RuntimeError(f"Unseen leakage detected before training: {direct_leaks}")
+
+    require_training_authorization(
+        approval_id=approval_id,
+        store_db=approval_db,
+        data_sha256=str(integrity_res["recomputed_sha256"]["combined"]),
+        secret=approval_secret,
+    )
 
     t0 = time.time()
     stamp = time.strftime("%Y%m%d_%H%M%S", time.gmtime())
@@ -578,6 +594,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--checkpoint-every", type=int, default=8)
     ap.add_argument("--batch-size", type=int, default=2)
     ap.add_argument("--backend", choices=("auto", "pytorch", "pure"), default="auto")
+    ap.add_argument("--approval-id", default=None, help="Tier-2 training.execute approval id (required)")
+    ap.add_argument("--approval-db", default=None, help="WorkflowStore sqlite path holding the approval")
     args = ap.parse_args(argv)
 
     try:
@@ -590,7 +608,12 @@ def main(argv: Optional[List[str]] = None) -> int:
             checkpoint_every=args.checkpoint_every,
             batch_size=args.batch_size,
             backend=args.backend,
+            approval_id=args.approval_id,
+            approval_db=Path(args.approval_db) if args.approval_db else None,
         )
+    except ApprovalViolationError as exc:
+        print(json.dumps({"ok": False, "status": "BLOCKED", "reason": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
     except (RuntimeError, ValueError, FileNotFoundError) as exc:
         print(str(exc), file=sys.stderr)
         return 2

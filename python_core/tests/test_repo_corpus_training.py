@@ -14,6 +14,8 @@ if str(PYTHON_CORE_DIR) not in sys.path:
 
 from tests.test_corpus_dry_run_audit import _write_synthetic_corpus_dir  # noqa: E402
 from v2.repo_corpus_builder import _sha256_text  # noqa: E402
+from tests.tier2_test_support import TEST_SECRET, TicketBench  # noqa: E402
+from training_gate import training_scope  # noqa: E402
 from v2.run_repo_corpus_training import run_repo_corpus_training  # noqa: E402
 
 
@@ -36,8 +38,13 @@ class TestRepoCorpusTraining(unittest.TestCase):
             cdir = tmp_path / "corpus"
             cdir.mkdir()
             hashes = _write_synthetic_corpus_dir(cdir, p1, p2)
+            bench = TicketBench(tmp_path)  # test-local ticket store, test secret; not a real approval
+            aid = bench.issue(training_scope(hashes["comb"]))
 
             res = run_repo_corpus_training(
+                approval_id=aid,
+                approval_db=bench.db,
+                approval_secret=TEST_SECRET,
                 corpus_dir=cdir,
                 output_root=tmp_path / "runs",
                 seeds=(42,),
