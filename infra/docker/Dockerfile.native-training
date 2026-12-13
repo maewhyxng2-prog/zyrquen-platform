@@ -1,0 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+
+COPY python_core/ ./python_core/
+
+RUN python -m compileall -q python_core || true
+
+ENTRYPOINT ["python", "-m", "python_core.v2.native_pipeline"]
+CMD ["--help"]
