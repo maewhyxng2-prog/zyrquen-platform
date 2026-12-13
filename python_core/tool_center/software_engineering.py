@@ -523,7 +523,7 @@ def _collect_diagnosis_findings(
 
     # 2. Check for ZeroDivisionError / AssertionError across localized implementation modules
     trace_locs = _parse_trace_locations(err, ws_root)
-    expects_value_error = "assertRaises(ValueError)" in test_text
+    expects_value_error = "assertRaises(ValueError)" in test_text and "assertEqual(mean_score([]), 0.0)" not in test_text and "assertEqual(mean_score([]),0.0)" not in test_text
     for pyf in ordered_impl_files:
         rel = pyf.relative_to(ws_root).as_posix()
         src = pyf.read_text(encoding="utf-8", errors="replace")
