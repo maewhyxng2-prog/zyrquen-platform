@@ -25,6 +25,7 @@ from apps.core.workflow import (  # noqa: E402
 )
 
 ACTION = "training.execute"
+SECRET_ENV = "ZYRQUEN_APPROVAL_SECRET"
 from python_core.approval_secret import (  # noqa: E402
     ApprovalSecretUnavailable,
     load_approval_secret,
