@@ -1,0 +1,15 @@
+{
+  "provenance": "real",
+  "type": "VERIFIED",
+  "repo": "bottlepy/bottle",
+  "commit": "da7e372f215cb530e537123e471616300336cde7",
+  "file": "bottle.py",
+  "func": "Router.add",
+  "before": "pattern += '(?:%s)' % mask # anon, no filter",
+  "after": "pattern += '(?P<anon%d>%s)' % (key, mask); filters applied, then del url_args[key]",
+  "root_cause": "Anonymous wildcards skipped input filter",
+  "issues": [
+    "#1505"
+  ],
+  "note": "Fourth VERIFIED real defect. NOT synthetic."
+}

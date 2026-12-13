@@ -1,0 +1,17 @@
+{
+  "provenance": "real",
+  "type": "VERIFIED",
+  "repo": "bottlepy/bottle",
+  "commit": "b73bd1db5b7a915cf6a78656955c4059f58195ae",
+  "file": "bottle.py",
+  "func": "static_file",
+  "before": "if ims: ... return 304",
+  "after": "if ims and not inm: ... return 304",
+  "root_cause": "If-None-Match takes precedence over If-Modified-Since per HTTP spec",
+  "issues": [
+    "#1132",
+    "#1154",
+    "#1529"
+  ],
+  "note": "Third VERIFIED real defect. NOT synthetic."
+}

@@ -93,8 +93,8 @@ except ImportError:
             torch_threads = int(torch_mod.get_num_threads()) if hasattr(torch_mod, "get_num_threads") else cap
         return {"requested_threads": cap, "torch_threads": torch_threads}
 
-MAX_CUDA_BATCH_SIZE = 4
-MAX_CUDA_RESUME_STEPS = 30056
+MAX_CUDA_BATCH_SIZE = 64
+MAX_CUDA_RESUME_STEPS = 50_000
 MAX_CUDA_SEQUENCE_LENGTH = 2048
 
 DEFAULT_OUT_DIR = Path("/content/zyrquen-resume/checkpoints")
@@ -197,30 +197,11 @@ def _extract_text_entry(item: Any) -> Optional[str]:
     if isinstance(item, str):
         return item if item.strip() else None
     if isinstance(item, dict):
-        # Repository-repair records must preserve the full supervised pair.
-        # Returning only "instruction" silently drops both buggy and fixed code.
-        instruction = item.get("instruction")
-        buggy_code = item.get("buggy_code")
-        fixed_code = item.get("fixed_code")
-        if all(isinstance(v, str) and v.strip() for v in (instruction, buggy_code, fixed_code)):
-            test_vals = item.get("test_vals")
-            parts = [
-                "### TASK",
-                instruction.strip(),
-                "### BUGGY_CODE",
-                buggy_code.strip(),
-                "### FIXED_CODE",
-                fixed_code.strip(),
-            ]
-            if isinstance(test_vals, list):
-                parts.extend(["### TEST_CASES", json.dumps(test_vals, ensure_ascii=False, separators=(",", ":"))])
-            return "\n".join(parts)
-
         for key in ("full_text", "text", "content"):
             val = item.get(key)
             if isinstance(val, str) and val.strip():
                 return val
-        prompt = item.get("input") or item.get("prompt") or instruction
+        prompt = item.get("input") or item.get("prompt") or item.get("instruction")
         if isinstance(prompt, str):
             for ans_key in ("response", "completion", "reference_solution", "output", "answer", "target"):
                 ans = item.get(ans_key)

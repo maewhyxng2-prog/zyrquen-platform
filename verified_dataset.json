@@ -1,0 +1,64 @@
+{
+  "provenance": "real",
+  "source": "bottlepy/bottle fix commits",
+  "count": 4,
+  "verified": [
+    {
+      "provenance": "real",
+      "type": "VERIFIED",
+      "repo": "bottlepy/bottle",
+      "commit": "ba4efd126b964ecfcba926a2636ab44ce4a521aa",
+      "file": "bottle.py",
+      "before": "cfg._define('json.enable', default=True, validate=bool)",
+      "after": "cfg._define('json.enable', default=True, filter=bool)",
+      "root_cause": "validate hook not implemented, real hook is filter",
+      "detector_should_find": "validate kwarg is dead / mismatch with filter hook",
+      "note": "First VERIFIED real defect. NOT synthetic."
+    },
+    {
+      "provenance": "real",
+      "type": "VERIFIED",
+      "repo": "bottlepy/bottle",
+      "commit": "457a8fa82f2c96d18c6f5934288387ad83ac12fa",
+      "file": "bottle.py",
+      "func": "static_file",
+      "before": "etag = hashlib.sha1(...).hexdigest(); if inm and inm == etag",
+      "after": "etag = '\"%s\"' % hashlib.sha1(...).hexdigest(); if inm and etag and etag in inm",
+      "root_cause": "ETag must be quoted string, If-None-Match can be multi-valued",
+      "note": "Second VERIFIED real defect. NOT synthetic."
+    },
+    {
+      "provenance": "real",
+      "type": "VERIFIED",
+      "repo": "bottlepy/bottle",
+      "commit": "b73bd1db5b7a915cf6a78656955c4059f58195ae",
+      "file": "bottle.py",
+      "func": "static_file",
+      "before": "if ims: ... return 304",
+      "after": "if ims and not inm: ... return 304",
+      "root_cause": "If-None-Match takes precedence over If-Modified-Since per HTTP spec",
+      "issues": [
+        "#1132",
+        "#1154",
+        "#1529"
+      ],
+      "note": "Third VERIFIED real defect. NOT synthetic."
+    },
+    {
+      "provenance": "real",
+      "type": "VERIFIED",
+      "repo": "bottlepy/bottle",
+      "commit": "da7e372f215cb530e537123e471616300336cde7",
+      "file": "bottle.py",
+      "func": "Router.add",
+      "before": "pattern += '(?:%s)' % mask # anon, no filter",
+      "after": "pattern += '(?P<anon%d>%s)' % (key, mask); filters applied, then del url_args[key]",
+      "root_cause": "Anonymous wildcards skipped input filter",
+      "issues": [
+        "#1505"
+      ],
+      "note": "Fourth VERIFIED real defect. NOT synthetic."
+    }
+  ],
+  "note": "Real VERIFIED defects, NOT synthetic. Synthetic adversarial kept separate."
+}
