@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "base_checkpoint_sha256": null,
+      "bytes": 1954849,
+      "dataset_sha256": null,
+      "global_step": 110056,
+      "id": "checkpoint-c290043bdf44-1",
+      "kind": "checkpoint",
+      "name": "zyrquen_v2_hard_resume90056_step110056.json.gz",
+      "path": "/content/drive/MyDrive/ZYRQUEN_RECOVERED/artifacts/zyrquen_v2_hard_resume90056_step110056.json.gz",
+      "provenance": "Champion 110056: ดาวน์โหลดจาก Drive hugeplease66 SHA ตรงไฟล์ .sha256 ของต้นทาง; ยังไม่ผ่าน R6/hidden test; Tier-2 UNVERIFIED",
+      "registered_utc": "2026-12-12T14:03:57Z",
+      "sha256": "c290043bdf44b6d302707ade4214d1e6604dfb22e31dac0915815f85605ec91c",
+      "store": "drive",
+      "tier2_status": "UNVERIFIED"
+    },
+    {
+      "base_checkpoint_sha256": null,
+      "bytes": 2359334,
+      "dataset_sha256": null,
+      "global_step": 130056,
+      "id": "checkpoint-7c7f8c52f1ab-2",
+      "kind": "checkpoint",
+      "name": "zyrquen_v2_hard_t9600_resume110056_step130056.json.gz",
+      "path": "/content/drive/MyDrive/ZYRQUEN_RECOVERED/artifacts/zyrquen_v2_hard_t9600_resume110056_step130056.json.gz",
+      "provenance": "Candidate 130056: ดาวน์โหลดจาก Drive hugeplease66 SHA ตรงไฟล์ .sha256 ของต้นทาง; ยังไม่ผ่าน R6/hidden test; Tier-2 UNVERIFIED",
+      "registered_utc": "2026-12-12T14:03:59Z",
+      "sha256": "7c7f8c52f1ab095d0e6a645c5b9549b71e05c6598b91a29850a9420ff723b20d",
+      "store": "drive",
+      "tier2_status": "UNVERIFIED"
+    }
+  ],
+  "schema": "zyrquen.training_registry.v1",
+  "sessions": [],
+  "updated_utc": "2026-12-12T14:03:59Z"
+}
