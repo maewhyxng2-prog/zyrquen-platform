@@ -494,7 +494,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onNavigate('overview')}
-                className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--color-surface-hover)]/60 sm:gap-2"
+                className={`flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--color-surface-hover)]/60 sm:gap-2 ${focusWorkspaceChrome ? '' : 'md:hidden'}`}
               >
                 <ZyrquenEmblem size={24} animated={false} active={isProcessing} />
                 <span className="truncate font-display text-[13px] font-bold tracking-wide text-[var(--color-text)] sm:text-sm">
