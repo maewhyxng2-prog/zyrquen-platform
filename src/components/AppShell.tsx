@@ -235,7 +235,7 @@ export function AppShell({
 }: AppShellProps) {
   const { theme, toggleTheme } = useZyrquenTheme();
   const viewport = useVisualViewport();
-  const [internalCollapsed, setInternalCollapsed] = useState(true);
+  const [internalCollapsed, setInternalCollapsed] = useState(false);
   const sidebarCollapsed = controlledCollapsed ?? internalCollapsed;
   const [moreExpanded, setMoreExpanded] = useState(false);
   const focusWorkspaceChrome = hideSidebarByDefault ?? activeScreen === 'workspace';
