@@ -195,7 +195,7 @@ export function UiCustomizerDrawer({
           {/* Editable Workspace Text */}
           <section className="space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-              ข้อความหน้าหลักที่แก้ไขได้
+              ข้อความหน้าหลัก
             </p>
             <div className="space-y-1.5">
               <label htmlFor="ui-custom-title" className="block text-xs text-[var(--color-text-secondary)]">
@@ -206,18 +206,6 @@ export function UiCustomizerDrawer({
                 type="text"
                 value={preferences.heroTitle}
                 onChange={(e) => onUpdate({ heroTitle: e.target.value })}
-                className="min-h-[42px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="ui-custom-subtitle" className="block text-xs text-[var(--color-text-secondary)]">
-                คำโปรย (Tagline)
-              </label>
-              <input
-                id="ui-custom-subtitle"
-                type="text"
-                value={preferences.heroSubtitle}
-                onChange={(e) => onUpdate({ heroSubtitle: e.target.value })}
                 className="min-h-[42px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
               />
             </div>
@@ -246,15 +234,6 @@ export function UiCustomizerDrawer({
                 type="checkbox"
                 checked={preferences.showHeroEmblem}
                 onChange={(e) => onUpdate({ showHeroEmblem: e.target.checked })}
-                className="h-4 w-4 accent-[var(--color-primary)]"
-              />
-            </label>
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs">
-              <span>แสดงแถบแสง Purple–Blue ด้านล่าง</span>
-              <input
-                type="checkbox"
-                checked={preferences.ambientGlow}
-                onChange={(e) => onUpdate({ ambientGlow: e.target.checked })}
                 className="h-4 w-4 accent-[var(--color-primary)]"
               />
             </label>
