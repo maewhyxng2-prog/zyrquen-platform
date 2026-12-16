@@ -101,7 +101,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent.click(screen.getByRole('button', { name: /ตั้งค่าผู้ดูแลและเข้าใช้งาน/i }));
 
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
-    expect(screen.getByText('Think · Reason · Act')).toBeInTheDocument();
+    expect(screen.queryByText('Think · Reason · Act')).not.toBeInTheDocument();
     expect(screen.getByLabelText('ช่องป้อนคำสั่งหลัก')).toBeInTheDocument();
     expect(screen.getAllByText('หัวหน้าทีมวิจัย').length).toBeGreaterThan(0);
   });
