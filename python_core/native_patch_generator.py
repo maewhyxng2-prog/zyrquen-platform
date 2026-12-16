@@ -638,6 +638,7 @@ def _attempt_native_constrained_synthesis(
     loc_ctx: dict[str, Any],
     *,
     root_cause: str,
+    stderr: str = "",
     seed: int = 42,
 ) -> tuple[dict[str, str] | None, dict[str, Any]]:
     """
@@ -659,16 +660,23 @@ def _attempt_native_constrained_synthesis(
 
     before_src = fpath.read_text(encoding="utf-8", errors="replace")
     sym_name = str(loc_ctx.get("symbol") or "fn")
-    imports_block = _extract_module_imports(before_src, max_chars=64)
+    imports_block = _extract_module_imports(before_src, max_chars=32)
     fix_header = f"FIX: {rel_file}::{sym_name} | CAUSE: {root_cause}\n"
+    # Step 2 Prompt Blindness: ERR (last stderr line, <=80 chars) + BUGGY body (<=80 chars)
+    # syntax_prefix stays imports+header so ConstrainedSyntaxDecoder is untouched.
+    _err_lines = [ln.strip() for ln in str(stderr or "").splitlines() if ln.strip()]
+    _err_txt = (_err_lines[-1] if _err_lines else "")[:40]
+    _err_block = f"ERR: {_err_txt}\n" if _err_txt else ""
+    _buggy = str(loc_ctx.get("snippet") or "")[:80]
+    _buggy_block = f"BUGGY:\n{_buggy}\n" if _buggy else ""
 
     # Match training format (`FIX: file::sym | CAUSE: cause\n[imports\n]def ...`)
     # while keeping `ConstrainedSyntaxDecoder` focused strictly on pure Python syntax.
     if root_cause in _MISSING_IMPORT_CAUSES:
-        prompt = f"{fix_header}{imports_block}"
+        prompt = f"{fix_header}{_err_block}{imports_block}"
         syntax_prefix = imports_block
     else:
-        prompt = f"{fix_header}{imports_block}{header}\n"
+        prompt = f"{fix_header}{_err_block}{_buggy_block}{imports_block}{header}\n"
         syntax_prefix = f"{imports_block}{header}\n"
 
     max_seq = min(MAX_SEQ_LEN, int(loaded.provenance.get("max_seq_len") or MAX_SEQ_LEN))
@@ -944,7 +952,7 @@ def generate_and_rank_repo_patches(
     # 1. Native constrained synthesis candidate (bounded <= 256 tokens)
     if include_native_synthesis:
         synth_edits, synthesis_meta = _attempt_native_constrained_synthesis(
-            loaded, ws, loc_ctx, root_cause=root_cause
+            loaded, ws, loc_ctx, root_cause=root_cause, stderr=stderr
         )
         if synth_edits:
             raw_pool.append({
