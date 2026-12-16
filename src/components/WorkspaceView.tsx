@@ -867,24 +867,11 @@ export function WorkspaceView({
             </div>
           ) : messages.length === 0 ? (
             <div
-              className={`flex flex-col items-center justify-center px-4 text-center ${
-                viewport.keyboardOpen ? 'min-h-0 py-4' : 'min-h-[42dvh] py-10 sm:min-h-[48dvh] sm:py-12'
+              aria-hidden="true"
+              className={`min-h-0 flex-1 ${
+                viewport.keyboardOpen ? 'py-2' : 'min-h-[42dvh] sm:min-h-[48dvh]'
               }`}
-            >
-              {!(viewport.keyboardOpen && viewport.height < 480) && (
-                <ZyrquenInfinityMark size={viewport.keyboardOpen ? 44 : 64} glow={true} />
-              )}
-              <h2
-                className={`font-display font-bold tracking-tight text-[var(--color-text)] ${
-                  viewport.keyboardOpen ? 'mt-2 text-lg sm:text-xl' : 'mt-5 text-xl sm:text-2xl'
-                }`}
-              >
-                พื้นที่ดำเนินงาน ZYRQUEN
-              </h2>
-              <p className="mt-2 max-w-md text-xs leading-relaxed text-[var(--color-text-secondary)] sm:text-sm">
-                ระบุเป้าหมายการตรวจ ซ่อม repository หรือแนบไฟล์เพื่อเริ่ม Inspect → Analyze → Repair โดยผลลัพธ์ทุกขั้นต้องมาจาก backend จริง
-              </p>
-            </div>
+            />
           ) : (
             messages.map((msg) => {
               const isUser = msg.role === 'user';
