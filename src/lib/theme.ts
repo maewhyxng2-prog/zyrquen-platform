@@ -27,7 +27,7 @@ export function applyThemeToDocument(theme: ZyrquenTheme): void {
 
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'dark' ? '#07121a' : '#f2f8f7');
+    meta.setAttribute('content', theme === 'dark' ? '#080D18' : '#F3F7FB');
   }
 }
 

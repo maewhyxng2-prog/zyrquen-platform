@@ -208,7 +208,7 @@ export function EngineeringExecutionCard({
   return (
     <section
       aria-label="Autonomous Engineering Execution Status"
-      className="zyrq-glass-card w-full rounded-2xl px-3.5 py-3 text-xs text-[var(--color-text)]"
+      className="zyrq-glass-card min-w-0 w-full overflow-hidden rounded-2xl px-3.5 py-3 text-xs text-[var(--color-text)]"
     >
       {/* Compact Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">

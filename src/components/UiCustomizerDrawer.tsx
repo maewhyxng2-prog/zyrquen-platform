@@ -91,7 +91,7 @@ export function UiCustomizerDrawer({
                 }`}
               >
                 <Moon className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-                <span>Dark Purple–Blue</span>
+                <span>Deep Space Dark</span>
               </button>
               <button
                 type="button"

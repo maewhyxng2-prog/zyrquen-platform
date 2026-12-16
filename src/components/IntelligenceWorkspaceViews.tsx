@@ -580,10 +580,10 @@ export function MyTasksView({
   }, [searchQuery, traces]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto w-full max-w-6xl px-3 py-5 sm:px-6 lg:py-8">
       <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">งานของฉัน</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">กิจกรรมและงาน (Activity)</h2>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
             ติดตามสถานะงานที่กำลังดำเนินการ ประวัติการดำเนินงาน ผลลัพธ์ และหลักฐานตรวจสอบ
           </p>
@@ -593,7 +593,7 @@ export function MyTasksView({
           <button
             type="button"
             onClick={() => onNavigate('memory')}
-            className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] whitespace-nowrap"
+            className="flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)] whitespace-nowrap"
           >
             <BrainCircuit className="h-3.5 w-3.5" />
             <span>กราฟความรู้ภายใน</span>
@@ -601,7 +601,7 @@ export function MyTasksView({
           <button
             type="button"
             onClick={() => void loadTasksData()}
-            className="flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-text)] whitespace-nowrap"
+            className="flex min-h-[44px] sm:min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs font-medium text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-text)] whitespace-nowrap"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>รีเฟรช</span>
@@ -615,7 +615,7 @@ export function MyTasksView({
           <button
             type="button"
             onClick={() => setSubTab('missions')}
-            className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               subTab === 'missions'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
@@ -626,7 +626,7 @@ export function MyTasksView({
           <button
             type="button"
             onClick={() => setSubTab('history')}
-            className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               subTab === 'history'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
@@ -637,7 +637,7 @@ export function MyTasksView({
           <button
             type="button"
             onClick={() => setSubTab('workflows')}
-            className={`min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`min-h-[44px] sm:min-h-[38px] rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               subTab === 'workflows'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'

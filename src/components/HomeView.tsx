@@ -463,7 +463,7 @@ export function HomeView({
           <svg
             viewBox="0 0 1200 720"
             preserveAspectRatio="xMidYMid slice"
-            className="absolute inset-0 h-full w-full opacity-35"
+            className="absolute inset-0 h-full w-full opacity-25"
           >
             <ellipse
               cx="600"
@@ -473,8 +473,8 @@ export function HomeView({
               transform="rotate(-14 600 280)"
               fill="none"
               stroke="var(--color-accent)"
-              strokeOpacity="0.32"
-              strokeWidth="1.2"
+              strokeOpacity="0.28"
+              strokeWidth="1.1"
             />
             <ellipse
               cx="600"
@@ -484,20 +484,20 @@ export function HomeView({
               transform="rotate(10 600 300)"
               fill="none"
               stroke="var(--color-primary)"
-              strokeOpacity="0.24"
+              strokeOpacity="0.22"
               strokeWidth="1"
             />
           </svg>
           <svg
             viewBox="0 0 1440 220"
             preserveAspectRatio="none"
-            className="absolute inset-x-0 bottom-0 h-36 w-full opacity-45"
+            className="absolute inset-x-0 bottom-0 h-32 w-full opacity-35"
           >
             <defs>
               <linearGradient id="zyrq-home-wave" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.16" />
-                <stop offset="50%" stopColor="var(--color-primary-hover)" stopOpacity="0.1" />
-                <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.2" />
+                <stop offset="0%" stopColor="var(--color-primary)" stopOpacity="0.14" />
+                <stop offset="50%" stopColor="var(--color-primary-hover)" stopOpacity="0.08" />
+                <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0.18" />
               </linearGradient>
             </defs>
             <path
@@ -508,8 +508,8 @@ export function HomeView({
               d="M0,164 C360,105 720,210 1440,120"
               fill="none"
               stroke="var(--color-accent)"
-              strokeOpacity="0.32"
-              strokeWidth="1.5"
+              strokeOpacity="0.28"
+              strokeWidth="1.4"
             />
           </svg>
         </div>
@@ -517,8 +517,8 @@ export function HomeView({
 
       {/* Main Clean Command Viewport */}
       <div
-        className={`relative z-10 flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-4 sm:px-8 ${
-          viewport.keyboardOpen ? 'py-2' : 'py-6 sm:py-10'
+        className={`relative z-10 flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-3 sm:px-8 ${
+          viewport.keyboardOpen ? 'py-2' : 'py-5 sm:py-10'
         }`}
       >
         {/* Email Verification Notice (strictly functional, only when unverified) */}
@@ -898,7 +898,7 @@ export function HomeView({
               type="button"
               aria-expanded={detailsExpanded}
               onClick={() => setDetailsExpanded((prev) => !prev)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-raised)]/50 hover:text-[var(--color-text)]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-raised)]/50 hover:text-[var(--color-accent)]"
             >
               <span>{detailsExpanded ? 'ซ่อนรายละเอียดเพิ่มเติม' : 'ดูรายละเอียดเพิ่มเติม'}</span>
             </button>
@@ -922,7 +922,7 @@ export function HomeView({
                     setDetailsExpanded(false);
                     entry.action();
                   }}
-                  className="min-h-[36px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/80 px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                  className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/85 px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                 >
                   {entry.label}
                 </button>

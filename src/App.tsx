@@ -1238,7 +1238,7 @@ export default function App() {
               : screen === 'artifacts'
                 ? 'คลังผลงาน'
                 : screen === 'workspace'
-                  ? 'Repair Session'
+                  ? 'Chat'
                   : screen === 'inspect'
                     ? 'Repository Workspace'
                     : screen === 'diff'

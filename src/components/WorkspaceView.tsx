@@ -922,10 +922,10 @@ export function WorkspaceView({
                   className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}
                 >
                   <div
-                    className={`select-text rounded-2xl px-4 py-3.5 sm:px-5 ${
+                    className={`min-w-0 max-w-full overflow-hidden select-text rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 ${
                       isUser
-                        ? 'zyrq-nav-active max-w-[90%] text-white sm:max-w-[78%]'
-                        : 'w-full max-w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] sm:max-w-[94%]'
+                        ? 'zyrq-nav-active max-w-[90%] border text-white sm:max-w-[78%]'
+                        : 'w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] shadow-[0_6px_24px_-12px_rgb(0_0_0_/_45%)] sm:max-w-[94%]'
                     }`}
                   >
                     {!isUser && (
@@ -1527,8 +1527,8 @@ export function WorkspaceView({
             />
 
             {/* Bottom Action Bar inside Unified Composer */}
-            <div className="flex items-center justify-between gap-2 px-2.5 pb-2 pt-1">
-              <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 pb-2 pt-1 sm:gap-2 sm:px-2.5">
+              <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -1541,7 +1541,7 @@ export function WorkspaceView({
                   onClick={() => fileInputRef.current?.click()}
                   aria-label="แนบไฟล์ข้อความหรือโค้ด"
                   title="แนบไฟล์ข้อความหรือโค้ด"
-                  className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                  className="flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
                 >
                   <Paperclip className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -1551,7 +1551,7 @@ export function WorkspaceView({
                   onClick={handleToggleSpeech}
                   aria-label={listening ? 'หยุดรับเสียง' : 'พิมพ์ด้วยเสียง (SpeechRecognition)'}
                   aria-pressed={listening}
-                  className={`flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+                  className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                     listening
                       ? 'bg-[var(--color-accent)]/15 text-[var(--color-accent)]'
                       : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)]'
@@ -1567,7 +1567,7 @@ export function WorkspaceView({
                       onClick={() => setHistoryOpen(true)}
                       aria-label="เปิดประวัติการสนทนา"
                       title="ประวัติการสนทนา"
-                      className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                      className="flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
                     >
                       <History className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -1576,7 +1576,7 @@ export function WorkspaceView({
                       onClick={onNewConversation}
                       aria-label="เริ่มงานใหม่"
                       title="เริ่มงานใหม่"
-                      className="flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                      className="flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -1589,14 +1589,14 @@ export function WorkspaceView({
                   aria-label="เลือกรุ่นโมเดลและโหมด"
                   aria-expanded={modelPickerOpen}
                   title={`โมเดล: ${MODEL_VARIANTS.find((v) => v.id === activeModelVariant)?.shortLabel || activeModelVariant} · โหมด: ${activeMode}`}
-                  className={`flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+                  className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] items-center justify-center gap-1.5 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] sm:px-2.5 ${
                     modelPickerOpen || activeModelVariant !== 'zyrquen-omega-v1' || activeMode !== 'auto'
                       ? 'bg-[var(--color-surface-hover)] text-[var(--color-accent)]'
                       : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)]'
                   }`}
                 >
                   <Cpu className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="hidden max-w-[110px] truncate xs:inline sm:inline">
+                  <span className="hidden max-w-[110px] truncate sm:inline">
                     {MODEL_VARIANTS.find((v) => v.id === activeModelVariant)?.shortLabel || 'Ω∞ Core'}
                   </span>
                 </button>
@@ -1618,7 +1618,7 @@ export function WorkspaceView({
                     aria-label="ตั้งค่าคำสั่งวิศวกรรม Repository"
                     aria-expanded={engineeringOpen}
                     title="สั่งการ Engineering Workflow จริง"
-                    className={`flex min-h-[44px] sm:min-h-[36px] items-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+                    className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                       engineeringOpen || engineeringAction !== 'chat'
                         ? 'bg-[var(--color-primary)]/15 text-[var(--color-accent)]'
                         : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-accent)]'
@@ -1636,7 +1636,7 @@ export function WorkspaceView({
                 )}
               </div>
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex shrink-0 items-center gap-2">
                 {showSecondaryControls && (
                   <span className="hidden text-[11px] text-[var(--color-text-muted)] sm:inline">
                     Enter ส่ง · Shift+Enter ขึ้นบรรทัดใหม่ · ลากไฟล์มาวางได้

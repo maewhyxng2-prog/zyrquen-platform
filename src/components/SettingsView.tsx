@@ -1125,7 +1125,7 @@ export function SettingsView({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 lg:py-8">
+    <div className="mx-auto w-full max-w-5xl px-3 py-5 sm:px-6 lg:py-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">ตั้งค่า</h2>
@@ -1138,7 +1138,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => onChangeTab('account')}
-            className={`flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`flex min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               activeTab === 'account'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
@@ -1151,7 +1151,7 @@ export function SettingsView({
           <button
             type="button"
             onClick={() => onChangeTab('developer')}
-            className={`flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+            className={`flex min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
               activeTab === 'developer'
                 ? 'bg-[var(--color-primary)] text-white'
                 : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
@@ -1165,9 +1165,9 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => onChangeTab('admin')}
-              className={`flex min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`flex min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-lg px-3.5 text-xs font-medium transition-colors whitespace-nowrap ${
                 activeTab === 'admin'
-                  ? 'bg-[var(--zyrquen-violet)] text-white'
+                  ? 'bg-[var(--color-primary)] text-white'
                   : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
               }`}
             >
@@ -1338,14 +1338,14 @@ export function SettingsView({
               Appearance
             </p>
             <h3 className="text-base font-semibold text-[var(--color-text)]">
-              รูปแบบและการแสดงผล (Neural Aurora)
+              รูปแบบและการแสดงผล (Deep Space · Electric Cyan)
             </h3>
             <div className="mt-3.5 space-y-3.5 sm:mt-4 sm:space-y-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--color-text)]">โหมดสีและภาพลักษณ์ (Neural Aurora)</p>
+                  <p className="text-sm font-medium text-[var(--color-text)]">โหมดสีและภาพลักษณ์ (Deep Space)</p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
-                    เลือกธีม Dark (Deep Navy) หรือ Light (WCAG AA Contrast) สำหรับทุกหน้าในระบบ
+                    เลือกธีม Dark (Deep Space) หรือ Light (WCAG AA Contrast) สำหรับทุกหน้าในระบบ
                   </p>
                 </div>
                 <div

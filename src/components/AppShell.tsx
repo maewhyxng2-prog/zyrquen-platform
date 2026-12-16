@@ -5,11 +5,11 @@ import {
   ArrowLeft,
   BarChart3,
   BookOpen,
-  CheckSquare,
   ChevronDown,
   ChevronRight,
   Code2,
   Cpu,
+  FileCheck2,
   FolderKanban,
   HardDrive,
   Home,
@@ -24,7 +24,6 @@ import {
   SlidersHorizontal,
   Sun,
   User as UserIcon,
-  Wrench,
   X,
 } from 'lucide-react';
 import { useZyrquenTheme } from '../lib/theme';
@@ -75,6 +74,13 @@ const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
     icon: Home,
   },
   {
+    id: 'nav-chat',
+    screen: 'workspace',
+    labelEn: 'Chat',
+    labelTh: 'แชต',
+    icon: MessageSquare,
+  },
+  {
     id: 'nav-repair',
     screen: 'inspect',
     matchScreens: ['inspect', 'diff'],
@@ -83,27 +89,20 @@ const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
     icon: Code2,
   },
   {
-    id: 'nav-training',
-    screen: 'settings',
-    settingsTab: 'developer',
-    labelEn: 'Training',
-    labelTh: 'ฝึกโมเดล',
-    icon: Cpu,
-  },
-  {
-    id: 'nav-monitor',
-    screen: 'test',
-    matchScreens: ['test', 'evidence'],
-    labelEn: 'Monitor',
-    labelTh: 'ติดตามระบบ',
+    id: 'nav-activity',
+    screen: 'activity',
+    matchScreens: ['activity', 'tasks'],
+    labelEn: 'Activity',
+    labelTh: 'กิจกรรม',
     icon: Activity,
   },
   {
-    id: 'nav-security',
-    screen: 'approval',
-    labelEn: 'Security',
-    labelTh: 'ความปลอดภัย',
-    icon: ShieldCheck,
+    id: 'nav-evidence',
+    screen: 'evidence',
+    matchScreens: ['evidence', 'test'],
+    labelEn: 'Evidence',
+    labelTh: 'หลักฐาน',
+    icon: FileCheck2,
   },
   {
     id: 'nav-settings',
@@ -117,11 +116,26 @@ const PRIMARY_NAV_ITEMS: NavItemConfig[] = [
 
 const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
   {
-    id: 'workspace',
-    screen: 'workspace',
-    labelEn: 'Workspace',
-    labelTh: 'พื้นที่ทำงาน',
-    icon: MessageSquare,
+    id: 'training',
+    screen: 'settings',
+    settingsTab: 'developer',
+    labelEn: 'Training & Models',
+    labelTh: 'ฝึกโมเดลและ Checkpoints',
+    icon: Cpu,
+  },
+  {
+    id: 'monitor',
+    screen: 'test',
+    labelEn: 'Orchestrator',
+    labelTh: 'ติดตาม Workflow',
+    icon: Activity,
+  },
+  {
+    id: 'security',
+    screen: 'approval',
+    labelEn: 'Governance',
+    labelTh: 'การอนุมัติและความปลอดภัย',
+    icon: ShieldCheck,
   },
   {
     id: 'knowledge',
@@ -136,13 +150,6 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelEn: 'Projects',
     labelTh: 'โปรเจกต์',
     icon: FolderKanban,
-  },
-  {
-    id: 'tasks',
-    screen: 'tasks',
-    labelEn: 'My Tasks',
-    labelTh: 'งานของฉัน',
-    icon: CheckSquare,
   },
   {
     id: 'create',
@@ -171,13 +178,6 @@ const SECONDARY_NAV_ITEMS: NavItemConfig[] = [
     labelEn: 'Google Drive',
     labelTh: 'Google Drive',
     icon: HardDrive,
-  },
-  {
-    id: 'repair-session',
-    screen: 'workspace',
-    labelEn: 'Repair Session',
-    labelTh: 'ห้องสนทนาซ่อม',
-    icon: Wrench,
   },
   {
     id: 'admin',
@@ -246,11 +246,20 @@ export function AppShell({
 
   useEffect(() => {
     if (!drawerOpen) return undefined;
+    const prevOverflow = typeof document !== 'undefined' ? document.body.style.overflow : '';
+    if (typeof document !== 'undefined') {
+      document.body.style.overflow = 'hidden';
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setDrawerOpenAt(null);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (typeof document !== 'undefined') {
+        document.body.style.overflow = prevOverflow;
+      }
+    };
   }, [drawerOpen]);
 
   const handleToggleCollapse = () => {
@@ -341,8 +350,8 @@ export function AppShell({
                           : `${navPaddingClass} gap-3 px-3 text-sm font-medium`
                       } ${
                         active
-                          ? 'border border-[var(--color-accent)]/35 bg-[var(--color-surface-raised)] text-[var(--color-accent)] font-semibold shadow-[0_0_16px_color-mix(in_srgb,var(--color-primary)_18%,transparent)]'
-                          : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
+                          ? 'border border-[var(--color-accent)]/40 bg-[var(--color-surface-raised)] text-[var(--color-accent)] font-semibold shadow-[0_0_14px_color-mix(in_srgb,var(--color-accent)_14%,transparent)]'
+                          : 'border border-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'
                       }`}
                     >
                       <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
@@ -440,15 +449,15 @@ export function AppShell({
       {/* Main Column */}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--color-bg)]/70">
         {/* Compact Minimal Header: Menu Toggle · Logo + ZYRQUEN Ω∞ · Status · Theme · Profile */}
-        <header className="app-header sticky top-0 z-30 shrink-0 border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/82 backdrop-blur-xl pt-safe">
-          <div className="flex h-[52px] items-center justify-between gap-2 px-3 sm:px-4">
-            <div className="app-header-left flex min-w-0 items-center gap-2">
+        <header className="app-header sticky top-0 z-30 shrink-0 border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/85 backdrop-blur-xl pt-safe">
+          <div className="flex h-[52px] items-center justify-between gap-1.5 px-2.5 sm:gap-2 sm:px-4">
+            <div className="app-header-left flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
               {showBackOnMobile && (
                 <button
                   type="button"
                   onClick={onBack}
                   aria-label="ย้อนกลับ"
-                  className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] md:hidden"
+                  className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] md:hidden"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
@@ -461,7 +470,7 @@ export function AppShell({
                 aria-label="เปิดเมนูนำทาง"
                 aria-expanded={drawerOpen}
                 aria-haspopup="dialog"
-                className={`flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)] ${
+                className={`flex min-h-[44px] min-w-[44px] shrink-0 sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)] ${
                   focusWorkspaceChrome ? '' : 'md:hidden'
                 }`}
               >
@@ -476,7 +485,7 @@ export function AppShell({
                   aria-label={sidebarCollapsed ? 'ขยายแถบด้านข้าง' : 'ย่อแถบด้านข้าง'}
                   aria-expanded={!sidebarCollapsed}
                   title={sidebarCollapsed ? 'ขยายเมนู' : 'ย่อเมนู'}
-                  className="hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)] md:flex"
+                  className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)]/80 text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/60 hover:text-[var(--color-text)] md:flex"
                 >
                   <Menu className="h-4 w-4" />
                 </button>
@@ -485,10 +494,10 @@ export function AppShell({
               <button
                 type="button"
                 onClick={() => onNavigate('overview')}
-                className="flex min-w-0 items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--color-surface-hover)]/60"
+                className="flex min-w-0 items-center gap-1.5 rounded-lg px-1 py-1 text-left transition-colors hover:bg-[var(--color-surface-hover)]/60 sm:gap-2"
               >
                 <ZyrquenEmblem size={24} animated={false} active={isProcessing} />
-                <span className="truncate font-display text-sm font-bold tracking-wide text-[var(--color-text)]">
+                <span className="truncate font-display text-[13px] font-bold tracking-wide text-[var(--color-text)] sm:text-sm">
                   ZYRQUEN Ω∞
                 </span>
               </button>
@@ -503,10 +512,10 @@ export function AppShell({
               )}
             </div>
 
-            <div className="app-header-right flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <div className="app-header-right flex shrink-0 items-center gap-1 sm:gap-2">
               <span
                 aria-label={nativeReady ? 'สถานะระบบ: Ready' : 'สถานะระบบ: Offline'}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11px] font-medium whitespace-nowrap ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-2 sm:px-2.5 text-[11px] font-medium whitespace-nowrap ${
                   nativeReady
                     ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]'
                     : 'border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] text-[var(--color-danger)]'
@@ -517,7 +526,9 @@ export function AppShell({
                     nativeReady ? 'bg-[var(--color-success)]' : 'bg-[var(--color-danger)]'
                   }`}
                 />
-                <span>{nativeReady ? 'Ready' : 'Offline'}</span>
+                <span className="hidden min-[350px]:inline">
+                  {nativeReady ? 'Ready' : 'Offline'}
+                </span>
               </span>
 
               <button
@@ -609,8 +620,8 @@ export function AppShell({
                       aria-current={active ? 'page' : undefined}
                       className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors ${
                         active
-                          ? 'border border-[var(--color-accent)]/35 bg-[var(--color-surface-raised)] text-[var(--color-accent)] font-semibold'
-                          : 'text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'
+                          ? 'border border-[var(--color-accent)]/40 bg-[var(--color-surface-raised)] text-[var(--color-accent)] font-semibold shadow-[0_0_14px_color-mix(in_srgb,var(--color-accent)_14%,transparent)]'
+                          : 'border border-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

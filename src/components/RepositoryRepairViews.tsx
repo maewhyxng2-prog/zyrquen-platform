@@ -802,8 +802,8 @@ export function RepositoryRepairView({
           </div>
         </section>
       ) : (
-        <section className="grid gap-4 lg:grid-cols-3">
-          <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5 lg:col-span-2">
+        <section className="grid min-w-0 gap-4 lg:grid-cols-3">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5 lg:col-span-2">
             {/* 1. REPOSITORY WORKSPACE */}
             {screen === 'inspect' && (
               <div className="space-y-4">
@@ -882,7 +882,7 @@ export function RepositoryRepairView({
                       </div>
                     )}
                     {inspection.output && (
-                      <pre className="max-h-40 overflow-x-auto rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5 font-mono text-[11px] text-[var(--color-text)]">
+                      <pre className="zyrq-code-scroll max-h-40 rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5 font-mono text-[11px] text-[var(--color-text)]">
                         {inspection.output}
                       </pre>
                     )}
@@ -890,12 +890,12 @@ export function RepositoryRepairView({
                       <div className="space-y-2">
                         <p className="font-semibold text-[var(--color-text)]">Localized Source Context</p>
                         {activeSourceContexts.map((ctx, i) => (
-                          <div key={`${ctx.file}-${i}`} className="rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5">
-                            <p className="font-mono text-[11px] font-semibold text-[var(--color-accent)]">
+                          <div key={`${ctx.file}-${i}`} className="min-w-0 overflow-hidden rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5">
+                            <p className="truncate font-mono text-[11px] font-semibold text-[var(--color-accent)]">
                               {ctx.file}:{ctx.line}
                             </p>
                             {ctx.excerpt && (
-                              <pre className="mt-1 max-h-40 overflow-x-auto font-mono text-[10px] leading-4 text-[var(--color-text-secondary)]">
+                              <pre className="zyrq-code-scroll mt-1 max-h-40 font-mono text-[10px] leading-4 text-[var(--color-text-secondary)]">
                                 {ctx.excerpt}
                               </pre>
                             )}
@@ -1041,7 +1041,7 @@ export function RepositoryRepairView({
                     NO EVIDENCE — รอบการทำงานนี้ไม่มีการแก้ไขไฟล์หรือสร้าง Diff Preview
                   </p>
                 ) : diffViewMode === 'split' ? (
-                  <div className="overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                  <div className="zyrq-code-scroll rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]">
                     <div className="grid min-w-[640px] grid-cols-2 border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] font-mono text-[10px] font-semibold text-[var(--color-text-muted)]">
                       <div className="border-r border-[var(--color-border)] px-3 py-1.5">Original (Before)</div>
                       <div className="px-3 py-1.5">Patched (Isolated Workspace)</div>
@@ -1086,13 +1086,13 @@ export function RepositoryRepairView({
                             <span className="font-mono font-semibold text-[var(--color-text)]">{item.tool_id}</span>
                             <StatusIndicator status={normalizeStatus(item.status)} />
                           </div>
-                          <pre className="mt-2 max-h-64 overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 font-mono text-[11px] leading-5 text-[var(--color-text)]">
+                          <pre className="zyrq-code-scroll mt-2 max-h-64 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 font-mono text-[11px] leading-5 text-[var(--color-text)]">
                             {item.renderedDiff}
                           </pre>
                         </div>
                       ))
                     ) : (
-                      <pre className="max-h-72 overflow-x-auto rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 font-mono text-[11px] leading-5 text-[var(--color-text)]">
+                      <pre className="zyrq-code-scroll max-h-72 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 font-mono text-[11px] leading-5 text-[var(--color-text)]">
                         {activeUnifiedDiffText}
                       </pre>
                     )}
@@ -1195,7 +1195,7 @@ export function RepositoryRepairView({
                       </span>
                     </div>
                     {(unitTestDetail.stdout || unitTestDetail.stderr || unitTestDetail.tail) && (
-                      <pre className="max-h-52 overflow-x-auto rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5 font-mono text-[11px] text-[var(--color-text)]">
+                      <pre className="zyrq-code-scroll max-h-52 rounded-lg border border-[var(--color-border)]/70 bg-[var(--color-surface-raised)] p-2.5 font-mono text-[11px] text-[var(--color-text)]">
                         {[
                           unitTestDetail.stdout ? `[stdout]\n${unitTestDetail.stdout}` : '',
                           unitTestDetail.stderr ? `[stderr]\n${unitTestDetail.stderr}` : '',
@@ -1472,7 +1472,7 @@ export function RepositoryRepairView({
           </div>
 
           {/* Right Context Panel: Repository Context + Intelligence Source Separation */}
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             {repoContext && (
               <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5">
                 <div className="flex items-center gap-2 text-[var(--color-text)]">
@@ -1584,19 +1584,35 @@ export function RepositoryRepairView({
       </section>
 
       {screen !== 'diff' && (
-        <SelfRepairPipelinePanel
-          token={token}
-          userRole={userRole}
-          initialSection={
-            screen === 'test'
-              ? 'verification'
-              : screen === 'approval'
-                ? 'security'
-                : screen === 'inspect'
-                  ? 'environment'
-                  : 'mining'
-          }
-        />
+        <details className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]">
+          <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-semibold text-[var(--color-text)] transition-colors hover:bg-[var(--color-surface-hover)]">
+            <span className="flex items-center gap-2">
+              <Wrench className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+              <span>การตรวจสอบสภาพแวดล้อมและ Pipeline เชิงลึก (Self-Repair & Environment)</span>
+            </span>
+            <span className="font-mono text-[11px] text-[var(--color-accent)] group-open:hidden">
+              แสดงรายละเอียด
+            </span>
+            <span className="hidden font-mono text-[11px] text-[var(--color-text-muted)] group-open:inline">
+              ซ่อนรายละเอียด
+            </span>
+          </summary>
+          <div className="border-t border-[var(--color-border)]/70 p-3 sm:p-4">
+            <SelfRepairPipelinePanel
+              token={token}
+              userRole={userRole}
+              initialSection={
+                screen === 'test'
+                  ? 'verification'
+                  : screen === 'approval'
+                    ? 'security'
+                    : screen === 'inspect'
+                      ? 'environment'
+                      : 'mining'
+              }
+            />
+          </div>
+        </details>
       )}
     </div>
   );

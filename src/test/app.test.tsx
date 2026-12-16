@@ -2845,18 +2845,20 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     // 1. Overview (Home) displays clean ZYRQUEN Ω∞ brand & minimal 6-item sidebar, while expanding sidebar exposes More Tools
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Home' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Chat' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Repair' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Training' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Monitor' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Security' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Activity' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Evidence' }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Settings' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'อัตโนมัติ' })).not.toBeInTheDocument();
 
     // Expand sidebar first, then expand More Tools
     fireEvent.click(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' }));
     fireEvent.click(screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' }));
-    expect(await screen.findByRole('button', { name: 'Projects' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'My Tasks' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Training & Models' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Orchestrator' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Governance' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Projects' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Analysis' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Artifacts' })).toBeInTheDocument();
@@ -2872,14 +2874,14 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent.click(screen.getByRole('button', { name: 'สร้างและเปิดโปรเจกต์' }));
     expect(await screen.findByText('พื้นที่ดำเนินงาน ZYRQUEN')).toBeInTheDocument();
 
-    // 3. My Tasks (Workspace hides desktop sidebar by default, so open slide-over navigation drawer)
+    // 3. Activity (Workspace hides desktop sidebar by default, so open slide-over navigation drawer)
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Activity' })[0]);
+    expect((await screen.findAllByText('วิเคราะห์โครงสร้างโมดูลระบบ')).length).toBeGreaterThan(0);
     const moreBtn = screen.getByRole('button', { name: 'เครื่องมือเพิ่มเติม' });
     if (moreBtn.getAttribute('aria-expanded') === 'false') {
       fireEvent.click(moreBtn);
     }
-    fireEvent.click(screen.getByRole('button', { name: 'My Tasks' }));
-    expect((await screen.findAllByText('วิเคราะห์โครงสร้างโมดูลระบบ')).length).toBeGreaterThan(0);
 
     // 4. Create — direct file artifact creation
     fireEvent.click(screen.getAllByRole('button', { name: 'Create' })[0]);
@@ -3113,10 +3115,10 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const coreNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Home',
+      'Chat',
       'Repair',
-      'Training',
-      'Monitor',
-      'Security',
+      'Activity',
+      'Evidence',
       'Settings',
     ]);
 
@@ -3126,24 +3128,33 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     // Mobile Bottom Tab Bar is omitted so Command Input stays 100% unobstructed
     expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).not.toBeInTheDocument();
 
-    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify items & Escape close
+    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify items, body scroll lock & Escape close
     const menuBtn = screen.getByRole('button', { name: 'เปิดเมนูนำทาง' });
     fireEvent.click(menuBtn);
 
     const drawer = screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' });
     expect(drawer).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
     const drawerCore = screen.getByRole('navigation', { name: 'เมนูหลักมือถือ' });
     expect(Array.from(drawerCore.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Home',
+      'Chat',
       'Repair',
-      'Training',
-      'Monitor',
-      'Security',
+      'Activity',
+      'Evidence',
       'Settings',
     ]);
 
+    fireEvent.click(drawerCore.querySelectorAll('button')[1]); // Chat
+    expect(onNavigate).toHaveBeenCalledWith('workspace');
+    expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
+    expect(document.body.style.overflow).toBe('hidden');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
 
     // Non-admin RBAC: admin item is not exposed in drawer
     rerender(

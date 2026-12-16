@@ -417,10 +417,10 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Home',
+      'Chat',
       'Repair',
-      'Training',
-      'Monitor',
-      'Security',
+      'Activity',
+      'Evidence',
       'Settings',
     ]);
   });
