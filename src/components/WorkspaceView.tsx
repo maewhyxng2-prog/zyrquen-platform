@@ -50,7 +50,6 @@ import { CopyButton } from './CopyButton';
 import { EngineeringExecutionCard } from './EngineeringExecutionCard';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { SafeMessageText, toPlainAssistantCopyText } from './SafeMessageText';
-import { ZyrquenInfinityMark } from './ZyrquenEmblem';
 
 const WORKSPACE_MODE_OPTIONS: Array<{ id: ReasoningMode; label: string }> = [
   { id: 'auto', label: 'อัตโนมัติ (Auto)' },
