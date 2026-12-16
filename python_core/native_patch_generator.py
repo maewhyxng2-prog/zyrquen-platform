@@ -369,6 +369,11 @@ def _find_target_symbol_ast_span(src: str, symbol_hint: str | None = None, line_
     for node in tree.body:
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             candidates.append(node)
+        # FIX: descend into ClassDef to find methods like Point.__eq__
+        if isinstance(node, ast.ClassDef):
+            for sub in node.body:
+                if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    candidates.append(sub)
     if not candidates:
         return None
 
