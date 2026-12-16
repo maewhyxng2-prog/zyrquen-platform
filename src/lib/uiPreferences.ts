@@ -23,15 +23,15 @@ export interface UiPreferences {
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   accentPreset: 'purple-blue',
   density: 'comfortable',
-  sidebarCollapsed: true,
+  sidebarCollapsed: false,
   showWorkspaceSidebar: false,
   showWorkspaceSecondaryBar: false,
   language: 'bilingual',
   showHeroEmblem: true,
   showQuickActions: false,
-  ambientGlow: true,
+  ambientGlow: false,
   heroTitle: 'ZYRQUEN Ω∞',
-  heroSubtitle: 'Think · Reason · Act',
+  heroSubtitle: '',
   composerPlaceholder: 'Describe what you want ZYRQUEN to engineer...',
 };
 
@@ -131,7 +131,8 @@ export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   },
 };
 
-const STORAGE_KEY = 'zyrquen_ui_prefs_v1';
+const STORAGE_KEY = 'zyrquen_ui_prefs_v2';
+const LEGACY_STORAGE_KEY = 'zyrquen_ui_prefs_v1';
 const PREFS_EVENT = 'zyrquen-ui-prefs-change';
 
 function sanitizePrefs(raw: Partial<UiPreferences> | null | undefined): UiPreferences {
@@ -184,9 +185,24 @@ function sanitizePrefs(raw: Partial<UiPreferences> | null | undefined): UiPrefer
 export function getStoredUiPreferences(): UiPreferences {
   if (typeof window === 'undefined') return DEFAULT_UI_PREFERENCES;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_UI_PREFERENCES;
-    return sanitizePrefs(JSON.parse(raw) as Partial<UiPreferences>);
+    const currentRaw = window.localStorage.getItem(STORAGE_KEY);
+    if (currentRaw) {
+      return sanitizePrefs(JSON.parse(currentRaw) as Partial<UiPreferences>);
+    }
+
+    // Migrate existing v1 preferences without carrying forward the old cluttered defaults.
+    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!legacyRaw) return DEFAULT_UI_PREFERENCES;
+
+    const legacyPrefs = JSON.parse(legacyRaw) as Partial<UiPreferences>;
+    const migrated = sanitizePrefs({
+      ...legacyPrefs,
+      sidebarCollapsed: false,
+      ambientGlow: false,
+      heroSubtitle: '',
+    });
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+    return migrated;
   } catch {
     return DEFAULT_UI_PREFERENCES;
   }
