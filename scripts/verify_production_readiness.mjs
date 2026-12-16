@@ -670,7 +670,6 @@ function verifyEnvAndInfra() {
   const requiredKeys = [
     'APP_URL',
     'DATABASE_URL',
-    'GEMINI_API_KEY',
     'PORT',
     'ZYRQUEN_APPROVAL_SECRET',
     'ZYRQUEN_DATA_DIR',
