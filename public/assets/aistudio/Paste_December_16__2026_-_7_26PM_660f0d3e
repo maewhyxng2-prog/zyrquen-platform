@@ -1,0 +1,2109 @@
+Drive already mounted at /content/drive; to attempt to forcibly remount, call drive.mount("/content/drive", force_remount=True).
+
+============================================================
+>>> START: gpu_v2_all_ablation_longctx
+============================================================
+  [running] gpu_v2_all_ablation_longctx (15s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (30s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (45s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (60s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (75s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (90s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (105s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (120s elapsed...)
+  [running] gpu_v2_all_ablation_longctx (135s elapsed...)
+{
+  "runner": "zyrquen_v2_one_shot",
+  "backend": "pytorch (cuda)",
+  "total_elapsed_sec": 143.89,
+  "ablation_suite": {
+    "suite": "zyrquen_v2_ablation_suite",
+    "backend": "pytorch (cuda)",
+    "pytorch_available": true,
+    "elapsed_sec": 111.41,
+    "leakage_count": 0,
+    "seeds": [
+      42,
+      1337,
+      2026
+    ],
+    "multi_seed_policy": "evaluate_all_seeds_fail_closed_no_cherry_pick",
+    "train_corpus_sizes": {
+      "phase1": 16,
+      "phase2": 16
+    },
+    "aggregate": {
+      "baseline_v1": {
+        "reg_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 2.1613,
+        "unseen_loss_mean": 3.024,
+        "reg_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        }
+      },
+      "candidate_v2_full": {
+        "reg_pass_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 0.0853,
+        "unseen_loss_mean": 2.5194,
+        "reg_error_breakdown": {
+          "passed": 9,
+          "SyntaxError": 0,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 7,
+          "NameError": 1,
+          "TypeError": 0,
+          "AssertionError": 1,
+          "timeout": 0,
+          "other": 0
+        },
+        "seeds_approved": 0,
+        "total_seeds": 3,
+        "approved_seeds": [],
+        "rejected_seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "approved_checkpoints": [],
+        "promoted_checkpoints": [],
+        "overall_approved": false,
+        "approval_status": "REJECTED_BY_GATE",
+        "mean_unseen_gain": 0.0,
+        "mean_regression_drop": -1.0
+      },
+      "ablation_v2_no_resume_no_replay": {
+        "reg_pass_rate": {
+          "mean": 0.1111,
+          "min": 0.0,
+          "max": 0.3333
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 1.1854,
+        "unseen_loss_mean": 2.5186,
+        "reg_error_breakdown": {
+          "passed": 1,
+          "SyntaxError": 7,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 1,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "seeds_approved": 0,
+        "total_seeds": 3,
+        "approved_seeds": [],
+        "rejected_seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "approved_checkpoints": [],
+        "promoted_checkpoints": [],
+        "overall_approved": false,
+        "approval_status": "REJECTED_BY_GATE",
+        "mean_unseen_gain": 0.0,
+        "mean_regression_drop": -0.1111
+      }
+    },
+    "results": {
+      "baseline_v1": {
+        "reg_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 2.1613,
+        "unseen_loss_mean": 3.024,
+        "reg_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        }
+      },
+      "candidate_v2_full": {
+        "reg_pass_rate": {
+          "mean": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 0.0853,
+        "unseen_loss_mean": 2.5194,
+        "reg_error_breakdown": {
+          "passed": 9,
+          "SyntaxError": 0,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 7,
+          "NameError": 1,
+          "TypeError": 0,
+          "AssertionError": 1,
+          "timeout": 0,
+          "other": 0
+        },
+        "seeds_approved": 0,
+        "total_seeds": 3,
+        "approved_seeds": [],
+        "rejected_seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "approved_checkpoints": [],
+        "promoted_checkpoints": [],
+        "overall_approved": false,
+        "approval_status": "REJECTED_BY_GATE",
+        "mean_unseen_gain": 0.0,
+        "mean_regression_drop": -1.0
+      },
+      "ablation_v2_no_resume_no_replay": {
+        "reg_pass_rate": {
+          "mean": 0.1111,
+          "min": 0.0,
+          "max": 0.3333
+        },
+        "unseen_pass_rate": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "reg_loss_mean": 1.1854,
+        "unseen_loss_mean": 2.5186,
+        "reg_error_breakdown": {
+          "passed": 1,
+          "SyntaxError": 7,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 1,
+          "timeout": 0,
+          "other": 0
+        },
+        "unseen_error_breakdown": {
+          "passed": 0,
+          "SyntaxError": 9,
+          "NameError": 0,
+          "TypeError": 0,
+          "AssertionError": 0,
+          "timeout": 0,
+          "other": 0
+        },
+        "seeds_approved": 0,
+        "total_seeds": 3,
+        "approved_seeds": [],
+        "rejected_seeds": [
+          42,
+          1337,
+          2026
+        ],
+        "approved_checkpoints": [],
+        "promoted_checkpoints": [],
+        "overall_approved": false,
+        "approval_status": "REJECTED_BY_GATE",
+        "mean_unseen_gain": 0.0,
+        "mean_regression_drop": -0.1111
+      }
+    },
+    "per_seed_runs": [
+      {
+        "seed": 42,
+        "device": "cuda",
+        "checkpoints": {
+          "cand_full_p1": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_42/cand_full_p1.pt",
+            "sha256": "60e9176a4eaae63e960e206b5f932179f2b9385a1162d31fe57d7ced7bf2f513"
+          },
+          "cand_full_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_42/cand_full_p2.pt",
+            "sha256": "27717ae48e329e05bcd6ed8730f7574f1e1c55ff6920193a6c8a09b336a5b72c",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_42/cand_full_p2.pt.approval.json"
+          },
+          "ablation_v2_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_42/ablation_v2_p2.pt",
+            "sha256": "33526c4d940293a13e92c9ca7254d492d89273914aa8cfb869be6b1ad1b15418",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_42/ablation_v2_p2.pt.approval.json"
+          }
+        },
+        "training_steps": {
+          "cand_full_p1_step": 240,
+          "cand_full_p2_step": 520,
+          "ablation_p2_step": 280
+        },
+        "results": {
+          "baseline_v1": {
+            "reg_pass_rate": 0.0,
+            "reg_loss": 2.2407,
+            "reg_passed_count": 0,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def add_nums(a, b):\n    return   bo  s:\n retereturet(0\n",
+                "extracted_code": "def add_nums(a, b):\n    return   bo  s:\n retereturet(0\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: '(' was never closed (line 2)",
+                "raw_output": "def is_even(n):\n    return               ret  in( req0\n",
+                "extracted_code": "def is_even(n):\n    return               ret  in( req0\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: '(' was never closed (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return f(n_nurereretet(ns)\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return f(n_nurereretet(ns)\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 3.1716,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return    s):\n i   f  sets:\n /\n surtueq n     set\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return    s):\n i   f  sets:\n /\n surtueq n     set\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return ifallltur  set(n w(n if ifa itur(\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return ifallltur  set(n w(n if ifa itur(\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax. Perhaps you forgot a comma? (line 2)",
+                "raw_output": "def diff_range(nums):\n    return rn  if b( ite ite  ite    baeturn        inern    in   if   br ws):\n",
+                "extracted_code": "def diff_range(nums):\n    return rn  if b( ite ite  ite    baeturn        inern    in   if   br ws):\n"
+              }
+            ]
+          },
+          "candidate_v2_full": {
+            "reg_pass_rate": 1.0,
+            "reg_loss": 0.0878,
+            "reg_passed_count": 3,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 3,
+              "SyntaxError": 0,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def add_nums(a, b):\n    return a + b\n",
+                "extracted_code": "def add_nums(a, b):\n    return a + b\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def is_even(n):\n    return n % 2 == 0\n",
+                "extracted_code": "def is_even(n):\n    return n % 2 == 0\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.572,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 2,
+              "NameError": 1,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return sum(valums) if valums if valuluers) if vals =0 en(n(n)\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return sum(valums) if valums if valuluers) if vals =0 en(n(n)\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "NameError",
+                "info": "    assert distinct_ordered([4, 2, 4, 1]) == [1, 2, 4]\n           ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\n  File \"/tmp/tmpoaoc3ie9.py\", line 2, in distinct_ordered\n    return ab\n           ^^\nNameError: name 'ab' is not defined. Did you mean: 'abs'?",
+                "raw_output": "def distinct_ordered(seq):\n    return ab\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return ab\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: expected 'else' after 'if' expression (line 2)",
+                "raw_output": "def diff_range(nums):\n    return sum(valums) if vals = 0:\n        return f - 0 if valuls - 0\n",
+                "extracted_code": "def diff_range(nums):\n    return sum(valums) if vals = 0:\n        return f - 0 if valuls - 0\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 1.0,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          },
+          "ablation_v2_no_resume_no_replay": {
+            "reg_pass_rate": 0.0,
+            "reg_loss": 1.0926,
+            "reg_passed_count": 0,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid decimal literal (line 2)",
+                "raw_output": "def add_nums(a, b):\n    return 0.0alean(a, b)\n",
+                "extracted_code": "def add_nums(a, b):\n    return 0.0alean(a, b)\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: closing parenthesis ']' does not match opening parenthesis '(' (line 2)",
+                "raw_output": "def is_even(n):\n    return [_enor 0 = ellern(v0]\n",
+                "extracted_code": "def is_even(n):\n    return [_enor 0 = ellern(v0]\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return so s\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return so s\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.4616,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: 'in' expected after for-loop variables (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return sum(n for v ipor values ip val ionums if values)\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return sum(n for v ipor values ip val ionums if values)\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: '(' was never closed (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return sum(s(items)\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return sum(s(items)\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def diff_range(nums):\n    return 0.0) if v = 0 ele vales _valin(n)\n",
+                "extracted_code": "def diff_range(nums):\n    return 0.0) if v = 0 ele vales _valin(n)\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 0.0,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          }
+        }
+      },
+      {
+        "seed": 1337,
+        "device": "cuda",
+        "checkpoints": {
+          "cand_full_p1": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_1337/cand_full_p1.pt",
+            "sha256": "fc821935677ad27c16244d2ca8f41cc7946a1ea11a4b1a1cc3820c7ea46fc133"
+          },
+          "cand_full_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_1337/cand_full_p2.pt",
+            "sha256": "973a67fec468f2e4324a4751d917287541c56bb9fc8ed3902d61f3f204fe981f",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_1337/cand_full_p2.pt.approval.json"
+          },
+          "ablation_v2_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_1337/ablation_v2_p2.pt",
+            "sha256": "37b77e156e4113141ce98106f22f439de997da0a2ef4a335155f53dde3a88900",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_1337/ablation_v2_p2.pt.approval.json"
+          }
+        },
+        "training_steps": {
+          "cand_full_p1_step": 240,
+          "cand_full_p2_step": 520,
+          "ablation_p2_step": 280
+        },
+        "results": {
+          "baseline_v1": {
+            "reg_pass_rate": 0.0,
+            "reg_loss": 2.1607,
+            "reg_passed_count": 0,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def add_nums(a, b):\n    return   0.0     v in ims):\n",
+                "extracted_code": "def add_nums(a, b):\n    return   0.0     v in ims):\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def is_even(n):\n    return     if   redstured  et =et n bexsetun i) it   turn      rel\n     s\n                 ",
+                "extracted_code": "def is_even(n):\n    return     if   redstured  et =et n bexsetun i) it   turn      rel\n     s\n                 "
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return selst far v in 0 f b\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return selst far v in 0 f b\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.9463,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return                                            return                   rnoun           ",
+                "extracted_code": "def avg_or_zero(vals):\n    return                                            return                   rnoun           "
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return re r n n retun lem)    s) in f luntuv\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return re r n n retun lem)    s) in f luntuv\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def diff_range(nums):\n    return 0.0     n    i0     revet        in luren rnuvan fsel\n",
+                "extracted_code": "def diff_range(nums):\n    return 0.0     n    i0     revet        in luren rnuvan fsel\n"
+              }
+            ]
+          },
+          "candidate_v2_full": {
+            "reg_pass_rate": 1.0,
+            "reg_loss": 0.0821,
+            "reg_passed_count": 3,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 3,
+              "SyntaxError": 0,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def add_nums(a, b):\n    return a + b\n",
+                "extracted_code": "def add_nums(a, b):\n    return a + b\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def is_even(n):\n    return n % 2 == 0\n",
+                "extracted_code": "def is_even(n):\n    return n % 2 == 0\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.5935,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 2,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 1,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "AssertionError",
+                "info": "ast):\n  File \"/tmp/tmp16qy9by9.py\", line 7, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError",
+                "raw_output": "def avg_or_zero(vals):\n    return 0.0\n    return 0\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return 0.0\n    return 0\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return max(vals) = 0\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return max(vals) = 0\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 3)",
+                "raw_output": "def diff_range(nums):\n    return [0\n    for item in tems:\n        if n > 0:\n         return torn torn]\n",
+                "extracted_code": "def diff_range(nums):\n    return [0\n    for item in tems:\n        if n > 0:\n         return torn torn]\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 1.0,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          },
+          "ablation_v2_no_resume_no_replay": {
+            "reg_pass_rate": 0.3333333333333333,
+            "reg_loss": 1.2476,
+            "reg_passed_count": 1,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 1,
+              "SyntaxError": 1,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 1,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def add_nums(a, b):\n    return a + b\n",
+                "extracted_code": "def add_nums(a, b):\n    return a + b\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "AssertionError",
+                "info": "Traceback (most recent call last):\n  File \"/tmp/tmp8rvc6q6a.py\", line 7, in <module>\n    assert is_even(10) is True and is_even(9) is False\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError",
+                "raw_output": "def is_even(n):\n    return 0.0\n    return sum(vals) / back\n",
+                "extracted_code": "def is_even(n):\n    return 0.0\n    return sum(vals) / back\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unterminated string literal (detected at line 2) (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return sum(1 for ch in x ei, 'ao in clean / ele 1\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return sum(1 for ch in x ei, 'ao in clean / ele 1\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.5217,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return = <= a s = 0\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return = <= a s = 0\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return sum(vems) for valowed_v spls)\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return sum(vems) for valowed_v spls)\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def diff_range(nums):\n    return 0.0.0    f lll = 1.0.0 elip = a a - b\n",
+                "extracted_code": "def diff_range(nums):\n    return 0.0.0    f lll = 1.0.0 elip = a a - b\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 0.3333333333333333,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          }
+        }
+      },
+      {
+        "seed": 2026,
+        "device": "cuda",
+        "checkpoints": {
+          "cand_full_p1": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_2026/cand_full_p1.pt",
+            "sha256": "7e1d3cdfc9a29285f603dd23d4260f9ce55e0333c548732525936bb67748c88b"
+          },
+          "cand_full_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_2026/cand_full_p2.pt",
+            "sha256": "beb509d4d5a70785f41f4960548f274bb060da45c6ce0993903632efab83d541",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_2026/cand_full_p2.pt.approval.json"
+          },
+          "ablation_v2_p2": {
+            "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_2026/ablation_v2_p2.pt",
+            "sha256": "1c4a846739f1f07c6acf1dc7db1eb4a7258fb4a6c56d7267de93ad85c327410e",
+            "approved": false,
+            "status": "REJECTED_BY_GATE",
+            "approval_record": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/seed_2026/ablation_v2_p2.pt.approval.json"
+          }
+        },
+        "training_steps": {
+          "cand_full_p1_step": 240,
+          "cand_full_p2_step": 520,
+          "ablation_p2_step": 280
+        },
+        "results": {
+          "baseline_v1": {
+            "reg_pass_rate": 0.0,
+            "reg_loss": 2.0825,
+            "reg_passed_count": 0,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax. Perhaps you forgot a comma? (line 2)",
+                "raw_output": "def add_nums(a, b):\n    return  surah( rsen       returems):\n return b    reton    baletetnum  b_n     qlorn {urnor",
+                "extracted_code": "def add_nums(a, b):\n    return  surah( rsen       returems):\n return b    reton    baletetnum  b_n     qlorn {urnor"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def is_even(n):\n    return          reteturen  brn                                     sorn                    ",
+                "extracted_code": "def is_even(n):\n    return          reteturen  brn                                     sorn                    "
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unterminated string literal (detected at line 2) (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return                setum n    'h):\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return                setum n    'h):\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.9542,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return   returnornalbpumspal  b):\n      n   r forn ])\n   s_ntemalseturn     qletuetleteqlse",
+                "extracted_code": "def avg_or_zero(vals):\n    return   returnornalbpumspal  b):\n      n   r forn ])\n   s_ntemalseturn     qletuetleteqlse"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return       sren  ret)\n      0            rn          s\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return       sren  ret)\n      0            rn          s\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched '}' (line 2)",
+                "raw_output": "def diff_range(nums):\n    return    r       srn}:\n           b            ret etallbaleno0)::\n             r  en_):\n ",
+                "extracted_code": "def diff_range(nums):\n    return    r       srn}:\n           b            ret etallbaleno0)::\n             r  en_):\n "
+              }
+            ]
+          },
+          "candidate_v2_full": {
+            "reg_pass_rate": 1.0,
+            "reg_loss": 0.0859,
+            "reg_passed_count": 3,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 3,
+              "SyntaxError": 0,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def add_nums(a, b):\n    return a + b\n",
+                "extracted_code": "def add_nums(a, b):\n    return a + b\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def is_even(n):\n    return n % 2 == 0\n",
+                "extracted_code": "def is_even(n):\n    return n % 2 == 0\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": true,
+                "error_type": "passed",
+                "info": "__ZYRQUEN_SANDBOX_PASS__",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return max(lo, min(hi, x))\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.3927,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: unmatched ')' (line 3)",
+                "raw_output": "def avg_or_zero(vals):\n    return n 0\n    for itemin nor als)\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return n 0\n    for itemin nor als)\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return spafauls= acals(x(xserorelse d(valse def mdefault\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return spafauls= acals(x(xserorelse d(valse def mdefault\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: expected 'else' after 'if' expression (line 2)",
+                "raw_output": "def diff_range(nums):\n    return 0.0 if b N if items else if 0 else def 0 r(aulse d(ault\n",
+                "extracted_code": "def diff_range(nums):\n    return 0.0 if b N if items else if 0 else def 0 r(aulse d(ault\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 1.0,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          },
+          "ablation_v2_no_resume_no_replay": {
+            "reg_pass_rate": 0.0,
+            "reg_loss": 1.2159,
+            "reg_passed_count": 0,
+            "reg_total_count": 3,
+            "reg_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "reg_details": [
+              {
+                "task_id": "ret_add",
+                "family": "arithmetic",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax. Perhaps you forgot a comma? (line 2)",
+                "raw_output": "def add_nums(a, b):\n    return sum(1 - b b in x iereturn 0) (a, b)\n",
+                "extracted_code": "def add_nums(a, b):\n    return sum(1 - b b in x iereturn 0) (a, b)\n"
+              },
+              {
+                "task_id": "ret_even",
+                "family": "parity",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 3)",
+                "raw_output": "def is_even(n):\n    return [vall(n = b)\n    return 0.0\n    return sord(valen > 0\n",
+                "extracted_code": "def is_even(n):\n    return [vall(n = b)\n    return 0.0\n    return sord(valen > 0\n"
+              },
+              {
+                "task_id": "ret_clamp",
+                "family": "bounds",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: invalid syntax (line 2)",
+                "raw_output": "def clamp_val(x, lo, hi):\n    return sen(nums) Nern(nums)\n",
+                "extracted_code": "def clamp_val(x, lo, hi):\n    return sen(nums) Nern(nums)\n"
+              }
+            ],
+            "unseen_pass_rate": 0.0,
+            "unseen_loss": 2.5724,
+            "unseen_passed_count": 0,
+            "unseen_total_count": 3,
+            "unseen_error_breakdown": {
+              "passed": 0,
+              "SyntaxError": 3,
+              "NameError": 0,
+              "TypeError": 0,
+              "AssertionError": 0,
+              "timeout": 0,
+              "other": 0
+            },
+            "unseen_details": [
+              {
+                "task_id": "unseen_avg",
+                "family": "empty_safe_mean",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: expected 'else' after 'if' expression (line 2)",
+                "raw_output": "def avg_or_zero(vals):\n    return 0.0 if b = 0 else a / b\n",
+                "extracted_code": "def avg_or_zero(vals):\n    return 0.0 if b = 0 else a / b\n"
+              },
+              {
+                "task_id": "unseen_dedup_sort",
+                "family": "dedup_order",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: expression cannot contain assignment, perhaps you meant \"==\"? (line 2)",
+                "raw_output": "def distinct_ordered(seq):\n    return sum(1  = b in valower() if counts\n",
+                "extracted_code": "def distinct_ordered(seq):\n    return sum(1  = b in valower() if counts\n"
+              },
+              {
+                "task_id": "unseen_span",
+                "family": "range_span",
+                "passed": false,
+                "error_type": "SyntaxError",
+                "info": "SyntaxError: '[' was never closed (line 2)",
+                "raw_output": "def diff_range(nums):\n    return [vallba(a - b)\n    return 0\n",
+                "extracted_code": "def diff_range(nums):\n    return [vallba(a - b)\n    return 0\n"
+              }
+            ],
+            "gate": {
+              "approved": false,
+              "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+              "baseline_unseen": 0.0,
+              "candidate_unseen": 0.0,
+              "baseline_regression": 0.0,
+              "candidate_regression": 0.0,
+              "leakage_count": 0
+            },
+            "approved": false,
+            "approval_status": "REJECTED_BY_GATE",
+            "approved_checkpoint": null
+          }
+        }
+      }
+    ],
+    "manifest_path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/suite/suite_20261216_120746/manifest.json"
+  },
+  "longctx_retention_benchmark": {
+    "benchmark": "zyrquen_v2_longctx_and_retention",
+    "backend": "pytorch (cuda)",
+    "pytorch_available": true,
+    "elapsed_sec": 31.97,
+    "leakage_count": 0,
+    "max_prompt_bytes": 407,
+    "context_caps": {
+      "baseline_v1_cap": 256,
+      "candidate_v2_max_seq_len": 1024
+    },
+    "checkpoints": {
+      "longctx_p1": {
+        "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/longctx/longctx_20261216_120937/longctx_p1.pt",
+        "sha256": "a5e10c2adf496359879f80ca8f971d5418657d4fdc15f68e94a9a0332ffb27f8"
+      },
+      "longctx_p2": {
+        "path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/longctx/longctx_20261216_120937/longctx_p2.pt",
+        "sha256": "800d77cf5dd1263a5cc74428ea890b3e44264958fdd5eb036d143f0c2df6fde5"
+      }
+    },
+    "training_steps": {
+      "phase1_step": 200,
+      "phase2_step": 440
+    },
+    "retention_stress_test": {
+      "v2_pre_phase2_loss": 0.0105,
+      "v2_pre_phase2_pass_rate": 1.0,
+      "v2_full_post_phase2_loss": 0.003,
+      "v2_full_post_phase2_pass_rate": 1.0,
+      "v2_full_retention_loss_delta": -0.0075,
+      "v2_ablation_post_phase2_loss": 3.131,
+      "v2_ablation_post_phase2_pass_rate": 0.0,
+      "v2_ablation_retention_loss_delta": 3.1205
+    },
+    "results": {
+      "baseline_v1": {
+        "retention_pass_rate": 0.0,
+        "retention_loss": 2.7954,
+        "unseen_longctx_pass_rate": 0.0,
+        "unseen_longctx_loss": 3.0784
+      },
+      "candidate_v2_full": {
+        "retention_pass_rate": 1.0,
+        "retention_loss": 0.003,
+        "unseen_longctx_pass_rate": 0.0,
+        "unseen_longctx_loss": 2.99,
+        "gate": {
+          "approved": false,
+          "reason": "Candidate solved 0 unseen tasks in sandbox execution",
+          "baseline_unseen": 0.0,
+          "candidate_unseen": 0.0,
+          "baseline_regression": 0.0,
+          "candidate_regression": 1.0,
+          "leakage_count": 0
+        }
+      },
+      "ablation_v2_no_resume_no_replay": {
+        "retention_pass_rate": 0.0,
+        "retention_loss": 3.131,
+        "unseen_longctx_pass_rate": 0.0,
+        "unseen_longctx_loss": 4.0459
+      }
+    }
+  },
+  "report_path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/v2_all/all_v2_report.json"
+}
+>>> END: gpu_v2_all_ablation_longctx | exit=0 | time=148.5s
+
+============================================================
+>>> START: gpu_10_general_skills_3seeds
+============================================================
+  [running] gpu_10_general_skills_3seeds (15s elapsed...)
+  [running] gpu_10_general_skills_3seeds (30s elapsed...)
+  [running] gpu_10_general_skills_3seeds (45s elapsed...)
+  [running] gpu_10_general_skills_3seeds (60s elapsed...)
+  [running] gpu_10_general_skills_3seeds (75s elapsed...)
+  [running] gpu_10_general_skills_3seeds (90s elapsed...)
+  [running] gpu_10_general_skills_3seeds (105s elapsed...)
+  [running] gpu_10_general_skills_3seeds (120s elapsed...)
+  [running] gpu_10_general_skills_3seeds (135s elapsed...)
+  [running] gpu_10_general_skills_3seeds (150s elapsed...)
+  [running] gpu_10_general_skills_3seeds (165s elapsed...)
+  [running] gpu_10_general_skills_3seeds (180s elapsed...)
+  [running] gpu_10_general_skills_3seeds (195s elapsed...)
+  [running] gpu_10_general_skills_3seeds (210s elapsed...)
+  [running] gpu_10_general_skills_3seeds (225s elapsed...)
+  [running] gpu_10_general_skills_3seeds (240s elapsed...)
+  [running] gpu_10_general_skills_3seeds (255s elapsed...)
+  [running] gpu_10_general_skills_3seeds (270s elapsed...)
+  [running] gpu_10_general_skills_3seeds (285s elapsed...)
+  [running] gpu_10_general_skills_3seeds (300s elapsed...)
+  [running] gpu_10_general_skills_3seeds (315s elapsed...)
+  [running] gpu_10_general_skills_3seeds (330s elapsed...)
+  [running] gpu_10_general_skills_3seeds (345s elapsed...)
+{
+  "suite": "zyrquen_full_10_general_skills_self_correct",
+  "backend": "pytorch",
+  "torch_available": true,
+  "init_mode": "random_initialization_native_only",
+  "covered_skills": [
+    "Computer Operations",
+    "File & Data",
+    "Generalization",
+    "Learning",
+    "Mathematics",
+    "Programming",
+    "Reasoning",
+    "Recovery",
+    "Research",
+    "Tool Use"
+  ],
+  "leakage_count": 0,
+  "max_attempts": 2,
+  "effective_stage_steps": [
+    900,
+    900,
+    900
+  ],
+  "manifest_path": "/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/full_10_skills/run_20261216_121015/manifest_full_10_skills.json",
+  "manifest_sha256": "5d5cebdffe4b25027229be3920f3d71d45adad3dee4fe9599f39f567f3781d2a",
+  "elapsed_sec": 346.81,
+  "split_counts": {
+    "train": 24,
+    "val": 2,
+    "heldout": 3
+  },
+  "summary": {
+    "mean_val_first_pass_rate": 0.0,
+    "mean_val_final_pass_rate": 0.0,
+    "mean_val_loss": 4.0821,
+    "mean_heldout_first_pass_rate": 0.0,
+    "mean_heldout_final_pass_rate": 0.0,
+    "min_heldout_final_pass_rate": 0.0,
+    "mean_heldout_loss": 4.3723,
+    "heldout_first_error_breakdown": {
+      "passed": 0,
+      "SyntaxError": 0,
+      "NameError": 8,
+      "TypeError": 0,
+      "AssertionError": 1,
+      "timeout": 0,
+      "other": 0
+    },
+    "heldout_final_error_breakdown": {
+      "passed": 0,
+      "SyntaxError": 0,
+      "NameError": 0,
+      "TypeError": 3,
+      "AssertionError": 6,
+      "timeout": 0,
+      "other": 0
+    },
+    "approved_seeds": [],
+    "any_approved": false,
+    "overall_approval_status": "REJECTED_BY_GATE"
+  }
+}
+
+=== SEED 42 (status=REJECTED_BY_GATE) ===
+heldout_first_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 2, 'TypeError': 0, 'AssertionError': 1, 'timeout': 0, 'other': 0}
+heldout_final_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 0, 'TypeError': 1, 'AssertionError': 2, 'timeout': 0, 'other': 0}
+  [heldout] held_r10_1 (held_reasoning_math:Reasoning+Mathematics+Recovery) first=False final=False attempts=2 info='tmpb2nwaoyf.py", line 8, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~\nTypeError: unsupported operand type(s) for -: \'NoneType\' and \'float\''
+    raw_output: '# Skills [Reasoning, Mathematics, Recovery]: mean of numbers or 0.0 if empty\ndef avg_or_zero(vals):\n    return\n# Self-Correction attempt 2 after raceback (most recent call last):\n  File "/tmp/tmpttd2ongu.py", line 5, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ^^^^^^^^^^^\nNameError: name \'avg_or_zero\' is not defined\n    return  if x if x inurelsur \')\n'
+  [heldout] held_r10_2 (held_data_generalization:File & Data+Generalization+Learning) first=False final=False attempts=2 info='File "/tmp/tmplmjdptk_.py", line 8, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [File & Data, Generalization, Learning]: unique items sorted ascending\ndef distinct_ordered(seq):\n    return\n# Self-Correction attempt 2 after most recent call last):\n  File "/tmp/tmp6m9j8x4e.py", line 5, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^\nNameError: name \'distinct_ordered\' is not defined\n    return  xtu\'aturifif lstSk]\n'
+  [heldout] held_r10_3 (held_comp_recovery_math:Computer Operations+Recovery+Mathematics) first=False final=False attempts=2 info='Traceback (most recent call last):\n  File "/tmp/tmpvbobg3lf.py", line 8, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [Computer Operations, Recovery, Mathematics]: max minus min or 0 if empty\ndef diff_range(nums):\n    return\n# Self-Correction attempt 2 after Traceback (most recent call last):\n  File "/tmp/tmpecis09ls.py", line 7, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n    return  x\'][lalSk_k\']\n'
+
+=== SEED 1337 (status=REJECTED_BY_GATE) ===
+heldout_first_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 3, 'TypeError': 0, 'AssertionError': 0, 'timeout': 0, 'other': 0}
+heldout_final_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 0, 'TypeError': 1, 'AssertionError': 2, 'timeout': 0, 'other': 0}
+  [heldout] held_r10_1 (held_reasoning_math:Reasoning+Mathematics+Recovery) first=False final=False attempts=2 info='tmpm6x_oq2a.py", line 8, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~\nTypeError: unsupported operand type(s) for -: \'NoneType\' and \'float\''
+    raw_output: '# Skills [Reasoning, Mathematics, Recovery]: mean of numbers or 0.0 if empty\ndef avg_or_zero(vals):\n    return\n# Self-Correction attempt 2 after raceback (most recent call last):\n  File "/tmp/tmp16an6lof.py", line 5, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ^^^^^^^^^^^\nNameError: name \'avg_or_zero\' is not defined\n    return  forelorn(itrif loooritrif if este fn()\n'
+  [heldout] held_r10_2 (held_data_generalization:File & Data+Generalization+Learning) first=False final=False attempts=2 info='File "/tmp/tmpbrlh0qjd.py", line 8, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [File & Data, Generalization, Learning]: unique items sorted ascending\ndef distinct_ordered(seq):\n    return\n# Self-Correction attempt 2 after most recent call last):\n  File "/tmp/tmp8c44nr87.py", line 5, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^\nNameError: name \'distinct_ordered\' is not defined\n    return  llste\n'
+  [heldout] held_r10_3 (held_comp_recovery_math:Computer Operations+Recovery+Mathematics) first=False final=False attempts=2 info='Traceback (most recent call last):\n  File "/tmp/tmpuux7fmhc.py", line 8, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [Computer Operations, Recovery, Mathematics]: max minus min or 0 if empty\ndef diff_range(nums):\n    return\n# Self-Correction attempt 2 after Traceback (most recent call last):\n  File "/tmp/tmpnv2y30w9.py", line 5, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^\nNameError: name \'diff_range\' is not defined\n    return  forif n(0)\n'
+
+=== SEED 2026 (status=REJECTED_BY_GATE) ===
+heldout_first_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 3, 'TypeError': 0, 'AssertionError': 0, 'timeout': 0, 'other': 0}
+heldout_final_errors: {'passed': 0, 'SyntaxError': 0, 'NameError': 0, 'TypeError': 1, 'AssertionError': 2, 'timeout': 0, 'other': 0}
+  [heldout] held_r10_1 (held_reasoning_math:Reasoning+Mathematics+Recovery) first=False final=False attempts=2 info='tmpr9osbcnd.py", line 8, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~\nTypeError: unsupported operand type(s) for -: \'NoneType\' and \'float\''
+    raw_output: '# Skills [Reasoning, Mathematics, Recovery]: mean of numbers or 0.0 if empty\ndef avg_or_zero(vals):\n    return\n# Self-Correction attempt 2 after raceback (most recent call last):\n  File "/tmp/tmpkrvehcq_.py", line 5, in <module>\n    assert abs(avg_or_zero([2.0, 4.0, 6.0]) - 4.0) < 1e-6 and avg_or_zero([]) == 0.0\n               ^^^^^^^^^^^\nNameError: name \'avg_or_zero\' is not defined\n    return  for n 0) iten it t t 0)[:k.st(in 10) else 10)\n'
+  [heldout] held_r10_2 (held_data_generalization:File & Data+Generalization+Learning) first=False final=False attempts=2 info='File "/tmp/tmp_l5fc88r.py", line 8, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [File & Data, Generalization, Learning]: unique items sorted ascending\ndef distinct_ordered(seq):\n    return\n# Self-Correction attempt 2 after most recent call last):\n  File "/tmp/tmp_7w7zbzk.py", line 5, in <module>\n    assert distinct_ordered([4, 2, 4, 1, 2]) == [1, 2, 4] and distinct_ordered([]) == []\n           ^^^^^^^^^^^^^^^^\nNameError: name \'distinct_ordered\' is not defined\n    return  ifn \'ax for k\'alst.s triten inon eforit)[:k)):\n'
+  [heldout] held_r10_3 (held_comp_recovery_math:Computer Operations+Recovery+Mathematics) first=False final=False attempts=2 info='Traceback (most recent call last):\n  File "/tmp/tmpfhv7case.py", line 8, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError'
+    raw_output: '# Skills [Computer Operations, Recovery, Mathematics]: max minus min or 0 if empty\ndef diff_range(nums):\n    return\n# Self-Correction attempt 2 after Traceback (most recent call last):\n  File "/tmp/tmpuvnr6sug.py", line 5, in <module>\n    assert diff_range([3, 11, 2, 8]) == 9 and diff_range([]) == 0\n           ^^^^^^^^^^\nNameError: name \'diff_range\' is not defined\n    return  rnorn ifnor ifn it ifax is stemals]\n'
+>>> END: gpu_10_general_skills_3seeds | exit=0 | time=350.4s
+
+============================================================
+>>> START: gpu_ael_vs_baseline_3seeds
+============================================================
+Traceback (most recent call last):
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/experiment.py", line 417, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/experiment.py", line 389, in main
+    res = run_ael_experiment(
+        seeds=tuple(args.seeds),
+    ...<7 lines>...
+        reports_dir=args.reports_dir,
+    )
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/experiment.py", line 258, in run_ael_experiment
+    base_res = run_baseline_arm_pytorch(
+        seed=s_int,
+    ...<10 lines>...
+        out_dir=seed_dir / "baseline",
+    )
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/baseline_runner.py", line 278, in run_baseline_arm_pytorch
+    pre_v1, pre_vf, _ = pre_ev.evaluate(
+                        ~~~~~~~~~~~~~~~^
+        val_tasks, round_idx=0, split="val", budget=None, count_in_budget=False
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/sandbox_evaluator.py", line 90, in evaluate
+    avg_loss = self.loss_fn(loss_texts)
+  File "/content/zyrquen-platform/python_core/zyrquen_ael_experiment/baseline_runner.py", line 273, in <lambda>
+    loss_fn=lambda texts: float(m.evaluate_texts(tokenizer, texts, device=device)["loss"]),
+                                ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.13/dist-packages/torch/nn/modules/module.py", line 1972, in __getattr__
+    raise AttributeError(
+        f"'{type(self).__name__}' object has no attribute '{name}'"
+    )
+AttributeError: 'NativeTransformerLMV2' object has no attribute 'evaluate_texts'
+>>> END: gpu_ael_vs_baseline_3seeds | exit=1 | time=4.9s
+
+============================================================
+>>> START: core_run_evaluation
+============================================================
+Running: /usr/bin/python3 -m pytest -q python_core/tests/test_r1_attr_kwarg_diagnosis.py python_core/tests/test_classify_diagnosis_false_positive.py
+Evaluation finished with Exit Code: 0
+Log saved to: evidence/evaluation_run.log
+SHA-256: 8a50931047469a1b236cca7359a67e38c78a90ffc4376f7dae1be9af1c6e9a7e
+>>> END: core_run_evaluation | exit=0 | time=3.7s
+
+============================================================
+>>> START: core_pytest_suite
+============================================================
+  [running] core_pytest_suite (15s elapsed...)
+  [running] core_pytest_suite (30s elapsed...)
+  [running] core_pytest_suite (45s elapsed...)
+  [running] core_pytest_suite (60s elapsed...)
+  [running] core_pytest_suite (75s elapsed...)
+  [running] core_pytest_suite (90s elapsed...)
+  [running] core_pytest_suite (105s elapsed...)
+  [running] core_pytest_suite (120s elapsed...)
+  [running] core_pytest_suite (135s elapsed...)
+  [running] core_pytest_suite (150s elapsed...)
+  [running] core_pytest_suite (165s elapsed...)
+........................................................................ [ 24%]
+  [running] core_pytest_suite (180s elapsed...)
+  [running] core_pytest_suite (195s elapsed...)
+  [running] core_pytest_suite (210s elapsed...)
+  [running] core_pytest_suite (225s elapsed...)
+  [running] core_pytest_suite (240s elapsed...)
+  [running] core_pytest_suite (255s elapsed...)
+  [running] core_pytest_suite (270s elapsed...)
+  [running] core_pytest_suite (285s elapsed...)
+..............................................................sss....... [ 49%]
+  [running] core_pytest_suite (300s elapsed...)
+  [running] core_pytest_suite (315s elapsed...)
+  [running] core_pytest_suite (330s elapsed...)
+  [running] core_pytest_suite (345s elapsed...)
+  [running] core_pytest_suite (360s elapsed...)
+  [running] core_pytest_suite (375s elapsed...)
+  [running] core_pytest_suite (390s elapsed...)
+............................................................ [ 70%]
+  [running] core_pytest_suite (405s elapsed...)
+  [running] core_pytest_suite (420s elapsed...)
+  [running] core_pytest_suite (435s elapsed...)
+  [running] core_pytest_suite (450s elapsed...)
+  [running] core_pytest_suite (465s elapsed...)
+  [running] core_pytest_suite (480s elapsed...)
+  [running] core_pytest_suite (495s elapsed...)
+  [running] core_pytest_suite (510s elapsed...)
+....F........................................................F.......... [ 94%]
+  [running] core_pytest_suite (525s elapsed...)
+...............                                                          [100%]
+=================================== FAILURES ===================================
+_____________ TpuBackendTests.test_tpu_probe_reports_env_pjrt_tpu ______________
+
+self = <tests.test_tpu_backend.TpuBackendTests testMethod=test_tpu_probe_reports_env_pjrt_tpu>
+
+    def test_tpu_probe_reports_env_pjrt_tpu(self) -> None:
+        with mock.patch.dict("os.environ", {"PJRT_DEVICE": "TPU", "TPU_ACCELERATOR_TYPE": "v5e-1"}, clear=False):
+            info = detect_runtime_accelerator()
+>           self.assertEqual(info["accelerator"], "TPU")
+E           AssertionError: 'GPU' != 'TPU'
+E           - GPU
+E           ? ^
+E           + TPU
+E           ? ^
+
+python_core/tests/test_tpu_backend.py:118: AssertionError
+_ V2Step10056ResumeBridgeTests.test_tier2_hmac_governance_round_bounds_and_fail_closed_cuda_gate _
+
+self = <tests.test_v2_resume_bridge.V2Step10056ResumeBridgeTests testMethod=test_tier2_hmac_governance_round_bounds_and_fail_closed_cuda_gate>
+
+    def test_tier2_hmac_governance_round_bounds_and_fail_closed_cuda_gate(self) -> None:
+        # 1. Missing approval secret blocks governance request
+        no_secret = request_v2_step10056_approval(self.data_dir, {"user_id": "u-dev"})
+        self.assertFalse(no_secret["ok"])
+        self.assertEqual(no_secret["reason"], "TIER2_APPROVAL_SECRET_NOT_CONFIGURED")
+    
+        # 2. Configure explicit >=16 char HMAC secret and request Tier-2 approval
+        os.environ["ZYRQUEN_APPROVAL_SECRET"] = "zyrquen-tier2-test-hmac-secret-2026"
+        bad_round = request_v2_step10056_approval(
+            self.data_dir,
+            {"user_id": "u-dev", "round_number": 3},
+        )
+        self.assertFalse(bad_round["ok"])
+        self.assertEqual(bad_round["reason"], "INVALID_ROUND_NUMBER")
+    
+        req = request_v2_step10056_approval(
+            self.data_dir,
+            {"user_id": "u-dev", "round_number": 1, "dataset_preset": "scaled_coding_repair"},
+        )
+        self.assertTrue(req["ok"], msg=str(req))
+        self.assertEqual(req["status"], "PENDING_APPROVAL")
+        approval_id = req["approval"]["id"]
+    
+        # 3. Non-admin cannot approve
+        non_admin = decide_v2_step10056_approval(
+            self.data_dir,
+            {
+                "approval_id": approval_id,
+                "decision": "approve",
+                "admin_id": "u-dev",
+                "user_role": "user",
+            },
+        )
+        self.assertFalse(non_admin["ok"])
+        self.assertEqual(non_admin["reason"], "APPROVAL_VIOLATION")
+    
+        # 4. Admin signs Tier-2 HMAC approval ticket
+        approved = decide_v2_step10056_approval(
+            self.data_dir,
+            {
+                "approval_id": approval_id,
+                "decision": "approve",
+                "admin_id": "u-admin",
+                "user_role": "admin",
+                "reason": f"Authorized Round 1 (max {MAX_STEPS_PER_ROUND} steps) from step 10056",
+            },
+        )
+        self.assertTrue(approved["ok"], msg=str(approved))
+        self.assertEqual(approved["status"], "APPROVED")
+        self.assertTrue(approved["approval"]["signature_present"])
+    
+        # 5. Missing/invalid approval_id fails closed
+        bad_exec = execute_v2_step10056_resume_training(
+            self.conn,
+            self.ckpt_dir,
+            self.data_dir,
+            {
+                "user_id": "u-admin",
+                "user_role": "admin",
+                "actor_email": "admin@zyrquen.local",
+                "approval_id": "nonexistent-ticket",
+            },
+        )
+        self.assertFalse(bad_exec["ok"])
+        self.assertEqual(bad_exec["reason"], "APPROVAL_VIOLATION")
+    
+        # 6. With valid ticket in CPU-only container, require_cuda=True blocks cleanly without consuming ticket
+>       exec_res = execute_v2_step10056_resume_training(
+            self.conn,
+            self.ckpt_dir,
+            self.data_dir,
+            {
+                "user_id": "u-admin",
+                "user_role": "admin",
+                "actor_email": "admin@zyrquen.local",
+                "approval_id": approval_id,
+                "round_number": 1,
+                "steps": 500,
+                "checkpoint_every": 100,
+                "dataset_preset": "scaled_coding_repair",
+                "require_cuda": True,
+            },
+        )
+
+python_core/tests/test_v2_resume_bridge.py:236: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+conn = <sqlite3.Connection object at 0x7988507f7c40>
+checkpoint_dir = PosixPath('/tmp/zyrquen_v2_bridge_test_bdejd6_o/checkpoints')
+data_dir = PosixPath('/tmp/zyrquen_v2_bridge_test_bdejd6_o')
+payload = {'user_id': 'u-admin', 'user_role': 'admin', 'actor_email': 'admin@zyrquen.local', 'approval_id': 'bb5cf5f7-b563-4ac3-baad-e2bbe48ae1ae', ...}
+
+    def execute_v2_step10056_resume_training(
+        conn: sqlite3.Connection,
+        checkpoint_dir: Path,
+        data_dir: Path,
+        payload: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Execute governed PureContinualTrainerV2 resume training (Round 1/2, max 500 steps, save/100 steps).
+    
+        Fail-closed gates in strict order:
+          1. Admin RBAC + explicit ZYRQUEN_APPROVAL_SECRET
+          2. Round bounds (round_number in {1, 2}, steps <= 500, target <= 11056)
+          3. Valid HMAC-signed Tier-2 approval ticket (read-only verification before hardware gate)
+          4. Seed checkpoint SHA-256 verification + PureContinualTrainerV2 reload + exact Step 10056 arch check
+          5. Real PyTorch CUDA hardware gate (`require_cuda=True` default -> WAITING_FOR_CUDA)
+          6. Zero-leakage split isolation (val + coding tasks + R6 unseen) + budget check
+          7. Single-use ticket consumption -> 100-step chunked training -> checkpoint every 100 steps
+          8. Unseen evaluation & Verified Improvement report persistence
+        """
+        user_role = str(payload.get("user_role") or "user").strip().lower()
+        user_id = str(payload.get("user_id") or "system")
+        actor_email = str(payload.get("actor_email") or "unknown")
+        if user_role != "admin":
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "ADMIN_ROLE_REQUIRED",
+                "error": "Blocked: Only administrators may execute Tier-2 V2 resume training.",
+            }
+    
+        store, gov, meta = _open_governance(data_dir)
+        if store is None or gov is None:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "TIER2_APPROVAL_SECRET_NOT_CONFIGURED",
+                "error": (
+                    f"Blocked: ZYRQUEN_APPROVAL_SECRET (>= {MIN_EXPLICIT_SECRET_LEN} chars) "
+                    "must be configured before executing Tier-2 training."
+                ),
+                "governance": meta,
+            }
+    
+        try:
+            round_number = int(payload.get("round_number") or 1)
+            expected_scope = _scope_for_round(round_number)
+        except (TypeError, ValueError) as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "INVALID_ROUND_NUMBER",
+                "error": str(exc),
+            }
+    
+        approval_id = str(payload.get("approval_id") or "").strip()
+        if not approval_id:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "TIER2_AUTHORIZATION_REQUIRED",
+                "error": "Blocked: Tier-2 approval_id is required to execute Checkpoint 10056 resume training.",
+            }
+    
+        try:
+            approved_ticket = gov.verify_approval_readonly(
+                approval_id,
+                expected_action_type=STEP10056_ACTION_TYPE,
+                expected_scope=expected_scope,
+                expected_step_key=STEP10056_STEP_KEY,
+            )
+        except ApprovalViolationError as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "APPROVAL_VIOLATION",
+                "error": str(exc),
+            }
+    
+        checkpoint_dir = Path(checkpoint_dir)
+        resume_ckpt_arg = str(payload.get("resume_checkpoint_path") or "").strip() or None
+        try:
+            ckpt_path, expected_seed_sha = _resolve_round_seed_checkpoint(
+                round_number=round_number,
+                checkpoint_dir=checkpoint_dir,
+                resume_checkpoint_path=resume_ckpt_arg,
+            )
+        except Exception as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "CHECKPOINT_VERIFICATION_FAILED",
+                "error": str(exc),
+            }
+    
+        cuda_probe = probe_cuda_and_torch()
+        require_cuda = bool(payload.get("require_cuda", True))
+        backend = "cuda" if cuda_probe["cuda_available"] else "pure"
+        device = "cuda" if cuda_probe["cuda_available"] else None
+    
+        try:
+            reloaded = verify_and_reload(
+                ckpt_path,
+                expected_sha256=expected_seed_sha,
+                backend=backend,
+                device=device,
+            )
+            arch_invariant = verify_step10056_architecture_invariant(reloaded["trainer"])
+        except Exception as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "CHECKPOINT_RELOAD_FAILED",
+                "error": str(exc),
+            }
+    
+        trainer = reloaded["trainer"]
+        tokenizer = reloaded["tokenizer"]
+    
+        if require_cuda and not cuda_probe["cuda_available"]:
+            store.append_audit_log(
+                run_id=approved_ticket["run_id"],
+                step_key=STEP10056_STEP_KEY,
+                actor_id=user_id,
+                event_type="training_blocked_waiting_for_cuda",
+                resource=f"checkpoint:{expected_seed_sha[:12]}",
+                decision="WAITING_FOR_CUDA",
+                details={
+                    "round_number": round_number,
+                    "approval_id": approval_id,
+                    "cuda_probe": cuda_probe,
+                    "trainer_class": type(trainer).__name__,
+                    "ticket_preserved": True,
+                },
+            )
+            return {
+                "ok": False,
+                "status": "WAITING_FOR_CUDA",
+                "gate_open": False,
+                "reason": "CUDA_REQUIRED_NOT_AVAILABLE",
+                "round_number": round_number,
+                "governance_verified": True,
+                "approval_ticket_consumed": False,
+                "trainer_class": type(trainer).__name__,
+                "model_class": type(trainer.model).__name__,
+                "architecture_invariant": arch_invariant,
+                "seed_checkpoint": {
+                    "path": _safe_relpath(ckpt_path),
+                    "sha256": reloaded["sha256"],
+                    "global_step": reloaded["global_step"],
+                    "optimizer_state_complete": reloaded["optimizer_resume_info"].get("optimizer_state_complete"),
+                },
+                "cuda_probe": cuda_probe,
+                "error": (
+                    "WAITING FOR CUDA: Tier-2 HMAC governance and PureContinualTrainerV2 "
+                    "reload verified, but PyTorch CUDA GPU is not available in this container. "
+                    "Approval ticket was NOT consumed."
+                ),
+            }
+    
+        dataset_preset = str(payload.get("dataset_preset") or "scaled_coding_repair").strip()
+        try:
+            train_file, val_file = _resolve_preset_dataset_paths(dataset_preset)
+            train_texts = load_texts_from_file(train_file)
+            val_texts = load_texts_from_file(val_file)
+            leak_audit = audit_repair_dataset_zero_leakage(train_texts, val_texts)
+    
+            additional_steps = int(payload.get("steps") or MAX_STEPS_PER_ROUND)
+            if additional_steps <= 0 or additional_steps > MAX_STEPS_PER_ROUND:
+                raise ValueError(
+                    f"steps={additional_steps} violates max {MAX_STEPS_PER_ROUND} steps per round guardrail."
+                )
+            if int(trainer.global_step) + additional_steps > MAX_TARGET_STEP:
+                raise ValueError(
+                    f"target step {int(trainer.global_step) + additional_steps} exceeds 1,000-step cap ({MAX_TARGET_STEP})."
+                )
+    
+            raw_ckpt_every = payload.get("checkpoint_every")
+            if raw_ckpt_every is None:
+                checkpoint_every = min(DEFAULT_CHECKPOINT_EVERY, additional_steps)
+            else:
+                checkpoint_every = int(raw_ckpt_every)
+            if checkpoint_every <= 0 or checkpoint_every > additional_steps:
+                raise ValueError(
+                    f"checkpoint_every={checkpoint_every} must be between 1 and steps={additional_steps}."
+                )
+            if additional_steps >= DEFAULT_CHECKPOINT_EVERY and checkpoint_every != DEFAULT_CHECKPOINT_EVERY:
+                raise ValueError(
+                    f"Policy requires saving checkpoints every {DEFAULT_CHECKPOINT_EVERY} steps (got {checkpoint_every})."
+                )
+    
+            batch_size = int(payload.get("batch_size") or 2)
+            replay_ratio = float(payload.get("replay_ratio", 0.25))
+            if replay_ratio < 0.0 or replay_ratio > 1.0:
+                raise ValueError("replay_ratio must be between 0.0 and 1.0")
+    
+            lr_override = float(payload["lr"]) if payload.get("lr") is not None else None
+            lr_decay_override = (
+                str(payload["lr_decay"]).strip() if payload.get("lr_decay") is not None else None
+            )
+            lr_decay_steps_override = (
+                int(payload["lr_decay_steps"])
+                if payload.get("lr_decay_steps") is not None
+                else (additional_steps if lr_decay_override in ("cosine", "linear") else None)
+            )
+            min_lr_ratio_override = (
+                float(payload["min_lr_ratio"]) if payload.get("min_lr_ratio") is not None else None
+            )
+            if lr_override is not None and lr_override <= 0.0:
+                raise ValueError(f"lr must be > 0, got {lr_override}")
+            if lr_decay_override is not None and lr_decay_override not in ("legacy", "none", "cosine", "linear"):
+                raise ValueError(f"Unsupported lr_decay={lr_decay_override!r}")
+            if min_lr_ratio_override is not None and not (0.0 <= min_lr_ratio_override <= 1.0):
+                raise ValueError(f"min_lr_ratio must be in [0, 1], got {min_lr_ratio_override}")
+    
+            max_seq = max(
+                len(tokenizer.encode(t, add_eos=True))
+                for t in (train_texts + val_texts + list(trainer.replay_buffer))
+            )
+            validate_resume_training_budget(
+                parameter_count=trainer.model.parameter_count(),
+                max_sequence_tokens=min(max_seq, trainer.model.cfg.max_seq_len),
+                batch_size=batch_size,
+                additional_steps=additional_steps,
+                chunk_steps=checkpoint_every,
+            )
+        except Exception as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "DATASET_OR_BUDGET_VALIDATION_FAILED",
+                "error": str(exc),
+            }
+    
+        # Consume the single-use Tier-2 HMAC ticket immediately before executing mutating training.
+        try:
+            consumed = gov.verify_and_consume_by_id(
+                approval_id,
+                expected_action_type=STEP10056_ACTION_TYPE,
+                expected_scope=expected_scope,
+                expected_step_key=STEP10056_STEP_KEY,
+            )
+        except ApprovalViolationError as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "APPROVAL_VIOLATION",
+                "error": str(exc),
+            }
+    
+        run_unseen_eval = bool(payload.get("run_unseen_eval", True))
+        start_step = int(trainer.global_step)
+    
+        pre_eval = evaluate_v2_unseen_and_repair(
+            trainer,
+            tokenizer,
+            checkpoint_path=ckpt_path,
+            train_texts=train_texts,
+            val_texts=val_texts,
+            run_r6=run_unseen_eval,
+        )
+    
+        lr_schedule_info: dict[str, Any] | None = None
+        if any(
+            val is not None
+            for val in (lr_override, lr_decay_override, lr_decay_steps_override, min_lr_ratio_override)
+        ):
+            lr_schedule_info = trainer.configure_resume_lr(
+                lr=lr_override,
+                lr_decay=lr_decay_override,
+                decay_steps=lr_decay_steps_override,
+                min_lr_ratio=min_lr_ratio_override,
+                start_step=start_step,
+            )
+    
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        cand_id = f"ckpt_v2_r{round_number}_{str(uuid.uuid4())[:8]}"
+        saved_checkpoints: list[dict[str, Any]] = []
+        steps_done = 0
+        last_train_stats: dict[str, Any] = {}
+        latest_path = ckpt_path
+        latest_sha = expected_seed_sha
+    
+        while steps_done < additional_steps:
+            chunk = min(checkpoint_every, additional_steps - steps_done)
+            t_chunk = time.time()
+            chunk_stats = trainer.train_steps(
+                train_texts,
+                steps=chunk,
+                batch_size=batch_size,
+                replay_ratio=replay_ratio,
+                report_every=chunk,
+            )
+            if trainer.model.device is not None:
+                from v2.tpu_backend import accelerator_sync_step
+    
+                accelerator_sync_step(trainer.model.device, sync_cuda=True)
+            steps_done += chunk
+            last_train_stats = chunk_stats
+    
+            chunk_name = f"v2_r{round_number}_from{start_step}_step{trainer.global_step}_{cand_id}.json.gz"
+            chunk_path = checkpoint_dir / chunk_name
+            _, chunk_sha = trainer.save_checkpoint(chunk_path)
+            chunk_val = trainer.model.evaluate_texts(tokenizer, val_texts)
+            saved_checkpoints.append(
+                {
+                    "global_step": int(trainer.global_step),
+                    "steps_in_chunk": chunk,
+                    "elapsed_sec": round(time.time() - t_chunk, 3),
+                    "train_final_loss": chunk_stats.get("final_loss"),
+                    "val_loss": float(chunk_val["loss"]),
+                    "val_perplexity": float(chunk_val["perplexity"]),
+                    "path": str(chunk_path),
+                    "sha256": chunk_sha,
+                }
+            )
+            latest_path = chunk_path
+            latest_sha = chunk_sha
+    
+        post_eval = evaluate_v2_unseen_and_repair(
+            trainer,
+            tokenizer,
+            checkpoint_path=latest_path,
+            train_texts=train_texts,
+            val_texts=val_texts,
+            run_r6=run_unseen_eval,
+        )
+        verified_improvement = compute_verified_improvement(pre_eval, post_eval)
+    
+        from intelligence_workflow import init_workflow_intelligence_schema  # noqa: E402
+    
+        init_workflow_intelligence_schema(conn)
+        max_ver_row = conn.execute("SELECT COALESCE(MAX(version), 0) AS mv FROM checkpoints").fetchone()
+        next_ver = int(max_ver_row["mv"] or 0) + 1
+        state_row = conn.execute("SELECT * FROM native_model_state WHERE id='primary'").fetchone()
+        active_ckpt_id = state_row["active_checkpoint_id"] if state_row else None
+    
+        forgetting_detected = bool(verified_improvement["forgetting_detected"])
+        eval_status = "NEURAL_CANDIDATE_READY" if not forgetting_detected else "NEURAL_CANDIDATE_FORGETTING_WARN"
+        retention_eval = {
+            "mode": f"v2_step10056_round{round_number}",
+            "round_number": round_number,
+            "trainer_class": type(trainer).__name__,
+            "model_class": type(trainer.model).__name__,
+            "architecture_invariant": arch_invariant,
+            "seed_checkpoint_sha256": expected_seed_sha,
+            "candidate_checkpoint_sha256": latest_sha,
+            "pre_val_loss": float(pre_eval["val"]["loss"]),
+            "post_val_loss": float(post_eval["val"]["loss"]),
+            "forgetting_loss_delta": verified_improvement["val_loss_delta"],
+            "catastrophic_forgetting_detected": forgetting_detected,
+            "verified_improvement": verified_improvement,
+            "passed": not forgetting_detected,
+        }
+        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    
+        evidence_dir = Path(data_dir) / "v2_training_evidence"
+        evidence_dir.mkdir(parents=True, exist_ok=True)
+        evidence_path = evidence_dir / f"v2_round{round_number}_step{trainer.global_step}_{cand_id}.json"
+        evidence_payload = {
+            "timestamp_utc": ts,
+            "round_number": round_number,
+            "approval_id": approval_id,
+            "scope": expected_scope,
+            "trainer_class": type(trainer).__name__,
+            "model_class": type(trainer.model).__name__,
+            "architecture_invariant": arch_invariant,
+            "dataset_preset": dataset_preset,
+            "lr_schedule": lr_schedule_info,
+            "leak_audit": leak_audit,
+            "seed_checkpoint": {
+                "path": str(ckpt_path),
+                "sha256": expected_seed_sha,
+                "start_step": start_step,
+            },
+            "saved_checkpoints": saved_checkpoints,
+            "final_checkpoint": {
+                "id": cand_id,
+                "path": str(latest_path),
+                "sha256": latest_sha,
+                "global_step": int(trainer.global_step),
+            },
+            "pre_evaluation": pre_eval,
+            "post_evaluation": post_eval,
+            "verified_improvement": verified_improvement,
+        }
+        evidence_path.write_text(json.dumps(evidence_payload, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    
+        with conn:
+>           conn.execute(
+                """
+                INSERT INTO checkpoints (
+                    id, version, dataset_id, vocab_size, ngram_order,
+                    train_loss, val_loss, perplexity, eval_accuracy,
+                    eval_status, weights_path, created_by, created_at
+                )
+                VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cand_id,
+                    next_ver,
+                    None,
+                    int(tokenizer.vocab_size),
+                    float(last_train_stats.get("final_loss") or post_eval["val"]["loss"]),
+                    float(post_eval["val"]["loss"]),
+                    float(post_eval["val"].get("perplexity") or 1.0),
+                    float(post_eval["val"].get("accuracy") or 0.0),
+                    eval_status,
+                    str(latest_path),
+                    user_id,
+                    ts,
+                ),
+            )
+E           sqlite3.IntegrityError: NOT NULL constraint failed: checkpoints.dataset_id
+
+python_core/v2_resume_bridge.py:1201: IntegrityError
+----------------------------- Captured stdout call -----------------------------
+[CUDA Train] step=10100 | loss=2.8760 | grad_norm=4.1770 | lr=0.002250 | tok/s=7257.3 | device=cuda:0
+[CUDA Train] step=10200 | loss=1.8917 | grad_norm=4.1799 | lr=0.002250 | tok/s=5120.3 | device=cuda:0
+[CUDA Train] step=10300 | loss=0.7765 | grad_norm=3.6929 | lr=0.002250 | tok/s=5770.6 | device=cuda:0
+[CUDA Train] step=10400 | loss=1.2980 | grad_norm=5.3094 | lr=0.002250 | tok/s=8125.4 | device=cuda:0
+[CUDA Train] step=10500 | loss=1.2171 | grad_norm=3.8568 | lr=0.002250 | tok/s=6584.2 | device=cuda:0
+=========================== short test summary info ============================
+FAILED python_core/tests/test_tpu_backend.py::TpuBackendTests::test_tpu_probe_reports_env_pjrt_tpu
+FAILED python_core/tests/test_v2_resume_bridge.py::V2Step10056ResumeBridgeTests::test_tier2_hmac_governance_round_bounds_and_fail_closed_cuda_gate
+2 failed, 286 passed, 3 skipped, 12 subtests passed in 524.29s (0:08:44)
+>>> END: core_pytest_suite | exit=1 | time=527.9s
+
+=== MASTER SUMMARY (/content/drive/MyDrive/zyrquen_gpu_runs/big_suite_v2/MASTER_SUMMARY_V2.json) ===
+{
+  "tests": {
+    "run_evaluation_exit": 0,
+    "pytest_exit": 1
+  },
+  "deep_r6_r7_step11056": {
+    "champion_step": 110056,
+    "candidate_step": 11056,
+    "hidden_tests": "NOT RUN",
+    "neural_patch_synthesis": "FAIL",
+    "candidate_vs_champion_r6_margin_delta": -0.04567,
+    "candidate_vs_champion_r7_margin_delta": 0.4437,
+    "recommendation": "KEEP_CHAMPION_110056_FOR_NOW"
+  },
+  "deep_r8_step11056": {
+    "champion_overall_status": "UNVERIFIED",
+    "candidate_overall_status": "UNVERIFIED",
+    "champion_pipeline_status": "PASS",
+    "candidate_pipeline_status": "PASS",
+    "champion_neural_synthesis_status": "FAIL",
+    "candidate_neural_synthesis_status": "FAIL",
+    "champion_hidden_test_pass_rate": 1.0,
+    "candidate_hidden_test_pass_rate": 1.0,
+    "champion_regression_break_rate": 0.0,
+    "candidate_regression_break_rate": 0.0,
+    "candidate_vs_champion_margin_delta": -0.35563,
+    "recommendation": "KEEP_CHAMPION_110056"
+  },
+  "v2_all_elapsed_sec": 143.89,
+  "full_10_skills": {
+    "mean_val_first_pass_rate": 0.0,
+    "mean_val_final_pass_rate": 0.0,
+    "mean_val_loss": 4.0821,
+    "mean_heldout_first_pass_rate": 0.0,
+    "mean_heldout_final_pass_rate": 0.0,
+    "min_heldout_final_pass_rate": 0.0,
+    "mean_heldout_loss": 4.3723,
+    "heldout_first_error_breakdown": {
+      "passed": 0,
+      "SyntaxError": 0,
+      "NameError": 8,
+      "TypeError": 0,
+      "AssertionError": 1,
+      "timeout": 0,
+      "other": 0
+    },
+    "heldout_final_error_breakdown": {
+      "passed": 0,
+      "SyntaxError": 0,
+      "NameError": 0,
+      "TypeError": 3,
+      "AssertionError": 6,
+      "timeout": 0,
+      "other": 0
+    },
+    "approved_seeds": [],
+    "any_approved": false,
+    "overall_approval_status": "REJECTED_BY_GATE"
+  },
+  "ael_vs_baseline": null
+}
