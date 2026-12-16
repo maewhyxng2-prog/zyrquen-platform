@@ -172,7 +172,6 @@ export function HomeView({
   const [listening, setListening] = useState(false);
 
   // Contextual visibility state (collapsed by default; revealed on command or user click)
-  const [detailsExpanded, setDetailsExpanded] = useState(false);
   const [contextualPanel, setContextualPanel] = useState<ContextualPanelId | null>(null);
   const [fetchedRun, setFetchedRun] = useState<IntelligenceWorkflowRun | null>(null);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
@@ -188,11 +187,11 @@ export function HomeView({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const heroTitle = uiPreferences?.heroTitle?.trim() || 'ZYRQUEN Ω∞';
-  const heroSubtitle = uiPreferences?.heroSubtitle ?? 'Think · Reason · Act';
+  const heroSubtitle = uiPreferences?.heroSubtitle ?? '';
   const composerPlaceholder =
     uiPreferences?.composerPlaceholder?.trim() || 'พิมพ์คำสั่งให้ ZYRQUEN...';
   const showHeroEmblem = uiPreferences?.showHeroEmblem ?? true;
-  const ambientGlow = uiPreferences?.ambientGlow ?? true;
+  const ambientGlow = uiPreferences?.ambientGlow ?? false;
 
   const candidateRun = activeWorkflowRun ?? fetchedRun;
   const displayedRun =
@@ -606,9 +605,6 @@ export function HomeView({
                 {heroSubtitle}
               </p>
             )}
-            <p className="mt-1 text-xs text-[var(--color-text-muted)] sm:text-sm">
-              สั่งงาน วิเคราะห์ แก้ไข และตรวจสอบ Repository
-            </p>
           </div>
 
           {/* 3. Single Sleek Command Bar + 4. Submit Button */}
@@ -891,44 +887,6 @@ export function HomeView({
               </div>
             </div>
           </form>
-
-          {/* Subtle On-Demand "ดูรายละเอียดเพิ่มเติม" Toggle (collapsed by default) */}
-          {!displayedRun && !contextualPanel && (
-            <button
-              type="button"
-              aria-expanded={detailsExpanded}
-              onClick={() => setDetailsExpanded((prev) => !prev)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-raised)]/50 hover:text-[var(--color-accent)]"
-            >
-              <span>{detailsExpanded ? 'ซ่อนรายละเอียดเพิ่มเติม' : 'ดูรายละเอียดเพิ่มเติม'}</span>
-            </button>
-          )}
-
-          {detailsExpanded && !contextualPanel && !displayedRun && (
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              {(
-                [
-                  { label: 'Repository Repair', action: () => onNavigate('inspect') },
-                  { label: 'Training', action: () => setContextualPanel('training') },
-                  { label: 'Monitoring', action: () => setContextualPanel('monitoring') },
-                  { label: 'Security', action: () => setContextualPanel('security') },
-                  { label: 'Environment', action: () => setContextualPanel('environment') },
-                ] as const
-              ).map((entry) => (
-                <button
-                  key={entry.label}
-                  type="button"
-                  onClick={() => {
-                    setDetailsExpanded(false);
-                    entry.action();
-                  }}
-                  className="min-h-[40px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/85 px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
-                >
-                  {entry.label}
-                </button>
-              ))}
-            </div>
-          )}
 
           {/* Contextual Workflow Output: Rendered ONLY when an active job/run exists */}
           {displayedRun && (
