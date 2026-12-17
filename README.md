@@ -15,6 +15,8 @@
     <a href="#5-เอกสารอ้างอิงหลัก"><strong>เอกสารอ้างอิง</strong></a>
     &nbsp;•&nbsp;
     <a href="#6-technical-review--release-governance"><strong>Release Gate</strong></a>
+    &nbsp;•&nbsp;
+    <a href="#7-capability-gap-audit--extension-roadmap"><strong>Capability Gap Audit</strong></a>
   </p>
 </div>
 
@@ -84,9 +86,23 @@ npm run verify:prod
 - **ความสามารถจริง:**
   - สร้างและแก้ไขโปรเจกต์หลายไฟล์ (`python_cli_app`, `python_service_app`, `python_data_app`, `files`, `patches`, `delete_files`)
   - **Persistent Workspace & History:** เก็บไฟล์ถาวรใต้ `DATA_DIR/sandbox_workspaces/<workspace>` พร้อมระบบ Snapshot, Unified Diff, `read_file` และ Atomic Rollback ใน `.zyrquen_history/`
-  - **Isolated Sandbox:** รันโค้ดและชุดทดสอบผ่าน `python -I` ใน Temp directory ที่ตัด Environment variables, จำกัดทรัพยากร OS (`rlimit`), และตรวจ AST Policy ห้ามนำเข้า External LLM หรือโมดูลอันตราย (`subprocess`, `os`, `socket`, `eval`, `open` ฯลฯ)
+  - **Restricted Python Execution Runner (ไม่ใช่ OS-level security sandbox):** รันผ่าน `python -I` ใน Temp directory, ลด Environment variables, ตรวจ AST Policy และใช้ `rlimit` แบบ best-effort บน POSIX; ข้อจำกัดเหล่านี้ช่วยลดความเสี่ยง แต่ **ไม่ใช่ขอบเขตความปลอดภัยสำหรับรันโค้ดอันตรายที่ไม่น่าเชื่อถือ** และยังไม่มี Bubblewrap / namespace / seccomp isolation ในเส้นทางที่ตรวจ
   - **Real Build Runner:** ตรวจจริง 3 ด่าน (`python -I -m compileall -q .` + AST/Policy/Secret Lint + `python -I -m unittest discover`) โดยจะ **ไม่รายงาน `VERIFIED`** หากด่านใดไม่ผ่านหรือ `tests_run == 0`
   - **Path Confinement:** ป้องกัน `../`, `\`, Null bytes (`\x00`), Absolute path, Symlink escape และห้ามอ่าน/แก้ไข `.zyrquen_history/` หรือ `.git/`
+
+> **Security boundary:** ค่า `sandbox_isolated` ที่ส่งกลับเป็นสถานะของ runner ตาม implementation ปัจจุบัน ไม่ใช่หลักฐานว่ามี OS-level isolation และไม่ควรใช้รับรองการรันโค้ด adversarial/hostile โดยลำพัง สำหรับงานลักษณะนั้นต้องมี hardened backend เช่น Bubblewrap ที่ทดสอบ namespace, filesystem, network และ resource limits จริงก่อนเปิดใช้งาน
+
+### 2.3 Repository Understanding & Repair Workflow
+- **Python Dependency Graph:** `python_core/repo_depgraph.py` สร้าง graph จาก Python AST/imports โดยมีเพดานเริ่มต้น 500 ไฟล์ และ 1,000,000 bytes ต่อไฟล์
+- **Repair Integration:** `python_core/intelligence_workflow.py` เรียก dependency graph ในทั้ง isolated-repair path และ repository auto-repair path พร้อมแนบ graph/ordering/conflict evidence
+- **Repair Verification:** ใช้ patch policy, isolated workspace verification, tests และ rollback ตาม workflow ที่มีอยู่
+- **ขอบเขต:** graph ปัจจุบันเป็น Python-focused; ยังไม่ใช่ multi-language semantic graph สำหรับ JavaScript/TypeScript
+
+### 2.4 Workflow Engine Status
+- มี foundational contracts, governance และ SQLite store ใน `apps/core/workflow/{models.py,governance.py,store.py}`
+- Central Orchestrator implementation ใน `apps/core/workflow/orchestrator.py` และ registry/DAG/recovery/handler modules **ไม่พบใน audited tree ของ baseline นี้**
+- มี tests/tools บางส่วนที่ยัง import `CentralWorkflowOrchestrator` จาก path ดังกล่าว จึงต้อง reconcile imports, tests และเอกสารก่อนอ้างว่า central engine พร้อมใช้งาน
+- รายละเอียดช่องว่างและลำดับพัฒนาที่แนะนำ: [Capability Gap Audit](docs/CAPABILITY_GAP_AUDIT_20261218.md)
 
 ### 2.2 Orchestration Logs Console
 - **Endpoint & UI:**
@@ -179,6 +195,7 @@ npm run verify:prod
 - `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` — Internal Evidence Record, Repository Baseline, R7 Benchmark Findings, SHA-256 Evidence และสถานะ Tier-3 Review *(ยังไม่ได้สร้างไฟล์นี้ใน Repository ปัจจุบัน)*
 - [`docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md`](docs/TIER3_EXTERNAL_REVIEW_PACKAGE.md) — เอกสารเตรียมส่งตรวจรับโดยผู้ตรวจอิสระ
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — สถาปัตยกรรมและขอบเขตระบบ
+- [`docs/CAPABILITY_GAP_AUDIT_20261218.md`](docs/CAPABILITY_GAP_AUDIT_20261218.md) — Read-only audit ของ Workflow, sandbox security boundary, Repository Understanding และแผนเพิ่มความสามารถ
 - [`docs/API_ACCESS.md`](docs/API_ACCESS.md) — การใช้งาน API Key และ Native Inference Endpoint
 - [`docs/CLOUD_DEPLOYMENT.md`](docs/CLOUD_DEPLOYMENT.md) — คู่มือการเตรียม Deploy สำหรับสถาปัตยกรรม Vite + React → Express → Python 3.11 Native Worker
 - [`docs/V8_SUMMARY.md`](docs/V8_SUMMARY.md) & [`docs/V8_EXPERIMENT_CLOSURE_REPORT.md`](docs/V8_EXPERIMENT_CLOSURE_REPORT.md) — สรุปการปิดการทดลอง `v8`
