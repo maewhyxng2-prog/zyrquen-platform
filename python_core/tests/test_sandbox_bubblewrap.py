@@ -20,6 +20,7 @@ from tool_center.bubblewrap import (  # noqa: E402
     build_bubblewrap_argv,
 )
 from tool_center.sandbox import run_python_sandbox, run_workspace_unittest  # noqa: E402
+from tool_center.toolkits import testing as testing_toolkit  # noqa: E402
 
 
 class BubblewrapBackendTests(unittest.TestCase):
@@ -41,6 +42,29 @@ class BubblewrapBackendTests(unittest.TestCase):
             for index, token in enumerate(argv[:-2]):
                 if token == "--ro-bind":
                     self.assertNotEqual(argv[index + 1:index + 3], ["/", "/"])
+
+    def test_testing_capability_forwards_explicit_hardened_mode(self) -> None:
+        fake_result = {
+            "ok": False,
+            "status": "BLOCKED",
+            "stderr": "Hardened execution refused",
+            "sandbox_isolated": False,
+            "os_sandboxed": False,
+        }
+        with patch("tool_center.toolkits.testing.run_python_sandbox", return_value=fake_result) as runner:
+            result = testing_toolkit._handle_sandbox_run(
+                {"source": "print(1)", "isolation_mode": "hardened"}, {}
+            )
+        runner.assert_called_once()
+        self.assertEqual(runner.call_args.kwargs["isolation_mode"], "hardened")
+        self.assertEqual(result["status"], "BLOCKED")
+
+    def test_testing_capability_rejects_unknown_isolation_mode(self) -> None:
+        result = testing_toolkit._handle_sandbox_run(
+            {"source": "print(1)", "isolation_mode": "fallback"}, {}
+        )
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["status"], "FAILED")
 
     def test_missing_bubblewrap_is_a_hard_failure_for_python_runner(self) -> None:
         with patch("tool_center.bubblewrap.sys.platform", "linux"):
