@@ -1,7 +1,6 @@
 """Runtime and fail-closed tests for the Bubblewrap execution backend."""
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 import sys
@@ -18,9 +17,7 @@ for _path in (str(REPO_ROOT), str(PYTHON_CORE_DIR)):
         sys.path.insert(0, _path)
 
 from tool_center.bubblewrap import (  # noqa: E402
-    BubblewrapUnavailable,
     build_bubblewrap_argv,
-    bubblewrap_available,
 )
 from tool_center.sandbox import run_python_sandbox, run_workspace_unittest  # noqa: E402
 
