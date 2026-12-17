@@ -55,11 +55,14 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
 
     argv = [
         bwrap,
-        "--unshare-all",       # includes user, PID, IPC, UTS and network namespaces
+        "--unshare-user",     # mandatory: do not silently continue without a user namespace
+        "--unshare-ipc",
+        "--unshare-pid",
+        "--unshare-net",       # mandatory network namespace
+        "--unshare-uts",
         "--die-with-parent",
         "--new-session",
         "--cap-drop", "ALL",
-        "--tmpfs", "/",        # do not inherit the host root filesystem
     ]
     mounted: set[str] = set()
 
