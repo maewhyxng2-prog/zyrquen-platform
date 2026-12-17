@@ -129,7 +129,12 @@ def _handle_sandbox_run(payload: dict[str, Any], _ctx: dict[str, Any]) -> dict[s
         return {"ok": False, "status": "FAILED", "error": "source is required.", "output": {}}
     timeout_s = float(payload.get("timeout_s") or 3.0)
     input_data = payload.get("input_data") if isinstance(payload.get("input_data"), dict) else {}
-    res = run_python_sandbox(source, input_data=input_data, timeout_s=timeout_s)
+    isolation_mode = str(payload.get("isolation_mode") or "restricted").strip().lower()
+    if isolation_mode not in {"restricted", "hardened"}:
+        return {"ok": False, "status": "FAILED", "error": "isolation_mode must be restricted or hardened.", "output": {}}
+    res = run_python_sandbox(
+        source, input_data=input_data, timeout_s=timeout_s, isolation_mode=isolation_mode
+    )
     if not res.get("ok") and res.get("status") == "BLOCKED":
         return {
             "ok": False,
@@ -663,8 +668,8 @@ def register_testing_toolkit(registry: Any) -> None:
                 id="testing.sandbox_run",
                 toolkit_id="testing",
                 name="รันทดสอบโค้ดใน Isolated Sandbox",
-                version="1.0.0",
-                description="ทดสอบโค้ด Python ในไดเรกทอรีแยกพร้อมตรวจ AST Policy, ตัดตัวแปรลับ, จำกัดเวลาและทรัพยากร",
+                version="1.1.0",
+                description="ทดสอบโค้ด Python ในไดเรกทอรีแยก; เลือก restricted runner หรือ Linux Bubblewrap hardened mode แบบ fail-closed",
                 input_schema={
                     "type": "object",
                     "required": ["source"],
@@ -672,6 +677,7 @@ def register_testing_toolkit(registry: Any) -> None:
                         "source": {"type": "string"},
                         "input_data": {"type": "object"},
                         "timeout_s": {"type": "number"},
+                        "isolation_mode": {"type": "string", "enum": ["restricted", "hardened"]},
                     },
                 },
                 output_schema={"type": "object", "required": ["sandbox_isolated", "stdout", "duration_ms"]},
@@ -680,8 +686,8 @@ def register_testing_toolkit(registry: Any) -> None:
                 risk_tier="sandbox_io",
                 lifecycle_status="READY",
                 bound_modules=("python_core/tool_center/sandbox.py",),
-                documentation="ส่ง source Python เพื่อรันทดสอบอย่างปลอดภัยในสภาพแวดล้อมแยก",
-                example_input={"source": "x = sum([1, 2, 3])\nprint(x)"},
+                documentation="ส่ง source Python; isolation_mode=hardened ต้องใช้ Linux + Bubblewrap และจะ BLOCKED หากสร้าง namespace ไม่ได้",
+                example_input={"source": "x = sum([1, 2, 3])\nprint(x)", "isolation_mode": "restricted"},
                 keywords=("sandbox", "execute", "test", "isolated", "ทดสอบโค้ด", "สภาพแวดล้อมแยก"),
             ),
             _handle_sandbox_run,
