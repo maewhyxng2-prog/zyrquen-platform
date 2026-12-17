@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .bubblewrap import build_bubblewrap_argv, bubblewrap_available
+from .bubblewrap import BubblewrapUnavailable, build_bubblewrap_argv, bubblewrap_available
 
 from .legacy_compat import (
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
@@ -297,6 +297,9 @@ def run_python_sandbox(
                 "duration_ms": duration_ms,
                 "external_models_used": False,
             }
+        except (BubblewrapUnavailable, FileNotFoundError) as exc:
+            reason = "BUBBLEWRAP_UNAVAILABLE" if isinstance(exc, FileNotFoundError) else str(exc)
+            return _hardened_unavailable_result(reason)
         except subprocess.TimeoutExpired as exc:
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
             return {
