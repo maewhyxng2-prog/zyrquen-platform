@@ -253,6 +253,25 @@ npm run verify:prod
 - ไม่อ้างผลจาก Commit เก่าเป็นผลยืนยันของ Baseline ปัจจุบัน
 - รักษาหลักฐาน R6 และ `resume_10056/` โดยไม่แก้ไข
 
+## 7. Capability Gap Audit & Extension Roadmap
+
+ผลตรวจแบบ Read-only ของ baseline `0aae67c242069a521414635a9c45a9ca7f2199e1` แยกความสามารถที่มีอยู่แล้วออกจากสิ่งที่ยังขาด โดยไม่อ้างว่ามีการรัน Runtime Tests ในการตรวจครั้งนี้:
+
+1. **Security:** ยกระดับ Python restricted runner เป็น OS-level sandbox แบบเลือกใช้และ fail-closed เมื่อบังคับใช้ hardened mode; ต้องทดสอบ namespace, filesystem, network และ resource limits จริงก่อนเปิดใช้
+2. **Repository Understanding:** ขยาย Python AST dependency graph ไปสู่ JavaScript/TypeScript ด้วย parser adapter เช่น Tree-sitter พร้อมระบุ graph completeness และ unresolved references
+3. **Workflow:** reconcile Central Workflow Engine ที่มี foundational contracts/governance/store กับ imports/tests ที่อ้างถึง orchestrator path ซึ่งไม่มีใน baseline
+4. **Evaluation:** ใช้ SWE-bench Verified เป็น external repair evaluation และพิจารณา SWE-smith เป็นแหล่งสร้างโจทย์หลังตรวจ provenance, deduplication และ leakage
+
+**ไม่แนะนำให้ติดตั้ง LangGraph, OpenHands หรือ SWE-agent เป็น controller ชุดที่สองในตอนนี้** เพราะ ZYRQUEN มี native repair workflow และ tool execution path อยู่แล้ว ควรเลือกแนวคิดที่ขาดจริงและรักษา single owner สำหรับ workflow state, approval, recovery และ evidence
+
+รายละเอียดไฟล์ หลักฐาน ข้อจำกัด และลำดับดำเนินงาน: [`docs/CAPABILITY_GAP_AUDIT_20261218.md`](docs/CAPABILITY_GAP_AUDIT_20261218.md).
+
+**Evidence boundary:** เอกสารนี้เป็น source/configuration audit เท่านั้น ไม่ใช่ผล runtime verification, ไม่ได้ติดตั้ง dependencies, ไม่ได้ฝึกโมเดล และไม่รับรอง capability gain
+
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
+
 ---
 
 <div align="center">
