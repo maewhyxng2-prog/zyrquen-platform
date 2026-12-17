@@ -1,7 +1,8 @@
 # ZYRQUEN Ω∞ — Central Native Workflow Engine Implementation Plan
 
-- **Document Status:** `PROPOSAL FOR OWNER REVIEW & APPROVAL — NO WORKFLOW ENGINE CODE IMPLEMENTED YET`
+- **Document Status:** `PARTIAL FOUNDATION PRESENT — CENTRAL ORCHESTRATOR PROPOSAL NOT IMPLEMENTED AT apps/core/workflow/orchestrator.py`
 - **Repository:** `maewhyxng2-prog/zyrquen-platform`
+- **Baseline clarification (2026-12-18):** `apps/core/workflow/models.py`, `governance.py`, and `store.py` exist as foundational components. The central orchestrator, registry, DAG, recovery, scheduler, queue, and handler modules described below remain proposal scope unless separately implemented and verified. See [`docs/CAPABILITY_GAP_AUDIT_20261218.md`](CAPABILITY_GAP_AUDIT_20261218.md).
 - **Core Architectural Mandate:** **One Central Native Workflow Engine** (`apps/core/workflow/`) serving all 8 workflow groups (`system_ops`, `data`, `training`, `evaluation`, `knowledge_memory`, `improvement_proposal`, `security_governance`, `project_dev`). No duplicate per-module schedulers or ad-hoc orchestration loops.
 - **Native Intelligence Boundary:** The Workflow Engine is **supporting automation and governance infrastructure**. It must **never** substitute for ZYRQUEN's native model, never call or hide external LLMs as ZYRQUEN's intelligence, and never mark `NOT RUN`, `BLOCKED`, or unverified operations as `PASS`.
 
