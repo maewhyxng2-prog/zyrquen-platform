@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from .bubblewrap import BubblewrapUnavailable, build_bubblewrap_argv, bubblewrap_available
+from .bubblewrap import build_bubblewrap_argv, bubblewrap_available
 
 from .legacy_compat import (
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
@@ -281,12 +281,13 @@ def run_python_sandbox(
             stdout = (proc.stdout or "")[:max_output_chars]
             stderr = (proc.stderr or "")[:max_output_chars]
             ok = proc.returncode == 0
+            isolation_failed = isolation_mode == "hardened" and stderr.strip().startswith("bwrap:")
             return {
-                "ok": ok,
-                "status": "COMPLETED" if ok else "FAILED",
-                "sandbox_isolated": True,
-                "os_sandboxed": isolation_mode == "hardened" and not stderr.strip().startswith("bwrap:"),
-                "isolation_level": "os_namespace_bubblewrap" if isolation_mode == "hardened" and not stderr.strip().startswith("bwrap:") else "restricted_python",
+                "ok": ok and not isolation_failed,
+                "status": "ISOLATION_FAILED" if isolation_failed else ("COMPLETED" if ok else "FAILED"),
+                "sandbox_isolated": not isolation_failed,
+                "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
+                "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "stdout": stdout.strip(),
@@ -451,12 +452,13 @@ def run_workspace_unittest(
             m_run = _re.search(r"Ran\s+(\d+)\s+tests?", combined)
             tests_run = int(m_run.group(1)) if m_run else 0
             ok = proc.returncode == 0 and tests_run > 0
+            isolation_failed = isolation_mode == "hardened" and stderr.strip().startswith("bwrap:")
             return {
-                "ok": ok,
-                "status": "COMPLETED" if ok else "FAILED",
-                "sandbox_isolated": True,
-                "os_sandboxed": isolation_mode == "hardened" and not stderr.strip().startswith("bwrap:"),
-                "isolation_level": "os_namespace_bubblewrap" if isolation_mode == "hardened" and not stderr.strip().startswith("bwrap:") else "restricted_python",
+                "ok": ok and not isolation_failed,
+                "status": "ISOLATION_FAILED" if isolation_failed else ("COMPLETED" if ok else "FAILED"),
+                "sandbox_isolated": not isolation_failed,
+                "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
+                "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "tests_run": tests_run,
