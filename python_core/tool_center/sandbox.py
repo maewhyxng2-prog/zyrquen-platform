@@ -266,8 +266,13 @@ def run_python_sandbox(
         )
 
         try:
+            # Hardened mode bind-mounts tmp_path at /workspace and creates a
+            # fresh /tmp inside the namespace. The host temporary path is
+            # therefore not visible to the child; address the harness through
+            # its in-namespace mount point instead.
+            harness_arg = "sandbox_entry.py" if isolation_mode == "hardened" else str(harness)
             command = _execution_command(
-                [sys.executable, "-I", str(harness)], tmp_path, isolation_mode
+                [sys.executable, "-I", harness_arg], tmp_path, isolation_mode
             )
             proc = subprocess.run(
                 command,
