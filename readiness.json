@@ -1,0 +1,116 @@
+{
+  "schema": "zyrquen.consolidated_readiness.v5",
+  "generated_at": "2026-12-17T08:53:18.123Z",
+  "node_version": "v22.24.0",
+  "working_directory": "/app/applet",
+  "has_git_metadata": false,
+  "active_runtime_topology": "Vite + React SPA (dist/) -> Express (server.ts) -> Python 3.11 Native Worker",
+  "local_active_stack_ready": false,
+  "active_stack_production_ready": false,
+  "root_app_production_ready": false,
+  "github_ci_verified": false,
+  "public_production_approved": false,
+  "production_release_approval": "NOT_APPROVED",
+  "legacy_monorepo_ready": false,
+  "overall_status": "NOT_READY_FAILED",
+  "summary": "ไม่พร้อมสำหรับ Production เนื่องจากมีขั้นตอนหลักใน Workspace ไม่ผ่าน",
+  "sources": {
+    "build_ci_log": {
+      "path": "tmp/build_ci.log",
+      "exists": true,
+      "size_bytes": 145,
+      "sha256": "c7c33957cb1386894028eb9fe3f4aa10f9f913a7177317812374dc05272a7119",
+      "parsed": {
+        "started_at": "2026-12-17T08:52:41.190Z",
+        "completed_at": null,
+        "node_version": "v22.24.0",
+        "npm_ci_exit_code": null,
+        "npm_ci_duration_ms": null,
+        "package_json_sha256_before": null,
+        "package_lock_sha256_before": null,
+        "package_lock_sha256_after": null,
+        "lockfile_immutable": false,
+        "forbidden_lockfiles": [],
+        "packages_verified": 0,
+        "mismatches": 0,
+        "missing_on_disk": 0,
+        "npm_ls_ok": false,
+        "verdict": "FAIL"
+      }
+    },
+    "tmp_readiness_json": {
+      "path": "tmp/readiness.json",
+      "exists": true,
+      "size_bytes": 8705,
+      "sha256": "82f1b7080f940f7a2d6671ef21e21672eeff5367b2357787787db33f44e45154"
+    }
+  },
+  "comparison": {
+    "ci_vs_build_status": {
+      "npm_ci_from_log": "FAIL",
+      "npm_ci_duration_ms": null,
+      "lockfile_sha256_consistent": false,
+      "lint_status": "PASS",
+      "lint_errors": 0,
+      "lint_warnings": 0,
+      "frontend_root_build": "READY",
+      "api_root_runtime_and_boot": "READY",
+      "api_root_live_200_ok": true,
+      "api_root_fail_closed_503_ok": true,
+      "repo_docs_and_workflows_alignment": "ALIGNED",
+      "retired_apps_web_status": "RETIRED_ABSENT",
+      "retired_apps_api_status": "RETIRED_INCOMPLETE"
+    },
+    "file_size_comparison": {
+      "dependencies": {
+        "package_json_bytes": 1578,
+        "package_lock_bytes": null,
+        "build_ci_log_bytes": 145,
+        "tmp_readiness_json_bytes": 8705
+      },
+      "frontend": {
+        "root_src_bytes": 2796680,
+        "root_dist_total_bytes": 3984329,
+        "root_dist_index_html_bytes": 3009,
+        "root_dist_js_bytes": 3096120,
+        "root_dist_css_bytes": 86653,
+        "root_build_vs_src_pct": 142.5,
+        "retired_apps_web_build_bytes": 0
+      },
+      "api": {
+        "server_ts_bytes": 205914,
+        "python_core_total_bytes": 4215706,
+        "retired_apps_py_total_bytes": 59648,
+        "active_backend_combined_bytes": 4421620
+      }
+    }
+  },
+  "pending_items": {
+    "blocking_count": 2,
+    "blockers": [
+      "CI npm ci failed or missing (tmp/build_ci.log)",
+      "Missing required .env.example keys: APP_URL, PORT"
+    ],
+    "warning_count": 4,
+    "warnings": [
+      {
+        "id": "RETIRED_LEGACY_SUBDIRS",
+        "severity": "info",
+        "count": 2,
+        "summary": "Retired apps/web (RETIRED_ABSENT) and apps/api (RETIRED_INCOMPLETE) excluded from active Vite+Express+Python3 runtime path."
+      },
+      {
+        "id": "NO_GIT_METADATA",
+        "severity": "info",
+        "count": 1,
+        "summary": "No .git directory in this imported workspace; PR/commit/Tier-2 HMAC approval must be applied in the source GitHub clone."
+      },
+      {
+        "id": "GOVERNANCE_AND_MODEL_BOUNDARY",
+        "severity": "info",
+        "count": 1,
+        "summary": "Runtime/infra readiness only: Production public release still requires Tier-2 governance approval, external sign-off, and verified trained model artifacts."
+      }
+    ]
+  }
+}

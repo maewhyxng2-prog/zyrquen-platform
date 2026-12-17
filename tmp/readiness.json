@@ -1,12 +1,12 @@
 {
   "schema": "zyrquen.tmp_build_readiness.v2",
-  "generated_at": "2026-12-10T14:32:44.187Z",
-  "node_version": "v22.23.5",
+  "generated_at": "2026-12-17T08:53:18.122Z",
+  "node_version": "v22.24.0",
   "lint": {
     "skipped": false,
     "ok": true,
     "tsc_ok": true,
-    "duration_ms": 19853,
+    "duration_ms": 32416,
     "errors": 0,
     "warnings": 0,
     "status": "PASS",
@@ -16,53 +16,53 @@
     "target": "frontend_root (Vite + React SPA)",
     "status": "READY",
     "build_success": true,
-    "build_duration_ms": 1627,
+    "build_duration_ms": 2432,
     "build_error": null,
-    "source_file_count": 72,
-    "source_total_bytes": 2718183,
+    "source_file_count": 77,
+    "source_total_bytes": 2796680,
     "dist_exists": true,
-    "dist_file_count": 34,
-    "dist_total_bytes": 3104266,
+    "dist_file_count": 39,
+    "dist_total_bytes": 3984329,
     "dist_index": {
       "path": "dist/index.html",
       "exists": true,
       "size_bytes": 3009,
-      "sha256": "ca343c2749b6feeeff7945e81da9e30a8ef32b13506eb81429e42e39eda3f4e1"
+      "sha256": "fcf41f4e15c3bd4aa0b1cdc443d8a6af1e42ecdc73439ca2e28ffdd28161f895"
     },
-    "dist_js_bytes": 2311647,
-    "dist_css_bytes": 85580,
+    "dist_js_bytes": 3096120,
+    "dist_css_bytes": 86653,
     "dist_top_bundles": [
       {
-        "path": "dist/assets/vendor-recharts-Bck8ZQaO.js",
-        "size_bytes": 489957
+        "path": "dist/assets/index-C_s7VDSx.js",
+        "size_bytes": 764826
       },
       {
-        "path": "dist/assets/vendor-react-BghJBUaT.js",
-        "size_bytes": 404362
+        "path": "dist/assets/vendor-recharts-CwZVX9II.js",
+        "size_bytes": 487766
       },
       {
-        "path": "dist/assets/index-Aus4RzwG.js",
-        "size_bytes": 386379
+        "path": "dist/assets/vendor-react-1fy-tXKH.js",
+        "size_bytes": 404000
       },
       {
-        "path": "dist/assets/SettingsView-B0BJNmKY.js",
-        "size_bytes": 278219
+        "path": "dist/assets/SettingsView-ZarkTep9.js",
+        "size_bytes": 273751
       },
       {
-        "path": "dist/assets/GoogleDriveView-BzXRPEbb.js",
-        "size_bytes": 177710
+        "path": "dist/assets/html2canvas-BqEG83m6.js",
+        "size_bytes": 198826
       },
       {
-        "path": "dist/assets/IntelligenceWorkspaceViews-Dl2HkYua.js",
-        "size_bytes": 163410
+        "path": "dist/assets/GoogleDriveView-BovQ-KgE.js",
+        "size_bytes": 177106
       },
       {
-        "path": "dist/assets/vendor-motion-DeTV8fnH.js",
-        "size_bytes": 132836
+        "path": "dist/assets/IntelligenceWorkspaceViews-C-B0SY-Y.js",
+        "size_bytes": 160404
       },
       {
-        "path": "dist/assets/MemoryWorkflowsView-B2qJE4yJ.js",
-        "size_bytes": 86099
+        "path": "dist/assets/index.es-B4B_5Fbg.js",
+        "size_bytes": 151290
       }
     ]
   },
@@ -107,8 +107,8 @@
       {
         "path": "server.ts",
         "exists": true,
-        "size_bytes": 198880,
-        "sha256": "0ac3131335d101204b6699b59d31b19e538dab03351a4020b9ad124d8f3644ba"
+        "size_bytes": 205914,
+        "sha256": "95311860319f9e9c87f87fa3c3049febee35af98f162831996e056edf393d66c"
       },
       {
         "path": "python_core/worker.py",
@@ -125,8 +125,8 @@
       {
         "path": "python_core/db_bridge.py",
         "exists": true,
-        "size_bytes": 118922,
-        "sha256": "b4853d570e5fe0a52734af85f7a8195bfba8a83fb5e1af488c24e3a47dda3ed8"
+        "size_bytes": 119655,
+        "sha256": "f64e5fcbca5f9c73a6f62780198852537079ff719688adec0ece551a334fde03"
       },
       {
         "path": "python_core/restoreproof_backend/server.py",
@@ -138,9 +138,9 @@
     "missing_files": [],
     "silent_node_fallback_removed": true,
     "python_core_compile_ok": true,
-    "python_core_file_count": 177,
-    "python_core_total_bytes": 4109084,
-    "server_ts_size_bytes": 198880,
+    "python_core_file_count": 188,
+    "python_core_total_bytes": 4215706,
+    "server_ts_size_bytes": 205914,
     "production_boot_probe": {
       "ok": true,
       "live_probe": {
@@ -156,7 +156,7 @@
             "checkpoints": 0,
             "datasets": 0
           },
-          "timestamp": "2026-12-10T14:32:43.519Z"
+          "timestamp": "2026-12-17T08:53:17.387Z"
         },
         "manifest_status": 200,
         "manifest_native_core_status": "ready",
@@ -170,7 +170,7 @@
         "health_payload": {
           "ok": false,
           "nativeCore": "offline",
-          "timestamp": "2026-12-10T14:32:44.078Z"
+          "timestamp": "2026-12-17T08:53:17.967Z"
         },
         "manifest_status": 503,
         "manifest_native_core_status": "offline",
@@ -273,11 +273,14 @@
   },
   "environment_and_infra": {
     "env_example_present": true,
-    "env_example_size_bytes": 1682,
-    "env_example_key_count": 71,
-    "missing_required_env_keys": [],
+    "env_example_size_bytes": 1666,
+    "env_example_key_count": 68,
+    "missing_required_env_keys": [
+      "APP_URL",
+      "PORT"
+    ],
     "docker_compose_present": true,
-    "status": "READY"
+    "status": "WARN"
   },
   "repo_alignment": {
     "ok": true,
