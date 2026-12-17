@@ -1,0 +1,13 @@
+{
+  "stage": "probe train __eq__ 20 shortest x 3 epochs",
+  "loss": {
+    "ep1": 16.486,
+    "ep2": 11.527,
+    "ep3": 8.067
+  },
+  "preview": "import warnings\ndef __eq__(self, other):\n\trecomps_tes_doao_d",
+  "has_TR_": false,
+  "full_file_ast": "OK",
+  "conclusion": "loss drops, syntax OK, semantics not yet correct - need longer training on full 121",
+  "checkpoint": "champion_110056 untouched, probe weights in-memory only"
+}
