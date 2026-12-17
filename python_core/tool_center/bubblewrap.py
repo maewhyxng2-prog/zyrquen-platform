@@ -6,6 +6,7 @@ read-only; the temporary workspace is the sole writable project mount.
 """
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -83,11 +84,23 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
         argv.extend(["--dir", "/usr", "--ro-bind", "/usr", "/usr"])
         mounted.add("/usr")
 
-    # Non-usr-merged systems may keep the dynamic loader and libraries elsewhere.
+    # Preserve the conventional top-level aliases on usr-merged systems.
+    # Resolving /lib64 to /usr/lib64 and then skipping its bind mount is not
+    # sufficient: ELF binaries still request the interpreter by its literal
+    # path (for example /lib64/ld-linux-x86-64.so.2). Recreate the host symlink
+    # inside the namespace so that this interpreter path remains resolvable.
     for raw in ("/lib", "/lib64", "/bin", "/sbin"):
         path = Path(raw)
-        if path.exists():
-            _add_readonly_mount(argv, path, mounted)
+        if not path.exists():
+            continue
+        if path.is_symlink():
+            target = os.readlink(path)
+            resolved = path.resolve()
+            if resolved.is_relative_to(Path("/usr")) and "/usr" in mounted:
+                argv.extend(["--symlink", target, raw])
+                mounted.add(raw)
+                continue
+        _add_readonly_mount(argv, path, mounted)
 
     # Expose only the active Python installation when it lives outside /usr
     # (e.g. setup-python's toolcache); never expose its parent home/toolcache tree.
