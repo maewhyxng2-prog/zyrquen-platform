@@ -381,7 +381,7 @@ export function SelfRepairPipelinePanel({
                 onClick={() => setLifecycleFilter(lf)}
                 className={`rounded-md px-2 py-1 font-mono text-[10px] font-semibold transition-colors ${
                   lifecycleFilter === lf
-                    ? 'bg-[var(--color-accent)] text-white'
+                    ? 'bg-[var(--color-surface-hover)] text-[var(--color-text)]'
                     : 'text-[var(--color-text-secondary)] hover:text-[var(--color-text)]'
                 }`}
               >
@@ -538,7 +538,7 @@ export function SelfRepairPipelinePanel({
           {/* 1. MINING DASHBOARD */}
           {section === 'mining' && (
             <div className="space-y-3">
-              <div className={`grid gap-2.5 ${compact ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 sm:grid-cols-5'}`}>
+              <dl className={`grid gap-x-6 gap-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-xs ${compact ? 'sm:grid-cols-3' : 'sm:grid-cols-5'}`}>
                 {[
                   { label: 'Commits Scanned', value: data.summary.commits_seen },
                   { label: 'Candidate Commits', value: data.summary.candidate_commits },
@@ -546,17 +546,14 @@ export function SelfRepairPipelinePanel({
                   { label: 'TEST_AFTER Ran', value: data.summary.test_after_total },
                   { label: 'Verified Pairs', value: data.summary.verified_pairs_total },
                 ].map((kpi) => (
-                  <div
-                    key={kpi.label}
-                    className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3"
-                  >
-                    <p className="text-[11px] text-[var(--color-text-muted)]">{kpi.label}</p>
-                    <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[var(--color-text)]">
+                  <div key={kpi.label} className="flex items-center justify-between gap-2 sm:block py-0.5">
+                    <dt className="text-[11px] text-[var(--color-text-muted)]">{kpi.label}</dt>
+                    <dd className="font-mono text-xs font-semibold tabular-nums text-[var(--color-text)]">
                       {kpi.value}
-                    </p>
+                    </dd>
                   </div>
                 ))}
-              </div>
+              </dl>
 
               <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -618,19 +615,19 @@ export function SelfRepairPipelinePanel({
           {/* 2. REPAIR VERIFICATION */}
           {section === 'verification' && (
             <div className="space-y-3">
-              <div className="grid gap-2.5 sm:grid-cols-4">
+              <dl className="grid gap-x-6 gap-y-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-xs sm:grid-cols-4">
                 {[
                   { label: 'PASS', val: data.summary.pass_count, cls: 'text-[var(--color-success)]' },
                   { label: 'FAIL', val: data.summary.fail_count, cls: 'text-[var(--color-danger)]' },
                   { label: 'BLOCKED', val: data.summary.blocked_count, cls: 'text-[var(--color-danger)]' },
                   { label: 'UNVERIFIED / NOT RUN', val: data.summary.unverified_count, cls: 'text-[var(--color-text-secondary)]' },
                 ].map((c) => (
-                  <div key={c.label} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
-                    <p className="font-mono text-[10px] text-[var(--color-text-muted)]">{c.label}</p>
-                    <p className={`mt-1 font-mono text-lg font-bold tabular-nums ${c.cls}`}>{c.val}</p>
+                  <div key={c.label} className="flex items-center justify-between gap-2 sm:block py-0.5">
+                    <dt className="font-mono text-[10px] text-[var(--color-text-muted)]">{c.label}</dt>
+                    <dd className={`font-mono text-xs font-semibold tabular-nums ${c.cls}`}>{c.val}</dd>
                   </div>
                 ))}
-              </div>
+              </dl>
 
               <p className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs text-[var(--color-text-secondary)]">
                 เกณฑ์ตัดสิน 6 สถานะ: <span className="font-mono text-[var(--color-text)]">TEST_AFTER &gt; 0</span>{' '}

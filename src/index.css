@@ -11,111 +11,101 @@
     --font-sans: 'Noto Sans Thai', 'DM Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-    /* Deep Space / Electric Cyan brand */
-    --zyrquen-navy: #080D18;
-    --zyrquen-indigo: #111C2B;
-    --zyrquen-blue: #1676A3;
-    --zyrquen-cyan: #42D9FF;
-    --zyrquen-violet: #8B5CF6;
+    /* ZYRQUEN Reference Palette: Deep Space Black + Deep Navy + Electric Cyan / Electric Blue */
+    --zyrquen-navy: #040814;
+    --zyrquen-indigo: #071024;
+    --zyrquen-blue: #1D6BFF;
+    --zyrquen-cyan: #38BDF8;
+    --zyrquen-silver-blue: #D8E8FA;
 
-    /* Deep Space Dark theme surfaces & borders */
-    --color-bg: #080D18;
-    --color-surface: #0D1525;
-    --color-surface-raised: #111C2B;
-    --color-surface-hover: #17263B;
-    --color-border: #1F3550;
+    /* Surfaces & Subtle Illuminated Blue/Cyan Hairline Borders */
+    --color-bg: #040814;
+    --color-surface: #071024;
+    --color-surface-raised: #0B1630;
+    --color-surface-hover: #112246;
+    --color-border: #17305A;
+    --color-border-strong: rgb(56 189 248 / 42%);
 
     /* Text */
-    --color-text: #F0F7FF;
-    --color-text-secondary: #9BB3CC;
-    --color-text-muted: #657F9C;
+    --color-text: #EDF4FF;
+    --color-text-secondary: #9FB5D6;
+    --color-text-muted: #6C86AD;
 
-    /* Interactive */
-    --color-primary: #1676A3;
-    --color-primary-hover: #1D8EC2;
-    --color-accent: #42D9FF;
-    --color-accent-hover: #7CE6FF;
-    --color-focus: #42D9FF;
+    /* Interactive Electric Blue & Electric Cyan Accents */
+    --color-primary: #1D6BFF;
+    --color-primary-hover: #2E7BFF;
+    --color-accent: #38BDF8;
+    --color-accent-hover: #7DD3FC;
+    --color-focus: #38BDF8;
 
-    /* Status */
-    --color-success: #34D399;
-    --color-warning: #FBBF24;
-    --color-danger: #FB7185;
-    --color-info: #42D9FF;
+    /* Semantic Status */
+    --color-success: #22C55E;
+    --color-warning: #F59E0B;
+    --color-danger: #EF4444;
+    --color-info: #38BDF8;
 
-    /* Status surfaces (WCAG 2.2 AA tuned for dark mode) */
-    --color-success-bg: rgb(52 211 153 / 12%);
-    --color-warning-bg: rgb(251 191 36 / 12%);
-    --color-danger-bg: rgb(251 113 133 / 12%);
-    --color-violet-bg: rgb(139 92 246 / 14%);
+    --color-success-bg: rgb(34 197 94 / 12%);
+    --color-warning-bg: rgb(245 158 11 / 12%);
+    --color-danger-bg: rgb(239 68 68 / 12%);
+    --color-violet-bg: rgb(29 107 255 / 14%);
 
-    /* Gradients */
-    --gradient-brand: linear-gradient(120deg, #0E4D73 0%, #1676A3 54%, #2AB8E6 100%);
-    --gradient-aurora: linear-gradient(120deg, #0B253B 0%, #1676A3 50%, #42D9FF 100%);
+    /* Subtle Structural Accent Tokens (No Excessive Glow) */
+    --gradient-brand: linear-gradient(135deg, #1D6BFF 0%, #38BDF8 100%);
+    --gradient-aurora: linear-gradient(90deg, #16305B 0%, #1D6BFF 50%, #38BDF8 100%);
 
-    /* Effects */
-    --shadow-glow: 0 18px 42px rgb(66 217 255 / 12%);
-    --shadow-card: 0 12px 28px rgb(0 0 0 / 28%);
-    --aurora-grid-opacity: 0.08;
-    --aurora-halo-opacity: 0.14;
-    --aurora-core-bg: #0D1525;
+    /* Crisp Restraint Shadows & Hairline Illuminated Edge */
+    --shadow-glow: 0 0 0 1px rgb(56 189 248 / 20%), 0 6px 18px -10px rgb(29 107 255 / 35%);
+    --shadow-card: 0 1px 2px rgb(2 6 20 / 45%);
+    --aurora-core-bg: #071024;
 
     /* Radius */
-    --radius-sm: 10px;
-    --radius-md: 14px;
-    --radius-lg: 22px;
-    --radius-xl: 28px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
   }
 
   :root.light,
   [data-theme="light"] {
-    /* Brand */
-    --zyrquen-navy: #0B1626;
-    --zyrquen-indigo: #163B59;
-    --zyrquen-blue: #0E6BA0;
+    --zyrquen-navy: #F5F8FD;
+    --zyrquen-indigo: #EBF2FC;
+    --zyrquen-blue: #1D4ED8;
     --zyrquen-cyan: #0284C7;
-    --zyrquen-violet: #6D5BD0;
+    --zyrquen-silver-blue: #1E3A6E;
 
-    /* Light theme surfaces & borders (WCAG 2.2 AA compliant) */
-    --color-bg: #F3F7FB;
-    --color-surface: #E9F1F8;
+    --color-bg: #F5F8FD;
+    --color-surface: #EBF2FC;
     --color-surface-raised: #FFFFFF;
-    --color-surface-hover: #DCE9F4;
-    --color-border: #C2D6E6;
+    --color-surface-hover: #DCE8FA;
+    --color-border: #C3D6F0;
+    --color-border-strong: rgb(29 78 216 / 38%);
 
-    /* Text */
-    --color-text: #0C1A2B;
-    --color-text-secondary: #344F6B;
-    --color-text-muted: #5C7794;
+    --color-text: #0B1528;
+    --color-text-secondary: #3B5175;
+    --color-text-muted: #5F779B;
 
-    /* Interactive */
-    --color-primary: #0E6BA0;
-    --color-primary-hover: #0A5580;
+    --color-primary: #1D4ED8;
+    --color-primary-hover: #1E40AF;
     --color-accent: #0284C7;
     --color-accent-hover: #0369A1;
-    --color-focus: #0284C7;
+    --color-focus: #1D4ED8;
 
-    /* Status (AA >= 4.5:1 on light surfaces) */
-    --color-success: #047857;
+    --color-success: #15803D;
     --color-warning: #B45309;
-    --color-danger: #BE123C;
-    --color-info: #0369A1;
+    --color-danger: #B91C1C;
+    --color-info: #0284C7;
 
-    --color-success-bg: rgb(4 120 87 / 10%);
+    --color-success-bg: rgb(21 128 61 / 10%);
     --color-warning-bg: rgb(180 83 9 / 10%);
-    --color-danger-bg: rgb(190 18 60 / 10%);
-    --color-violet-bg: rgb(124 58 237 / 10%);
+    --color-danger-bg: rgb(185 28 28 / 10%);
+    --color-violet-bg: rgb(29 78 216 / 10%);
 
-    /* Gradients */
-    --gradient-brand: linear-gradient(120deg, #0A5580 0%, #0E6BA0 55%, #0284C7 100%);
-    --gradient-aurora: linear-gradient(120deg, #0C4A6E 0%, #0E6BA0 52%, #0284C7 100%);
+    --gradient-brand: linear-gradient(135deg, #1D4ED8 0%, #0284C7 100%);
+    --gradient-aurora: linear-gradient(90deg, #C3D6F0 0%, #1D4ED8 50%, #0284C7 100%);
 
-    /* Effects */
-    --shadow-glow: 0 14px 32px rgb(14 107 160 / 14%);
-    --shadow-card: 0 10px 24px rgb(12 26 43 / 8%);
-    --aurora-grid-opacity: 0.08;
-    --aurora-halo-opacity: 0.1;
-    --aurora-core-bg: #EEF5FC;
+    --shadow-glow: 0 1px 3px rgb(15 23 42 / 8%);
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 6%);
+    --aurora-core-bg: #FFFFFF;
   }
 
   html,
@@ -126,7 +116,7 @@
     max-width: 100%;
     overflow-x: clip;
     overscroll-behavior-y: none;
-    transition: background-color 180ms ease, color 180ms ease;
+    transition: background-color 150ms ease, color 150ms ease;
   }
 
   button,
@@ -158,387 +148,51 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.px-safe {
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-  .zyrq-surface-card {
-    background-color: var(--color-surface-raised);
-    border-color: var(--color-border);
-    box-shadow: var(--shadow-card);
-    background-image: linear-gradient(145deg, rgb(255 255 255 / 3%), transparent 42%);
-  }
-
-.zyrq-brand-gradient-line {
-  background-image: var(--gradient-aurora);
+.zyrq-surface-card {
+  background-color: var(--color-surface-raised);
+  border-color: var(--color-border);
+  box-shadow: var(--shadow-card);
 }
 
-  .zyrq-nav-active {
-    background-image: var(--gradient-brand);
-    box-shadow: 0 8px 22px color-mix(in srgb, var(--color-accent) 22%, transparent);
-    border-color: color-mix(in srgb, var(--color-accent) 45%, transparent);
-  }
-
-  .zyrq-glow {
-    box-shadow: var(--shadow-glow);
-  }
-
-  .zyrq-glass-card {
-    background: linear-gradient(
-      145deg,
-      color-mix(in srgb, var(--color-surface-raised) 90%, var(--color-primary) 10%),
-      color-mix(in srgb, var(--color-surface) 94%, transparent)
-    );
-    border: 1px solid color-mix(in srgb, var(--color-accent) 24%, var(--color-border));
-    box-shadow:
-      0 12px 30px -12px rgb(0 0 0 / 36%),
-      inset 0 1px 0 rgb(255 255 255 / 5%);
-    backdrop-filter: blur(14px);
-  }
-
-  .zyrq-composer-glow {
-    border: 1px solid color-mix(in srgb, var(--color-accent) 28%, var(--color-border));
-    background-color: color-mix(in srgb, var(--color-surface-raised) 94%, var(--color-bg));
-    box-shadow:
-      0 12px 32px -12px rgb(0 0 0 / 45%),
-      0 0 24px -10px color-mix(in srgb, var(--color-accent) 22%, transparent);
-    backdrop-filter: blur(14px);
-  }
-
-  .zyrq-composer-glow:focus-within {
-    border-color: var(--color-focus);
-    box-shadow:
-      0 14px 36px -12px rgb(0 0 0 / 48%),
-      0 0 28px -6px color-mix(in srgb, var(--color-accent) 30%, transparent);
-  }
-
-  .zyrq-mobile-tab-active {
-    position: relative;
-    color: var(--color-accent);
-  }
-
-  .zyrq-mobile-tab-active::after {
-    content: '';
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    width: 32px;
-    height: 2.5px;
-    transform: translateX(-50%);
-    border-radius: 9999px;
-    background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
-    box-shadow: 0 0 10px color-mix(in srgb, var(--color-accent) 55%, transparent);
-  }
-
-  /* Shared Deep Space / Electric Cyan canvas */
-  .zyrq-orbital-shell {
-    background-color: var(--color-bg);
-    background-image:
-      radial-gradient(circle at 14% 4%, color-mix(in srgb, var(--color-accent) calc(var(--aurora-halo-opacity) * 100%), transparent), transparent 32rem),
-      radial-gradient(circle at 88% 18%, color-mix(in srgb, var(--color-primary) 16%, transparent), transparent 28rem),
-      linear-gradient(color-mix(in srgb, var(--color-accent) calc(var(--aurora-grid-opacity) * 100%), transparent) 1px, transparent 1px),
-      linear-gradient(90deg, color-mix(in srgb, var(--color-accent) calc(var(--aurora-grid-opacity) * 100%), transparent) 1px, transparent 1px);
-    background-size: auto, auto, 48px 48px, 48px 48px;
-    background-position: center, center, center, center;
-  }
-
-  .zyrq-section-kicker {
-    color: var(--color-accent);
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 700;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .zyrq-control {
-    min-height: 42px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background-color: var(--color-surface-raised);
-    color: var(--color-text);
-    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-  }
-
-  .zyrq-control:hover {
-    border-color: var(--color-accent);
-    background-color: var(--color-surface-hover);
-  }
-
-  .zyrq-control:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
-    border-color: var(--color-focus);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
-  }
-
-  .zyrq-sidebar-surface {
-    background-color: color-mix(in srgb, var(--color-surface) 95%, var(--color-bg));
-    background-image: linear-gradient(180deg, color-mix(in srgb, var(--color-accent) 4%, transparent), transparent 40%);
-  }
-
-  @media (max-width: 767px) {
-    .zyrq-orbital-shell {
-      background-size: auto, auto, 34px 34px, 34px 34px;
-    }
-
-    .zyrq-surface-card {
-      box-shadow: 0 8px 22px rgb(0 0 0 / 14%);
-    }
-  }
-
-/* ============================================================================
-   Temporal Intelligence Core & Spacetime Fabric Keyframes (Compositor-Only)
-   ============================================================================ */
-
-@keyframes zyrq-trace-flow {
-  0% {
-    stroke-dashoffset: 62;
-    opacity: 0.68;
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.68;
-  }
+.zyrq-nav-active {
+  background-color: rgb(29 107 255 / 16%);
+  border-color: rgb(56 189 248 / 45%);
+  color: var(--color-text);
 }
 
-@keyframes zyrq-energy-stream {
-  0% {
-    stroke-dashoffset: 240;
-  }
-  100% {
-    stroke-dashoffset: 0;
-  }
+.zyrq-glass-card {
+  background-color: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
 }
 
-@keyframes zyrq-orbit-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.zyrq-composer-glow {
+  border: 1px solid rgb(56 189 248 / 26%);
+  background-color: var(--color-surface-raised);
+  box-shadow: 0 0 0 1px rgb(29 107 255 / 10%);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-@keyframes zyrq-orbit-spin-rev {
-  from {
-    transform: rotate(360deg);
-  }
-  to {
-    transform: rotate(0deg);
-  }
+.zyrq-composer-glow:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px rgb(56 189 248 / 30%);
 }
 
-@keyframes zyrq-core-breathe {
-  0%,
-  100% {
-    opacity: 0.42;
-    transform: scale(0.94);
-  }
-  50% {
-    opacity: 0.88;
-    transform: scale(1.06);
-  }
+.zyrq-orbital-shell {
+  background-color: var(--color-bg);
 }
 
-@keyframes zyrq-node-ripple {
-  0%,
-  100% {
-    opacity: 0.75;
-    transform: scale(0.95);
-  }
-  50% {
-    opacity: 0.12;
-    transform: scale(1.85);
-  }
+.zyrq-section-kicker {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
-@keyframes zyrq-spacetime-drift {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.82;
-  }
-  50% {
-    transform: translate3d(0, -4px, 0) scale(1.015);
-    opacity: 1;
-  }
-}
-
-@keyframes zyrq-aurora-shift {
-  0%,
-  100% {
-    opacity: 0.72;
-    transform: rotate(0deg) scale(1);
-  }
-  50% {
-    opacity: 0.96;
-    transform: rotate(8deg) scale(1.04);
-  }
-}
-
-@keyframes zyrq-particle-orbit {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* Emblem animations */
-.zyrq-emblem-core,
-.zyrq-emblem-nucleus {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-core-breathe 3.6s ease-in-out infinite;
-}
-
-.zyrq-emblem-orbit {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin 11s linear infinite;
-}
-
-.zyrq-emblem-orbit-rev {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin-rev 16s linear infinite;
-}
-
-.zyrq-emblem-trace {
-  stroke-dasharray: 14 46;
-  animation: zyrq-trace-flow 2.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-}
-
-.zyrq-emblem-active .zyrq-emblem-core,
-.zyrq-emblem-active .zyrq-emblem-nucleus,
-[data-zyrquen-processing="true"] .zyrq-emblem-core,
-[data-zyrquen-processing="true"] .zyrq-emblem-nucleus {
-  animation-duration: 1.1s;
-}
-
-.zyrq-emblem-active .zyrq-emblem-trace,
-[data-zyrquen-processing="true"] .zyrq-emblem-trace {
-  animation-duration: 0.95s;
-}
-
-.zyrq-emblem-active .zyrq-emblem-orbit,
-[data-zyrquen-processing="true"] .zyrq-emblem-orbit {
-  animation-duration: 2.8s;
-}
-
-.zyrq-emblem-active .zyrq-emblem-orbit-rev,
-[data-zyrquen-processing="true"] .zyrq-emblem-orbit-rev {
-  animation-duration: 4s;
-}
-
-.zyrq-emblem-node-a {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-node-ripple 2.8s ease-out infinite;
-}
-
-.zyrq-emblem-node-b {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-node-ripple 2.8s ease-out 1.4s infinite;
-}
-
-.zyrq-emblem-active .zyrq-emblem-node-a,
-.zyrq-emblem-active .zyrq-emblem-node-b,
-[data-zyrquen-processing="true"] .zyrq-emblem-node-a,
-[data-zyrquen-processing="true"] .zyrq-emblem-node-b {
-  animation-duration: 0.95s;
-}
-
-.zyrq-emblem-root:hover .zyrq-emblem-trace {
-  animation-duration: 1.4s;
-}
-
-/* Temporal Intelligence Core animations */
-.zyrq-temporal-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-core-breathe 4.4s ease-in-out infinite;
-}
-
-.zyrq-temporal-ring-cw {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin 26s linear infinite;
-}
-
-.zyrq-temporal-ring-ccw {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin-rev 34s linear infinite;
-}
-
-.zyrq-temporal-ring-inner {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin 18s linear infinite;
-}
-
-.zyrq-temporal-energy-path {
-  stroke-dasharray: 44 196;
-  animation: zyrq-energy-stream 5.2s linear infinite;
-}
-
-.zyrq-temporal-energy-path-slow {
-  stroke-dasharray: 28 212;
-  animation: zyrq-energy-stream 7.6s linear infinite reverse;
-}
-
-.zyrq-temporal-particle-track-a {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-particle-orbit 14s linear infinite;
-}
-
-.zyrq-temporal-particle-track-b {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zyrq-orbit-spin-rev 21s linear infinite;
-}
-
-.zyrq-spacetime-warp {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: zyrq-spacetime-drift 9s ease-in-out infinite;
-}
-
-.zyrq-aurora-field {
-  transform-box: view-box;
-  transform-origin: center;
-  animation: zyrq-aurora-shift 12s ease-in-out infinite;
-}
-
-/* Active processing acceleration */
-.zyrq-temporal-active .zyrq-temporal-pulse {
-  animation-duration: 1.6s;
-}
-.zyrq-temporal-active .zyrq-temporal-ring-cw {
-  animation-duration: 9s;
-}
-.zyrq-temporal-active .zyrq-temporal-ring-ccw {
-  animation-duration: 12s;
-}
-.zyrq-temporal-active .zyrq-temporal-energy-path {
-  animation-duration: 1.8s;
-}
-
-/* Pause expensive SVG animations when scrolled offscreen */
 [data-offscreen="true"],
 [data-offscreen="true"] * {
   animation-play-state: paused !important;
@@ -585,8 +239,6 @@
   }
 }
 
-
-/* Verified engineering responsive contract */
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
@@ -598,30 +250,4 @@
   overflow-x: auto;
   overscroll-behavior-inline: contain;
   scrollbar-color: var(--color-border) transparent;
-}
-
-@media (max-width: 359px) {
-  .zyrq-compact-card {
-    border-radius: 14px;
-    padding: 12px;
-  }
-
-  .zyrq-compact-label {
-    font-size: 10px;
-    letter-spacing: 0.04em;
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .zyrq-tablet-content {
-    max-width: 900px;
-    margin-inline: auto;
-  }
-}
-
-@media (min-width: 1440px) {
-  .zyrq-wide-content {
-    max-width: 1360px;
-    margin-inline: auto;
-  }
 }

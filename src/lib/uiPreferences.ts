@@ -24,15 +24,15 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   accentPreset: 'purple-blue',
   density: 'comfortable',
   sidebarCollapsed: false,
-  showWorkspaceSidebar: false,
+  showWorkspaceSidebar: true,
   showWorkspaceSecondaryBar: false,
   language: 'bilingual',
-  showHeroEmblem: true,
+  showHeroEmblem: false,
   showQuickActions: false,
   ambientGlow: false,
   heroTitle: 'ZYRQUEN Ω∞',
   heroSubtitle: '',
-  composerPlaceholder: 'Describe what you want ZYRQUEN to engineer...',
+  composerPlaceholder: 'สั่งงาน ZYRQUEN หรือพิมพ์ /research, /training, /evidence...',
 };
 
 export interface AccentPresetConfig {
@@ -62,76 +62,79 @@ export interface AccentPresetConfig {
 export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   'purple-blue': {
     id: 'purple-blue',
-    label: 'Deep Space · Electric Cyan',
-    swatch: 'linear-gradient(135deg, #080D18 0%, #1676A3 48%, #42D9FF 100%)',
+    label: 'Electric Blue · Cyan (Default)',
+    swatch: '#1D6BFF',
     dark: {
-      primary: '#1676A3',
-      primaryHover: '#1D8EC2',
-      accent: '#42D9FF',
-      accentHover: '#7CE6FF',
-      focus: '#42D9FF',
-      gradientBrand: 'linear-gradient(120deg, #0E4D73 0%, #1676A3 54%, #2AB8E6 100%)',
-      gradientAurora: 'linear-gradient(120deg, #0B253B 0%, #1676A3 50%, #42D9FF 100%)',
+      primary: '#1D6BFF',
+      primaryHover: '#2E7BFF',
+      accent: '#38BDF8',
+      accentHover: '#7DD3FC',
+      focus: '#38BDF8',
+      gradientBrand: 'linear-gradient(135deg, #1D6BFF 0%, #38BDF8 100%)',
+      gradientAurora: 'linear-gradient(90deg, #16305B 0%, #1D6BFF 50%, #38BDF8 100%)',
     },
     light: {
-      primary: '#0E6BA0',
-      primaryHover: '#0A5580',
+      primary: '#1D4ED8',
+      primaryHover: '#1E40AF',
       accent: '#0284C7',
       accentHover: '#0369A1',
-      focus: '#0284C7',
-      gradientBrand: 'linear-gradient(120deg, #0A5580 0%, #0E6BA0 55%, #0284C7 100%)',
-      gradientAurora: 'linear-gradient(120deg, #0C4A6E 0%, #0E6BA0 52%, #0284C7 100%)',
+      focus: '#1D4ED8',
+      gradientBrand: 'linear-gradient(135deg, #1D4ED8 0%, #0284C7 100%)',
+      gradientAurora: 'linear-gradient(90deg, #C3D6F0 0%, #1D4ED8 50%, #0284C7 100%)',
     },
   },
   'indigo-cyan': {
     id: 'indigo-cyan',
-    label: 'Indigo–Cyan',
-    swatch: 'linear-gradient(135deg, #4353D8 0%, #42D9FF 100%)',
+    label: 'Deep Indigo · Ice Cyan',
+    swatch: '#22D3EE',
     dark: {
-      primary: '#4353D8',
-      primaryHover: '#5464EB',
-      accent: '#42D9FF',
-      accentHover: '#7CE6FF',
-      focus: '#42D9FF',
-      gradientBrand: 'linear-gradient(120deg, #3B49C4 0%, #1676A3 62%, #2AB8E6 100%)',
-      gradientAurora: 'linear-gradient(120deg, #4353D8 0%, #42D9FF 60%, #7CE6FF 100%)',
+      primary: '#2563EB',
+      primaryHover: '#3B82F6',
+      accent: '#22D3EE',
+      accentHover: '#67E8F9',
+      focus: '#22D3EE',
+      gradientBrand: 'linear-gradient(135deg, #2563EB 0%, #22D3EE 100%)',
+      gradientAurora: 'linear-gradient(90deg, #172554 0%, #2563EB 50%, #22D3EE 100%)',
     },
     light: {
-      primary: '#4654E8',
-      primaryHover: '#3846D6',
-      accent: '#0E7490',
-      accentHover: '#155E75',
-      focus: '#4654E8',
-      gradientBrand: 'linear-gradient(120deg, #4654E8 0%, #0891B2 100%)',
-      gradientAurora: 'linear-gradient(120deg, #4654E8 0%, #0891B2 55%, #7C3AED 100%)',
+      primary: '#2563EB',
+      primaryHover: '#1D4ED8',
+      accent: '#0891B2',
+      accentHover: '#0E7490',
+      focus: '#2563EB',
+      gradientBrand: 'linear-gradient(135deg, #2563EB 0%, #0891B2 100%)',
+      gradientAurora: 'linear-gradient(90deg, #BFDBFE 0%, #2563EB 50%, #0891B2 100%)',
     },
   },
   'royal-violet': {
     id: 'royal-violet',
-    label: 'Royal Violet',
-    swatch: 'linear-gradient(135deg, #8B5CF6 0%, #6366F1 100%)',
+    label: 'Arctic Silver · Cobalt',
+    swatch: '#60A5FA',
     dark: {
-      primary: '#7C3AED',
-      primaryHover: '#8E52FA',
-      accent: '#A78BFA',
-      accentHover: '#C4B5FD',
-      focus: '#8B5CF6',
-      gradientBrand: 'linear-gradient(120deg, #7C3AED 0%, #5B4BFF 100%)',
-      gradientAurora: 'linear-gradient(120deg, #C084FC 0%, #7C3AED 50%, #60A5FA 100%)',
+      primary: '#0284C7',
+      primaryHover: '#0EA5E9',
+      accent: '#93C5FD',
+      accentHover: '#DBEAFE',
+      focus: '#60A5FA',
+      gradientBrand: 'linear-gradient(135deg, #0284C7 0%, #93C5FD 100%)',
+      gradientAurora: 'linear-gradient(90deg, #0C2340 0%, #0284C7 50%, #93C5FD 100%)',
     },
     light: {
-      primary: '#6D28D9',
-      primaryHover: '#5B21B6',
-      accent: '#4338CA',
-      accentHover: '#3730A3',
-      focus: '#6D28D9',
-      gradientBrand: 'linear-gradient(120deg, #6D28D9 0%, #4338CA 100%)',
-      gradientAurora: 'linear-gradient(120deg, #7C3AED 0%, #6D28D9 50%, #2563EB 100%)',
+      primary: '#0369A1',
+      primaryHover: '#075985',
+      accent: '#2563EB',
+      accentHover: '#1D4ED8',
+      focus: '#0369A1',
+      gradientBrand: 'linear-gradient(135deg, #0369A1 0%, #2563EB 100%)',
+      gradientAurora: 'linear-gradient(90deg, #DBEAFE 0%, #0369A1 50%, #2563EB 100%)',
     },
   },
 };
 
-const STORAGE_KEY = 'zyrquen_ui_prefs_v2';
+const STORAGE_KEY = 'zyrquen_ui_prefs_v5';
+const V4_STORAGE_KEY = 'zyrquen_ui_prefs_v4';
+const V3_STORAGE_KEY = 'zyrquen_ui_prefs_v3';
+const V2_STORAGE_KEY = 'zyrquen_ui_prefs_v2';
 const LEGACY_STORAGE_KEY = 'zyrquen_ui_prefs_v1';
 const PREFS_EVENT = 'zyrquen-ui-prefs-change';
 
@@ -149,7 +152,10 @@ function sanitizePrefs(raw: Partial<UiPreferences> | null | undefined): UiPrefer
       typeof raw.sidebarCollapsed === 'boolean'
         ? raw.sidebarCollapsed
         : DEFAULT_UI_PREFERENCES.sidebarCollapsed,
-    showWorkspaceSidebar: Boolean(raw.showWorkspaceSidebar),
+    showWorkspaceSidebar:
+      typeof raw.showWorkspaceSidebar === 'boolean'
+        ? raw.showWorkspaceSidebar
+        : DEFAULT_UI_PREFERENCES.showWorkspaceSidebar,
     showWorkspaceSecondaryBar: Boolean(raw.showWorkspaceSecondaryBar),
     language:
       raw.language === 'th' || raw.language === 'en' || raw.language === 'bilingual'
@@ -163,10 +169,7 @@ function sanitizePrefs(raw: Partial<UiPreferences> | null | undefined): UiPrefer
       typeof raw.showQuickActions === 'boolean'
         ? raw.showQuickActions
         : DEFAULT_UI_PREFERENCES.showQuickActions,
-    ambientGlow:
-      typeof raw.ambientGlow === 'boolean'
-        ? raw.ambientGlow
-        : DEFAULT_UI_PREFERENCES.ambientGlow,
+    ambientGlow: false,
     heroTitle:
       typeof raw.heroTitle === 'string' && raw.heroTitle.trim().length > 0
         ? raw.heroTitle.slice(0, 60)
@@ -190,16 +193,23 @@ export function getStoredUiPreferences(): UiPreferences {
       return sanitizePrefs(JSON.parse(currentRaw) as Partial<UiPreferences>);
     }
 
-    // Migrate existing v1 preferences without carrying forward the old cluttered defaults.
-    const legacyRaw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (!legacyRaw) return DEFAULT_UI_PREFERENCES;
+    const priorRaw =
+      window.localStorage.getItem(V4_STORAGE_KEY) ||
+      window.localStorage.getItem(V3_STORAGE_KEY) ||
+      window.localStorage.getItem(V2_STORAGE_KEY) ||
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (!priorRaw) return DEFAULT_UI_PREFERENCES;
 
-    const legacyPrefs = JSON.parse(legacyRaw) as Partial<UiPreferences>;
+    const priorPrefs = JSON.parse(priorRaw) as Partial<UiPreferences>;
     const migrated = sanitizePrefs({
-      ...legacyPrefs,
+      ...priorPrefs,
+      accentPreset: DEFAULT_UI_PREFERENCES.accentPreset,
       sidebarCollapsed: false,
+      showWorkspaceSidebar: true,
       ambientGlow: false,
+      showHeroEmblem: false,
       heroSubtitle: '',
+      composerPlaceholder: DEFAULT_UI_PREFERENCES.composerPlaceholder,
     });
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
     return migrated;

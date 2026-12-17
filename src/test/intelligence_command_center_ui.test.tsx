@@ -399,12 +399,12 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     expect(step10056Calls).toHaveLength(1);
     govView.unmount();
 
-    // 4. AppShell exposes unified minimal 6-item Engineering navigation
+    // 4. AppShell exposes unified minimal 8-item Workbench navigation
     render(
       <AppShell
         activeScreen="overview"
         activeSettingsTab="account"
-        screenTitle="Web Command Center"
+        screenTitle="Workspace"
         user={{ id: 'u1', email: 'admin@zyrquen.local', display_name: 'Admin', role: 'admin', created_at: '2026-12-09T00:00:00Z' }}
         sidebarCollapsed={false}
         onNavigate={vi.fn()}
@@ -416,11 +416,13 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     );
     const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
-      'Home',
-      'Chat',
-      'Repair',
-      'Activity',
+      'Workspace',
+      'Research',
       'Evidence',
+      'Models',
+      'Datasets',
+      'Training',
+      'Evaluation',
       'Settings',
     ]);
   });

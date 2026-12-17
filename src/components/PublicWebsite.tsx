@@ -67,20 +67,19 @@ export function PublicWebsite({ theme }: PublicWebsiteProps) {
           <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-[1.08] tracking-tight sm:text-6xl lg:text-7xl">Native intelligence for real engineering work.</h1>
           <p className="mt-6 max-w-2xl text-base leading-8 text-[var(--color-text-secondary)] sm:text-lg">ZYRQUEN Ω∞ รวมการคิด การเรียนรู้ ความจำ และการลงมือทำไว้ในพื้นที่ควบคุมเดียว โดยแสดงหลักฐานตามผลที่ runtime และ API ตรวจสอบได้จริง</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a href="/login" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-bold text-[var(--color-bg)] shadow-[var(--shadow-glow)] hover:bg-[var(--color-primary-hover)]">เปิด Intelligence Command Center <ArrowRight className="h-4 w-4" aria-hidden="true" /></a>
+            <a href="/login" className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-5 text-sm font-bold text-white shadow-[var(--shadow-glow)] hover:bg-[var(--color-primary-hover)]">เปิด Intelligence Command Center <ArrowRight className="h-4 w-4" aria-hidden="true" /></a>
             <a href="#capabilities" className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-5 text-sm font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]">ดูระบบทำอะไรได้บ้าง</a>
           </div>
           <div className="mt-8 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
-            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 ${runtimeState === 'READY' ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]' : 'border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] text-[var(--color-warning)]'}`}>
+            <span className={`inline-flex items-center gap-2 rounded-md border px-3 py-1.5 ${runtimeState === 'READY' ? 'border-[var(--color-success)]/35 bg-[var(--color-success-bg)] text-[var(--color-success)]' : 'border-[var(--color-warning)]/35 bg-[var(--color-warning-bg)] text-[var(--color-warning)]'}`}>
               {runtimeState === 'READY' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
               {statusLabel}
             </span>
-            <span className="rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-[var(--color-text-muted)]">{authInitialized === true ? 'AUTH READY' : authInitialized === false ? 'FIRST-USER SETUP' : 'AUTH UNVERIFIED'}</span>
+            <span className="rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-[var(--color-text-muted)]">{authInitialized === true ? 'AUTH READY' : authInitialized === false ? 'FIRST-USER SETUP' : 'AUTH UNVERIFIED'}</span>
           </div>
         </div>
 
         <div className="relative mx-auto flex w-full max-w-md items-center justify-center">
-          <div className="absolute h-72 w-72 rounded-full bg-[var(--color-primary)]/10 blur-3xl" aria-hidden="true" />
           <div className="zyrq-surface-card relative w-full rounded-[var(--radius-xl)] border p-6 sm:p-8">
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-5">
               <div><p className="zyrq-section-kicker">COMMAND FABRIC</p><h2 className="mt-1 text-xl font-bold">One verified control plane</h2></div>

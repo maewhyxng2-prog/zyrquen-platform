@@ -1,5 +1,6 @@
 export type AppScreen =
   | 'overview'
+  | 'research'
   | 'projects'
   | 'tasks'
   | 'activity'
@@ -11,6 +12,10 @@ export type AppScreen =
   | 'diff'
   | 'test'
   | 'evidence'
+  | 'models'
+  | 'datasets'
+  | 'training'
+  | 'evaluation'
   | 'approval'
   | 'memory'
   | 'drive'
@@ -586,6 +591,7 @@ export interface CheckpointItem {
   perplexity: number;
   eval_accuracy: number | null;
   eval_status: string;
+  weights_path?: string | null;
   created_at: string;
 }
 
@@ -1637,6 +1643,19 @@ export interface NativeModelStatusSummary {
   verified_capabilities: string[];
   unverified_capabilities: string[];
   has_active_neural_checkpoint: boolean;
+  v2_step10056?: {
+    trainer_class?: string;
+    model_class?: string;
+    checkpoint_present?: boolean;
+    checkpoint_path?: string | null;
+    sha256?: string | null;
+    sha256_verified?: boolean;
+    cuda_available?: boolean;
+    torch_installed?: boolean;
+    tier2_secret_configured?: boolean;
+    param_count?: number;
+    step?: number;
+  } | null;
   last_retention_eval: {
     mode?: string;
     retention_score?: number;

@@ -5,6 +5,9 @@ import {
   BrainCircuit,
   CheckSquare,
   Command,
+  Cpu,
+  Database,
+  FileSearch,
   FolderKanban,
   HardDrive,
   LayoutDashboard,
@@ -13,6 +16,7 @@ import {
   Search,
   Settings,
   Shield,
+  SlidersHorizontal,
   Terminal,
   X,
 } from 'lucide-react';
@@ -73,11 +77,51 @@ export function CommandPalette({
       },
       {
         id: 'nav-overview',
-        label: 'ไปที่ Web Command Center (Overview)',
+        label: 'Workspace',
         hint: 'Alt+1',
-        keywords: 'overview home command center ภาพรวม workspace dashboard',
+        keywords: 'workspace overview home workbench chat prompt command center',
         icon: LayoutDashboard,
         onSelect: () => onNavigate('overview'),
+      },
+      {
+        id: 'nav-research',
+        label: 'Research',
+        hint: 'Research',
+        keywords: 'research projects memory knowledge graph analysis artifacts tasks',
+        icon: FileSearch,
+        onSelect: () => onNavigate('research'),
+      },
+      {
+        id: 'nav-models',
+        label: 'Models',
+        hint: 'Models',
+        keywords: 'models architecture checkpoint pure v2 bpe transformer ngram lineage sha256',
+        icon: Cpu,
+        onSelect: () => onNavigate('models'),
+      },
+      {
+        id: 'nav-datasets',
+        label: 'Datasets',
+        hint: 'Datasets',
+        keywords: 'datasets corpus leakage provenance sha256 verify ingest',
+        icon: Database,
+        onSelect: () => onNavigate('datasets'),
+      },
+      {
+        id: 'nav-training',
+        label: 'Training',
+        hint: 'Training',
+        keywords: 'training gate approval cuda pipeline experiments',
+        icon: SlidersHorizontal,
+        onSelect: () => onNavigate('training'),
+      },
+      {
+        id: 'nav-evaluation',
+        label: 'Evaluation',
+        hint: 'Eval',
+        keywords: 'evaluation benchmark capability ledger unseen code perplexity',
+        icon: BarChart3,
+        onSelect: () => onNavigate('evaluation'),
       },
       {
         id: 'nav-repo-workspace',
@@ -278,7 +322,7 @@ export function CommandPalette({
         aria-label="แผงคำสั่งด่วน (Command Palette)"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
-        className="zyrq-glow w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-2xl"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-xl"
       >
         <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--color-accent)]" />

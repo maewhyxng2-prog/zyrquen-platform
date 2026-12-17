@@ -1,43 +1,119 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
-import { GpuThermalProvider, GpuThermalToastHost } from './components/GpuThermalToastHost';
 import { HomeView, type HomeEngineeringExecuteParams } from './components/HomeView';
 import { PublicWebsite } from './components/PublicWebsite';
 import { RepositoryRepairView } from './components/RepositoryRepairViews';
 import { UiCustomizerDrawer } from './components/UiCustomizerDrawer';
+import type { ResearchSubTab } from './components/WorkbenchViews';
 
-const CommandPalette = lazy(() =>
+function lazyWithRetry<T extends ComponentType<any>>(
+  importer: () => Promise<{ default: T }>
+) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch (firstErr) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      try {
+        return await importer();
+      } catch {
+        throw firstErr;
+      }
+    }
+  });
+}
+
+class LazyRouteErrorBoundary extends Component<
+  { children: ReactNode; resetKey?: string },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidUpdate(prevProps: { resetKey?: string }) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Caught by boundary so dynamic import errors render a recoverable retry UI.
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="mx-auto my-12 max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-6 text-center">
+          <p className="text-sm font-medium text-[var(--color-text)]">
+            ไม่สามารถโหลดหน้านี้ได้ชั่วคราว
+          </p>
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+            กรุณาลองโหลดใหม่อีกครั้ง
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-[var(--color-primary)] px-4 text-xs font-medium text-white hover:bg-[var(--color-primary-hover)]"
+          >
+            โหลดหน้าใหม่
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+const CommandPalette = lazyWithRetry(() =>
   import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette }))
 );
-const MemoryWorkflowsView = lazy(() =>
+const MemoryWorkflowsView = lazyWithRetry(() =>
   import('./components/MemoryWorkflowsView').then((m) => ({ default: m.MemoryWorkflowsView }))
 );
-const SettingsView = lazy(() =>
+const SettingsView = lazyWithRetry(() =>
   import('./components/SettingsView').then((m) => ({ default: m.SettingsView }))
 );
-const WorkspaceView = lazy(() =>
+const WorkspaceView = lazyWithRetry(() =>
   import('./components/WorkspaceView').then((m) => ({ default: m.WorkspaceView }))
 );
-const ProjectsView = lazy(() =>
+const ProjectsView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.ProjectsView }))
 );
-const MyTasksView = lazy(() =>
+const MyTasksView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.MyTasksView }))
 );
-const CreateArtifactView = lazy(() =>
+const CreateArtifactView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.CreateArtifactView }))
 );
-const AnalysisView = lazy(() =>
+const AnalysisView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.AnalysisView }))
 );
-const ArtifactsView = lazy(() =>
+const ArtifactsView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.ArtifactsView }))
 );
-const GoogleDriveView = lazy(() =>
+const GoogleDriveView = lazyWithRetry(() =>
   import('./components/GoogleDriveView').then((m) => ({ default: m.GoogleDriveView }))
+);
+const ResearchHubView = lazyWithRetry(() =>
+  import('./components/WorkbenchViews').then((m) => ({ default: m.ResearchHubView }))
+);
+const ModelsWorkbenchView = lazyWithRetry(() =>
+  import('./components/WorkbenchViews').then((m) => ({ default: m.ModelsWorkbenchView }))
+);
+const DatasetsWorkbenchView = lazyWithRetry(() =>
+  import('./components/WorkbenchViews').then((m) => ({ default: m.DatasetsWorkbenchView }))
+);
+const TrainingWorkbenchView = lazyWithRetry(() =>
+  import('./components/WorkbenchViews').then((m) => ({ default: m.TrainingWorkbenchView }))
+);
+const EvaluationWorkbenchView = lazyWithRetry(() =>
+  import('./components/WorkbenchViews').then((m) => ({ default: m.EvaluationWorkbenchView }))
 );
 import type { CreatePresetKind } from './components/IntelligenceWorkspaceViews';
 import { apiRequest, ApiError, streamConversationMessage } from './lib/api';
@@ -88,6 +164,7 @@ function readRouteFromUrl(): {
   const resetToken = params.get('reset_token');
 
   const screen: AppScreen =
+    view === 'research' ||
     view === 'projects' ||
     view === 'tasks' ||
     view === 'activity' ||
@@ -99,6 +176,10 @@ function readRouteFromUrl(): {
     view === 'diff' ||
     view === 'test' ||
     view === 'evidence' ||
+    view === 'models' ||
+    view === 'datasets' ||
+    view === 'training' ||
+    view === 'evaluation' ||
     view === 'approval' ||
     view === 'memory' ||
     view === 'drive' ||
@@ -417,6 +498,7 @@ export default function App() {
     useState<ModelVariantId>('zyrquen-omega-v1');
   const [createPreset, setCreatePreset] = useState<CreatePresetKind>('software');
   const [autoExpandTrace, setAutoExpandTrace] = useState(false);
+  const [researchSubTab, setResearchSubTab] = useState<ResearchSubTab>('projects');
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [customizerOpen, setCustomizerOpen] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -1226,45 +1308,53 @@ export default function App() {
 
   const screenTitle =
     screen === 'overview'
-      ? 'Web Command Center'
-      : screen === 'projects'
-        ? 'โปรเจกต์'
-        : screen === 'tasks' || screen === 'activity'
-          ? 'กิจกรรม'
-          : screen === 'create'
-            ? 'สร้างงาน'
-            : screen === 'analysis'
-              ? 'วิเคราะห์'
-              : screen === 'artifacts'
-                ? 'คลังผลงาน'
-                : screen === 'workspace'
-                  ? 'Chat'
-                  : screen === 'inspect'
-                    ? 'Repository Workspace'
-                    : screen === 'diff'
-                      ? 'Code Diff Viewer'
-                      : screen === 'test'
-                        ? 'Workflow Orchestrator'
-                        : screen === 'evidence'
-                          ? 'Evidence Center'
-                          : screen === 'approval'
-                            ? 'Governance Console'
-                  : screen === 'memory'
-                    ? 'Verified Memory'
-                    : screen === 'drive'
-                      ? 'Google Drive'
-                      : settingsTab === 'developer'
-                      ? 'โมเดลและการฝึก'
-                      : settingsTab === 'admin'
-                        ? 'สิทธิ์และความปลอดภัย'
-                        : 'ตั้งค่า';
+      ? 'Workspace'
+      : screen === 'research'
+        ? 'Research'
+        : screen === 'models'
+          ? 'Models'
+          : screen === 'datasets'
+            ? 'Datasets'
+            : screen === 'training'
+              ? 'Training'
+              : screen === 'evaluation'
+                ? 'Evaluation'
+                : screen === 'projects'
+                  ? 'โปรเจกต์'
+                  : screen === 'tasks' || screen === 'activity'
+                    ? 'กิจกรรม'
+                    : screen === 'create'
+                      ? 'สร้างงาน'
+                      : screen === 'analysis'
+                        ? 'วิเคราะห์'
+                        : screen === 'artifacts'
+                          ? 'คลังผลงาน'
+                          : screen === 'workspace'
+                            ? 'Workspace Chat'
+                            : screen === 'inspect'
+                              ? 'Repository Workspace'
+                              : screen === 'diff'
+                                ? 'Code Diff Viewer'
+                                : screen === 'test'
+                                  ? 'Workflow Orchestrator'
+                                  : screen === 'evidence'
+                                    ? 'Evidence'
+                                    : screen === 'approval'
+                                      ? 'Governance Console'
+                                      : screen === 'memory'
+                                        ? 'Verified Memory'
+                                        : screen === 'drive'
+                                          ? 'Google Drive'
+                                          : settingsTab === 'developer'
+                                            ? 'Developer Settings'
+                                            : settingsTab === 'admin'
+                                              ? 'Admin Governance'
+                                              : 'Settings';
 
   return (
-    <GpuThermalProvider token={token}>
-      <GpuThermalToastHost />
-      <AppShell
-        activeScreen={screen}
-        activeSettingsTab={user.role !== 'admin' && settingsTab === 'admin' ? 'account' : settingsTab}
+    <AppShell
+      activeScreen={screen}
+      activeSettingsTab={user.role !== 'admin' && settingsTab === 'admin' ? 'account' : settingsTab}
         screenTitle={screenTitle}
         user={user}
         nativeReady={nativeReady}
@@ -1374,6 +1464,7 @@ export default function App() {
             />
           )}
 
+          <LazyRouteErrorBoundary resetKey={screen}>
           <Suspense
             fallback={
               <div className="py-12 text-center text-sm text-[var(--color-text-muted)]">
@@ -1381,6 +1472,99 @@ export default function App() {
               </div>
             }
           >
+            {screen === 'research' && (
+              <ResearchHubView
+                activeSubTab={researchSubTab}
+                onChangeSubTab={setResearchSubTab}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                conversations={conversations}
+                onOpenConversation={(cid) => pushRoute('workspace', cid, settingsTab)}
+              >
+                {researchSubTab === 'projects' && (
+                  <ProjectsView
+                    token={token}
+                    conversations={conversations}
+                    onOpenConversation={(cid) => pushRoute('workspace', cid, settingsTab)}
+                    onCreateProject={handleCreateProject}
+                    onDeleteProject={handleDeleteConversation}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'memory' && (
+                  <MemoryWorkflowsView
+                    token={token}
+                    user={user}
+                    selectedRunId={selectedRunId}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'analysis' && (
+                  <AnalysisView
+                    token={token}
+                    user={user}
+                    onStartTask={handleStartPrompt}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'artifacts' && (
+                  <ArtifactsView
+                    token={token}
+                    onOpenConversation={(cid) => pushRoute('workspace', cid, settingsTab)}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'tasks' && (
+                  <MyTasksView
+                    token={token}
+                    user={user}
+                    conversations={conversations}
+                    onOpenConversation={(cid) => pushRoute('workspace', cid, settingsTab)}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'create' && (
+                  <CreateArtifactView
+                    token={token}
+                    initialKind={createPreset}
+                    onStartTask={handleStartPrompt}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+                {researchSubTab === 'drive' && (
+                  <GoogleDriveView
+                    token={token}
+                    user={user}
+                    onStartPrompt={handleStartPrompt}
+                    onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                  />
+                )}
+              </ResearchHubView>
+            )}
+
+            {screen === 'models' && (
+              <ModelsWorkbenchView
+                token={token}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+              />
+            )}
+
+            {screen === 'datasets' && (
+              <DatasetsWorkbenchView
+                token={token}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+              />
+            )}
+
+            {screen === 'training' && (
+              <TrainingWorkbenchView
+                token={token}
+                user={user}
+                onNavigate={(next, tab) => pushRoute(next, null, tab || settingsTab)}
+              />
+            )}
+
+            {screen === 'evaluation' && <EvaluationWorkbenchView token={token} />}
+
             {screen === 'projects' && (
               <ProjectsView
                 token={token}
@@ -1553,6 +1737,7 @@ export default function App() {
               />
             )}
           </Suspense>
+          </LazyRouteErrorBoundary>
         </motion.div>
       </AnimatePresence>
 
@@ -1586,6 +1771,5 @@ export default function App() {
         </Suspense>
       )}
     </AppShell>
-    </GpuThermalProvider>
   );
 }

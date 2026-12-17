@@ -33,6 +33,22 @@ export default defineConfig((): UserConfig => {
         '@': path.resolve(import.meta.dirname, '.'),
       },
     },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        'motion/react',
+        'fuse.js',
+        'recharts',
+        'jspdf',
+        'firebase/app',
+        'firebase/auth',
+      ],
+    },
     build: {
       rollupOptions: {
         output: {

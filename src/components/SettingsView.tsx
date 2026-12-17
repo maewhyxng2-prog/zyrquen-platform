@@ -37,8 +37,6 @@ import { useVisualViewport } from '../lib/useVisualViewport';
 import { MODEL_VARIANTS } from '../types';
 import { AdminOAuthConfigPanel } from './AdminOAuthConfigPanel';
 import { CopyButton } from './CopyButton';
-import { GpuThermalGuardSection } from './GpuThermalGuardSection';
-import { useGpuThermalMonitor } from './GpuThermalToastHost';
 import { MetricHelpTooltip } from './MetricHelpTooltip';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { ModelRegistryModal, type ModelRegistryModalTab } from './ModelRegistryModal';
@@ -206,15 +204,6 @@ export function SettingsView({
   const [registryCandidateVersion, setRegistryCandidateVersion] = useState<string | undefined>(
     undefined
   );
-  const { setTrainingSourceActive } = useGpuThermalMonitor();
-
-  useEffect(() => {
-    const active = runningExperiment || runningCodeExperiment;
-    setTrainingSourceActive('settings-model-training', active);
-    return () => {
-      setTrainingSourceActive('settings-model-training', false);
-    };
-  }, [runningCodeExperiment, runningExperiment, setTrainingSourceActive]);
 
   const loadAccountSecurity = useCallback(async () => {
     try {
@@ -1338,14 +1327,14 @@ export function SettingsView({
               Appearance
             </p>
             <h3 className="text-base font-semibold text-[var(--color-text)]">
-              รูปแบบและการแสดงผล (Deep Space · Electric Cyan)
+              รูปแบบและการแสดงผล (Appearance)
             </h3>
             <div className="mt-3.5 space-y-3.5 sm:mt-4 sm:space-y-4">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--color-text)]">โหมดสีและภาพลักษณ์ (Deep Space)</p>
+                  <p className="text-sm font-medium text-[var(--color-text)]">โหมดสีและการแสดงผล (Theme)</p>
                   <p className="text-xs text-[var(--color-text-secondary)]">
-                    เลือกธีม Dark (Deep Space) หรือ Light (WCAG AA Contrast) สำหรับทุกหน้าในระบบ
+                    เลือกธีม Dark หรือ Light (WCAG AA Contrast) สำหรับทุกหน้าในระบบ
                   </p>
                 </div>
                 <div
@@ -1683,27 +1672,6 @@ export function SettingsView({
             </div>
           ) : (
             <>
-              <section className="grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-                  <p className="text-xs text-[var(--color-text-secondary)]">จำนวนคำขอ API ทั้งหมด</p>
-                  <p className="mt-1 text-2xl font-bold text-[var(--color-text)] tabular-nums">
-                    {devData?.usage.total_requests ?? 0}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-                  <p className="text-xs text-[var(--color-text-secondary)]">โควตารายวัน</p>
-                  <p className="mt-1 text-2xl font-bold text-[var(--color-accent)] tabular-nums">
-                    {devData?.usage.daily_quota ?? 1000}
-                  </p>
-                </div>
-                <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-                  <p className="text-xs text-[var(--color-text-secondary)]">ความหน่วง API เฉลี่ย</p>
-                  <p className="mt-1 text-2xl font-bold text-[var(--color-text)] tabular-nums">
-                    {devData?.usage.avg_latency_ms ?? 0} ms
-                  </p>
-                </div>
-              </section>
-
               <SelfRepairPipelinePanel
                 token={token}
                 userRole={user.role}
@@ -1733,6 +1701,23 @@ export function SettingsView({
                     </button>
                   )}
                 </div>
+
+                {devData?.usage && (
+                  <dl className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-y border-[var(--color-border)]/70 py-2 font-mono text-[11px] tabular-nums">
+                    <div className="flex items-center gap-1.5">
+                      <dt className="text-[var(--color-text-muted)]">Requests:</dt>
+                      <dd className="text-[var(--color-text)]">{devData.usage.total_requests}</dd>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <dt className="text-[var(--color-text-muted)]">Avg Latency:</dt>
+                      <dd className="text-[var(--color-accent)]">{devData.usage.avg_latency_ms} ms</dd>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <dt className="text-[var(--color-text-muted)]">Daily Quota:</dt>
+                      <dd className="text-[var(--color-text)]">{devData.usage.daily_quota}/day</dd>
+                    </div>
+                  </dl>
+                )}
 
                 <form onSubmit={handleCreateKey} className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <input
@@ -1912,8 +1897,6 @@ export function SettingsView({
                   </div>
                 )}
               </section>
-
-              <GpuThermalGuardSection />
 
               <div className="grid gap-6 lg:grid-cols-2">
                 <section className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-5 sm:p-6">
@@ -3212,42 +3195,42 @@ export function SettingsView({
                     </div>
 
                     {sys && (
-                      <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3 tabular-nums">
-                        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] text-[var(--color-text-secondary)]">CPU ภายใน (ไม่ถือว่าพร้อมฝึก)</p>
+                      <dl className="mt-4 grid gap-x-6 gap-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-2.5 text-xs sm:grid-cols-3 tabular-nums">
+                        <div className="py-1">
+                          <dt className="flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-secondary)]">
+                            <span>CPU ภายใน (ไม่ถือว่าพร้อมฝึก)</span>
                             <MetricHelpTooltip
                               label="CPU ภายใน"
                               description="จำนวนคอร์ CPU และค่าโหลดเฉลี่ย 1 นาทีของเครื่องโฮสต์ ใช้ประเมินกำลังประมวลผลเบื้องต้น แต่ไม่ถือว่าพร้อมฝึกจนกว่าจะผ่าน Data และ Approval Gate"
                             />
-                          </div>
-                          <p className="mt-0.5 font-mono text-[var(--color-text)]">{sys.cpu_count} คอร์ · load {sys.load_1m}</p>
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-[var(--color-text)]">{sys.cpu_count} คอร์ · load {sys.load_1m}</dd>
                         </div>
-                        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] text-[var(--color-text-secondary)]">RAM ว่าง / ทั้งหมด</p>
+                        <div className="py-1">
+                          <dt className="flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-secondary)]">
+                            <span>RAM ว่าง / ทั้งหมด</span>
                             <MetricHelpTooltip
                               label="RAM ว่าง / ทั้งหมด"
                               description="ปริมาณหน่วยความจำ (RAM) ที่เหลือใช้งานได้จริงเทียบกับ RAM ทั้งหมดของเซิร์ฟเวอร์ เพื่อป้องกันปัญหา OOM ระหว่างรันเวิร์กโฟลว์"
                             />
-                          </div>
-                          <p className="mt-0.5 font-mono text-[var(--color-text)]">
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-[var(--color-text)]">
                             {Math.round(sys.mem_available_mb).toLocaleString()} / {Math.round(sys.mem_total_mb).toLocaleString()} MB
-                          </p>
+                          </dd>
                         </div>
-                        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="text-[11px] text-[var(--color-text-secondary)]">พื้นที่จัดเก็บว่าง</p>
+                        <div className="py-1">
+                          <dt className="flex items-center justify-between gap-2 text-[11px] text-[var(--color-text-secondary)]">
+                            <span>พื้นที่จัดเก็บว่าง</span>
                             <MetricHelpTooltip
                               label="พื้นที่จัดเก็บว่าง"
                               description="พื้นที่ดิสก์ที่เหลืออยู่สำหรับเก็บชุดข้อมูล Checkpoint และ Audit Logs ของระบบ"
                             />
-                          </div>
-                          <p className="mt-0.5 font-mono text-[var(--color-text)]">
+                          </dt>
+                          <dd className="mt-0.5 font-mono text-[var(--color-text)]">
                             {sys.disk_free_gb} / {sys.disk_total_gb} GB
-                          </p>
+                          </dd>
                         </div>
-                      </div>
+                      </dl>
                     )}
 
                     <div className="mt-4 grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">

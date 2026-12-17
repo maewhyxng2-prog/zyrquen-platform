@@ -50,6 +50,7 @@ import { CopyButton } from './CopyButton';
 import { EngineeringExecutionCard } from './EngineeringExecutionCard';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { SafeMessageText, toPlainAssistantCopyText } from './SafeMessageText';
+import { ZyrquenEmblem } from './ZyrquenEmblem';
 
 const WORKSPACE_MODE_OPTIONS: Array<{ id: ReasoningMode; label: string }> = [
   { id: 'auto', label: 'อัตโนมัติ (Auto)' },
@@ -867,10 +868,12 @@ export function WorkspaceView({
           ) : messages.length === 0 ? (
             <div
               aria-hidden="true"
-              className={`min-h-0 flex-1 ${
+              className={`flex min-h-0 flex-1 items-center justify-center ${
                 viewport.keyboardOpen ? 'py-2' : 'min-h-[42dvh] sm:min-h-[48dvh]'
               }`}
-            />
+            >
+              <ZyrquenEmblem size={32} animated={false} active={sending} />
+            </div>
           ) : (
             messages.map((msg) => {
               const isUser = msg.role === 'user';
@@ -910,7 +913,7 @@ export function WorkspaceView({
                   <div
                     className={`min-w-0 max-w-full overflow-hidden select-text rounded-2xl px-3.5 py-3 sm:px-5 sm:py-3.5 ${
                       isUser
-                        ? 'zyrq-nav-active max-w-[90%] border text-white sm:max-w-[78%]'
+                        ? 'zyrq-nav-active max-w-[90%] border text-[var(--color-text)] sm:max-w-[78%]'
                         : 'w-full border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text)] shadow-[0_6px_24px_-12px_rgb(0_0_0_/_45%)] sm:max-w-[94%]'
                     }`}
                   >
@@ -952,7 +955,7 @@ export function WorkspaceView({
                           {cleanUserBody || 'คำสั่งไม่สมบูรณ์ (ถูกคัดกรอง)'}
                         </p>
                         {userParsed.attachmentChars !== null && (
-                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-2.5 py-1 text-[11px] text-white/95 tabular-nums">
+                          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)]/20 px-2.5 py-1 text-[11px] text-[var(--color-text)] tabular-nums">
                             <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
                             <span>ไฟล์แนบ ({userParsed.attachmentChars.toLocaleString()} ตัวอักษร)</span>
                           </div>
@@ -1643,7 +1646,7 @@ export function WorkspaceView({
                     type="submit"
                     disabled={sending || engineeringBusy || (!input.trim() && !attachment)}
                     aria-label="ส่งคำสั่งงาน"
-                    className="zyrq-nav-active flex min-h-[44px] min-w-[44px] sm:min-h-[38px] sm:min-w-[38px] items-center justify-center rounded-full text-white transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-40"
+                    className="flex min-h-[40px] min-w-[40px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-lg bg-[var(--color-primary)] text-white transition-colors hover:bg-[var(--color-primary-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-40"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                   </button>

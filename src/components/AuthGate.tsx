@@ -14,8 +14,7 @@ import {
 import { apiRequest, ApiError } from '../lib/api';
 import { useZyrquenTheme } from '../lib/theme';
 import type { AuthProvidersResponse, AuthStatus, User } from '../types';
-import { SpacetimeFabric } from './SpacetimeFabric';
-import { TemporalIntelligenceCore } from './TemporalIntelligenceCore';
+import { ZyrquenEmblem } from './ZyrquenEmblem';
 
 interface AuthGateProps {
   authStatus: AuthStatus;
@@ -303,59 +302,40 @@ export function AuthGate({
     }
   }
 
-  const isCompactHero = mode === 'register' || mode === 'forgot' || mode === 'reset';
   const showOAuthSection = mode === 'login' || mode === 'register';
   const googleConfigured = providersInfo?.providers?.google?.configured;
   const githubConfigured = providersInfo?.providers?.github?.configured;
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-center overflow-hidden bg-[var(--color-bg)] px-4 py-8 text-[var(--color-text)] sm:px-6">
-      <SpacetimeFabric
-        density={isCompactHero ? 'minimal' : 'balanced'}
-        className="absolute inset-0"
-      />
-
-      <div className="relative z-10 mx-auto w-full max-w-md">
+    <div className="flex min-h-[100dvh] flex-col justify-center bg-[var(--color-bg)] px-4 py-8 text-[var(--color-text)] sm:px-6">
+      <div className="mx-auto w-full max-w-md">
         <div className="mb-4 flex items-center justify-end">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'เปลี่ยนเป็นโหมดสว่าง (Light Mode)' : 'เปลี่ยนเป็นโหมดมืด (Dark Mode)'}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/90 px-3 text-xs font-medium text-[var(--color-text-secondary)] backdrop-blur-sm transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
             {theme === 'dark' ? (
-              <Sun className="h-3.5 w-3.5 text-[var(--color-accent)]" />
+              <Sun className="h-3.5 w-3.5" />
             ) : (
-              <Moon className="h-3.5 w-3.5 text-[var(--color-primary)]" />
+              <Moon className="h-3.5 w-3.5" />
             )}
-            <span>{theme === 'dark' ? 'โหมดสว่าง' : 'โหมดมืด'}</span>
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
         </div>
 
         <div className="mb-6 flex flex-col items-center text-center">
-          <TemporalIntelligenceCore
-            variant={isCompactHero ? 'compact' : 'prominent'}
-            size={isCompactHero ? 92 : 148}
-            active={loading || oauthPending !== null}
-          />
-          <p className="mt-2 font-mono text-[11px] font-semibold tracking-[0.22em] text-[var(--color-accent)] uppercase">
-            AUTONOMOUS FOUNDATIONAL INTELLIGENCE
+          <ZyrquenEmblem size={28} animated={false} active={loading || oauthPending !== null} />
+          <div className="mt-3 text-lg font-semibold tracking-wider text-[var(--color-text)]">
+            ZYRQUEN Ω∞
+          </div>
+          <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+            Independent AI Research Workbench
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[var(--color-text)]">
-            ZYRQUEN
-          </h1>
-          <p className="mt-1 text-sm font-medium text-[var(--color-text-secondary)]">
-            ปัญญาประดิษฐ์พื้นฐานแบบอัตโนมัติ — ปัญญาที่พัฒนาได้
-          </p>
-          {!isCompactHero && (
-            <p className="mt-2 max-w-sm text-xs leading-relaxed text-[var(--color-text-muted)]">
-              การคิดอย่างต่อเนื่อง · การเรียนรู้ · วิวัฒนาการความรู้ · การให้เหตุผล · การพัฒนาตนเอง
-            </p>
-          )}
         </div>
 
-        <div className="zyrq-glow rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]/95 p-6 backdrop-blur-md sm:p-7">
-          <div className="mb-5 h-[2px] w-full rounded-full zyrq-brand-gradient-line opacity-80" aria-hidden="true" />
+        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-7">
 
           {mode !== 'forgot' && mode !== 'reset' && (
             authStatus.initialized ? (

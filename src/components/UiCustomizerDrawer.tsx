@@ -84,26 +84,26 @@ export function UiCustomizerDrawer({
                 type="button"
                 onClick={() => setTheme('dark')}
                 aria-pressed={theme === 'dark'}
-                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   theme === 'dark'
-                    ? 'border-[var(--color-primary)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+                    ? 'border-[var(--color-focus)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
                     : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                <Moon className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
-                <span>Deep Space Dark</span>
+                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Dark</span>
               </button>
               <button
                 type="button"
                 onClick={() => setTheme('light')}
                 aria-pressed={theme === 'light'}
-                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
+                className={`flex min-h-[44px] items-center justify-center gap-2 rounded-lg border px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                   theme === 'light'
-                    ? 'border-[var(--color-primary)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+                    ? 'border-[var(--color-focus)] bg-[var(--color-surface-raised)] text-[var(--color-text)]'
                     : 'border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]'
                 }`}
               >
-                <Sun className="h-3.5 w-3.5 text-[var(--color-primary)]" aria-hidden="true" />
+                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Light</span>
               </button>
             </div>

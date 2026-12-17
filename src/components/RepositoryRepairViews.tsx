@@ -17,7 +17,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Terminal,
-  TestTube2,
   Workflow,
   Wrench,
   XCircle,
@@ -27,8 +26,11 @@ import type {
   AdminGitSyncStatus,
   AppScreen,
   AuditLogItem,
+  DatasetVerifyResult,
+  DeveloperOverview,
   IntelligenceWorkflowOverview,
   IntelligenceWorkflowRun,
+  ToolsOverview,
   UserRole,
 } from '../types';
 import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
@@ -371,6 +373,15 @@ export function RepositoryRepairView({
   const [step10056Status, setStep10056Status] = useState<Record<string, unknown> | null>(null);
   const [loadingStep10056, setLoadingStep10056] = useState(false);
 
+  // Evidence Registry state (aggregated strictly from real backend data)
+  const [registrySearch, setRegistrySearch] = useState('');
+  const [registryCategory, setRegistryCategory] = useState<string>('ALL');
+  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string | null>(null);
+  const [devDatasets, setDevDatasets] = useState<DeveloperOverview['datasets']>([]);
+  const [toolsOverview, setToolsOverview] = useState<ToolsOverview | null>(null);
+  const [verifyingDsId, setVerifyingDsId] = useState<string | null>(null);
+  const [verifiedDsMap, setVerifiedDsMap] = useState<Record<string, DatasetVerifyResult>>({});
+
   const effectiveRunId = onSelectRunId ? selectedRunId : internalRunId;
   const selectRun = useCallback(
     (runId: string | null) => {
@@ -412,6 +423,22 @@ export function RepositoryRepairView({
       active = false;
     };
   }, [token]);
+
+  useEffect(() => {
+    if (!token || screen !== 'evidence') return undefined;
+    let active = true;
+    Promise.all([
+      apiRequest<DeveloperOverview>('/api/developer/overview', { token }).catch(() => null),
+      apiRequest<ToolsOverview>('/api/developer/tools', { token }).catch(() => null),
+    ]).then(([devRes, toolsRes]) => {
+      if (!active) return;
+      if (devRes?.datasets) setDevDatasets(devRes.datasets);
+      if (toolsRes) setToolsOverview(toolsRes);
+    });
+    return () => {
+      active = false;
+    };
+  }, [screen, token]);
 
   const activeRun: IntelligenceWorkflowRun | null = useMemo(() => {
     if (!overview) return null;
@@ -654,6 +681,167 @@ export function RepositoryRepairView({
     if (!selectedInspectedFile) return inspection.source_context;
     return inspection.source_context.filter((ctx) => ctx.file === selectedInspectedFile);
   }, [inspection, selectedInspectedFile]);
+
+  const evidenceRegistryRows = useMemo(() => {
+    type RegistryRow = {
+      id: string;
+      filename: string;
+      source: string;
+      category: 'workflow_evidence' | 'manifest' | 'dataset' | 'workspace_file' | 'tool_invocation';
+      sha256: string | null;
+      shaVerified: boolean | null;
+      status: string;
+      datasetId?: string;
+      detail: Record<string, unknown>;
+    };
+    const rows: RegistryRow[] = [];
+
+    if (activeRun?.evidence_manifest) {
+      const m = activeRun.evidence_manifest;
+      rows.push({
+        id: `manifest:${m.workflow_id}`,
+        filename: `workflow_manifest_${m.workflow_id.slice(0, 8)}.json`,
+        source: `Workflow ${activeRun.id.slice(0, 8)} (${m.repo_identity || activeRun.target_path})`,
+        category: 'manifest',
+        sha256: m.manifest_sha256 || m.diff_sha256 || null,
+        shaVerified: Boolean(m.manifest_sha256),
+        status: m.immutable ? 'SEALED' : 'STAGED',
+        detail: {
+          workflow_id: m.workflow_id,
+          repo_identity: m.repo_identity,
+          original_head: m.original_head,
+          diff_sha256: m.diff_sha256,
+          manifest_sha256: m.manifest_sha256,
+          test_status: m.test_results?.status,
+          immutable: m.immutable,
+        },
+      });
+    }
+
+    for (const ev of activeRun?.evidence || []) {
+      rows.push({
+        id: `ev:${ev.id}`,
+        filename: ev.label || ev.id,
+        source: ev.source || `Workflow ${activeRun?.id.slice(0, 8) || ''}`,
+        category: 'workflow_evidence',
+        sha256: ev.sha256 || null,
+        shaVerified: Boolean(ev.verified),
+        status: ev.verified ? 'VERIFIED' : 'UNVERIFIED',
+        detail: {
+          id: ev.id,
+          kind: ev.kind,
+          label: ev.label,
+          source: ev.source,
+          sha256: ev.sha256,
+          created_at: ev.created_at,
+          payload: ev.payload,
+        },
+      });
+    }
+
+    const dsList = devDatasets.length > 0 ? devDatasets : overview?.dataset_manifests || [];
+    for (const ds of dsList) {
+      const verifiedRes = verifiedDsMap[ds.id];
+      const digest = ('content_sha256' in ds && ds.content_sha256) ? String(ds.content_sha256) : ds.manifest_hash;
+      rows.push({
+        id: `dataset:${ds.id}`,
+        filename: ds.name,
+        source: ('provenance' in ds && ds.provenance ? String(ds.provenance) : 'dataset_registry'),
+        category: 'dataset',
+        sha256: digest || null,
+        shaVerified: verifiedRes ? verifiedRes.verified : (!ds.leakage_detected && Boolean(digest)),
+        status: verifiedRes
+          ? verifiedRes.verified
+            ? 'VERIFIED'
+            : 'MISMATCH'
+          : ds.leakage_detected
+            ? 'BLOCKED'
+            : ds.status || 'VERIFIED',
+        datasetId: ds.id,
+        detail: {
+          dataset_id: ds.id,
+          name: ds.name,
+          manifest_hash: ds.manifest_hash,
+          content_sha256: 'content_sha256' in ds ? ds.content_sha256 : undefined,
+          total_records: ds.total_records,
+          splits: { train: ds.train_count, val: ds.val_count, test: ds.test_count },
+          leakage_detected: ds.leakage_detected,
+          verified_detail: verifiedRes || null,
+        },
+      });
+    }
+
+    for (const wf of toolsOverview?.workspace_files || []) {
+      rows.push({
+        id: `file:${wf.name}`,
+        filename: wf.name,
+        source: 'workspace_files',
+        category: 'workspace_file',
+        sha256: null,
+        shaVerified: null,
+        status: `${wf.size_bytes} B`,
+        detail: {
+          name: wf.name,
+          size_bytes: wf.size_bytes,
+          modified_at: wf.modified_at,
+        },
+      });
+    }
+
+    for (const inv of (toolsOverview?.invocations || []).slice(0, 10)) {
+      rows.push({
+        id: `tool:${inv.id}`,
+        filename: `${inv.tool_id} (${inv.id.slice(0, 8)})`,
+        source: 'tool_invocations',
+        category: 'tool_invocation',
+        sha256: null,
+        shaVerified: null,
+        status: inv.status,
+        detail: {
+          id: inv.id,
+          tool_id: inv.tool_id,
+          status: inv.status,
+          latency_ms: inv.latency_ms,
+          analysis_summary: inv.analysis_summary,
+          created_at: inv.created_at,
+        },
+      });
+    }
+
+    return rows;
+  }, [activeRun, devDatasets, overview?.dataset_manifests, toolsOverview, verifiedDsMap]);
+
+  const filteredEvidenceRows = useMemo(() => {
+    const q = registrySearch.trim().toLowerCase();
+    return evidenceRegistryRows.filter((row) => {
+      if (registryCategory !== 'ALL' && row.category !== registryCategory) return false;
+      if (!q) return true;
+      return [row.filename, row.source, row.category, row.sha256 || '', row.status]
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [evidenceRegistryRows, registryCategory, registrySearch]);
+
+  const selectedEvidenceRow = useMemo(
+    () => evidenceRegistryRows.find((r) => r.id === selectedEvidenceId) || null,
+    [evidenceRegistryRows, selectedEvidenceId]
+  );
+
+  async function handleVerifyEvidenceDataset(datasetId: string) {
+    if (!token) return;
+    setVerifyingDsId(datasetId);
+    try {
+      const res = await apiRequest<DatasetVerifyResult>(`/api/developer/datasets/${datasetId}/verify`, {
+        token,
+      });
+      setVerifiedDsMap((prev) => ({ ...prev, [datasetId]: res }));
+    } catch (err) {
+      setFeedback(err instanceof ApiError ? err.message : 'Unable to verify dataset SHA-256');
+    } finally {
+      setVerifyingDsId(null);
+    }
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 pb-24 sm:px-6 sm:py-7 md:pb-8 lg:px-8">
@@ -1216,7 +1404,7 @@ export function RepositoryRepairView({
               </div>
             )}
 
-            {/* 4. EVIDENCE CENTER */}
+            {/* 4. EVIDENCE CENTER & SEARCHABLE REGISTRY */}
             {screen === 'evidence' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1233,6 +1421,118 @@ export function RepositoryRepairView({
                       <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-accent)]" aria-hidden="true" />
                       Verify Claim Integrity
                     </button>
+                  )}
+                </div>
+
+                {/* Searchable, filterable Evidence Registry Table */}
+                <div className="space-y-2.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="relative flex-1">
+                      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
+                      <input
+                        type="search"
+                        value={registrySearch}
+                        onChange={(e) => setRegistrySearch(e.target.value)}
+                        placeholder="Search evidence filename, source, SHA-256, or status..."
+                        aria-label="Search evidence registry"
+                        className="h-8 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pr-3 pl-8 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
+                      />
+                    </div>
+                    <select
+                      aria-label="Filter evidence category"
+                      value={registryCategory}
+                      onChange={(e) => setRegistryCategory(e.target.value)}
+                      className="h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
+                    >
+                      <option value="ALL">All Categories ({evidenceRegistryRows.length})</option>
+                      <option value="manifest">Manifest</option>
+                      <option value="workflow_evidence">Workflow Evidence</option>
+                      <option value="dataset">Dataset</option>
+                      <option value="workspace_file">Workspace File</option>
+                      <option value="tool_invocation">Tool Invocation</option>
+                    </select>
+                  </div>
+
+                  {filteredEvidenceRows.length > 0 && (
+                    <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+                      <table className="w-full min-w-[600px] text-left text-xs">
+                        <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[11px] font-medium text-[var(--color-text-muted)]">
+                          <tr>
+                            <th className="px-3 py-2">Filename / Artifact</th>
+                            <th className="px-3 py-2">Source</th>
+                            <th className="px-3 py-2">Category</th>
+                            <th className="px-3 py-2">SHA-256</th>
+                            <th className="px-3 py-2">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--color-border)]/60">
+                          {filteredEvidenceRows.map((row) => {
+                            const selected = selectedEvidenceId === row.id;
+                            return (
+                              <tr
+                                key={row.id}
+                                onClick={() => setSelectedEvidenceId(selected ? null : row.id)}
+                                className={`cursor-pointer transition-colors ${
+                                  selected
+                                    ? 'bg-[var(--color-surface-hover)]'
+                                    : 'hover:bg-[var(--color-surface-hover)]/50'
+                                }`}
+                              >
+                                <td className="px-3 py-2 font-medium text-[var(--color-text)]">
+                                  {row.filename}
+                                </td>
+                                <td className="max-w-[160px] truncate px-3 py-2 text-[var(--color-text-secondary)]">
+                                  {row.source}
+                                </td>
+                                <td className="px-3 py-2 font-mono text-[11px] text-[var(--color-text-muted)]">
+                                  {row.category}
+                                </td>
+                                <td className="px-3 py-2 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                                  {row.sha256 ? `${row.sha256.slice(0, 12)}…` : '—'}
+                                  {row.shaVerified === true && ' (OK)'}
+                                  {row.shaVerified === false && ' (FAIL)'}
+                                </td>
+                                <td className="px-3 py-2 font-mono text-[11px] text-[var(--color-text)]">
+                                  {row.status}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {selectedEvidenceRow && (
+                    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-xs space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)]/60 pb-2">
+                        <span className="font-semibold text-[var(--color-text)]">
+                          Evidence Detail: {selectedEvidenceRow.filename}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {selectedEvidenceRow.datasetId && token && (
+                            <button
+                              type="button"
+                              disabled={verifyingDsId === selectedEvidenceRow.datasetId}
+                              onClick={() => void handleVerifyEvidenceDataset(selectedEvidenceRow.datasetId!)}
+                              className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
+                            >
+                              {verifyingDsId === selectedEvidenceRow.datasetId ? 'Verifying…' : 'Verify Dataset SHA-256'}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedEvidenceId(null)}
+                            className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                      <pre className="zyrq-code-scroll max-h-56 font-mono text-[11px] text-[var(--color-text-secondary)]">
+                        {JSON.stringify(selectedEvidenceRow.detail, null, 2)}
+                      </pre>
+                    </div>
                   )}
                 </div>
 
@@ -1542,18 +1842,19 @@ export function RepositoryRepairView({
         </section>
       )}
 
-      {/* Bottom 4 Summary Cards */}
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="สถานะการตรวจสอบ">
+      {/* Compact Verification Status Row */}
+      <dl
+        className="grid gap-x-6 gap-y-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-xs sm:grid-cols-2 lg:grid-cols-4"
+        aria-label="สถานะการตรวจสอบ"
+      >
         {[
           {
             label: 'Inspect output',
             status: activeRun ? normalizeStatus(activeRun.cycle.find((s) => s.stage === 'REASON')?.status) : ('BLOCKED' as VerificationStatus),
-            icon: Search,
           },
           {
             label: 'Patch / diff',
             status: hasRealDiff || diffItems.length > 0 ? ('VERIFIED' as VerificationStatus) : ('NO EVIDENCE' as VerificationStatus),
-            icon: Wrench,
           },
           {
             label: 'Test execution',
@@ -1562,26 +1863,20 @@ export function RepositoryRepairView({
               : verification?.overall_status
                 ? normalizeStatus(verification.overall_status)
                 : ('NOT RUN' as VerificationStatus),
-            icon: TestTube2,
           },
           {
             label: 'Audit trail',
             status: activeRun && activeRun.evidence.length > 0 ? ('VERIFIED' as VerificationStatus) : ('PENDING' as VerificationStatus),
-            icon: History,
           },
-        ].map((item) => {
-          const ItemIcon = item.icon;
-          return (
-            <div key={item.label} className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
-              <ItemIcon className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
-              <p className="mt-3 text-xs font-medium text-[var(--color-text-secondary)]">{item.label}</p>
-              <div className="mt-1.5">
-                <StatusIndicator status={item.status} />
-              </div>
-            </div>
-          );
-        })}
-      </section>
+        ].map((item) => (
+          <div key={item.label} className="flex items-center justify-between gap-2 py-1">
+            <dt className="text-[var(--color-text-secondary)]">{item.label}</dt>
+            <dd>
+              <StatusIndicator status={item.status} />
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       {screen !== 'diff' && (
         <details className="group rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)]">

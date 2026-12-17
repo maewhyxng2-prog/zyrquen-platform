@@ -366,14 +366,14 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     // Mobile omits persistent bottom tab bar so Command Input is never obstructed
     expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).toBeNull();
 
-    // Open side drawer using top-left menu toggle, click Repair, verify onNavigate & auto-close
+    // Open side drawer using top-left menu toggle, click Models, verify onNavigate & auto-close
     const sideMenuBtn = screen.getAllByRole('button', { name: 'เปิดเมนูนำทาง' })[0];
     fireEvent.click(sideMenuBtn);
     const drawerDialog = screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' });
     expect(drawerDialog).toBeInTheDocument();
 
-    fireEvent.click(within(drawerDialog).getByRole('button', { name: 'Repair' }));
-    expect(onNavigate).toHaveBeenCalledWith('inspect');
+    fireEvent.click(within(drawerDialog).getByRole('button', { name: 'Models' }));
+    expect(onNavigate).toHaveBeenCalledWith('models');
     expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).toBeNull();
 
     // Virtual keyboard open updates data-keyboard-open cleanly

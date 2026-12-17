@@ -90,11 +90,20 @@ export function playVerificationAlertSound(
 
 export function downloadFormattedJson(filename: string, data: unknown): void {
   const serialized = JSON.stringify(data, null, 2);
-  const blob = new Blob([serialized], { type: 'application/json;charset=utf-8' });
-  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-    return;
+  let url: string | null = null;
+  let revokeObjectUrl = false;
+  if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    try {
+      const blob = new Blob([serialized], { type: 'application/json;charset=utf-8' });
+      url = URL.createObjectURL(blob);
+      revokeObjectUrl = true;
+    } catch {
+      url = null;
+    }
   }
-  const url = URL.createObjectURL(blob);
+  if (!url) {
+    url = `data:application/json;charset=utf-8,${encodeURIComponent(serialized)}`;
+  }
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
@@ -102,7 +111,7 @@ export function downloadFormattedJson(filename: string, data: unknown): void {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  if (typeof URL.revokeObjectURL === 'function') {
+  if (revokeObjectUrl && typeof URL.revokeObjectURL === 'function') {
     URL.revokeObjectURL(url);
   }
 }
