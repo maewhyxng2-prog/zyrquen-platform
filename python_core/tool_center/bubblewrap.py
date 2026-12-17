@@ -52,6 +52,14 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
     if not command or not all(isinstance(part, str) and part for part in command):
         raise ValueError("command must be a non-empty sequence of strings")
 
+    # setup-python and other toolchains may expose sys.executable through a
+    # symlink. The minimal root mounts resolved runtime paths, so execute the
+    # same canonical path rather than the now-unmounted symlink spelling.
+    normalized_command = list(command)
+    executable_arg = Path(normalized_command[0])
+    if executable_arg.is_absolute() and executable_arg.exists():
+        normalized_command[0] = str(executable_arg.resolve())
+
     argv = [
         bwrap,
         "--unshare-user",     # mandatory: do not silently continue without a user namespace
@@ -107,7 +115,7 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
         "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
         "--setenv", "PYTHONNOUSERSITE", "1",
         "--",
-        *command,
+        *normalized_command,
     ])
     return argv
 
