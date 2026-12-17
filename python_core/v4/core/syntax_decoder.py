@@ -71,6 +71,35 @@ class ConstrainedSyntaxDecoder:
         if must_continue and self.eos_id not in forbidden:
             forbidden.append(self.eos_id)
 
+        # V4 FIX 1: ban TR_ placeholder ต่อทีละ byte (T->R->_->E->0...)
+        if current_text:
+            _tail = current_text[-4:]
+            _pairs = {"TR": "_", "TR_": "E", "TR_E": "0", "TR_E0": "0", "TR_E00": "9", "R_": "E"}
+            for _suf, _nxt in _pairs.items():
+                if current_text.endswith(_suf):
+                    forbidden.append(ord(_nxt))
+            # ห้ามเริ่ม TR_ ที่ต้นบรรทัด (หลัง indent)
+            _last = current_text.splitlines()[-1] if current_text.splitlines() else ""
+            if _last.strip() == "T":
+                forbidden.append(ord("R"))
+            if _last.strip() == "TR":
+                forbidden.append(ord("_"))
+        # V4 FIX 2: body ห้ามจบด้วยชื่อลอยๆ ตัวเดียว -> บังคับต่อเป็น = / ( / . ให้เป็นโค้ดจริง
+        if current_text and "def " in current_text:
+            _lines = [ln for ln in current_text.splitlines() if ln.strip()]
+            if _lines:
+                _last = _lines[-1].strip()
+                import re as _re
+                if _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", _last or ""):
+                    forbidden.append(self.eos_id)
+                    forbidden.append(ord("\n"))
+        # V4 FIX 3: บรรทัดแรกของ body ต้องขึ้นต้นด้วย return / if เท่านั้น
+        if current_text:
+            _ls = current_text.splitlines()
+            if len(_ls) >= 2 and _ls[-1].strip() == "" and _ls[-2].rstrip().endswith(":"):
+                for _c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_":
+                    if _c not in ("r", "i", "R", "I"):
+                        forbidden.append(ord(_c))
         return sorted({tid for tid in forbidden if 0 <= tid < self.vocab_size})
 
     def apply_syntax_mask(

@@ -615,6 +615,15 @@ def _splice_synthesized_python(
 
     if not has_matching_fn or target_span is None:
         return None, "synthesized_symbol_mismatch"
+    _ol = before_src.splitlines()[start_ln - 1] if 1 <= start_ln <= len(before_src.splitlines()) else ""
+    _ind = _ol[:len(_ol) - len(_ol.lstrip())]
+    _sl = target_span["snippet"].rstrip().splitlines()
+    if _sl and _ind:
+        _ri = [_ind + _sl[0].lstrip()]
+        for _ln in _sl[1:]:
+            _s = _ln.lstrip()
+            _ri.append((_ind + "    " + _s) if _s else "")
+        target_span = dict(target_span, snippet="\n".join(_ri))
 
     if len(target_span["snippet"].strip()) <= len(syntax_prefix.splitlines()[-1].strip()) if syntax_prefix.strip() else False:
         return None, "synthesized_code_incomplete_or_invalid_ast"
@@ -685,8 +694,11 @@ def _attempt_native_constrained_synthesis(
 
     if loaded.model_kind == "native_v4" and loaded.reasoning_core is not None:
         prompt_tok_len = len(loaded.tokenizer.encode(prompt, add_eos=False))
-        budget_cap = MAX_NEW_SYNTHESIS_TOKENS if loaded.provenance["model_trained"] else 16
-        max_new = min(budget_cap, max(8, max_seq - prompt_tok_len - 4))
+        # Generation budget is governed by available context, not the
+        # provenance label. This does not imply the model is trained.
+        budget_cap = MAX_NEW_SYNTHESIS_TOKENS
+        context_remaining = max(0, max_seq - prompt_tok_len - 4)
+        max_new = min(budget_cap, context_remaining)
         gen_code, gen_meta = loaded.reasoning_core.solve_with_reasoning(
             prompt,
             max_new_tokens=max_new,
@@ -726,7 +738,12 @@ def _attempt_native_constrained_synthesis(
             attempt_info["accepted"] = False
             attempt_info["rejection_reason"] = splice_err or "synthesized_rejected"
             return None, attempt_info
+        # Structural acceptance only; R5 must establish runtime correctness.
         attempt_info["accepted"] = True
+        attempt_info["semantic_verified"] = False
+        attempt_info["verification_required"] = True
+        attempt_info["acceptance_stage"] = "AST_AND_SPLICE_ONLY"
+        attempt_info["candidate_status"] = "STRUCTURAL_ONLY"
         return {rel_file: new_file_src}, attempt_info
 
     # Native V1 continuation path
@@ -1184,73 +1201,208 @@ def verify_and_refine_in_isolated_workspace(
     max_candidates: int = 3,
 ) -> dict[str, Any]:
     """
-    R5 Isolated Pre-Approval Verification & Refinement:
-      Copies non-ignored repo code into a TemporaryDirectory, tests top ranked
-      patch candidates with real AST + subprocess tests, and returns the first
-      verified candidate without touching `workspace_root`.
+    R5 isolated verification.
+    Protects test/config files and always restores candidate edits.
     """
     ws = Path(workspace_root).resolve()
     tests = [str(t) for t in test_paths if str(t).strip()]
+
     if not ranked_candidates or not tests:
         return {
             "ok": False,
             "status": "NOT_RUN",
             "verified_candidate": None,
             "attempts": [],
-            "detail": "No candidate patches or test paths provided for isolated verification.",
+            "detail": "No candidate patches or test paths provided.",
         }
 
-    candidates = list(ranked_candidates)[: max(1, int(max_candidates))]
-    attempts: list[dict[str, Any]] = []
+    # Protect explicitly supplied test paths and common test configuration.
+    protected_exact = {
+        Path(t).as_posix().strip("./").lower()
+        for t in tests
+    }
 
-    with tempfile.TemporaryDirectory(prefix="zyrquen_r4_iso_") as tmp_dir:
+    protected_names = {
+        "conftest.py",
+        "pytest.ini",
+        "tox.ini",
+        "setup.cfg",
+        "pyproject.toml",
+        "nose.cfg",
+        "pytest.toml",
+        "unittest.cfg",
+    }
+
+    def is_protected(rel):
+        p = Path(rel)
+        normalized = p.as_posix().strip("./").lower()
+
+        if normalized in protected_exact:
+            return True
+
+        if p.name.lower() in protected_names:
+            return True
+
+        parts = {part.lower() for part in p.parts}
+
+        if parts.intersection({
+            "test", "tests", "testing"
+        }):
+            return True
+
+        name = p.name.lower()
+        if name.startswith("test_") or name.endswith("_test.py"):
+            return True
+
+        return False
+
+    candidates = list(ranked_candidates)[:max(1, int(max_candidates))]
+    attempts = []
+
+    with tempfile.TemporaryDirectory(prefix="zyrquen_r5_iso_") as tmp_dir:
         tmp_ws = Path(tmp_dir)
         _copy_repo_to_isolated_temp(ws, tmp_ws)
 
         for idx, cand in enumerate(candidates, start=1):
-            edits = {str(k): str(v) for k, v in (cand.get("edits") or {}).items()}
+            edits = {
+                str(k): str(v)
+                for k, v in (cand.get("edits") or {}).items()
+            }
+
             if not edits:
                 continue
-            backups: dict[str, str | None] = {}
-            valid_targets = True
-            for rel, new_text in edits.items():
-                tp, norm, terr = repo_repair._resolve_scoped(tmp_ws, scope_rel or ".", rel)
-                if terr or tp is None:
-                    valid_targets = False
-                    attempts.append({"round": idx, "origin": cand.get("origin"), "status": "BLOCKED", "error": terr})
-                    break
-                backups[norm] = tp.read_text(encoding="utf-8", errors="surrogateescape") if tp.exists() else None
-                tp.parent.mkdir(parents=True, exist_ok=True)
-                tp.write_text(new_text, encoding="utf-8")
 
-            if not valid_targets:
+            # Reject protected paths before changing ANY file.
+            blocked = [rel for rel in edits if is_protected(rel)]
+
+            if blocked:
+                attempts.append({
+                    "round": idx,
+                    "origin": cand.get("origin"),
+                    "status": "BLOCKED",
+                    "error": "PROTECTED_TEST_OR_CONFIG_FILE",
+                    "blocked_paths": blocked,
+                })
                 continue
 
-            ast_res = repo_repair.check_python_ast(tmp_ws, sorted(backups.keys()))
-            if ast_res["status"] == "FAIL":
-                test_res: dict[str, Any] = {"status": "NOT RUN", "tail": "AST check failed"}
-            else:
-                test_res = repo_repair.run_repo_tests(tmp_ws, tests)
+            backups = {}
+            targets = {}
+            valid_targets = True
+            error = None
 
-            # Restore isolated workspace before trying next candidate
-            for norm, prev_text in backups.items():
-                tp = (tmp_ws / norm).resolve()
-                if prev_text is None:
-                    tp.unlink(missing_ok=True)
+            # Resolve and validate every target before applying edits.
+            for rel in edits:
+                tp, norm, terr = repo_repair._resolve_scoped(
+                    tmp_ws, scope_rel or ".", rel
+                )
+
+                if terr or tp is None:
+                    valid_targets = False
+                    error = terr or f"Invalid target: {rel}"
+                    break
+
+                if tp.is_symlink():
+                    valid_targets = False
+                    error = f"SYMLINK_TARGET_BLOCKED:{rel}"
+                    break
+
+                targets[norm] = tp
+                backups[norm] = (
+                    tp.read_text(
+                        encoding="utf-8",
+                        errors="surrogateescape"
+                    ) if tp.is_file() else None
+                )
+
+            if not valid_targets:
+                attempts.append({
+                    "round": idx,
+                    "origin": cand.get("origin"),
+                    "status": "BLOCKED",
+                    "error": error,
+                })
+                continue
+
+            ast_res = {"status": "NOT RUN"}
+            test_res = {"status": "NOT RUN"}
+            apply_error = None
+
+            try:
+                # Apply candidate only after all paths are validated.
+                for norm, tp in targets.items():
+                    tp.parent.mkdir(parents=True, exist_ok=True)
+                    tp.write_text(
+                        edits[next(
+                            rel for rel in edits
+                            if targets.get(
+                                repo_repair._resolve_scoped(
+                                    tmp_ws, scope_rel or ".", rel
+                                )[1]
+                            ) == tp
+                        )],
+                        encoding="utf-8",
+                    )
+
+                ast_res = repo_repair.check_python_ast(
+                    tmp_ws, sorted(targets.keys())
+                )
+
+                if ast_res["status"] == "FAIL":
+                    test_res = {
+                        "status": "NOT RUN",
+                        "tail": "AST check failed",
+                    }
                 else:
-                    tp.write_text(prev_text, encoding="utf-8", errors="surrogateescape")
+                    test_res = repo_repair.run_repo_tests(tmp_ws, tests)
 
-            passed = ast_res["status"] != "FAIL" and test_res.get("status") == "PASS"
+            except Exception as exc:
+                apply_error = repr(exc)
+
+            finally:
+                # Restore every target even if writing/testing fails.
+                for norm, previous in backups.items():
+                    tp = (tmp_ws / norm).resolve()
+
+                    try:
+                        if previous is None:
+                            tp.unlink(missing_ok=True)
+                        else:
+                            tp.parent.mkdir(parents=True, exist_ok=True)
+                            tp.write_text(
+                                previous,
+                                encoding="utf-8",
+                                errors="surrogateescape",
+                            )
+                    except Exception as restore_exc:
+                        apply_error = (
+                            f"RESTORE_FAILED:{norm}:{restore_exc!r}"
+                        )
+
+            if apply_error:
+                attempts.append({
+                    "round": idx,
+                    "origin": cand.get("origin"),
+                    "status": "BLOCKED",
+                    "error": apply_error,
+                })
+                continue
+
+            passed = (
+                ast_res.get("status") == "PASS"
+                and test_res.get("status") == "PASS"
+            )
+
             attempts.append({
                 "round": idx,
                 "origin": cand.get("origin"),
                 "root_cause": cand.get("root_cause"),
-                "ast_status": ast_res["status"],
+                "ast_status": ast_res.get("status"),
                 "test_status": test_res.get("status"),
                 "returncode": test_res.get("returncode"),
                 "command": test_res.get("command"),
                 "tail": str(test_res.get("tail") or "")[-600:],
             })
+
             if passed:
                 return {
                     "ok": True,
@@ -1268,8 +1420,10 @@ def verify_and_refine_in_isolated_workspace(
         "verified_candidate": None,
         "rounds_used": len(attempts),
         "attempts": attempts,
-        "detail": "All ranked candidate patches failed AST or runtime test verification in isolated workspace.",
+        "detail": "All candidates failed or were blocked during isolated verification.",
     }
+
+
 
 
 def evaluate_native_patch_generation(

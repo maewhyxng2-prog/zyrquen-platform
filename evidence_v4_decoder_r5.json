@@ -1,0 +1,12 @@
+{
+  "target": "sympy/geometry/point.py Point.__eq__ line 234 issue 17655",
+  "prompt_tokens": 233,
+  "tokens_generated": 19,
+  "ast_valid": true,
+  "preview": "import warnings\ndef __eq__(self, other):\n\t imaps_tR_0tfatfap",
+  "has_TR_": false,
+  "full_file_ast": "OK",
+  "R5": "FAIL NameError: imaps_tR_0tfatfap is not defined returncode 1",
+  "conclusion": "Decoder syntax+structure fixed, model semantics not yet correct, needs training not budget increase",
+  "checkpoint": "champion_110056.json.gz untouched, no training, no budget increase"
+}
