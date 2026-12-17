@@ -1,0 +1,118 @@
+"""Bubblewrap-backed Linux execution boundary for untrusted Python workloads.
+
+This module deliberately builds a minimal root filesystem instead of bind-mounting
+the host root. Only the Python runtime and required system libraries are exposed
+read-only; the temporary workspace is the sole writable project mount.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import sys
+from pathlib import Path
+from typing import Sequence
+
+
+class BubblewrapUnavailable(RuntimeError):
+    """Raised when hardened isolation cannot be established."""
+
+
+def _add_parent_directories(argv: list[str], target: Path) -> None:
+    missing: list[Path] = []
+    parent = target.parent
+    while parent != Path("/"):
+        missing.append(parent)
+        parent = parent.parent
+    for directory in reversed(missing):
+        argv.extend(["--dir", str(directory)])
+
+
+def _add_readonly_mount(argv: list[str], source: Path, mounted: set[str]) -> None:
+    resolved = source.resolve()
+    target = str(resolved)
+    if target in mounted or not resolved.exists():
+        return
+    if resolved.is_relative_to(Path("/usr")) and "/usr" in mounted:
+        return
+    _add_parent_directories(argv, resolved)
+    argv.extend(["--ro-bind", target, target])
+    mounted.add(target)
+
+
+def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
+    """Build a fail-closed bwrap argv with a minimal tmpfs root and no network."""
+    if not sys.platform.startswith("linux"):
+        raise BubblewrapUnavailable("HARDENED_MODE_REQUIRES_LINUX")
+    bwrap = shutil.which("bwrap")
+    if not bwrap:
+        raise BubblewrapUnavailable("BUBBLEWRAP_NOT_INSTALLED")
+
+    ws = Path(workspace).resolve()
+    if not ws.is_dir():
+        raise BubblewrapUnavailable("WORKSPACE_NOT_FOUND")
+    if not command or not all(isinstance(part, str) and part for part in command):
+        raise ValueError("command must be a non-empty sequence of strings")
+
+    argv = [
+        bwrap,
+        "--unshare-all",       # includes user, PID, IPC, UTS and network namespaces
+        "--die-with-parent",
+        "--new-session",
+        "--cap-drop", "ALL",
+        "--tmpfs", "/",        # do not inherit the host root filesystem
+    ]
+    mounted: set[str] = set()
+
+    # Standard runtime tree. /usr includes /usr/bin, /usr/lib and common Python
+    # installations on usr-merged Linux distributions.
+    usr = Path("/usr")
+    if usr.is_dir():
+        argv.extend(["--dir", "/usr", "--ro-bind", "/usr", "/usr"])
+        mounted.add("/usr")
+
+    # Non-usr-merged systems may keep the dynamic loader and libraries elsewhere.
+    for raw in ("/lib", "/lib64", "/bin", "/sbin"):
+        path = Path(raw)
+        if path.exists():
+            _add_readonly_mount(argv, path, mounted)
+
+    # Expose only the active Python installation when it lives outside /usr
+    # (e.g. setup-python's toolcache); never expose its parent home/toolcache tree.
+    for raw in (sys.prefix, sys.base_prefix):
+        prefix = Path(raw).resolve()
+        if prefix.exists() and not prefix.is_relative_to(Path("/usr")):
+            _add_readonly_mount(argv, prefix, mounted)
+
+    executable = Path(sys.executable).resolve()
+    if executable.exists() and not executable.is_relative_to(Path("/usr")):
+        if not any(executable.is_relative_to(Path(p)) for p in mounted if Path(p).is_dir()):
+            _add_readonly_mount(argv, executable.parent, mounted)
+
+    # Dynamic loader cache is sufficient for normal CPython startup. Do not mount
+    # host /etc, home directories, credentials, sockets, Drive mounts or /var.
+    ld_cache = Path("/etc/ld.so.cache")
+    if ld_cache.is_file():
+        argv.extend(["--dir", "/etc", "--ro-bind", str(ld_cache), "/etc/ld.so.cache"])
+
+    argv.extend([
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--tmpfs", "/tmp",
+        "--dir", "/workspace",
+        "--bind", str(ws), "/workspace",
+        "--chdir", "/workspace",
+        "--clearenv",
+        "--setenv", "PATH", "/usr/bin:/bin",
+        "--setenv", "HOME", "/tmp",
+        "--setenv", "TMPDIR", "/tmp",
+        "--setenv", "PYTHONDONTWRITEBYTECODE", "1",
+        "--setenv", "PYTHONNOUSERSITE", "1",
+        "--",
+        *command,
+    ])
+    return argv
+
+
+def bubblewrap_available() -> bool:
+    """Return whether this host has a Linux Bubblewrap executable."""
+    return sys.platform.startswith("linux") and shutil.which("bwrap") is not None
