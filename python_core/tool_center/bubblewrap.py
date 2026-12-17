@@ -57,8 +57,11 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
     # same canonical path rather than the now-unmounted symlink spelling.
     normalized_command = list(command)
     executable_arg = Path(normalized_command[0])
-    if executable_arg.is_absolute() and executable_arg.exists():
-        normalized_command[0] = str(executable_arg.resolve())
+    if executable_arg.is_absolute():
+        try:
+            normalized_command[0] = str(executable_arg.resolve(strict=True))
+        except (FileNotFoundError, OSError):
+            raise BubblewrapUnavailable("PYTHON_EXECUTABLE_NOT_FOUND_IN_HOST")
 
     argv = [
         bwrap,
@@ -93,10 +96,12 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
         if prefix.exists() and not prefix.is_relative_to(Path("/usr")):
             _add_readonly_mount(argv, prefix, mounted)
 
-    executable = Path(sys.executable).resolve()
+    executable = Path(sys.executable).resolve(strict=True)
     if executable.exists() and not executable.is_relative_to(Path("/usr")):
-        if not any(executable.is_relative_to(Path(p)) for p in mounted if Path(p).is_dir()):
-            _add_readonly_mount(argv, executable.parent, mounted)
+        # Mount the executable's own directory explicitly. Some hosted Python
+        # toolchains resolve sys.prefix through a different symlink root; relying
+        # on the prefix mount alone can leave sys.executable absent in the jail.
+        _add_readonly_mount(argv, executable.parent, mounted)
 
     # Keep /etc, home directories, credentials, sockets, Drive mounts and /var
     # absent from the new root. The dynamic loader uses its standard search paths.
