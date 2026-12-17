@@ -100,6 +100,13 @@ class ConstrainedSyntaxDecoder:
                 for _c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_":
                     if _c not in ("r", "i", "R", "I"):
                         forbidden.append(ord(_c))
+        # V4 FIX 3: บรรทัดแรกของ body ต้องขึ้นต้นด้วย return / if เท่านั้น
+        if current_text:
+            _ls = current_text.splitlines()
+            if len(_ls) >= 2 and _ls[-1].strip() == "" and _ls[-2].rstrip().endswith(":"):
+                for _c in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_":
+                    if _c not in ("r", "i", "R", "I"):
+                        forbidden.append(ord(_c))
         return sorted({tid for tid in forbidden if 0 <= tid < self.vocab_size})
 
     def apply_syntax_mask(

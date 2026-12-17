@@ -624,6 +624,15 @@ def _splice_synthesized_python(
             _s = _ln.lstrip()
             _ri.append((_ind + "    " + _s) if _s else "")
         target_span = dict(target_span, snippet="\n".join(_ri))
+    _ol = before_src.splitlines()[start_ln - 1] if 1 <= start_ln <= len(before_src.splitlines()) else ""
+    _ind = _ol[:len(_ol) - len(_ol.lstrip())]
+    _sl = target_span["snippet"].rstrip().splitlines()
+    if _sl and _ind:
+        _ri = [_ind + _sl[0].lstrip()]
+        for _ln in _sl[1:]:
+            _s = _ln.lstrip()
+            _ri.append((_ind + "    " + _s) if _s else "")
+        target_span = dict(target_span, snippet="\n".join(_ri))
 
     if len(target_span["snippet"].strip()) <= len(syntax_prefix.splitlines()[-1].strip()) if syntax_prefix.strip() else False:
         return None, "synthesized_code_incomplete_or_invalid_ast"
