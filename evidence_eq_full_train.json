@@ -1,0 +1,19 @@
+{
+  "train": "full 121 x 10 epochs",
+  "losses": [
+    9.811,
+    3.796,
+    2.443,
+    1.965,
+    1.745,
+    1.613,
+    1.522,
+    1.456,
+    1.408,
+    1.365
+  ],
+  "preview": "import warnings\ndef __eq__(self, other):\n    retu           ",
+  "has_TR_": false,
+  "ast": "True",
+  "checkpoint": "champion untouched, weights in-memory only"
+}
