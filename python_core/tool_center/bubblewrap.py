@@ -102,6 +102,11 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
         # toolchains resolve sys.prefix through a different symlink root; relying
         # on the prefix mount alone can leave sys.executable absent in the jail.
         _add_readonly_mount(argv, executable.parent, mounted)
+        # Re-bind the resolved interpreter file at its exact canonical path.
+        # A directory bind can still leave the interpreter hidden when the
+        # hosted toolcache uses nested symlink/mount layouts; the file bind
+        # makes the exec target explicit inside the namespace.
+        argv.extend(["--ro-bind", str(executable), str(executable)])
 
     # Keep /etc, home directories, credentials, sockets, Drive mounts and /var
     # absent from the new root. The dynamic loader uses its standard search paths.
