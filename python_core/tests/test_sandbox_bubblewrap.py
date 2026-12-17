@@ -36,12 +36,13 @@ class BubblewrapBackendTests(unittest.TestCase):
             self.assertIn("--die-with-parent", argv)
             self.assertIn("--cap-drop", argv)
             self.assertIn("--tmpfs", argv)
-            self.assertIn("/", argv)
+            self.assertEqual(argv[argv.index("--tmpfs") + 1], "/")
             self.assertIn("--bind", argv)
             self.assertIn(str(workspace.resolve()), argv)
             self.assertIn("/workspace", argv)
-            self.assertNotIn("--ro-bind", argv[argv.index("--tmpfs") + 2:]) if False else None
-            self.assertNotIn("--ro-bind", ["--ro-bind", "/", "/"])
+            for index, token in enumerate(argv[:-2]):
+                if token == "--ro-bind":
+                    self.assertNotEqual(argv[index + 1:index + 3], ["/", "/"])
 
     def test_missing_bubblewrap_is_a_hard_failure_for_python_runner(self) -> None:
         with patch("tool_center.bubblewrap.sys.platform", "linux"):
