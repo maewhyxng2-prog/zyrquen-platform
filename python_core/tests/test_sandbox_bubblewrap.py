@@ -32,11 +32,12 @@ class BubblewrapBackendTests(unittest.TestCase):
             with patch("tool_center.bubblewrap.sys.platform", "linux"):
                 with patch("tool_center.bubblewrap.shutil.which", return_value="/usr/bin/bwrap"):
                     argv = build_bubblewrap_argv(["/usr/bin/python3", "-I", "-c", "print(1)"], workspace)
-            self.assertIn("--unshare-all", argv)
+            for required in ("--unshare-user", "--unshare-ipc", "--unshare-pid", "--unshare-net", "--unshare-uts"):
+                self.assertIn(required, argv)
             self.assertIn("--die-with-parent", argv)
             self.assertIn("--cap-drop", argv)
             self.assertIn("--tmpfs", argv)
-            self.assertEqual(argv[argv.index("--tmpfs") + 1], "/")
+            self.assertEqual(argv[argv.index("--tmpfs") + 1], "/tmp")
             self.assertIn("--bind", argv)
             self.assertIn(str(workspace.resolve()), argv)
             self.assertIn("/workspace", argv)
