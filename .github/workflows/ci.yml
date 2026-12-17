@@ -136,6 +136,37 @@ jobs:
           command -v bwrap
           bwrap --version
 
+      - name: Diagnose Python executable and dynamic loader
+        run: |
+          python - <<'PY'
+          import os
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          executable = Path(sys.executable)
+          resolved = executable.resolve(strict=True)
+          print("sys.executable:", executable)
+          print("resolved executable:", resolved)
+          print("sys.prefix:", sys.prefix)
+          print("sys.base_prefix:", sys.base_prefix)
+          print("executable exists:", resolved.exists())
+          print("executable mode:", oct(resolved.stat().st_mode))
+          for command in (["file", str(resolved)], ["ldd", str(resolved)]):
+              tool = shutil.which(command[0])
+              if tool:
+                  result = subprocess.run(command, capture_output=True, text=True)
+                  print("$", " ".join(command))
+                  print(result.stdout)
+                  print(result.stderr)
+          print("ELF interpreter:")
+          readelf = shutil.which("readelf")
+          if readelf:
+              result = subprocess.run([readelf, "-l", str(resolved)], capture_output=True, text=True)
+              print("\n".join(line for line in result.stdout.splitlines() if "interpreter" in line.lower()))
+          PY
+
       - name: Run fail-closed and OS-boundary tests
         run: |
           python -m compileall -q python_core/tool_center/sandbox.py python_core/tool_center/bubblewrap.py
