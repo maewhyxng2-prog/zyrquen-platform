@@ -200,8 +200,9 @@ def run_python_sandbox(
     isolation_mode: str = "restricted",
 ) -> dict[str, Any]:
     """
-    Execute AST-approved Python code in a fresh isolated directory (`python -I`)
-    with minimal environment and resource limits. Never grants access to DB or secrets.
+    Execute AST-approved Python code in a temporary workspace.
+    `restricted` preserves the legacy application-level runner; `hardened` requires
+    Bubblewrap and refuses to fall back when OS isolation is unavailable.
     """
     mode_error = _validate_isolation_mode(isolation_mode)
     if mode_error:
@@ -325,10 +326,8 @@ def run_workspace_unittest(
     isolation_mode: str = "restricted",
 ) -> dict[str, Any]:
     """
-    Execute real Python `unittest discover` inside an isolated temporary copy of `workspace_dir`:
-      - Pre-scans every .py file with `inspect_sandbox_code_policy`
-      - Runs `python -I -m unittest discover` in a clean temp directory (stripped env, rlimits)
-      - Returns real returncode, stdout, stderr, test count, and duration_ms.
+    Execute Python `unittest discover` inside a temporary copy of `workspace_dir`.
+    `isolation_mode="hardened"` requires Bubblewrap and fails closed if unavailable.
     """
     ws = Path(workspace_dir).resolve()
     if not ws.exists() or not ws.is_dir():
