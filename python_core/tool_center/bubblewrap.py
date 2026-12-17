@@ -90,11 +90,8 @@ def build_bubblewrap_argv(command: Sequence[str], workspace: Path) -> list[str]:
         if not any(executable.is_relative_to(Path(p)) for p in mounted if Path(p).is_dir()):
             _add_readonly_mount(argv, executable.parent, mounted)
 
-    # Dynamic loader cache is sufficient for normal CPython startup. Do not mount
-    # host /etc, home directories, credentials, sockets, Drive mounts or /var.
-    ld_cache = Path("/etc/ld.so.cache")
-    if ld_cache.is_file():
-        argv.extend(["--dir", "/etc", "--ro-bind", str(ld_cache), "/etc/ld.so.cache"])
+    # Keep /etc, home directories, credentials, sockets, Drive mounts and /var
+    # absent from the new root. The dynamic loader uses its standard search paths.
 
     argv.extend([
         "--proc", "/proc",
