@@ -2986,7 +2986,15 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     requireAuth,
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
-      const decision = req.body?.decision === 'reject' ? 'reject' : 'approve';
+      const rawDecision = req.body?.decision;
+      if (rawDecision !== 'approve' && rawDecision !== 'reject') {
+        res.status(400).json({
+          ok: false,
+          error: 'Decision must be either approve or reject.',
+        });
+        return;
+      }
+      const decision = rawDecision;
       const datasetId = req.body?.datasetId ? String(req.body.datasetId) : null;
       const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {
         action: 'workflow_decide',
@@ -2995,6 +3003,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           decision,
           admin_email: req.user!.email,
           admin_id: req.user!.id,
+          admin_role: req.user!.role,
           dataset_id: datasetId,
         },
       });
@@ -4308,7 +4317,15 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
       const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
-      const decision = body.decision === 'reject' ? 'reject' : 'approve';
+      const rawDecision = body.decision;
+      if (rawDecision !== 'approve' && rawDecision !== 'reject') {
+        res.status(400).json({
+          ok: false,
+          error: 'Decision must be either approve or reject.',
+        });
+        return;
+      }
+      const decision = rawDecision;
       const rawApprovalId = body.approvalId ?? body.approval_id ?? body.tier2ApprovalId ?? body.tier2_approval_id;
       const rawHmac = body.approvalHmac ?? body.approval_hmac ?? body.signatureHmac ?? body.signature_hmac;
       const rawExpectedDiff = body.expectedDiffSha256 ?? body.expected_diff_sha256 ?? body.diffSha256 ?? body.diff_sha256;
@@ -5249,7 +5266,12 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     requireAuth,
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
-      const decision = req.body?.decision === 'reject' ? 'reject' : 'approve';
+      const rawDecision = req.body?.decision;
+      if (rawDecision !== 'approve' && rawDecision !== 'reject') {
+        res.status(400).json({ ok: false, status: 'BLOCKED', error: "decision must be 'approve' or 'reject'." });
+        return;
+      }
+      const decision = rawDecision;
       const result = await runPythonScript<{ ok: boolean; error?: string; status?: string }>(
         'db_bridge.py',
         {
@@ -5275,7 +5297,12 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
       const proposalId = String(req.params.id || '').trim().slice(0, 64);
-      const decision = req.body?.decision === 'approve' ? 'approve' : 'reject';
+      const rawDecision = req.body?.decision;
+      if (rawDecision !== 'approve' && rawDecision !== 'reject') {
+        res.status(400).json({ ok: false, status: 'BLOCKED', error: "decision must be 'approve' or 'reject'." });
+        return;
+      }
+      const decision = rawDecision;
       const reason = req.body?.reason ? String(req.body.reason).trim().slice(0, 240) : undefined;
       const result = await runPythonScript<{ ok: boolean; error?: string; status?: string }>(
         'db_bridge.py',

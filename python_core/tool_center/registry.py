@@ -651,6 +651,8 @@ class ToolCenterRegistry:
             return {"ok": False, "error": "Tool Center invocation not found"}
         if row["status"] != "PENDING_APPROVAL":
             return {"ok": False, "error": "Tool Center invocation is not pending approval"}
+        if decision not in {"approve", "reject"}:
+            return {"ok": False, "status": "BLOCKED", "error": "Decision must be 'approve' or 'reject'."}
 
         if decision == "reject":
             with conn:

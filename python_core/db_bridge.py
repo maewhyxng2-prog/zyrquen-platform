@@ -1584,8 +1584,16 @@ def handle_action(action: str, payload: dict) -> dict:
         return {"ok": True, "reasoning_trace": rec}
 
     if action == "workflow_decide":
+        decision = str(payload.get("decision", "")).strip()
+        admin_role = str(payload.get("admin_role", "")).strip().lower()
+        if decision not in {"approve", "reject"}:
+            conn.close()
+            return {"ok": False, "error": "Invalid workflow decision"}
+        if admin_role != "admin":
+            conn.close()
+            return {"ok": False, "error": "Administrator role required"}
+
         run_id = str(payload["run_id"])
-        decision = str(payload["decision"])
         admin_email = str(payload["admin_email"])
         admin_id = str(payload["admin_id"])
         run = conn.execute("SELECT * FROM workflow_runs WHERE id=?", (run_id,)).fetchone()
@@ -2606,7 +2614,7 @@ def handle_action(action: str, payload: dict) -> dict:
         res = reg.decide_invocation(
             conn,
             invocation_id=str(payload.get("invocation_id", "")).strip(),
-            decision=str(payload.get("decision", "reject")),
+            decision=str(payload.get("decision") or ""),
             admin_email=str(payload.get("admin_email", "admin")),
             data_dir=DATA_DIR,
         )
@@ -2631,7 +2639,7 @@ def handle_action(action: str, payload: dict) -> dict:
         res = decide_improvement_proposal(
             conn,
             proposal_id=str(payload.get("proposal_id", "")).strip(),
-            decision=str(payload.get("decision", "reject")),
+            decision=str(payload.get("decision") or ""),
             admin_email=str(payload.get("admin_email", "admin")),
             admin_id=str(payload.get("admin_id", "admin")),
             reason=payload.get("reason"),
