@@ -112,9 +112,69 @@ jobs:
           path: maintainer-audit-report.json
           retention-days: 7
 
+  hardened-sandbox:
+    name: Linux Bubblewrap Isolation Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+
+      - name: Verify Bubblewrap runtime
+        run: |
+          command -v bwrap
+          bwrap --version
+
+      - name: Diagnose Python executable and dynamic loader
+        run: |
+          python - <<'PY'
+          import os
+          import shutil
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          executable = Path(sys.executable)
+          resolved = executable.resolve(strict=True)
+          print("sys.executable:", executable)
+          print("resolved executable:", resolved)
+          print("sys.prefix:", sys.prefix)
+          print("sys.base_prefix:", sys.base_prefix)
+          print("executable exists:", resolved.exists())
+          print("executable mode:", oct(resolved.stat().st_mode))
+          for command in (["file", str(resolved)], ["ldd", str(resolved)]):
+              tool = shutil.which(command[0])
+              if tool:
+                  result = subprocess.run(command, capture_output=True, text=True)
+                  print("$", " ".join(command))
+                  print(result.stdout)
+                  print(result.stderr)
+          print("ELF interpreter:")
+          readelf = shutil.which("readelf")
+          if readelf:
+              result = subprocess.run([readelf, "-l", str(resolved)], capture_output=True, text=True)
+              print("\n".join(line for line in result.stdout.splitlines() if "interpreter" in line.lower()))
+          PY
+
+      - name: Run fail-closed and OS-boundary tests
+        run: |
+          python -m compileall -q python_core/tool_center/sandbox.py python_core/tool_center/bubblewrap.py
+          python -m unittest python_core/tests/test_sandbox_bubblewrap.py -v
+
   ci-summary-status:
     name: CI Summary Status Check
-    needs: [lint-and-vitest, maintainer-gate-audit]
+    needs: [lint-and-vitest, maintainer-gate-audit, hardened-sandbox]
     if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -130,7 +190,8 @@ jobs:
           script: |
             const lintStatus = '${{ needs.lint-and-vitest.result }}';
             const auditStatus = '${{ needs.maintainer-gate-audit.result }}';
-            const allPassed = lintStatus === 'success' && auditStatus === 'success';
+            const hardenedStatus = '${{ needs.hardened-sandbox.result }}';
+            const allPassed = lintStatus === 'success' && auditStatus === 'success' && hardenedStatus === 'success';
             const state = allPassed ? 'success' : 'failure';
             const sha = context.payload.pull_request.head.sha;
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
@@ -143,7 +204,7 @@ jobs:
               context: 'ZYRQUEN / CI Summary',
               description: allPassed
                 ? 'Lint, Typecheck, Vitest & Maintainer policy passed'
-                : `Checks failed (lint/vitest: ${lintStatus}, policy: ${auditStatus})`,
+                : `Checks failed (lint/vitest: ${lintStatus}, policy: ${auditStatus}, hardened sandbox: ${hardenedStatus})`,
               target_url: runUrl,
             });
 
@@ -154,6 +215,7 @@ jobs:
               '',
               `- **Web Lint, Typecheck & Vitest**: \`${lintStatus}\``,
               `- **Maintainer Policy & Native-Only Check**: \`${auditStatus}\``,
+              `- **Linux Bubblewrap Isolation**: \`${hardenedStatus}\``,
               `- **CI Result**: \`${state.toUpperCase()}\``,
               '- **Codex Review**: tracked separately by the ZYRQUEN Maintainer PR Review workflow.',
               `- **Workflow Run**: [View logs](${runUrl})`,
@@ -187,5 +249,5 @@ jobs:
             }
 
             if (!allPassed) {
-              core.setFailed(`PR checks failed (lint-and-vitest=${lintStatus}, maintainer-gate-audit=${auditStatus}).`);
+              core.setFailed(`PR checks failed (lint-and-vitest=${lintStatus}, maintainer-gate-audit=${auditStatus}, hardened-sandbox=${hardenedStatus}).`);
             }

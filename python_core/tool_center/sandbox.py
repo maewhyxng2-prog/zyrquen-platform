@@ -22,6 +22,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .bubblewrap import BubblewrapUnavailable, build_bubblewrap_argv, bubblewrap_available
+
 from .legacy_compat import (
     PROHIBITED_PYTHON_DOTTED_PREFIXES,
     PROHIBITED_PYTHON_LLM_MODULES,
@@ -153,6 +155,41 @@ def _build_preexec_limiter(cpu_seconds: int, max_mem_mb: int, max_fsize_bytes: i
     return _limit
 
 
+def _hardened_unavailable_result(reason: str) -> dict[str, Any]:
+    return {
+        "ok": False,
+        "status": "BLOCKED",
+        "error_code": reason,
+        "sandbox_isolated": False,
+        "os_sandboxed": False,
+        "isolation_level": "unavailable",
+        "timed_out": False,
+        "returncode": None,
+        "stdout": "",
+        "stderr": f"Hardened execution refused: {reason}. No fallback to restricted mode was attempted.",
+        "violations": [],
+        "duration_ms": 0.0,
+        "external_models_used": False,
+    }
+
+
+def _validate_isolation_mode(isolation_mode: str) -> str | None:
+    if isolation_mode not in {"restricted", "hardened"}:
+        return "INVALID_ISOLATION_MODE"
+    if isolation_mode == "hardened":
+        if not sys.platform.startswith("linux"):
+            return "HARDENED_MODE_REQUIRES_LINUX"
+        if not bubblewrap_available():
+            return "BUBBLEWRAP_UNAVAILABLE"
+    return None
+
+
+def _execution_command(command: list[str], workspace: Path, isolation_mode: str) -> list[str]:
+    if isolation_mode == "restricted":
+        return command
+    return build_bubblewrap_argv(command, workspace)
+
+
 def run_python_sandbox(
     source: str,
     *,
@@ -160,17 +197,25 @@ def run_python_sandbox(
     timeout_s: float = 3.0,
     max_memory_mb: int = 256,
     max_output_chars: int = 8192,
+    isolation_mode: str = "restricted",
 ) -> dict[str, Any]:
     """
-    Execute AST-approved Python code in a fresh isolated directory (`python -I`)
-    with minimal environment and resource limits. Never grants access to DB or secrets.
+    Execute AST-approved Python code in a temporary workspace.
+    `restricted` preserves the legacy application-level runner; `hardened` requires
+    Bubblewrap and refuses to fall back when OS isolation is unavailable.
     """
+    mode_error = _validate_isolation_mode(isolation_mode)
+    if mode_error:
+        return _hardened_unavailable_result(mode_error)
+
     policy = inspect_sandbox_code_policy(source)
     if not policy["ok"]:
         return {
             "ok": False,
             "status": "BLOCKED",
-            "sandbox_isolated": True,
+            "sandbox_isolated": isolation_mode == "restricted",
+            "os_sandboxed": False,
+            "isolation_level": "restricted_python" if isolation_mode == "restricted" else "not_started",
             "timed_out": False,
             "returncode": None,
             "stdout": "",
@@ -221,8 +266,16 @@ def run_python_sandbox(
         )
 
         try:
+            # Hardened mode bind-mounts tmp_path at /workspace and creates a
+            # fresh /tmp inside the namespace. The host temporary path is
+            # therefore not visible to the child; address the harness through
+            # its in-namespace mount point instead.
+            harness_arg = "sandbox_entry.py" if isolation_mode == "hardened" else str(harness)
+            command = _execution_command(
+                [sys.executable, "-I", harness_arg], tmp_path, isolation_mode
+            )
             proc = subprocess.run(
-                [sys.executable, "-I", str(harness)],
+                command,
                 cwd=str(tmp_path),
                 env=clean_env,
                 capture_output=True,
@@ -234,10 +287,13 @@ def run_python_sandbox(
             stdout = (proc.stdout or "")[:max_output_chars]
             stderr = (proc.stderr or "")[:max_output_chars]
             ok = proc.returncode == 0
+            isolation_failed = isolation_mode == "hardened" and stderr.strip().startswith("bwrap:")
             return {
-                "ok": ok,
-                "status": "COMPLETED" if ok else "FAILED",
-                "sandbox_isolated": True,
+                "ok": ok and not isolation_failed,
+                "status": "ISOLATION_FAILED" if isolation_failed else ("COMPLETED" if ok else "FAILED"),
+                "sandbox_isolated": not isolation_failed,
+                "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
+                "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "stdout": stdout.strip(),
@@ -246,6 +302,9 @@ def run_python_sandbox(
                 "duration_ms": duration_ms,
                 "external_models_used": False,
             }
+        except (BubblewrapUnavailable, FileNotFoundError) as exc:
+            reason = "BUBBLEWRAP_UNAVAILABLE" if isinstance(exc, FileNotFoundError) else str(exc)
+            return _hardened_unavailable_result(reason)
         except subprocess.TimeoutExpired as exc:
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
             return {
@@ -253,6 +312,8 @@ def run_python_sandbox(
                 "status": "FAILED",
                 "error_code": "TIMEOUT",
                 "sandbox_isolated": True,
+                "os_sandboxed": isolation_mode == "hardened",
+                "isolation_level": "os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python",
                 "timed_out": True,
                 "returncode": None,
                 "stdout": (exc.stdout or "")[:max_output_chars] if isinstance(exc.stdout, str) else "",
@@ -270,12 +331,11 @@ def run_workspace_unittest(
     timeout_s: float = 6.0,
     max_memory_mb: int = 256,
     max_output_chars: int = 12_000,
+    isolation_mode: str = "restricted",
 ) -> dict[str, Any]:
     """
-    Execute real Python `unittest discover` inside an isolated temporary copy of `workspace_dir`:
-      - Pre-scans every .py file with `inspect_sandbox_code_policy`
-      - Runs `python -I -m unittest discover` in a clean temp directory (stripped env, rlimits)
-      - Returns real returncode, stdout, stderr, test count, and duration_ms.
+    Execute Python `unittest discover` inside a temporary copy of `workspace_dir`.
+    `isolation_mode="hardened"` requires Bubblewrap and fails closed if unavailable.
     """
     ws = Path(workspace_dir).resolve()
     if not ws.exists() or not ws.is_dir():
@@ -289,6 +349,12 @@ def run_workspace_unittest(
             "sandbox_isolated": True,
             "external_models_used": False,
         }
+
+    mode_error = _validate_isolation_mode(isolation_mode)
+    if mode_error:
+        result = _hardened_unavailable_result(mode_error)
+        result.update({"tests_run": 0})
+        return result
 
     def _is_ignored(path: Path) -> bool:
         try:
@@ -370,8 +436,13 @@ def run_workspace_unittest(
             max_fsize_bytes=512 * 1024,
         )
         try:
-            proc = subprocess.run(
+            command = _execution_command(
                 [sys.executable, "-I", "-m", "unittest", "discover", "-s", ".", "-p", pattern, "-v"],
+                tmp_ws,
+                isolation_mode,
+            )
+            proc = subprocess.run(
+                command,
                 cwd=str(tmp_ws),
                 env=clean_env,
                 capture_output=True,
@@ -388,10 +459,13 @@ def run_workspace_unittest(
             m_run = _re.search(r"Ran\s+(\d+)\s+tests?", combined)
             tests_run = int(m_run.group(1)) if m_run else 0
             ok = proc.returncode == 0 and tests_run > 0
+            isolation_failed = isolation_mode == "hardened" and stderr.strip().startswith("bwrap:")
             return {
-                "ok": ok,
-                "status": "COMPLETED" if ok else "FAILED",
-                "sandbox_isolated": True,
+                "ok": ok and not isolation_failed,
+                "status": "ISOLATION_FAILED" if isolation_failed else ("COMPLETED" if ok else "FAILED"),
+                "sandbox_isolated": not isolation_failed,
+                "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
+                "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "tests_run": tests_run,
@@ -407,6 +481,8 @@ def run_workspace_unittest(
                 "status": "FAILED",
                 "error_code": "TIMEOUT",
                 "sandbox_isolated": True,
+                "os_sandboxed": isolation_mode == "hardened",
+                "isolation_level": "os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python",
                 "timed_out": True,
                 "returncode": None,
                 "tests_run": 0,
