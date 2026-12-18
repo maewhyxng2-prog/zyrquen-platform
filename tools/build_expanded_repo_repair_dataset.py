@@ -58,23 +58,43 @@ def _make_repair_record(
     patched_code: str,
     test_code: str,
     kind: str = "repo_repair",
-) -> Dict[str, str]:
+) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    text = f"FIX: {file_sym} | CAUSE: {cause}\n{patched_code.rstrip()}\n# TEST: {test_code} -> PASS\n"
+    instruction = f"{file_sym} | {cause}"
+    text = "\n".join(
+        [
+            "TASK:",
+            instruction,
+            "BUG:",
+            buggy_code.rstrip(),
+            "FIX:",
+            patched_code.rstrip(),
+            "TEST:",
+            test_code.strip(),
+        ]
+    )
     encoded_len = len(text.encode("utf-8"))
     if encoded_len > MAX_RECORD_UTF8_BYTES:
-        raise ValueError(f"Record {rec_id} exceeds {MAX_RECORD_UTF8_BYTES} bytes ({encoded_len}): {text!r}")
-    # Ensure the code body (without comment header) is valid Python AST
-    code_body = text.split("\n", 1)[1]
-    ast.parse(code_body)
-    return {"id": rec_id, "kind": kind, "cause": cause, "text": text}
+        raise ValueError(
+            f"Record {rec_id} exceeds {MAX_RECORD_UTF8_BYTES} bytes ({encoded_len}): {text!r}"
+        )
+    return {
+        "id": rec_id,
+        "kind": kind,
+        "cause": cause,
+        "instruction": instruction,
+        "buggy_code": buggy_code.rstrip(),
+        "fixed_code": patched_code.rstrip(),
+        "test_code": test_code.strip(),
+        "text": text,
+    }
 
 
 def _make_completion_record(
     rec_id: str,
     code: str,
     test_code: str,
-) -> Dict[str, str]:
+) -> Dict[str, Any]:
     _verify_patch_and_test(None, code, test_code)
     norm_code = code.rstrip() + "\n"
     encoded_len = len(norm_code.encode("utf-8"))
@@ -83,9 +103,9 @@ def _make_completion_record(
     return {"id": rec_id, "kind": "coding_completion", "cause": "none", "text": norm_code}
 
 
-def build_expanded_records() -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
-    train_records: List[Dict[str, str]] = []
-    val_records: List[Dict[str, str]] = []
+def build_expanded_records() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    train_records: List[Dict[str, Any]] = []
+    val_records: List[Dict[str, Any]] = []
 
     # ------------------------------------------------------------------
     # 1. Include existing clean scaled coding repair records (verified)
