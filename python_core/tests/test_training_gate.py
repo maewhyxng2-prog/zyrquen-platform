@@ -1,5 +1,4 @@
 """Tier-2 training gate: no valid single-use scoped HMAC ticket -> training must not start."""
-import json
 import sys
 import tempfile
 import unittest
@@ -89,12 +88,12 @@ class GateTests(unittest.TestCase):
         aid = self.ticket(tg.training_scope(self.sha))
         argv = ["--data", str(self.data), "--out", str(self.dir / "out"),
                 "--approval-id", aid, "--approval-db", str(self.db)]
-        with mock.patch.dict("os.environ", {tg.SECRET_ENV: SECRET}), \
+        with mock.patch.object(tg, "load_approval_secret", return_value=SECRET), \
                 mock.patch.object(rot, "run_real_only_training", return_value={"ok": True}) as m:
             self.assertEqual(rot.main(argv), 0)
             m.assert_called_once()
             m.reset_mock()
-            self.assertEqual(rot.main(argv), 2)  # ticket already consumed
+            self.assertEqual(rot.main(argv), 2)
             m.assert_not_called()
 
 
