@@ -197,8 +197,8 @@ def _extract_text_entry(item: Any) -> Optional[str]:
     if isinstance(item, str):
         return item if item.strip() else None
     if isinstance(item, dict):
-        # Preserve the complete supervised pair for repository-repair examples.
-        # Using only "instruction" drops the buggy and corrected code targets.
+        # Preserve the full repair supervision pair through the same text path
+        # consumed by train_steps: task + buggy source + fixed source + test.
         instruction = item.get("instruction")
         buggy_code = item.get("buggy_code")
         fixed_code = item.get("fixed_code")
@@ -207,25 +207,23 @@ def _extract_text_entry(item: Any) -> Optional[str]:
             for value in (instruction, buggy_code, fixed_code)
         ):
             parts = [
-                "### TASK",
+                "TASK:",
                 instruction.strip(),
-                "### BUGGY_CODE",
+                "BUG:",
                 buggy_code.strip(),
-                "### FIXED_CODE",
+                "FIX:",
                 fixed_code.strip(),
             ]
-            test_vals = item.get("test_vals")
-            if isinstance(test_vals, list):
-                parts.extend(
-                    [
-                        "### TEST_CASES",
-                        json.dumps(
-                            test_vals,
-                            ensure_ascii=False,
-                            separators=(",", ":"),
-                        ),
-                    ]
-                )
+            test_code = item.get("test_code")
+            if isinstance(test_code, str) and test_code.strip():
+                parts.extend(["TEST:", test_code.strip()])
+            else:
+                test_vals = item.get("test_vals")
+                if isinstance(test_vals, list) and test_vals:
+                    parts.extend([
+                        "TEST:",
+                        json.dumps(test_vals, ensure_ascii=False, separators=(",", ":")),
+                    ])
             return "\n".join(parts)
 
         for key in ("full_text", "text", "content"):
