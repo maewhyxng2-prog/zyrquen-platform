@@ -207,16 +207,13 @@ def _extract_text_entry(item: Any) -> Optional[str]:
             for value in (instruction, buggy_code, fixed_code)
         ):
             parts = [
-                "T",
-                instruction.strip(),
-                "B",
-                buggy_code.strip(),
-                "F",
-                fixed_code.strip(),
+                f"T{instruction.strip()}",
+                f"B{buggy_code.strip()}",
+                f"F{fixed_code.strip()}",
             ]
             test_code = item.get("test_code")
             if isinstance(test_code, str) and test_code.strip():
-                parts.extend(["X", test_code.strip()])
+                parts.append(f"X{test_code.strip()}")
             else:
                 test_vals = item.get("test_vals")
                 if isinstance(test_vals, list) and test_vals:
