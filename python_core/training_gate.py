@@ -1,15 +1,13 @@
 """Fail-closed Tier-2 gate for training entry points.
 
 Training may start only with a valid, approved, unexpired, HMAC-signed, single-use
-`training.execute` ticket whose scope is exactly bound to the dataset SHA-256 (and
-optionally a base checkpoint SHA-256). Wildcard scopes are rejected. The ticket is
-consumed (single use) only after every check passes. Nothing here issues tickets.
+training.execute ticket whose scope is exactly bound to the dataset SHA-256 and
+optionally a base checkpoint SHA-256. Nothing here issues tickets.
 """
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Optional
@@ -22,6 +20,10 @@ from apps.core.workflow import (  # noqa: E402
     ApprovalViolationError,
     WorkflowGovernance,
     WorkflowStore,
+)
+from python_core.approval_secret import (  # noqa: E402
+    ApprovalSecretUnavailable,
+    load_approval_secret,
 )
 
 ACTION = "training.execute"
@@ -56,7 +58,10 @@ def require_training_authorization(
         raise ApprovalViolationError("BLOCKED: training requires a Tier-2 training.execute approval id.")
     if not store_db or not Path(store_db).is_file():
         raise ApprovalViolationError("BLOCKED: approval store database not found.")
-    sec = (secret if secret is not None else os.environ.get(SECRET_ENV, "")).strip()
+    try:
+        sec = secret.strip() if secret is not None else load_approval_secret()
+    except ApprovalSecretUnavailable as exc:
+        raise ApprovalViolationError(str(exc)) from exc
     try:
         gov = WorkflowGovernance(WorkflowStore(Path(store_db)), secret=sec, require_explicit_secret=True)
     except ValueError as exc:
@@ -65,7 +70,7 @@ def require_training_authorization(
     row = gov.store.get_approval(str(approval_id).strip())
     if row is None:
         raise ApprovalViolationError(f"BLOCKED: approval not found: {approval_id}")
-    if str(row.get("scope") or "").strip() != expected:  # exact match: no wildcard, no prefix
+    if str(row.get("scope") or "").strip() != expected:
         raise ApprovalViolationError("BLOCKED: approval scope is not exactly bound to this dataset/checkpoint SHA-256.")
     return gov.verify_and_consume_by_id(
         str(approval_id).strip(), expected_action_type=ACTION, expected_scope=expected
@@ -80,7 +85,7 @@ def gate_or_block(
     base_checkpoint_sha256: Optional[str] = None,
     secret: Optional[str] = None,
 ) -> Optional[int]:
-    """CLI helper: return None when authorized (ticket consumed), else print BLOCKED JSON and return 2."""
+    """Return None when authorized; otherwise print BLOCKED JSON and return 2."""
     try:
         if not data_path or not Path(data_path).is_file():
             raise ApprovalViolationError(f"BLOCKED: training data file not found: {data_path}")
