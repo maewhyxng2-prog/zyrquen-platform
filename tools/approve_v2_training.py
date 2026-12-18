@@ -77,7 +77,7 @@ def main() -> int:
         typed = args.confirm.strip()
     else:
         try:
-            typed = input("\\nOwner confirmation (exact text): ").strip()
+            typed = input("\nOwner confirmation (exact text): ").strip()
         except EOFError:
             raise SystemExit("BLOCKED: provide --confirm in non-interactive environments.")
     if typed != confirmation:
