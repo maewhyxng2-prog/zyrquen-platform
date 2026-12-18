@@ -71,4 +71,14 @@ jobs:
             --durations=20 \
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
+            --junitxml=pytest-report.xml \
             -v
+
+      - name: Upload pytest report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: pytest-report.xml
+          if-no-files-found: warn
+          retention-days: 14
