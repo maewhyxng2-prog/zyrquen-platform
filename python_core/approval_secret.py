@@ -1,4 +1,4 @@
-"Persistent Tier-2 approval secret loader backed by Google Secret Manager.
+"""Persistent Tier-2 approval secret loader backed by Google Secret Manager.
 
 The secret is provisioned once by tools/setup_v2_approval_secret.py and then
 retrieved by both the approval issuer and training gate. No environment fallback,
