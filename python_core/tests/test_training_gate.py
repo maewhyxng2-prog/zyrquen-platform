@@ -31,7 +31,7 @@ class GateTests(unittest.TestCase):
                                        trigger_payload={}, steps=[STEP.to_dict()], requested_by_user_id="r")
         self.run_id = run["id"]
         self.data = self.dir / "data.jsonl"
-        self.data.write_text('{"code": "x=1", "label": 0}\\n', encoding="utf-8")
+        self.data.write_text('{"code": "x=1", "label": 0}\n', encoding="utf-8")
         self.sha = tg.sha256_file(self.data)
 
     def ticket(self, scope, approve=True):
