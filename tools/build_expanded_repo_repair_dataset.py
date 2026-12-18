@@ -60,17 +60,13 @@ def _make_repair_record(
     kind: str = "repo_repair",
 ) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    instruction = f"{file_sym}:{cause.replace('_unguarded', '')}"
+    instruction = f"{file_sym.replace('.py::', ':')}:{cause.replace('_unguarded', '')}"
     text = "\n".join(
         [
-            "T",
-            instruction,
-            "B",
-            buggy_code.rstrip(),
-            "F",
-            patched_code.rstrip(),
-            "X",
-            test_code.strip(),
+            f"T{instruction}",
+            f"B{buggy_code.rstrip()}",
+            f"F{patched_code.rstrip()}",
+            f"X{test_code.strip()}",
         ]
     )
     encoded_len = len(text.encode("utf-8"))
