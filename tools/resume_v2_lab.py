@@ -217,10 +217,9 @@ def _extract_text_entry(item: Any) -> Optional[str]:
             else:
                 test_vals = item.get("test_vals")
                 if isinstance(test_vals, list) and test_vals:
-                    parts.extend([
-                        "X",
-                        json.dumps(test_vals, ensure_ascii=False, separators=(",", ":")),
-                    ])
+                    parts.append(
+                        f"X{json.dumps(test_vals, ensure_ascii=False, separators=(',', ':'))}"
+                    )
             return "\n".join(parts)
 
         for key in ("full_text", "text", "content"):
