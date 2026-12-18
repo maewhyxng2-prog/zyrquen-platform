@@ -1,8 +1,8 @@
-"""Persistent Tier-2 approval secret loader backed by Google Secret Manager.
+"Persistent Tier-2 approval secret loader backed by Google Secret Manager.
 
 The secret is provisioned once by tools/setup_v2_approval_secret.py and then
-retrieved by both the approval issuer and training gate. No ephemeral fallback
-or automatic key generation is permitted at runtime.
+retrieved by both the approval issuer and training gate. No environment fallback,
+ephemeral fallback, or automatic key generation is permitted at runtime.
 """
 from __future__ import annotations
 
@@ -41,10 +41,7 @@ def _secret_resource() -> str:
 
 @lru_cache(maxsize=1)
 def load_approval_secret() -> str:
-    """Load the same durable secret on every runtime; never create or rotate it."""
-    env_secret = os.environ.get("ZYRQUEN_APPROVAL_SECRET", "").strip()
-    if env_secret:
-        return env_secret
+    """Load the durable secret from Secret Manager; never create or rotate it."""
     resource = _secret_resource()
     try:
         from google.cloud import secretmanager
@@ -59,7 +56,6 @@ def load_approval_secret() -> str:
         response = client.access_secret_version(request={"name": resource})
         secret = response.payload.data.decode("utf-8").strip()
     except Exception as exc:
-        # Do not expose provider response payloads or secret material.
         raise ApprovalSecretUnavailable(
             "BLOCKED: unable to access the persistent ZYRQUEN approval secret "
             "in Google Secret Manager. Check ADC authentication, project, API, "
