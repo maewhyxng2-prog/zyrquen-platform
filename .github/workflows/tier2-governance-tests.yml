@@ -1,0 +1,55 @@
+name: Tier-2 Governance Gate
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "python_core/**"
+      - ".github/workflows/tier2-governance-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tier2-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tier2-gate:
+    name: Tier-2 & Checkpoint Verify Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/python_core
+      PYTHON_DOTENV_DISABLED: "1"
+      ZYRQUEN_ENV: unit_test
+      DATABASE_URL: "sqlite:///:memory:"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-coding-dataset.txt"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+          if [ -f requirements-coding-dataset.txt ]; then pip install -r requirements-coding-dataset.txt; fi
+
+      - name: Run Tier-2 / checkpoint verification tests
+        run: |
+          python -m pytest \
+            python_core/tests/test_v2_resume_bridge.py \
+            python_core/tests/test_verify_checkpoint_dir.py \
+            python_core/tests/test_verify_checkpoints.py \
+            python_core/tests/test_zyrquen_ael_experiment.py \
+            --durations=10 \
+            -v
