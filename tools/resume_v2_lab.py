@@ -207,21 +207,21 @@ def _extract_text_entry(item: Any) -> Optional[str]:
             for value in (instruction, buggy_code, fixed_code)
         ):
             parts = [
-                "T:",
+                "T",
                 instruction.strip(),
-                "B:",
+                "B",
                 buggy_code.strip(),
-                "F:",
+                "F",
                 fixed_code.strip(),
             ]
             test_code = item.get("test_code")
             if isinstance(test_code, str) and test_code.strip():
-                parts.extend(["X:", test_code.strip()])
+                parts.extend(["X", test_code.strip()])
             else:
                 test_vals = item.get("test_vals")
                 if isinstance(test_vals, list) and test_vals:
                     parts.extend([
-                        "X:",
+                        "X",
                         json.dumps(test_vals, ensure_ascii=False, separators=(",", ":")),
                     ])
             return "\n".join(parts)
