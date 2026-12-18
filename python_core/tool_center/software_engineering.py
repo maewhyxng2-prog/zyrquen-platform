@@ -581,7 +581,7 @@ def _collect_diagnosis_findings(
                     f"{indent}    return 0.0\n"
                     f"{indent}return {num_var} / {den_var}"
                 )
-                fixed = src.replace(m_div.group(0), guard_err if expects_value_error else guard_err, 1)
+                fixed = src.replace(m_div.group(0), guard_err if expects_value_error else guard_zero, 1)
                 alt_fixed = src.replace(m_div.group(0), guard_zero, 1)
                 if alt_fixed != src and validator.validate(alt_fixed).get("status") == "valid":
                     extra_candidates.append({
@@ -615,7 +615,7 @@ def _collect_diagnosis_findings(
                     guard_block = (
                         f"{indent}if not {seq_var}:\n"
                         + (
-                            f"{indent}    return 0.0\n"
+                            f"{indent}    raise ValueError('input collection must not be empty')\n"
                             f"{indent}{lhs_var} = {num_expr} / len({seq_var})\n"
                             if expects_value_error
                             else (
@@ -641,11 +641,19 @@ def _collect_diagnosis_findings(
                 )
                 if m_assign_den:
                     indent, lhs_var, num_expr, den_var = m_assign_den.groups()
-                    guard_block = (
-                        f"{indent}if {den_var} == 0:\n"
-                        f"{indent}    raise ValueError('divisor must be non-zero')\n"
-                        f"{indent}{lhs_var} = {num_expr} / {den_var}\n"
-                    )
+                    if expects_value_error:
+                        guard_block = (
+                            f"{indent}if {den_var} == 0:\n"
+                            f"{indent}    raise ValueError('divisor must be non-zero')\n"
+                            f"{indent}{lhs_var} = {num_expr} / {den_var}\n"
+                        )
+                    else:
+                        guard_block = (
+                            f"{indent}if {den_var} == 0:\n"
+                            f"{indent}    {lhs_var} = 0.0\n"
+                            f"{indent}else:\n"
+                            f"{indent}    {lhs_var} = {num_expr} / {den_var}\n"
+                        )
                     candidate = "".join(file_lines[: t_ln - 1] + [guard_block] + file_lines[t_ln:])
                     if validator.validate(candidate).get("status") == "valid":
                         return _ret({
