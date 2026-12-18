@@ -32,6 +32,33 @@ from v2.zyrquen_v2_trainer import detect_task_leakage  # noqa: E402
 
 MAX_RECORD_UTF8_BYTES = 240
 
+_COMPACT_CAUSE = {
+    "missing_import": "import",
+    "zero_division_unguarded": "div0",
+    "key_error_unguarded": "key",
+    "index_error_empty": "idx0",
+    "none_unguarded": "none",
+    "type_error_coerce": "type",
+    "kwarg_mismatch": "kwarg",
+    "attribute_typo": "attr",
+    "sort_order": "sort",
+    "missing_dedup": "dedup",
+    "missing_empty_guard": "empty",
+    "off_by_one": "off1",
+    "sign_inversion": "sign",
+    "wrong_filter": "filter",
+    "wrong_comparator": "cmp",
+    "operator_precedence": "prec",
+    "wrong_reduce": "reduce",
+    "wrong_init": "init",
+    "stub_return": "stub",
+}
+
+
+def _compact_cause_label(cause: str) -> str:
+    return _COMPACT_CAUSE.get(cause, cause.replace("_unguarded", ""))
+
+
 
 def _verify_patch_and_test(buggy_code: str | None, patched_code: str, test_code: str) -> None:
     ast.parse(patched_code)
@@ -60,7 +87,7 @@ def _make_repair_record(
     kind: str = "repo_repair",
 ) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    instruction = f"{file_sym.replace('.py::', ':')}:{cause.replace('_unguarded', '')}"
+    instruction = f"{file_sym.replace('.py::', ':')}:{_compact_cause_label(cause)}"
     text = "\n".join(
         [
             f"T{instruction}",
