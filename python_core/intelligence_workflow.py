@@ -3611,9 +3611,17 @@ def _approve_repository_patch(
 
 
 def approve_intelligence_run(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
+    raw_decision = payload.get("decision")
+    if not isinstance(raw_decision, str) or raw_decision not in {"approve", "reject"}:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "error": "Invalid workflow decision.",
+        }
+
+    decision = raw_decision
     init_workflow_intelligence_schema(conn)
     run_id = str(payload.get("run_id") or "").strip()
-    decision = str(payload.get("decision") or "reject").strip().lower()
     admin_id = str(payload.get("admin_id") or "")
     admin_email = str(payload.get("admin_email") or "admin")
     user_role = str(payload.get("user_role") or "user").lower()

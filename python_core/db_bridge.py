@@ -2614,7 +2614,7 @@ def handle_action(action: str, payload: dict) -> dict:
         res = reg.decide_invocation(
             conn,
             invocation_id=str(payload.get("invocation_id", "")).strip(),
-            decision=str(payload.get("decision", "reject")),
+            decision=str(payload.get("decision") or ""),
             admin_email=str(payload.get("admin_email", "admin")),
             data_dir=DATA_DIR,
         )
@@ -2639,7 +2639,7 @@ def handle_action(action: str, payload: dict) -> dict:
         res = decide_improvement_proposal(
             conn,
             proposal_id=str(payload.get("proposal_id", "")).strip(),
-            decision=str(payload.get("decision", "reject")),
+            decision=str(payload.get("decision") or ""),
             admin_email=str(payload.get("admin_email", "admin")),
             admin_id=str(payload.get("admin_id", "admin")),
             reason=payload.get("reason"),
