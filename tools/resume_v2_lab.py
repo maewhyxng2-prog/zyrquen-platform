@@ -197,19 +197,48 @@ def _extract_text_entry(item: Any) -> Optional[str]:
     if isinstance(item, str):
         return item if item.strip() else None
     if isinstance(item, dict):
+        # Preserve the complete supervised pair for repository-repair examples.
+        # Using only "instruction" drops the buggy and corrected code targets.
+        instruction = item.get("instruction")
+        buggy_code = item.get("buggy_code")
+        fixed_code = item.get("fixed_code")
+        if all(
+            isinstance(value, str) and value.strip()
+            for value in (instruction, buggy_code, fixed_code)
+        ):
+            parts = [
+                "### TASK",
+                instruction.strip(),
+                "### BUGGY_CODE",
+                buggy_code.strip(),
+                "### FIXED_CODE",
+                fixed_code.strip(),
+            ]
+            test_vals = item.get("test_vals")
+            if isinstance(test_vals, list):
+                parts.extend(
+                    [
+                        "### TEST_CASES",
+                        json.dumps(
+                            test_vals,
+                            ensure_ascii=False,
+                            separators=(",", ":"),
+                        ),
+                    ]
+                )
+            return "\n".join(parts)
+
         for key in ("full_text", "text", "content"):
             val = item.get(key)
             if isinstance(val, str) and val.strip():
                 return val
-        prompt = item.get("input") or item.get("prompt") or item.get("instruction")
+        prompt = item.get("input") or item.get("prompt") or instruction
         if isinstance(prompt, str):
             for ans_key in ("response", "completion", "reference_solution", "output", "answer", "target"):
                 ans = item.get(ans_key)
                 if isinstance(ans, str):
                     return f"{prompt}\n{ans}" if ans else prompt
     return None
-
-
 def _read_text_maybe_gzip(path: Path) -> str:
     if path.name.lower().endswith(".gz"):
         with gzip.open(path, "rt", encoding="utf-8") as fh:
