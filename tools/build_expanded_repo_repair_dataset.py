@@ -63,13 +63,13 @@ def _make_repair_record(
     instruction = f"{file_sym} | {cause}"
     text = "\n".join(
         [
-            "TASK:",
+            "T:",
             instruction,
-            "BUG:",
+            "B:",
             buggy_code.rstrip(),
-            "FIX:",
+            "F:",
             patched_code.rstrip(),
-            "TEST:",
+            "X:",
             test_code.strip(),
         ]
     )
