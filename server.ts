@@ -2986,7 +2986,15 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     requireAuth,
     requireAdmin,
     async (req: AuthedRequest, res: Response) => {
-      const decision = req.body?.decision === 'reject' ? 'reject' : 'approve';
+      const rawDecision = req.body?.decision;
+      if (rawDecision !== 'approve' && rawDecision !== 'reject') {
+        res.status(400).json({
+          ok: false,
+          error: 'Decision must be either approve or reject.',
+        });
+        return;
+      }
+      const decision = rawDecision;
       const datasetId = req.body?.datasetId ? String(req.body.datasetId) : null;
       const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {
         action: 'workflow_decide',
@@ -2995,6 +3003,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           decision,
           admin_email: req.user!.email,
           admin_id: req.user!.id,
+          admin_role: req.user!.role,
           dataset_id: datasetId,
         },
       });
