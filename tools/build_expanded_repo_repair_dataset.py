@@ -87,7 +87,7 @@ def _make_repair_record(
     kind: str = "repo_repair",
 ) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    instruction = f"{file_sym.replace('.py::', ':')}:{_compact_cause_label(cause)}"
+    instruction = file_sym.split("::")[-1].split(":")[-1]
     text = "\n".join(
         [
             f"T{instruction}",
@@ -105,6 +105,7 @@ def _make_repair_record(
         "id": rec_id,
         "kind": kind,
         "cause": cause,
+        "file_symbol": file_sym,
         "instruction": instruction,
         "buggy_code": buggy_code.rstrip(),
         "fixed_code": patched_code.rstrip(),
