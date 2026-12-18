@@ -36,7 +36,7 @@ jobs:
   pytest-core:
     name: Python Core & Pytest Suite
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
 
     env:
       PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/python_core
@@ -68,6 +68,7 @@ jobs:
         run: |
           python -m pytest \
             python_core/tests \
+            --durations=20 \
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
             -v
