@@ -29,11 +29,11 @@ class ResumeDatasetExtractionTests(unittest.TestCase):
 
         self.assertIsNotNone(extracted)
         assert extracted is not None
-        self.assertIn("TASK:\nFix the unsafe path handling.", extracted)
-        self.assertIn("BUG:\nopen(user_path)", extracted)
-        self.assertIn("FIX:\nopen(resolve_safe_path(user_path))", extracted)
+        self.assertIn("T:\nFix the unsafe path handling.", extracted)
+        self.assertIn("B:\nopen(user_path)", extracted)
+        self.assertIn("F:\nopen(resolve_safe_path(user_path))", extracted)
         self.assertIn(
-            'TEST:\n[{"input":"../secret","expected":"blocked"}]',
+            'X:\n[{"input":"../secret","expected":"blocked"}]',
             extracted,
         )
 
@@ -51,9 +51,9 @@ class ResumeDatasetExtractionTests(unittest.TestCase):
             texts = load_texts_from_file(path)
 
         self.assertEqual(len(texts), 1)
-        self.assertIn("BUG:\nparse(data)", texts[0])
-        self.assertIn("FIX:\nparse_validated(data)", texts[0])
-        self.assertIn('TEST:\n["valid","invalid"]', texts[0])
+        self.assertIn("B:\nparse(data)", texts[0])
+        self.assertIn("F:\nparse_validated(data)", texts[0])
+        self.assertIn('X:\n["valid","invalid"]', texts[0])
 
     def test_incomplete_repair_pair_keeps_legacy_prompt_answer_fallback(self) -> None:
         extracted = _extract_text_entry(
@@ -72,8 +72,8 @@ class ResumeDatasetExtractionTests(unittest.TestCase):
             "def subtract(a, b):\n    return a - b",
             "assert subtract(7, 2) == 5",
         )
-        self.assertIn("BUG:\ndef subtract(a, b):", record["text"])
-        self.assertIn("FIX:\ndef subtract(a, b):", record["text"])
+        self.assertIn("B:\ndef subtract(a, b):", record["text"])
+        self.assertIn("F:\ndef subtract(a, b):", record["text"])
         self.assertEqual(record["buggy_code"], "def subtract(a, b):\n    return a + b")
         self.assertEqual(record["fixed_code"], "def subtract(a, b):\n    return a - b")
 
