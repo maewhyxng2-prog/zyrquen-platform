@@ -1,0 +1,106 @@
+name: Build Structured Repo Repair Candidate Dataset
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "tools/build_expanded_repo_repair_dataset.py"
+      - "tools/resume_v2_lab.py"
+      - "python_core/v2/**"
+      - "python_core/r6_unseen_eval.py"
+      - ".github/workflows/build-repo-repair-candidate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-candidate:
+    name: Build, verify, and package candidate dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/python_core
+      PYTHONHASHSEED: "0"
+    steps:
+      - name: Checkout PR source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU-only build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy jsonschema
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Build candidate train and validation JSONL
+        run: python tools/build_expanded_repo_repair_dataset.py
+
+      - name: Audit structured repair pairs and loader round-trip
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from tools.resume_v2_lab import load_texts_from_file
+
+          root = Path("resume_10056/CANDIDATE_DATASETS")
+          paths = {
+              "train": root / "train_repo_repair_v2_expanded.jsonl",
+              "validation": root / "val_repo_repair_v2_expanded.jsonl",
+          }
+          summary = {"schema": "zyrquen.repo_repair_candidate_audit.v1"}
+          texts = {}
+          for split, path in paths.items():
+              records = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+              repair = [r for r in records if r.get("kind") == "repo_repair"]
+              incomplete = [
+                  r.get("id") for r in repair
+                  if not all(isinstance(r.get(k), str) and r[k].strip()
+                             for k in ("instruction", "buggy_code", "fixed_code", "test_code"))
+              ]
+              over_limit = [
+                  r.get("id") for r in records
+                  if len(str(r.get("text", "")).encode("utf-8")) > 240
+              ]
+              loaded = load_texts_from_file(path)
+              if len(loaded) != len(records):
+                  raise SystemExit(f"{split}: loader count mismatch {len(loaded)} != {len(records)}")
+              if incomplete:
+                  raise SystemExit(f"{split}: incomplete repair pairs: {incomplete}")
+              if over_limit:
+                  raise SystemExit(f"{split}: records exceed 240 UTF-8 bytes: {over_limit}")
+              texts[split] = {r["text"] for r in records}
+              summary[split] = {
+                  "records": len(records),
+                  "repo_repair_records": len(repair),
+                  "complete_repair_pairs": len(repair) - len(incomplete),
+                  "max_record_utf8_bytes": max(len(str(r["text"]).encode("utf-8")) for r in records),
+                  "loader_round_trip_records": len(loaded),
+                  "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+              }
+          overlap = texts["train"] & texts["validation"]
+          if overlap:
+              raise SystemExit(f"train/validation text overlap: {len(overlap)}")
+          summary["train_validation_exact_text_overlap"] = 0
+          Path("repo-repair-candidate-audit.json").write_text(
+              json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+          )
+          print(json.dumps(summary, indent=2, sort_keys=True))
+          PY
+
+      - name: Upload candidate dataset and audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyrquen-repo-repair-candidate-${{ github.sha }}
+          path: |
+            resume_10056/CANDIDATE_DATASETS/train_repo_repair_v2_expanded.jsonl
+            resume_10056/CANDIDATE_DATASETS/val_repo_repair_v2_expanded.jsonl
+            repo-repair-candidate-audit.json
+          if-no-files-found: warn
+          retention-days: 14
