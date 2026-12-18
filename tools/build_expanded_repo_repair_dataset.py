@@ -60,16 +60,16 @@ def _make_repair_record(
     kind: str = "repo_repair",
 ) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    instruction = f"{file_sym} | {cause}"
+    instruction = f"{file_sym}:{cause}"
     text = "\n".join(
         [
-            "T:",
+            "T",
             instruction,
-            "B:",
+            "B",
             buggy_code.rstrip(),
-            "F:",
+            "F",
             patched_code.rstrip(),
-            "X:",
+            "X",
             test_code.strip(),
         ]
     )
