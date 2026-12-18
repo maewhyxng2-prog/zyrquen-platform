@@ -142,6 +142,11 @@ jobs:
             --steps-p2 "$INPUT_STEPS_P2" \
             --replay-ratio 0.5
 
+      - name: Make training artifacts readable for upload
+        run: |
+          sudo chmod -R a+rX artifacts
+          ls -lR artifacts
+
       - name: Upload checkpoints & training manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
