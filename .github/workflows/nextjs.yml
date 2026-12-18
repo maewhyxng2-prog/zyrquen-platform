@@ -5,8 +5,7 @@ name: Legacy Next.js (Archived)
 on:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: nextjs-web-${{ github.workflow }}-${{ github.ref }}
@@ -17,6 +16,8 @@ jobs:
     name: Legacy Next.js Web Build & Checks (apps/web, if present)
     if: ${{ hashFiles('apps/web/package.json') != '' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     timeout-minutes: 20
 
     defaults:
@@ -28,10 +29,10 @@ jobs:
 
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
 
