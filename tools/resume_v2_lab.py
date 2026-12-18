@@ -197,19 +197,42 @@ def _extract_text_entry(item: Any) -> Optional[str]:
     if isinstance(item, str):
         return item if item.strip() else None
     if isinstance(item, dict):
+        # Preserve the full repair supervision pair through the same text path
+        # consumed by train_steps: task + buggy source + fixed source + test.
+        instruction = item.get("instruction")
+        buggy_code = item.get("buggy_code")
+        fixed_code = item.get("fixed_code")
+        if all(
+            isinstance(value, str) and value.strip()
+            for value in (instruction, buggy_code, fixed_code)
+        ):
+            parts = [
+                f"T{instruction.strip()}",
+                f"B{buggy_code.strip()}",
+                f"F{fixed_code.strip()}",
+            ]
+            test_code = item.get("test_code")
+            if isinstance(test_code, str) and test_code.strip():
+                parts.append(f"X{test_code.strip()}")
+            else:
+                test_vals = item.get("test_vals")
+                if isinstance(test_vals, list) and test_vals:
+                    parts.append(
+                        f"X{json.dumps(test_vals, ensure_ascii=False, separators=(',', ':'))}"
+                    )
+            return "\n".join(parts)
+
         for key in ("full_text", "text", "content"):
             val = item.get(key)
             if isinstance(val, str) and val.strip():
                 return val
-        prompt = item.get("input") or item.get("prompt") or item.get("instruction")
+        prompt = item.get("input") or item.get("prompt") or instruction
         if isinstance(prompt, str):
             for ans_key in ("response", "completion", "reference_solution", "output", "answer", "target"):
                 ans = item.get(ans_key)
                 if isinstance(ans, str):
                     return f"{prompt}\n{ans}" if ans else prompt
     return None
-
-
 def _read_text_maybe_gzip(path: Path) -> str:
     if path.name.lower().endswith(".gz"):
         with gzip.open(path, "rt", encoding="utf-8") as fh:

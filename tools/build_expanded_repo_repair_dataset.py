@@ -32,6 +32,33 @@ from v2.zyrquen_v2_trainer import detect_task_leakage  # noqa: E402
 
 MAX_RECORD_UTF8_BYTES = 240
 
+_COMPACT_CAUSE = {
+    "missing_import": "import",
+    "zero_division_unguarded": "div0",
+    "key_error_unguarded": "key",
+    "index_error_empty": "idx0",
+    "none_unguarded": "none",
+    "type_error_coerce": "type",
+    "kwarg_mismatch": "kwarg",
+    "attribute_typo": "attr",
+    "sort_order": "sort",
+    "missing_dedup": "dedup",
+    "missing_empty_guard": "empty",
+    "off_by_one": "off1",
+    "sign_inversion": "sign",
+    "wrong_filter": "filter",
+    "wrong_comparator": "cmp",
+    "operator_precedence": "prec",
+    "wrong_reduce": "reduce",
+    "wrong_init": "init",
+    "stub_return": "stub",
+}
+
+
+def _compact_cause_label(cause: str) -> str:
+    return _COMPACT_CAUSE.get(cause, cause.replace("_unguarded", ""))
+
+
 
 def _verify_patch_and_test(buggy_code: str | None, patched_code: str, test_code: str) -> None:
     ast.parse(patched_code)
@@ -58,23 +85,40 @@ def _make_repair_record(
     patched_code: str,
     test_code: str,
     kind: str = "repo_repair",
-) -> Dict[str, str]:
+) -> Dict[str, Any]:
     _verify_patch_and_test(buggy_code, patched_code, test_code)
-    text = f"FIX: {file_sym} | CAUSE: {cause}\n{patched_code.rstrip()}\n# TEST: {test_code} -> PASS\n"
+    instruction = file_sym.split("::")[-1].split(":")[-1]
+    text = "\n".join(
+        [
+            f"T{instruction}",
+            f"B{buggy_code.rstrip()}",
+            f"F{patched_code.rstrip()}",
+            f"X{test_code.strip()}",
+        ]
+    )
     encoded_len = len(text.encode("utf-8"))
     if encoded_len > MAX_RECORD_UTF8_BYTES:
-        raise ValueError(f"Record {rec_id} exceeds {MAX_RECORD_UTF8_BYTES} bytes ({encoded_len}): {text!r}")
-    # Ensure the code body (without comment header) is valid Python AST
-    code_body = text.split("\n", 1)[1]
-    ast.parse(code_body)
-    return {"id": rec_id, "kind": kind, "cause": cause, "text": text}
+        raise ValueError(
+            f"Record {rec_id} exceeds {MAX_RECORD_UTF8_BYTES} bytes ({encoded_len}): {text!r}"
+        )
+    return {
+        "id": rec_id,
+        "kind": kind,
+        "cause": cause,
+        "file_symbol": file_sym,
+        "instruction": instruction,
+        "buggy_code": buggy_code.rstrip(),
+        "fixed_code": patched_code.rstrip(),
+        "test_code": test_code.strip(),
+        "text": text,
+    }
 
 
 def _make_completion_record(
     rec_id: str,
     code: str,
     test_code: str,
-) -> Dict[str, str]:
+) -> Dict[str, Any]:
     _verify_patch_and_test(None, code, test_code)
     norm_code = code.rstrip() + "\n"
     encoded_len = len(norm_code.encode("utf-8"))
@@ -83,9 +127,9 @@ def _make_completion_record(
     return {"id": rec_id, "kind": "coding_completion", "cause": "none", "text": norm_code}
 
 
-def build_expanded_records() -> Tuple[List[Dict[str, str]], List[Dict[str, str]]]:
-    train_records: List[Dict[str, str]] = []
-    val_records: List[Dict[str, str]] = []
+def build_expanded_records() -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    train_records: List[Dict[str, Any]] = []
+    val_records: List[Dict[str, Any]] = []
 
     # ------------------------------------------------------------------
     # 1. Include existing clean scaled coding repair records (verified)
