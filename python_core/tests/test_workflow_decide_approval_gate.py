@@ -23,10 +23,15 @@ def _seed_workflow_run(conn: sqlite3.Connection, run_id: str = "run-1") -> None:
             """
             CREATE TABLE workflow_runs (
                 id TEXT PRIMARY KEY,
-                group_id TEXT,
-                status TEXT,
+                group_id TEXT NOT NULL,
+                status TEXT NOT NULL,
+                requires_approval INTEGER NOT NULL DEFAULT 0,
+                triggered_by TEXT NOT NULL DEFAULT '',
                 approved_by TEXT,
-                stages_json TEXT
+                summary TEXT NOT NULL DEFAULT '',
+                stages_json TEXT NOT NULL DEFAULT '[]',
+                created_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z',
+                updated_at TEXT NOT NULL DEFAULT '2026-01-01T00:00:00Z'
             )
             """
         )
@@ -60,44 +65,70 @@ def _seed_workflow_run(conn: sqlite3.Connection, run_id: str = "run-1") -> None:
     conn.execute(f"INSERT OR REPLACE INTO workflow_runs ({col_sql}) VALUES ({placeholders})", insert_vals)
 
 def _init_isolated_db(db_path: Path) -> None:
+    db_path = Path(db_path)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    # สร้างไฟล์ DB เปล่าก่อน เพื่อให้ init_db() สร้าง schema สมบูรณ์แล้วค่อย seed ใน _load_db_bridge
     conn = sqlite3.connect(db_path)
+    conn.close()
+
+
+def _load_db_bridge(db_path: Path):
+    db_path = Path(db_path).resolve()
+    data_dir = db_path.parent
+    ckpt_dir = data_dir / "checkpoints"
+
+    os.environ["DB_PATH"] = str(db_path)
+    os.environ["SQLITE_PATH"] = str(db_path)
+    os.environ["ZYRQUEN_DB_PATH"] = str(db_path)
+
+    import db_bridge
+    module = importlib.reload(db_bridge)
+
+    targets = [module]
+    pkg_mod = sys.modules.get("python_core.db_bridge")
+    if pkg_mod is not None and pkg_mod not in targets:
+        targets.append(pkg_mod)
+    wf_mod = sys.modules.get("intelligence_workflow") or sys.modules.get("python_core.intelligence_workflow")
+    if wf_mod is not None and wf_mod not in targets:
+        targets.append(wf_mod)
+
+    for mod in targets:
+        for attr, val in (("DB_PATH", db_path), ("DATA_DIR", data_dir), ("CHECKPOINT_DIR", ckpt_dir)):
+            if hasattr(mod, attr):
+                setattr(mod, attr, val)
+        if hasattr(mod, "_ensured_data_dirs") and isinstance(mod._ensured_data_dirs, set):
+            mod._ensured_data_dirs.clear()
+        get_db_fn = getattr(mod, "get_db", None)
+        if callable(get_db_fn) and hasattr(get_db_fn, "__globals__"):
+            g = get_db_fn.__globals__
+            g["DB_PATH"] = db_path
+            if "DATA_DIR" in g:
+                g["DATA_DIR"] = data_dir
+            if "CHECKPOINT_DIR" in g:
+                g["CHECKPOINT_DIR"] = ckpt_dir
+            if "_ensured_data_dirs" in g and isinstance(g["_ensured_data_dirs"], set):
+                g["_ensured_data_dirs"].clear()
+
+    if hasattr(module, "init_db") and callable(module.init_db):
+        try:
+            module.init_db()
+        except TypeError:
+            pass
+
+    conn = module.get_db()
     try:
+        db_file = next(
+            (row["file"] for row in conn.execute("PRAGMA database_list").fetchall() if row["name"] == "main"),
+            "",
+        )
+        assert Path(db_file).resolve() == db_path, f"DB mismatch: {db_file} != {db_path}"
         _seed_workflow_run(conn, "run-1")
         conn.commit()
     finally:
         conn.close()
 
+    return module
 
-def _load_db_bridge(db_path: Path):
-    env_patch = {
-        "DB_PATH": str(db_path),
-        "SQLITE_PATH": str(db_path),
-        "ZYRQUEN_DB_PATH": str(db_path),
-    }
-    with mock.patch.dict(os.environ, env_patch, clear=False):
-        import db_bridge
-
-        module = importlib.reload(db_bridge)
-        for attr in ("DB_PATH", "SQLITE_PATH", "DATABASE_PATH", "ZYRQUEN_DB_PATH"):
-            if hasattr(module, attr):
-                setattr(module, attr, str(db_path))
-
-        # รองรับกรณี get_db() ใช้ตัวแปร path/connect ภายในโมดูล
-        if hasattr(module, "init_db") and callable(module.init_db):
-            try:
-                module.init_db()
-            except TypeError:
-                pass
-
-        # ยืนยันว่าแถวทดสอบ run-1 อยู่ใน DB ที่ get_db() เปิดจริง
-        conn = module.get_db()
-        try:
-            _seed_workflow_run(conn, "run-1")
-            conn.commit()
-        finally:
-            conn.close()
-
-        return module
 
 
 def _fetch_run(db_path: Path, run_id: str = "run-1"):
