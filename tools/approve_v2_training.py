@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
 """Issue a one-use, SHA-bound Tier-2 approval for native V2 training.
 
-This is an explicit owner-operated CLI, separate from the training entry point.
-The owner must possess ZYRQUEN_APPROVAL_SECRET in the environment and confirm
-the exact dataset/checkpoint digest pair interactively. The secret is never
-accepted as a command-line argument and is never printed.
-
-The repository owner identity is recorded for audit attribution only; the
-actual authorization boundary is possession of the private approval secret
-plus the interactive confirmation. This script does not claim GitHub OAuth
-identity verification.
+The owner confirms the exact dataset/checkpoint digest pair interactively.
+The durable HMAC secret is retrieved from Google Secret Manager and is never
+accepted as a command-line argument or printed.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import uuid
 from pathlib import Path
@@ -26,7 +19,8 @@ if str(ROOT) not in sys.path:
 
 from apps.core.workflow import WorkflowGovernance, WorkflowStore
 from apps.core.workflow.governance import WorkflowStepSpec
-from python_core.approval_secret import ApprovalSecretUnavailable, load_approval_secret\nfrom python_core.training_gate import sha256_file, training_scope
+from python_core.approval_secret import ApprovalSecretUnavailable, load_approval_secret
+from python_core.training_gate import sha256_file, training_scope
 
 OWNER_AUDIT_ID = "github:maewhyxng2-prog"
 ACTION = "training.execute"
@@ -41,7 +35,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--checkpoint", required=True, help="Exact base checkpoint file.")
     parser.add_argument("--approval-db", required=True, help="SQLite WorkflowStore path.")
     parser.add_argument("--ttl-seconds", type=int, default=900, help="Ticket lifetime (60..3600; default 900).")
-    parser.add_argument("--confirm", default="", help="Exact owner confirmation phrase; when supplied, avoids an interactive stdin prompt in Colab.")
+    parser.add_argument("--confirm", default="", help="Exact owner confirmation phrase for non-interactive environments.")
     return parser.parse_args()
 
 
@@ -58,12 +52,10 @@ def main() -> int:
     if not 60 <= args.ttl_seconds <= 3600:
         raise SystemExit("BLOCKED: ttl-seconds must be between 60 and 3600.")
 
-    secret = os.environ.get(SECRET_ENV, "").strip()
-    if len(secret) < 16:
-        raise SystemExit(
-            f"BLOCKED: set {SECRET_ENV} in Colab Secrets/environment (minimum 16 characters). "
-            "Do not paste or print the secret."
-        )
+    try:
+        secret = load_approval_secret()
+    except ApprovalSecretUnavailable as exc:
+        raise SystemExit(str(exc)) from exc
 
     dataset_sha = sha256_file(dataset)
     checkpoint_sha = sha256_file(checkpoint)
@@ -85,7 +77,7 @@ def main() -> int:
         typed = args.confirm.strip()
     else:
         try:
-            typed = input("\nOwner confirmation (exact text): ").strip()
+            typed = input("\\nOwner confirmation (exact text): ").strip()
         except EOFError:
             raise SystemExit("BLOCKED: provide --confirm in non-interactive environments.")
     if typed != confirmation:
