@@ -5,8 +5,7 @@ on:
     branches: ["main"]
     types: [opened, synchronize, reopened, ready_for_review]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: maintainer-pr-review-${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -17,16 +16,18 @@ jobs:
     name: Gate Integrity & Native-Only Deterministic Check
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout PR head
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
 
@@ -86,19 +87,28 @@ jobs:
 
       - name: Checkout PR merge commit without persisting Git credentials
         if: steps.codex-config.outputs.review_status == 'ready'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/merge
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch review prompt from base branch
+        if: steps.codex-config.outputs.review_status == 'ready'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}"
+          git show "$BASE_SHA:.github/codex/prompts/review.md" > "$RUNNER_TEMP/review-prompt.md"
+          test -s "$RUNNER_TEMP/review-prompt.md"
+
       - name: Run Codex review in read-only sandbox
         if: steps.codex-config.outputs.review_status == 'ready'
         id: run_codex
-        uses: openai/codex-action@v1
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1
         with:
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
-          prompt-file: .github/codex/prompts/review.md
+          prompt-file: ${{ runner.temp }}/review-prompt.md
           output-file: codex-review-output.md
           sandbox: read-only
           read-only: true
@@ -106,7 +116,7 @@ jobs:
 
       - name: Upload Codex review transcript
         if: always() && steps.codex-config.outputs.review_status == 'ready'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: codex-pr-review-${{ github.event.pull_request.number }}
           path: codex-review-output.md
@@ -124,7 +134,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Publish truthful Codex review state
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           CODEX_JOB_RESULT: ${{ needs.codex-advisory-review.result }}
           CODEX_REVIEW_STATUS: ${{ needs.codex-advisory-review.outputs.review_status }}
@@ -135,6 +145,11 @@ jobs:
             const reviewStatus = process.env.CODEX_REVIEW_STATUS || 'unknown';
             const finalMessage = process.env.CODEX_FINAL_MESSAGE || '';
             const marker = '<!-- zyrquen-real-codex-review -->';
+            const sanitize = (text) => text
+              .split(marker).join('')
+              .replace(/<!--[^]*?-->/g, '')
+              .replace(/@(?=[A-Za-z0-9])/g, '@\u200b')
+              .slice(0, 50000);
             const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
 
             let statusLine;
@@ -147,7 +162,7 @@ jobs:
               detail = 'The opt-in variable is enabled, but the required OPENAI_API_KEY secret is unavailable. No Codex API call was made.';
             } else if (jobResult === 'success' && finalMessage.trim()) {
               statusLine = 'COMPLETED — Codex ran';
-              detail = finalMessage;
+              detail = sanitize(finalMessage);
             } else {
               statusLine = 'FAILED — Codex review did not complete';
               detail = `Workflow job result: ${jobResult}. Inspect the run logs for the cause.`;
