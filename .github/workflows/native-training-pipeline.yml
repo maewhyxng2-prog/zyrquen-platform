@@ -301,7 +301,11 @@ jobs:
             -v "$PWD/backup:/artifacts" \
             zyrquen-native-training:ci \
             resume --artifact-dir /artifacts --steps 3 --replay-ratio 0.5
-          ls -la backup backup/checkpoints || true
+          # Docker runs as root and creates the resumed checkpoint with mode 0600.
+          # upload-artifact runs as the runner user, so normalize ownership/modes.
+          sudo chown -R "$USER:$USER" backup
+          chmod -R u+rwX,go+rX backup
+          ls -la backup backup/checkpoints
 
       - name: Upload long-term resumable checkpoint backup
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
