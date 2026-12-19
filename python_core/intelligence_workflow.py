@@ -4147,8 +4147,29 @@ def train_candidate_checkpoint_tier2(
             "error": resolved_backend.get("error") or "Blocked: requested CUDA backend unavailable.",
         }
 
+    if (
+        active_ckpt
+        and Path(active_ckpt["weights_path"]).exists()
+        and str(active_ckpt["eval_status"]).startswith("NEURAL")
+        and resolved_backend.get("backend") == "pytorch_cuda"
+    ):
+        # Do not report a CUDA training run while the legacy continual-learning
+        # implementation below still trains with the pure-Python engine.
+        # Fail closed until a CUDA-native checkpoint-resume trainer is wired in.
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "CUDA_CONTINUAL_TRAINER_NOT_IMPLEMENTED",
+            "backend": resolved_backend.get("backend"),
+            "device": resolved_backend.get("device"),
+            "cuda_available": bool((resolved_backend.get("cuda_probe") or {}).get("cuda_available")),
+            "fallback_to_cpu": False,
+            "active_checkpoint_untouched": True,
+            "error": "Active-checkpoint continuation is blocked: the current continual-learning path is pure Python, not CUDA. No CPU fallback was run.",
+        }
+
     if active_ckpt and Path(active_ckpt["weights_path"]).exists() and str(active_ckpt["eval_status"]).startswith("NEURAL"):
-        # Continual round with replay + L2 anchor protection (writes candidate without touching active pointer)
+        # Explicit CPU mode only: legacy continual round with replay + L2 anchor protection.
         cl_res = run_continual_learning_round(
             conn,
             checkpoint_dir,
@@ -4218,6 +4239,7 @@ def train_candidate_checkpoint_tier2(
             backend=resolved_backend["backend"],
             require_cuda=require_cuda,
             allow_cpu=allow_cpu,
+            max_seq_len=max(32, min(256, int(payload.get("max_seq_len") or 256))),
         )
         if not tr.get("ok"):
             return {
