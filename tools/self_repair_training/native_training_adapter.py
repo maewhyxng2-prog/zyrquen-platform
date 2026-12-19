@@ -270,6 +270,9 @@ def execute_adapter_training(
                 "require_cuda": not allow_cpu,
                 "allow_cpu": allow_cpu,
                 "dataset_name": f"omega-verified-repair-{verified['manifest_sha256'][:10]}",
+                # Preserve the verified repair context instead of the model's
+                # 32-token generic default; authorization caps this at 256.
+                "max_seq_len": int(requested_context),
             },
         )
         if not train_res.get("ok"):
