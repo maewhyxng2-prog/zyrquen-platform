@@ -69,7 +69,11 @@ jobs:
           python-version: "3.12"
       - name: Install test runner
         run: python -m pip install --upgrade pip pytest
-      - name: Run RestoreProof unit tests
+      - name: Run RestoreProof backend and CLI unit tests
         env:
           PYTHON_DOTENV_DISABLED: "1"
-        run: python -m pytest -q tests/restoreproof
+          PYTHONPATH: ${{ github.workspace }}/python_core
+        run: |
+          python -m pytest -q \
+            python_core/tests/test_reality_check_and_restoreproof.py \
+            python_core/tests/test_restoreproof_backend_v1.py
