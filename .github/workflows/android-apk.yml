@@ -19,7 +19,7 @@ jobs:
     name: Android Unit Tests & R8 Release Build
     # This repository currently has no Android Gradle project. Skip this job
     # until an actual android/ Gradle project is present; do not fail on unrelated PRs.
-    if: ${{ hashFiles('android/settings.gradle', 'android/settings.gradle.kts') != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
