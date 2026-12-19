@@ -1,0 +1,20 @@
+{
+  "project": "ZYRQUEN HTTPX real repair mining",
+  "repo": "/content/zyrquen_public_sources/httpx",
+  "candidate_count": 49,
+  "processed_count": 49,
+  "verified_count": 9,
+  "status_counts": {
+    "VERIFIED": 9,
+    "UNVERIFIED": 38,
+    "FAILED": 2
+  },
+  "verification_rule": "A fails linked tests; B passes all linked tests with exit code 0; no newly failing sibling regression tests",
+  "test_python": "/content/httpx_test_env/bin/python",
+  "original_miner_sha256": "9bd4638c6090b8272507cbefcb8f5d366b74ed1e1da2e98e44595004acb5b52e",
+  "trial_miner_sha256": "19b1ac454337a6711595587e3bfb616bf20a6132718dfcb50dd5ee4047ee3ba8",
+  "original_miner_unchanged": true,
+  "dataset_sha256": "e1d18f729af8b40f9ba4960b4a6995f87d932819f6a907c841e0513a90dff256",
+  "all_candidates_sha256": "cbb849f073968e1f1b4c4cafa6fbb55e7ce363e3b8100f5dba35eee063aed471",
+  "completed_utc": "2026-12-19T12:27:36.627214+00:00"
+}
