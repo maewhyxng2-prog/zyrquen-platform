@@ -4239,6 +4239,7 @@ def train_candidate_checkpoint_tier2(
             backend=resolved_backend["backend"],
             require_cuda=require_cuda,
             allow_cpu=allow_cpu,
+            max_seq_len=max(32, min(256, int(payload.get("max_seq_len") or 256))),
         )
         if not tr.get("ok"):
             return {
