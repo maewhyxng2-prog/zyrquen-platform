@@ -117,7 +117,11 @@ class Zyrquen800M(nn.Module):
         positions = torch.arange(input_ids.shape[1], device=input_ids.device)
         x = self.token_embedding(input_ids)
         for layer in self.layers:
-            x = layer(x, positions)
+            if self.training and getattr(self, "gradient_checkpointing", False):
+                from torch.utils.checkpoint import checkpoint
+                x = checkpoint(layer, x, positions, use_reentrant=False)
+            else:
+                x = layer(x, positions)
         return self.lm_head(self.final_norm(x))
 
     def parameter_count(self):
