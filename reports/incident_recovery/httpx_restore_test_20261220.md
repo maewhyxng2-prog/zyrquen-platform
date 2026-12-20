@@ -43,3 +43,25 @@ The repository's `requirements.txt` specifies `uvicorn==0.38.0`; the environment
 - HTTPX source patch: NOT MADE.
 - No test was weakened or edited to manufacture a pass.
 - Next: investigate the CLI header formatting and logging capture behavior against the exact upstream test environment; make a source change only if a reproducible HTTPX defect is demonstrated, then rerun the full suite.
+
+
+## Test run 3 — backend isolation and full-suite confirmation
+
+The fixture's Uvicorn HTTP protocol backend was changed temporarily for controlled A/B testing, then restored byte-for-byte. The test assertions and HTTPX source were not modified.
+
+- Test environment: HTTPX 0.29.0, httpcore 1.0.9, Uvicorn 0.38.0, pytest 8.4.1, socksio 1.0.0.
+- With Uvicorn `h11`: `tests/test_main.py` passed 11/11.
+- With Uvicorn `httptools`: `tests/test_main.py` had 8 failures and 3 passes. All eight failures were exact-string comparisons expecting `Transfer-Encoding: chunked` while the response exposed `transfer-encoding: chunked`.
+- Full suite with Uvicorn `h11`: **1,417 passed, 1 skipped, 0 failed, 3 warnings in 17.69s**.
+- The three warnings are `PytestUnknownMarkWarning` for `pytest.mark.network`, because this run used `-c /dev/null` and therefore did not load the project's pytest configuration.
+- Uvicorn 0.38.0 httptools implementation was inspected; it explicitly emits the lowercase byte sequence `transfer-encoding: chunked` when it selects chunked encoding.
+- Fixture integrity: original and restored `tests/conftest.py` SHA-256 both `9001cddd7b9166bfc2584b09fc3b838d7e004b012d094042584717640d42bc60`.
+- Final working tree remains untracked `?? test` only; this 54-byte TLS secrets log was preserved and not committed.
+
+## Updated conclusion
+
+- Recovery archive integrity and source restoration remain VERIFIED.
+- Full HTTPX test suite is **PASS under the explicitly selected Uvicorn h11 backend**: 1,417 passed, 1 skipped, 0 failed.
+- The eight CLI failures are reproducible with Uvicorn's httptools backend and are avoided with h11. This isolates the observed discrepancy to backend-dependent response header formatting in the test server environment; it does not establish an HTTPX source defect.
+- No HTTPX source patch was made, no assertions were weakened, and the temporary fixture change was fully reverted.
+- The passing result is conditional on the h11 backend. It must not be represented as proof that the httptools backend passes.
