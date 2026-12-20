@@ -33,7 +33,7 @@ def main() -> int:
         return 2
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(value + "\\n")
+            handle.write(value + "\n")
         try:
             os.chmod(path, 0o600)
         except OSError:
