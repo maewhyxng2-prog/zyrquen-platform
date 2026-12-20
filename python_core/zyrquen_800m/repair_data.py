@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 
-SUMMARY_RE = re.compile(r"(\\d+)\\s+(failed|error|passed)\\b")
+SUMMARY_RE = re.compile(r"(\d+)\s+(failed|error|passed)\b")
 
 
 def sha256_file(path: Path) -> str:
@@ -110,7 +110,7 @@ def convert(input_path: Path, output_path: Path, allowlist_path: Path | None = N
                     "commit": commit,
                     "parent": row.get("parent"),
                     "path": path,
-                    "input": "REPAIR FILE: " + path + "\\nBUGGY CODE:\\n" + item["buggy"] + "\\n\\nFIXED CODE:\\n",
+                    "input": "REPAIR FILE: " + path + "\nBUGGY CODE:\n" + item["buggy"] + "\n\nFIXED CODE:\n",
                     "target": item["fixed"],
                     "verification": {
                         "method": "linked_test_fail_to_pass_and_sibling_regression",
@@ -125,11 +125,11 @@ def convert(input_path: Path, output_path: Path, allowlist_path: Path | None = N
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", encoding="utf-8") as out:
         for item in accepted:
-            out.write(json.dumps(item, ensure_ascii=False) + "\\n")
+            out.write(json.dumps(item, ensure_ascii=False) + "\n")
 
     verified_commits = sorted({x["commit"] for x in accepted})
     allowlist_output = output_path.with_name(output_path.stem + "_verified_commits.json")
-    allowlist_output.write_text(json.dumps({"verified_commits": verified_commits}, indent=2) + "\\n", encoding="utf-8")
+    allowlist_output.write_text(json.dumps({"verified_commits": verified_commits}, indent=2) + "\n", encoding="utf-8")
     return {
         "format": "zyrquen.real_repair_sft.v2",
         "input": str(input_path),
@@ -155,7 +155,7 @@ def main() -> None:
     parser.add_argument("--allowlist", default=None, help="Optional additional commit restriction")
     args = parser.parse_args()
     report = convert(Path(args.input), Path(args.output), Path(args.allowlist) if args.allowlist else None)
-    Path(args.manifest).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    Path(args.manifest).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "audit"}, indent=2, ensure_ascii=False))
 
 
