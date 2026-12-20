@@ -1,0 +1,643 @@
+{
+  "format": "zyrquen.mining.audit.v2",
+  "timestamp": "20261220_153734",
+  "training_started": false,
+  "heldout_repositories": [
+    "flask",
+    "pluggy",
+    "jinja",
+    "attrs"
+  ],
+  "repositories": {
+    "httpx": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T14:34:07Z",
+        "elapsed_sec": 159.6,
+        "repos": {
+          "httpx": {
+            "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+            "candidates": 14
+          }
+        },
+        "candidate_commits": 14,
+        "counts": {
+          "VERIFIED": 8,
+          "FAILED": 3,
+          "UNVERIFIED": 3
+        },
+        "reasons": {
+          "VERIFIED:fail_before_pass_after_linked_to_diff": 8,
+          "UNVERIFIED:failure_not_linked_to_diff": 3,
+          "FAILED:tests_still_fail_after_fix": 2,
+          "FAILED:tests_already_pass_before_fix": 1
+        },
+        "verified_repos": [
+          "httpx"
+        ],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "545d9f99e07689556b6b1e52a32715372da2bdfc33df2e5611cc9939b3bde0e0",
+        "all_candidates_sha256": "814acbcfe8e13eeff7b4dfbce697434c317ae8c1387ba23777eb835ccdc083ab",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 14,
+      "pair_count": 8,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "n_files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "pair_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "possible_status_values": {
+        "status": {
+          "VERIFIED": 16,
+          "UNVERIFIED": 3,
+          "FAILED": 3
+        }
+      },
+      "sha256": {
+        "manifest": "11df4edaba1aa02c95065a626fe34ee0c09925a1bf87b7f24123397fb36beba0",
+        "candidates": "814acbcfe8e13eeff7b4dfbce697434c317ae8c1387ba23777eb835ccdc083ab",
+        "pairs": "545d9f99e07689556b6b1e52a32715372da2bdfc33df2e5611cc9939b3bde0e0"
+      }
+    },
+    "requests": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T14:39:54Z",
+        "elapsed_sec": 291.4,
+        "repos": {
+          "requests": {
+            "head": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+            "candidates": 9
+          }
+        },
+        "candidate_commits": 9,
+        "counts": {
+          "VERIFIED": 2,
+          "FAILED": 7,
+          "UNVERIFIED": 0
+        },
+        "reasons": {
+          "FAILED:tests_still_fail_after_fix": 7,
+          "VERIFIED:fail_before_pass_after_linked_to_diff": 2
+        },
+        "verified_repos": [
+          "requests"
+        ],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "a86ce0c53168090301272a3e919a783f94862d07030b6205052e7d079e44d602",
+        "all_candidates_sha256": "65cfc973f46dae95462a26be412150818972ccf1bcfcfd18f602dfc0ee2cba7b",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 9,
+      "pair_count": 2,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "n_files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "pair_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "possible_status_values": {
+        "status": {
+          "FAILED": 7,
+          "VERIFIED": 4
+        }
+      },
+      "sha256": {
+        "manifest": "5d6528b55a2654603a5ecf8c0971e14b54210cb9eb384bc0e4bc09c00c8e1136",
+        "candidates": "65cfc973f46dae95462a26be412150818972ccf1bcfcfd18f602dfc0ee2cba7b",
+        "pairs": "a86ce0c53168090301272a3e919a783f94862d07030b6205052e7d079e44d602"
+      }
+    },
+    "httpcore": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T14:55:09Z",
+        "elapsed_sec": 35.5,
+        "repos": {
+          "httpcore": {
+            "head": "10a658221deb38a4c5b16db55ab554b0bf731707",
+            "candidates": 3
+          }
+        },
+        "candidate_commits": 3,
+        "counts": {
+          "VERIFIED": 1,
+          "FAILED": 2,
+          "UNVERIFIED": 0
+        },
+        "reasons": {
+          "FAILED:tests_still_fail_after_fix": 2,
+          "VERIFIED:fail_before_pass_after_linked_to_diff": 1
+        },
+        "verified_repos": [
+          "httpcore"
+        ],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "eeaecf0669f990c4726c1b56606f9df6d32f9751516cbbb1dc22cc2b566e24da",
+        "all_candidates_sha256": "cbbd15312beb2b03a8b2a018481269d9d5e33403494b6ddbd5495130bd950b39",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 3,
+      "pair_count": 1,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "n_files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "pair_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "possible_status_values": {
+        "status": {
+          "FAILED": 2,
+          "VERIFIED": 2
+        }
+      },
+      "sha256": {
+        "manifest": "7da01ca811a36703029c942eec4a7d567e314cd0e4c0b894e0b6ea18a82ab3d6",
+        "candidates": "cbbd15312beb2b03a8b2a018481269d9d5e33403494b6ddbd5495130bd950b39",
+        "pairs": "eeaecf0669f990c4726c1b56606f9df6d32f9751516cbbb1dc22cc2b566e24da"
+      }
+    },
+    "uvicorn": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T14:58:36Z",
+        "elapsed_sec": 142.4,
+        "repos": {
+          "uvicorn": {
+            "head": "2a9369d442e16d565f51f70d3520dfd7cfcbc87b",
+            "candidates": 2
+          }
+        },
+        "candidate_commits": 2,
+        "counts": {
+          "VERIFIED": 0,
+          "FAILED": 0,
+          "UNVERIFIED": 2
+        },
+        "reasons": {
+          "UNVERIFIED:failure_not_linked_to_diff": 1,
+          "UNVERIFIED:timeout": 1
+        },
+        "verified_repos": [],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "all_candidates_sha256": "4d1c5ccf2140c75d8e82c6babbaa74f96274a29429054d0d16168b764e103a62",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 2,
+      "pair_count": 0,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "n_files",
+        "parent",
+        "reason",
+        "repo",
+        "source_files",
+        "status",
+        "subject",
+        "test_files"
+      ],
+      "pair_keys": [],
+      "possible_status_values": {
+        "status": {
+          "UNVERIFIED": 2
+        }
+      },
+      "sha256": {
+        "manifest": "da08f4c004b12d77e549ad4b40ec2c6f5b635f324bac03e7a90c40d7ac4401e7",
+        "candidates": "4d1c5ccf2140c75d8e82c6babbaa74f96274a29429054d0d16168b764e103a62",
+        "pairs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "anyio": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T15:09:20Z",
+        "elapsed_sec": 574.2,
+        "repos": {
+          "anyio": {
+            "head": "cd66e1acced287597684533bc558d6ee7adf4bd4",
+            "candidates": 66
+          }
+        },
+        "candidate_commits": 66,
+        "counts": {
+          "VERIFIED": 1,
+          "FAILED": 16,
+          "UNVERIFIED": 49
+        },
+        "reasons": {
+          "UNVERIFIED:no_passing_tests_after_fix_(env/collection)": 49,
+          "FAILED:tests_still_fail_after_fix": 16,
+          "VERIFIED:fail_before_pass_after_linked_to_diff": 1
+        },
+        "verified_repos": [
+          "anyio"
+        ],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "5589e53ef6091a891d5f8faac5c7d2246cfaae583afbbca91cb88e67d50e6290",
+        "all_candidates_sha256": "341198ca7ea14bb92a08b287588efdbb541b63fda521150bcea9bf5f7d18dd09",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 66,
+      "pair_count": 1,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "n_files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "pair_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "possible_status_values": {
+        "status": {
+          "UNVERIFIED": 49,
+          "FAILED": 16,
+          "VERIFIED": 2
+        }
+      },
+      "sha256": {
+        "manifest": "884a0ac7d9e2c718b6e34c9095502dfd83de2431a381b8c640c7dec601379c0a",
+        "candidates": "341198ca7ea14bb92a08b287588efdbb541b63fda521150bcea9bf5f7d18dd09",
+        "pairs": "5589e53ef6091a891d5f8faac5c7d2246cfaae583afbbca91cb88e67d50e6290"
+      }
+    },
+    "click": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T15:28:02Z",
+        "elapsed_sec": 405.4,
+        "repos": {
+          "click": {
+            "head": "656c391b60c93f2cb052967f7e9c66a8d678900d",
+            "candidates": 27
+          }
+        },
+        "candidate_commits": 27,
+        "counts": {
+          "VERIFIED": 14,
+          "FAILED": 5,
+          "UNVERIFIED": 8
+        },
+        "reasons": {
+          "VERIFIED:fail_before_pass_after_linked_to_diff": 14,
+          "UNVERIFIED:failure_not_linked_to_diff": 7,
+          "UNVERIFIED:timeout": 1,
+          "FAILED:tests_still_fail_after_fix": 3,
+          "FAILED:tests_already_pass_before_fix": 2
+        },
+        "verified_repos": [
+          "click"
+        ],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "fe3c780bc04e8a49b3944ddc90b047b2ac6c4982f26c957b90857842bc6c3e7b",
+        "all_candidates_sha256": "ecd1cc9469253699fd713ddc32292842caa9ef63799ef084d529353a5956d703",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 27,
+      "pair_count": 14,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "n_files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "pair_keys": [
+        "commit",
+        "evidence",
+        "fail_to_pass",
+        "failing_excerpt",
+        "files",
+        "parent",
+        "provenance",
+        "reason",
+        "regression",
+        "repo",
+        "source_files",
+        "split",
+        "status",
+        "subject",
+        "synthetic",
+        "test_files"
+      ],
+      "possible_status_values": {
+        "status": {
+          "VERIFIED": 28,
+          "UNVERIFIED": 8,
+          "FAILED": 5
+        }
+      },
+      "sha256": {
+        "manifest": "196f152281615e25138b6fc561c50e2c3f1ba289656436cc15fb87fd28c27c17",
+        "candidates": "ecd1cc9469253699fd713ddc32292842caa9ef63799ef084d529353a5956d703",
+        "pairs": "fe3c780bc04e8a49b3944ddc90b047b2ac6c4982f26c957b90857842bc6c3e7b"
+      }
+    },
+    "pytest": {
+      "manifest": {
+        "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+        "generated_utc": "2026-12-20T15:30:36Z",
+        "elapsed_sec": 28.9,
+        "repos": {
+          "pytest": {
+            "head": "a42181f9641bb4c280638831048b78ff767c3a76",
+            "candidates": 33
+          }
+        },
+        "candidate_commits": 33,
+        "counts": {
+          "VERIFIED": 0,
+          "FAILED": 0,
+          "UNVERIFIED": 33
+        },
+        "reasons": {
+          "UNVERIFIED:no_passing_tests_after_fix_(env/collection)": 33
+        },
+        "verified_repos": [],
+        "split": {
+          "mode": "locked_heldout_repos_excluded_from_train",
+          "locked": [
+            "attrs",
+            "flask",
+            "jinja",
+            "jinja2",
+            "pluggy"
+          ]
+        },
+        "meets_target_hundreds": false,
+        "dataset_file": "v6_real_repair_pairs.jsonl",
+        "dataset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "all_candidates_sha256": "8ee185151a89d71cdc4990aec5164d8d923f141ee0a3d32c741bd6d3b5cad3b4",
+        "constraints": {
+          "read_only_on_repos": true,
+          "training": "NOT RUN",
+          "checkpoint_modified": false,
+          "pushed": false,
+          "synthetic_data_included": false
+        }
+      },
+      "candidate_count": 33,
+      "pair_count": 0,
+      "candidate_keys": [
+        "commit",
+        "evidence",
+        "n_files",
+        "parent",
+        "reason",
+        "repo",
+        "source_files",
+        "status",
+        "subject",
+        "test_files"
+      ],
+      "pair_keys": [],
+      "possible_status_values": {
+        "status": {
+          "UNVERIFIED": 33
+        }
+      },
+      "sha256": {
+        "manifest": "f0bbbed753d9f40be838ed14e8024dfb042d373f40748a7cee00ae001487ccf4",
+        "candidates": "8ee185151a89d71cdc4990aec5164d8d923f141ee0a3d32c741bd6d3b5cad3b4",
+        "pairs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "total_candidates": 154,
+  "total_pairs": 26
+}
