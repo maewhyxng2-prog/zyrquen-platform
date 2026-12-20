@@ -1,0 +1,197 @@
+"""Gated, independent trainer for ZYRQUEN 800M repair windows.
+
+This runner never imports Native V2 checkpoints. It trains only from UTF-8 byte
+repair pairs, masks prompt tokens from causal loss, requires the Tier-2
+training.execute approval bound to the exact train.jsonl SHA, and requires CUDA.
+It intentionally does not claim unseen/generalization evaluation: provide a
+separately audited unseen split in a later evaluation workflow.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import random
+import sys
+from pathlib import Path
+
+import torch
+import torch.nn.functional as F
+from torch.utils.checkpoint import checkpoint
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from python_core.training_gate import gate_or_block, sha256_file
+from python_core.zyrquen_800m.model import Zyrquen800M, Zyrquen800MConfig
+
+
+PAD_ID = 256
+EOS_ID = 257
+IGNORE_ID = -100
+
+
+def read_jsonl(path: Path) -> list[dict]:
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not rows:
+        raise ValueError(f"Empty dataset: {path}")
+    return rows
+
+
+def encode_pair(row: dict, max_seq_len: int, device: torch.device):
+    prompt = row.get("input")
+    target = row.get("target")
+    if not isinstance(prompt, str) or not isinstance(target, str) or not target:
+        raise ValueError(f"Invalid input/target pair: {row.get('task_id')}")
+    p = list(prompt.encode("utf-8"))
+    t = list(target.encode("utf-8"))
+    ids = p + t + [EOS_ID]
+    if len(ids) > max_seq_len:
+        raise ValueError(f"Refusing truncation: {row.get('task_id')} has {len(ids)} tokens")
+    x = torch.tensor(ids[:-1], dtype=torch.long, device=device).unsqueeze(0)
+    labels = torch.tensor(ids[1:], dtype=torch.long, device=device)
+    labels[: max(0, len(p) - 1)] = IGNORE_ID
+    return x, labels.unsqueeze(0)
+
+
+def parameter_sha256(model: torch.nn.Module) -> str:
+    h = hashlib.sha256()
+    for name, tensor in sorted(model.state_dict().items()):
+        h.update(name.encode("utf-8"))
+        h.update(tensor.detach().cpu().contiguous().numpy().tobytes())
+    return h.hexdigest()
+
+
+def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=None):
+    model.train(train)
+    losses = []
+    context = torch.enable_grad() if train else torch.no_grad()
+    with context:
+        for row in rows:
+            x, labels = encode_pair(row, max_seq_len, device)
+            if train:
+                optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
+                logits = model(x)
+                loss = F.cross_entropy(
+                    logits.reshape(-1, logits.size(-1)),
+                    labels.reshape(-1),
+                    ignore_index=IGNORE_ID,
+                )
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Non-finite loss; aborting without claiming a successful run")
+            if train:
+                loss.backward()
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                optimizer.step()
+            losses.append(float(loss.detach().cpu()))
+    return sum(losses) / len(losses)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--train", required=True)
+    ap.add_argument("--validation", required=True)
+    ap.add_argument("--approval-id", required=True)
+    ap.add_argument("--approval-db", required=True)
+    ap.add_argument("--output-dir", required=True)
+    ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--max-seq-len", type=int, default=2048)
+    ap.add_argument("--learning-rate", type=float, default=1e-5)
+    ap.add_argument("--seed", type=int, default=42)
+    args = ap.parse_args()
+
+    train_path = Path(args.train).resolve()
+    val_path = Path(args.validation).resolve()
+    out_dir = Path(args.output_dir).resolve()
+    if not train_path.is_file() or not val_path.is_file():
+        raise FileNotFoundError("Train and validation JSONL files are required")
+    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048:
+        raise ValueError("Invalid epochs or max_seq_len")
+    if not torch.cuda.is_available():
+        raise RuntimeError("BLOCKED: CUDA GPU is required; CPU fallback is disabled")
+    if args.max_seq_len > Zyrquen800MConfig().max_seq_len:
+        raise ValueError("Sequence length exceeds model configuration")
+
+    train_sha = sha256_file(train_path)
+    gate_code = gate_or_block(
+        approval_id=args.approval_id,
+        approval_db=args.approval_db,
+        data_path=train_path,
+    )
+    if gate_code is not None:
+        raise SystemExit(gate_code)
+
+    random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
+    train_rows = read_jsonl(train_path)
+    val_rows = read_jsonl(val_path)
+    for row in train_rows + val_rows:
+        encode_pair(row, args.max_seq_len, torch.device("cuda"))
+
+    device = torch.device("cuda")
+    model = Zyrquen800M().to(device)
+    params = model.parameter_count()
+    before_sha = parameter_sha256(model)
+
+    # Momentum SGD avoids Adam's two additional full-size optimizer state tensors.
+    optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    history = []
+    for epoch in range(1, args.epochs + 1):
+        order = list(range(len(train_rows)))
+        random.shuffle(order)
+        shuffled = [train_rows[i] for i in order]
+        train_loss = run_epoch(model, shuffled, optimizer, device, args.max_seq_len, True)
+        val_loss = run_epoch(model, val_rows, None, device, args.max_seq_len, False)
+        history.append({"epoch": epoch, "train_loss": train_loss, "validation_loss": val_loss})
+        print(json.dumps(history[-1], ensure_ascii=False), flush=True)
+
+    after_sha = parameter_sha256(model)
+    if before_sha == after_sha:
+        raise RuntimeError("NO_WEIGHT_CHANGE: optimizer ran but parameter SHA did not change")
+
+    checkpoint_path = out_dir / "zyrquen_800m_repair.pt"
+    torch.save({
+        "format": "zyrquen.800m.repair_checkpoint.v1",
+        "model_state_dict": model.state_dict(),
+        "config": model.cfg.__dict__,
+        "optimizer_state_dict": optimizer.state_dict(),
+        "epoch": args.epochs,
+        "train_sha256": train_sha,
+        "validation_sha256": sha256_file(val_path),
+        "initial_parameter_sha256": before_sha,
+        "final_parameter_sha256": after_sha,
+        "history": history,
+        "parameter_count": params,
+        "seed": args.seed,
+    }, checkpoint_path)
+    report = {
+        "format": "zyrquen.800m.real_training_report.v1",
+        "status": "TRAINED",
+        "training_executed": True,
+        "architecture": "ZYRQUEN_800M_INDEPENDENT",
+        "parameter_count": params,
+        "device": torch.cuda.get_device_name(0),
+        "train_examples": len(train_rows),
+        "validation_examples": len(val_rows),
+        "train_sha256": train_sha,
+        "validation_sha256": sha256_file(val_path),
+        "initial_parameter_sha256": before_sha,
+        "final_parameter_sha256": after_sha,
+        "weights_changed": before_sha != after_sha,
+        "checkpoint": str(checkpoint_path),
+        "checkpoint_sha256": sha256_file(checkpoint_path),
+        "history": history,
+        "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
+    }
+    report_path = out_dir / "training_report.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
