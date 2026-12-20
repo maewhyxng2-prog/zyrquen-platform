@@ -83,9 +83,13 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
             if not torch.isfinite(loss):
                 raise FloatingPointError("Non-finite loss; aborting without claiming a successful run")
             if train:
-                loss.backward()
+                if scaler is None:
+                    raise RuntimeError("FP16 training requires CUDA GradScaler")
+                scaler.scale(loss).backward()
+                scaler.unscale_(optimizer)
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                optimizer.step()
+                scaler.step(optimizer)
+                scaler.update()
             losses.append(float(loss.detach().cpu()))
     return sum(losses) / len(losses)
 
@@ -116,13 +120,6 @@ def main():
         raise ValueError("Sequence length exceeds model configuration")
 
     train_sha = sha256_file(train_path)
-    gate_code = gate_or_block(
-        approval_id=args.approval_id,
-        approval_db=args.approval_db,
-        data_path=train_path,
-    )
-    if gate_code is not None:
-        raise SystemExit(gate_code)
 
     random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -137,15 +134,26 @@ def main():
     params = model.parameter_count()
     before_sha = parameter_sha256(model)
 
+    # Consume the single-use approval only after data and model preflight passed,
+    # immediately before optimizer construction and the first training epoch.
+    gate_code = gate_or_block(
+        approval_id=args.approval_id,
+        approval_db=args.approval_db,
+        data_path=train_path,
+    )
+    if gate_code is not None:
+        raise SystemExit(gate_code)
+
     # Momentum SGD avoids Adam's two additional full-size optimizer state tensors.
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
+    scaler = torch.amp.GradScaler("cuda")
     out_dir.mkdir(parents=True, exist_ok=True)
     history = []
     for epoch in range(1, args.epochs + 1):
         order = list(range(len(train_rows)))
         random.shuffle(order)
         shuffled = [train_rows[i] for i in order]
-        train_loss = run_epoch(model, shuffled, optimizer, device, args.max_seq_len, True)
+        train_loss = run_epoch(model, shuffled, optimizer, device, args.max_seq_len, True, scaler=scaler)
         val_loss = run_epoch(model, val_rows, None, device, args.max_seq_len, False)
         history.append({"epoch": epoch, "train_loss": train_loss, "validation_loss": val_loss})
         print(json.dumps(history[-1], ensure_ascii=False), flush=True)
