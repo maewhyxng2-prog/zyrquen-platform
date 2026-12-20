@@ -135,6 +135,7 @@ def preflight_backward(model, row, device, max_seq_len: int) -> float:
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train", required=True)
+    ap.add_argument("--resume-checkpoint", required=True, help="Existing ZYRQUEN 800M checkpoint; never starts from random weights.")
     ap.add_argument("--validation", required=True)
     ap.add_argument("--approval-id", required=True)
     ap.add_argument("--approval-db", required=True)
@@ -155,11 +156,22 @@ def main():
         raise ValueError("Invalid epochs, max_seq_len, or max_train_examples")
     if not torch.cuda.is_available():
         raise RuntimeError("BLOCKED: CUDA GPU is required; CPU fallback is disabled")
-    if args.max_seq_len > Zyrquen800MConfig().max_seq_len:
-        raise ValueError("Sequence length exceeds model configuration")
+
+    resume_path = Path(args.resume_checkpoint).resolve()
+    if not resume_path.is_file():
+        raise FileNotFoundError(f"Required resume checkpoint not found: {resume_path}")
+    base_checkpoint_sha = sha256_file(resume_path)
+    base = torch.load(resume_path, map_location="cpu", weights_only=False)
+    if base.get("format") != "zyrquen.800m.repair_checkpoint.v1":
+        raise ValueError("Unsupported checkpoint format; refusing to guess or reset weights")
+    if "model_state_dict" not in base or "optimizer_state_dict" not in base or "config" not in base:
+        raise ValueError("Checkpoint lacks model/optimizer/config state; refusing non-continuation training")
+
+    cfg = Zyrquen800MConfig(**base["config"])
+    if args.max_seq_len > cfg.max_seq_len:
+        raise ValueError("Sequence length exceeds checkpoint model configuration")
 
     train_sha = sha256_file(train_path)
-
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
@@ -168,32 +180,33 @@ def main():
     if args.max_train_examples:
         train_rows = train_rows[:args.max_train_examples]
     val_rows = read_jsonl(val_path)
+    if not train_rows:
+        raise ValueError("Training split is empty")
     for row in train_rows + val_rows:
         encode_pair(row, args.max_seq_len, torch.device("cuda"))
 
     device = torch.device("cuda")
-    # Keep FP32 master parameters, gradients, and SGD momentum. T4 autocast
-    # runs eligible matrix operations in FP16 while optimizer updates remain FP32.
-    # Gradient checkpointing bounds activation memory for this 800M model.
-    model = Zyrquen800M().to(device=device, dtype=torch.float32)
+    model = Zyrquen800M(cfg).to(device=device, dtype=torch.float32)
+    model.load_state_dict(base["model_state_dict"], strict=True)
     model.gradient_checkpointing = True
     params = model.parameter_count()
+    if params != int(base.get("parameter_count", params)):
+        raise ValueError("Checkpoint parameter count mismatch")
     preflight_backward(model, train_rows[0], device, args.max_seq_len)
-    print(json.dumps({"status": "GPU_FORWARD_BACKWARD_PREFLIGHT_PASSED", "parameter_count": params, "optimizer_step": False}), flush=True)
+    print(json.dumps({"status": "GPU_RESUME_PREFLIGHT_PASSED", "parameter_count": params, "base_checkpoint_sha256": base_checkpoint_sha, "optimizer_step": False}), flush=True)
     before_sha = parameter_sha256(model)
 
-    # Consume the single-use approval only after data and model preflight passed,
-    # immediately before optimizer construction and the first training epoch.
     gate_code = gate_or_block(
         approval_id=args.approval_id,
         approval_db=args.approval_db,
         data_path=train_path,
+        base_checkpoint_sha256=base_checkpoint_sha,
     )
     if gate_code is not None:
         raise SystemExit(gate_code)
 
-    # Momentum SGD avoids Adam's two additional full-size optimizer state tensors.
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
+    optimizer.load_state_dict(base["optimizer_state_dict"])
     scaler = torch.amp.GradScaler("cuda")
     out_dir.mkdir(parents=True, exist_ok=True)
     history = []
@@ -222,9 +235,13 @@ def main():
         "validation_sha256": sha256_file(val_path),
         "initial_parameter_sha256": before_sha,
         "final_parameter_sha256": after_sha,
+        "base_checkpoint_sha256": base_checkpoint_sha,
+        "base_checkpoint_epoch": base.get("epoch"),
         "history": history,
         "parameter_count": params,
         "seed": args.seed,
+        "base_checkpoint_sha256": base_checkpoint_sha,
+        "base_checkpoint_path": str(resume_path),
     }, checkpoint_tmp)
     os.replace(checkpoint_tmp, checkpoint_path)
     report = {
