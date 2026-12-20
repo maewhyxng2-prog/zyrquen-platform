@@ -73,7 +73,7 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
             x, labels = encode_pair(row, max_seq_len, device)
             if train:
                 optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=False):
                 logits = model(x)
                 loss = F.cross_entropy(
                     logits.reshape(-1, logits.size(-1)),
@@ -130,7 +130,10 @@ def main():
         encode_pair(row, args.max_seq_len, torch.device("cuda"))
 
     device = torch.device("cuda")
-    model = Zyrquen800M().to(device)
+    # FP16 parameter storage is required for the 14.56 GB Tesla T4 budget:
+    # weights, gradients and SGD momentum otherwise exceed currently free VRAM.
+    model = Zyrquen800M().to(device=device, dtype=torch.float16)
+    model.gradient_checkpointing = True
     params = model.parameter_count()
     before_sha = parameter_sha256(model)
 
