@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert V6 VERIFIED real-repair records into leakage-aware 800M JSONL splits."""
-import argparse, hashlib, json
+import argparse, hashlib, json, re
 from pathlib import Path
 
 LOCKED = {"attrs", "flask", "jinja", "jinja2", "pluggy"}
@@ -38,24 +38,46 @@ def main():
         if not files:
             raise ValueError(f"No source repair files in {commit}")
         for f in files:
-            path, buggy, fixed = f.get("path"), f.get("buggy"), f.get("fixed")
-            if not path or not isinstance(buggy, str) or not isinstance(fixed, str) or buggy == fixed:
-                raise ValueError(f"Invalid before/after source pair in {commit}")
-            row = {
-                "task_id": f"{repo}:{commit}:{path}",
-                "input": f"Repair this real Python source regression. Repository: {repo}. Commit: {commit}. File: {path}.\nReturn the complete corrected file.\n\nBUGGY SOURCE:\n{buggy}",
-                "target": fixed,
-                "provenance": "real_git_history",
-                "repo": repo,
-                "commit": commit,
-                "path": path,
-            }
-            if repo in LOCKED:
-                heldout.append(row)
-            elif commit in validation_commits:
-                val.append(row)
-            else:
-                train.append(row)
+            path, diff = f.get("path"), f.get("diff")
+            if not path or not isinstance(diff, str):
+                raise ValueError(f"Invalid unified diff in {commit}")
+            hunks = re.split(r"(?m)(?=^@@)", diff)
+            hunk_no = 0
+            for hunk in hunks:
+                if not hunk.startswith("@@"):
+                    continue
+                old_lines, new_lines = [], []
+                for line in hunk.splitlines()[1:]:
+                    if line.startswith(("---", "+++")) or line.startswith("\\"):
+                        continue
+                    if line.startswith(" "):
+                        old_lines.append(line[1:]); new_lines.append(line[1:])
+                    elif line.startswith("-"):
+                        old_lines.append(line[1:])
+                    elif line.startswith("+"):
+                        new_lines.append(line[1:])
+                buggy, fixed = "\\n".join(old_lines), "\\n".join(new_lines)
+                if not buggy or not fixed or buggy == fixed:
+                    continue
+                prompt = f"Repair this real Python code hunk. Repository: {repo}. Commit: {commit}. File: {path}. Return the corrected hunk only.\\n\\nBUGGY HUNK:\\n{buggy}"
+                if len(prompt.encode("utf-8")) + len(fixed.encode("utf-8")) + 1 > 2048:
+                    continue
+                row = {
+                    "task_id": f"{repo}:{commit}:{path}:hunk{hunk_no}",
+                    "input": prompt,
+                    "target": fixed,
+                    "provenance": "real_git_history_verified_hunk",
+                    "repo": repo,
+                    "commit": commit,
+                    "path": path,
+                }
+                hunk_no += 1
+                if repo in LOCKED:
+                    heldout.append(row)
+                elif commit in validation_commits:
+                    val.append(row)
+                else:
+                    train.append(row)
     if not train or not val:
         raise SystemExit(f"BLOCKED: insufficient train/validation groups (train={len(train)}, validation={len(val)}). Do not train or reuse heldout as validation.")
     out.mkdir(parents=True, exist_ok=True)
