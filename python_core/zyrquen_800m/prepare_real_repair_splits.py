@@ -23,6 +23,10 @@ def main():
     records = [json.loads(x) for x in src.read_text(encoding="utf-8").splitlines() if x.strip()]
     train, val, heldout = [], [], []
     seen = set()
+    eligible = sorted({r.get("commit") for r in records if r.get("repo") not in LOCKED and r.get("status") == "VERIFIED"})
+    if len(eligible) < 2:
+        raise SystemExit(f"BLOCKED: only {len(eligible)} non-heldout verified commits; need at least 2 for leakage-free train/validation.")
+    validation_commits = set(eligible[-max(1, len(eligible) // 5):])
     for r in records:
         if r.get("status") != "VERIFIED" or r.get("synthetic") is True:
             raise ValueError("Input must contain only genuine VERIFIED records")
@@ -33,7 +37,6 @@ def main():
         files = r.get("files") or []
         if not files:
             raise ValueError(f"No source repair files in {commit}")
-        bucket = int(hashlib.sha256(commit.encode()).hexdigest()[:8], 16) % 5
         for f in files:
             path, buggy, fixed = f.get("path"), f.get("buggy"), f.get("fixed")
             if not path or not isinstance(buggy, str) or not isinstance(fixed, str) or buggy == fixed:
@@ -49,7 +52,7 @@ def main():
             }
             if repo in LOCKED:
                 heldout.append(row)
-            elif bucket == 0:
+            elif commit in validation_commits:
                 val.append(row)
             else:
                 train.append(row)
