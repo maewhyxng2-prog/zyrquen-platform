@@ -155,6 +155,7 @@ def main() -> None:
     parser.add_argument("--allowlist", default=None, help="Optional additional commit restriction")
     args = parser.parse_args()
     report = convert(Path(args.input), Path(args.output), Path(args.allowlist) if args.allowlist else None)
+    Path(args.manifest).parent.mkdir(parents=True, exist_ok=True)
     Path(args.manifest).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in report.items() if k != "audit"}, indent=2, ensure_ascii=False))
 
