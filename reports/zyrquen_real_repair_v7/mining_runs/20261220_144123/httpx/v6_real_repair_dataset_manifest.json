@@ -1,0 +1,47 @@
+{
+  "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+  "generated_utc": "2026-12-20T14:34:07Z",
+  "elapsed_sec": 159.6,
+  "repos": {
+    "httpx": {
+      "head": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+      "candidates": 14
+    }
+  },
+  "candidate_commits": 14,
+  "counts": {
+    "VERIFIED": 8,
+    "FAILED": 3,
+    "UNVERIFIED": 3
+  },
+  "reasons": {
+    "VERIFIED:fail_before_pass_after_linked_to_diff": 8,
+    "UNVERIFIED:failure_not_linked_to_diff": 3,
+    "FAILED:tests_still_fail_after_fix": 2,
+    "FAILED:tests_already_pass_before_fix": 1
+  },
+  "verified_repos": [
+    "httpx"
+  ],
+  "split": {
+    "mode": "locked_heldout_repos_excluded_from_train",
+    "locked": [
+      "attrs",
+      "flask",
+      "jinja",
+      "jinja2",
+      "pluggy"
+    ]
+  },
+  "meets_target_hundreds": false,
+  "dataset_file": "v6_real_repair_pairs.jsonl",
+  "dataset_sha256": "545d9f99e07689556b6b1e52a32715372da2bdfc33df2e5611cc9939b3bde0e0",
+  "all_candidates_sha256": "814acbcfe8e13eeff7b4dfbce697434c317ae8c1387ba23777eb835ccdc083ab",
+  "constraints": {
+    "read_only_on_repos": true,
+    "training": "NOT RUN",
+    "checkpoint_modified": false,
+    "pushed": false,
+    "synthetic_data_included": false
+  }
+}
