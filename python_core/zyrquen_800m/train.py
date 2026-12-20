@@ -87,6 +87,17 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
                     raise RuntimeError("FP16 training requires CUDA GradScaler")
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
+                grads_finite = all(
+                    torch.isfinite(parameter.grad).all().item()
+                    for parameter in model.parameters()
+                    if parameter.grad is not None
+                )
+                if not grads_finite:
+                    # GradScaler records inf/nan during unscale_; step() skips
+                    # the optimizer update and update() lowers the scale.
+                    scaler.step(optimizer)
+                    scaler.update()
+                    continue
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
                 scaler.step(optimizer)
                 scaler.update()
