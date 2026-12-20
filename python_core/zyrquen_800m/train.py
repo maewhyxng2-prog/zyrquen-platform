@@ -73,10 +73,10 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
             x, labels = encode_pair(row, max_seq_len, device)
             if train:
                 optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=False):
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
                 logits = model(x)
                 loss = F.cross_entropy(
-                    logits.reshape(-1, logits.size(-1)),
+                    logits.float().reshape(-1, logits.size(-1)),
                     labels.reshape(-1),
                     ignore_index=IGNORE_ID,
                 )
@@ -87,11 +87,38 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
                     raise RuntimeError("FP16 training requires CUDA GradScaler")
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
                 scaler.step(optimizer)
                 scaler.update()
             losses.append(float(loss.detach().cpu()))
     return sum(losses) / len(losses)
+
+
+
+def preflight_backward(model, row, device, max_seq_len: int) -> float:
+    """Exercise one real batch forward/backward before consuming approval.
+
+    This allocates gradients and runs the same autocast path as training, but
+    never calls optimizer.step() and therefore never changes model weights.
+    """
+    model.train()
+    x, labels = encode_pair(row, max_seq_len, device)
+    with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
+        logits = model(x)
+        loss = F.cross_entropy(
+            logits.float().reshape(-1, logits.size(-1)),
+            labels.reshape(-1),
+            ignore_index=IGNORE_ID,
+        )
+    if not torch.isfinite(loss):
+        raise FloatingPointError("PREFLIGHT_FAILED: non-finite loss")
+    loss.backward()
+    grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+    model.zero_grad(set_to_none=True)
+    del x, labels, logits, loss, grad_norm
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+    return 0.0
 
 
 def main():
@@ -102,6 +129,7 @@ def main():
     ap.add_argument("--approval-db", required=True)
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--max-train-examples", type=int, default=0, help="Optional deterministic pilot cap; 0 uses the full train split.")
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--learning-rate", type=float, default=1e-5)
     ap.add_argument("--seed", type=int, default=42)
@@ -112,8 +140,8 @@ def main():
     out_dir = Path(args.output_dir).resolve()
     if not train_path.is_file() or not val_path.is_file():
         raise FileNotFoundError("Train and validation JSONL files are required")
-    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048:
-        raise ValueError("Invalid epochs or max_seq_len")
+    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048 or args.max_train_examples < 0:
+        raise ValueError("Invalid epochs, max_seq_len, or max_train_examples")
     if not torch.cuda.is_available():
         raise RuntimeError("BLOCKED: CUDA GPU is required; CPU fallback is disabled")
     if args.max_seq_len > Zyrquen800MConfig().max_seq_len:
@@ -125,16 +153,22 @@ def main():
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
     train_rows = read_jsonl(train_path)
+    train_examples_available = len(train_rows)
+    if args.max_train_examples:
+        train_rows = train_rows[:args.max_train_examples]
     val_rows = read_jsonl(val_path)
     for row in train_rows + val_rows:
         encode_pair(row, args.max_seq_len, torch.device("cuda"))
 
     device = torch.device("cuda")
-    # FP16 parameter storage is required for the 14.56 GB Tesla T4 budget:
-    # weights, gradients and SGD momentum otherwise exceed currently free VRAM.
-    model = Zyrquen800M().to(device=device, dtype=torch.float16)
+    # Keep FP32 master parameters, gradients, and SGD momentum. T4 autocast
+    # runs eligible matrix operations in FP16 while optimizer updates remain FP32.
+    # Gradient checkpointing bounds activation memory for this 800M model.
+    model = Zyrquen800M().to(device=device, dtype=torch.float32)
     model.gradient_checkpointing = True
     params = model.parameter_count()
+    preflight_backward(model, train_rows[0], device, args.max_seq_len)
+    print(json.dumps({"status": "GPU_FORWARD_BACKWARD_PREFLIGHT_PASSED", "parameter_count": params, "optimizer_step": False}), flush=True)
     before_sha = parameter_sha256(model)
 
     # Consume the single-use approval only after data and model preflight passed,
@@ -166,6 +200,7 @@ def main():
         raise RuntimeError("NO_WEIGHT_CHANGE: optimizer ran but parameter SHA did not change")
 
     checkpoint_path = out_dir / "zyrquen_800m_repair.pt"
+    checkpoint_tmp = checkpoint_path.with_suffix(checkpoint_path.suffix + ".tmp")
     torch.save({
         "format": "zyrquen.800m.repair_checkpoint.v1",
         "model_state_dict": model.state_dict(),
@@ -179,7 +214,8 @@ def main():
         "history": history,
         "parameter_count": params,
         "seed": args.seed,
-    }, checkpoint_path)
+    }, checkpoint_tmp)
+    os.replace(checkpoint_tmp, checkpoint_path)
     report = {
         "format": "zyrquen.800m.real_training_report.v1",
         "status": "TRAINED",
@@ -188,6 +224,8 @@ def main():
         "parameter_count": params,
         "device": torch.cuda.get_device_name(0),
         "train_examples": len(train_rows),
+        "train_examples_available": train_examples_available,
+        "max_train_examples": args.max_train_examples,
         "validation_examples": len(val_rows),
         "train_sha256": train_sha,
         "validation_sha256": sha256_file(val_path),
@@ -200,7 +238,9 @@ def main():
         "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
     }
     report_path = out_dir / "training_report.json"
-    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    report_tmp = report_path.with_suffix(report_path.suffix + ".tmp")
+    report_tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(report_tmp, report_path)
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
