@@ -32,6 +32,7 @@ def parse_args() -> argparse.Namespace:
         description="Create and explicitly approve a one-use 800M repair-training ticket."
     )
     parser.add_argument("--dataset", required=True, help="Exact JSONL training split.")
+    parser.add_argument("--base-checkpoint", required=True, help="Exact existing checkpoint to continue from; approval binds its SHA-256.")
     parser.add_argument("--approval-db", required=True, help="SQLite WorkflowStore path.")
     parser.add_argument("--ttl-seconds", type=int, default=900, help="Ticket lifetime (60..3600; default 900).")
     parser.add_argument("--confirm", default="", help="Exact owner confirmation phrase for non-interactive environments.")
@@ -42,9 +43,12 @@ def main() -> int:
     args = parse_args()
     dataset = Path(args.dataset).expanduser().resolve()
     approval_db = Path(args.approval_db).expanduser().resolve()
+    base_checkpoint = Path(args.base_checkpoint).expanduser().resolve()
 
     if not dataset.is_file():
         raise SystemExit(f"BLOCKED: dataset not found: {dataset}")
+    if not base_checkpoint.is_file():
+        raise SystemExit(f"BLOCKED: base checkpoint not found: {base_checkpoint}")
     if not 60 <= args.ttl_seconds <= 3600:
         raise SystemExit("BLOCKED: ttl-seconds must be between 60 and 3600.")
 
@@ -54,8 +58,9 @@ def main() -> int:
         raise SystemExit(str(exc)) from exc
 
     dataset_sha = sha256_file(dataset)
-    scope = training_scope(dataset_sha)
-    confirmation = f"APPROVE ZYRQUEN 800M TRAINING {dataset_sha[:12]}"
+    checkpoint_sha = sha256_file(base_checkpoint)
+    scope = training_scope(dataset_sha, checkpoint_sha)
+    confirmation = f"APPROVE ZYRQUEN 800M CONTINUATION {dataset_sha[:12]} CHECKPOINT {checkpoint_sha[:12]}"
 
     print(json.dumps({
         "status": "AWAITING_OWNER_CONFIRMATION",
@@ -63,6 +68,8 @@ def main() -> int:
         "action": ACTION,
         "dataset": str(dataset),
         "dataset_sha256": dataset_sha,
+        "base_checkpoint": str(base_checkpoint),
+        "base_checkpoint_sha256": checkpoint_sha,
         "approval_scope": scope,
         "expires_in_seconds": args.ttl_seconds,
         "required_confirmation": confirmation,
@@ -128,6 +135,8 @@ def main() -> int:
         "action": approved["action_type"],
         "scope": approved["scope"],
         "dataset_sha256": dataset_sha,
+        "base_checkpoint_sha256": checkpoint_sha,
+        "base_checkpoint": str(base_checkpoint),
         "expires_at": approved["expires_at"],
         "single_use": True,
         "owner_confirmation": "PASS",
