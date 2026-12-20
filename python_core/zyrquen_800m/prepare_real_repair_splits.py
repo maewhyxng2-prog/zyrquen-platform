@@ -56,10 +56,10 @@ def main():
                         old_lines.append(line[1:])
                     elif line.startswith("+"):
                         new_lines.append(line[1:])
-                buggy, fixed = "\\n".join(old_lines), "\\n".join(new_lines)
+                buggy, fixed = "\n".join(old_lines), "\n".join(new_lines)
                 if not buggy or not fixed or buggy == fixed:
                     continue
-                prompt = f"Repair this real Python code hunk. Repository: {repo}. Commit: {commit}. File: {path}. Return the corrected hunk only.\\n\\nBUGGY HUNK:\\n{buggy}"
+                prompt = f"Repair this real Python code hunk. Repository: {repo}. Commit: {commit}. File: {path}. Return the corrected hunk only.\n\nBUGGY HUNK:\n{buggy}"
                 if len(prompt.encode("utf-8")) + len(fixed.encode("utf-8")) + 1 > 2048:
                     continue
                 row = {
