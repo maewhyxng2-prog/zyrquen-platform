@@ -94,6 +94,33 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
     return sum(losses) / len(losses)
 
 
+
+def preflight_backward(model, row, device, max_seq_len: int) -> float:
+    """Exercise one real batch forward/backward before consuming approval.
+
+    This allocates gradients and runs the same autocast path as training, but
+    never calls optimizer.step() and therefore never changes model weights.
+    """
+    model.train()
+    x, labels = encode_pair(row, max_seq_len, device)
+    with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
+        logits = model(x)
+        loss = F.cross_entropy(
+            logits.float().reshape(-1, logits.size(-1)),
+            labels.reshape(-1),
+            ignore_index=IGNORE_ID,
+        )
+    if not torch.isfinite(loss):
+        raise FloatingPointError("PREFLIGHT_FAILED: non-finite loss")
+    loss.backward()
+    grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+    model.zero_grad(set_to_none=True)
+    del x, labels, logits, loss, grad_norm
+    torch.cuda.synchronize()
+    torch.cuda.empty_cache()
+    return 0.0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train", required=True)
@@ -136,6 +163,8 @@ def main():
     model = Zyrquen800M().to(device=device, dtype=torch.float32)
     model.gradient_checkpointing = True
     params = model.parameter_count()
+    preflight_backward(model, train_rows[0], device, args.max_seq_len)
+    print(json.dumps({"status": "GPU_FORWARD_BACKWARD_PREFLIGHT_PASSED", "parameter_count": params, "optimizer_step": False}), flush=True)
     before_sha = parameter_sha256(model)
 
     # Consume the single-use approval only after data and model preflight passed,
