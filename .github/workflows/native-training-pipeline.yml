@@ -113,7 +113,7 @@ jobs:
         run: |
           gunzip -c zyrquen-native-training.tar.gz | docker load
           mkdir -p artifacts
-          chmod 777 artifacts
+          chmod u+rwX,go-rwx artifacts
 
       - name: Train Native V2 from random weights with replay & SHA-256 checkpoint
         env:
@@ -142,9 +142,10 @@ jobs:
             --steps-p2 "$INPUT_STEPS_P2" \
             --replay-ratio 0.5
 
-      - name: Make training artifacts readable for upload
+      - name: Normalize training artifact ownership and permissions
         run: |
-          sudo chmod -R a+rX artifacts
+          sudo chown -R "$(id -u):$(id -g)" artifacts
+          chmod -R u+rwX,go-rwx artifacts
           ls -lR artifacts
 
       - name: Upload checkpoints & training manifest
@@ -174,7 +175,7 @@ jobs:
           gunzip -c zyrquen-native-training.tar.gz | docker load
           mkdir -p artifacts
           mv checkpoints train_manifest.json baseline_metrics.json artifacts/
-          chmod -R 777 artifacts
+          chmod -R u+rwX,go-rwx artifacts
 
       - name: Evaluate candidate checkpoint on unseen tasks
         run: |
@@ -182,6 +183,11 @@ jobs:
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             evaluate --artifact-dir /artifacts
+
+      - name: Normalize evaluation artifact ownership and permissions
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" artifacts
+          chmod -R u+rwX,go-rwx artifacts
 
       - name: Upload evaluation report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -210,7 +216,7 @@ jobs:
           gunzip -c zyrquen-native-training.tar.gz | docker load
           mkdir -p artifacts
           mv checkpoints train_manifest.json baseline_metrics.json eval_report.json artifacts/
-          chmod -R 777 artifacts
+          chmod -R u+rwX,go-rwx artifacts
 
       - name: Run regression retention tests in sandbox
         run: |
@@ -218,6 +224,11 @@ jobs:
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             regression --artifact-dir /artifacts
+
+      - name: Normalize regression artifact ownership and permissions
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" artifacts
+          chmod -R u+rwX,go-rwx artifacts
 
       - name: Upload regression report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -246,7 +257,7 @@ jobs:
           gunzip -c zyrquen-native-training.tar.gz | docker load
           mkdir -p artifacts
           mv checkpoints train_manifest.json baseline_metrics.json eval_report.json regression_report.json artifacts/
-          chmod -R 777 artifacts
+          chmod -R u+rwX,go-rwx artifacts
 
       - name: Run fail-closed ApprovalGate & SHA-256 verification
         env:
@@ -261,6 +272,14 @@ jobs:
             -v "$PWD/artifacts:/artifacts" \
             zyrquen-native-training:ci \
             approve --artifact-dir /artifacts $EXTRA_FLAG
+
+      - name: Normalize approval artifact ownership and permissions
+        if: always()
+        run: |
+          if [ -d artifacts ]; then
+            sudo chown -R "$(id -u):$(id -g)" artifacts
+            chmod -R u+rwX,go-rwx artifacts
+          fi
 
       - name: Upload approval decision record
         if: always()
@@ -296,15 +315,15 @@ jobs:
           for item in checkpoints train_manifest.json baseline_metrics.json eval_report.json regression_report.json gate_summary.json; do
             if [ -e "$item" ]; then cp -r "$item" backup/; fi
           done
-          chmod -R 777 backup
+          chmod -R u+rwX,go-rwx backup
           docker run --rm \
             -v "$PWD/backup:/artifacts" \
             zyrquen-native-training:ci \
             resume --artifact-dir /artifacts --steps 3 --replay-ratio 0.5
           # Docker runs as root and creates the resumed checkpoint with mode 0600.
           # upload-artifact runs as the runner user, so normalize ownership/modes.
-          sudo chown -R "$USER:$USER" backup
-          chmod -R u+rwX,go+rX backup
+          sudo chown -R "$(id -u):$(id -g)" backup
+          chmod -R u+rwX,go-rwx backup
           ls -la backup backup/checkpoints
 
       - name: Upload long-term resumable checkpoint backup
