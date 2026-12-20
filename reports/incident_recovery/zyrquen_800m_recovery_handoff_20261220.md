@@ -67,3 +67,68 @@ returned no matches. The training implementation and original dataset have not y
 - Keep the old report as historical evidence.
 - Any new checkpoint must have a new filename, run ID, SHA-256, and provenance record.
 - No training was executed as part of this recovery/handoff update.
+
+## Preparation audit update — source branch recovered, no training executed
+
+A follow-up audit found the original 800M training implementation on the non-default branch
+`fix/800m-t4-training-approval`. It was not present on `main`. The files were read from GitHub;
+they were not merged, modified, or executed.
+
+Verified source files on that branch:
+- `python_core/zyrquen_800m/model.py` — independent decoder-only Transformer; config
+  vocab=258, d_model=2048, 16 layers, 16 heads, d_ff=5400, max_seq_len=2048.
+  Its parameter count derives to 800,401,408.
+- `python_core/zyrquen_800m/train.py` — CUDA-only continuation trainer. Requires the exact
+  checkpoint format `zyrquen.800m.repair_checkpoint.v1`, model and optimizer state, and a
+  SHA-bound one-use approval. It refuses CPU fallback and missing checkpoint. It does not run
+  unseen evaluation.
+- `python_core/zyrquen_800m/prepare_real_repair_splits.py` — builds train, validation and
+  held-out splits from genuine VERIFIED repair records; rejects synthetic rows, insufficient
+  commit groups and train/validation commit overlap.
+- `tools/approve_800m_training.py` — creates an explicit one-use approval bound to both
+  dataset SHA-256 and base-checkpoint SHA-256.
+- Supporting gates: `python_core/training_gate.py` and
+  `python_core/approval_secret.py`. Approval secret is read from the existing private Drive
+  secret file or configured Secret Manager; the loader does not create or rotate a secret.
+
+Source blob SHAs read:
+- model.py: `6e4ee7132d63e28e8e59ed4d87cd056e6ff9a36d`
+- train.py: `3d6ebe236f0d2e384b532b75f6636ca539f679d9`
+- prepare_real_repair_splits.py: `aea125c2e5da49c5ab90243b7cad3ae0000c0be7`
+- approve_800m_training.py: `837988b40138b265e44598f3a19dc15b052b94db`
+- training_gate.py: `dcc524d456526bda56fd08c5372c0e878d7feff3`
+- approval_secret.py: `b90bab5ebc8e956a4f094044ced9340d817dffe4`
+
+### Remaining hard blockers before any training
+1. The exact original checkpoint is still missing; its required SHA-256 remains
+   `1876b2949b91bb82c4a4d71bb6608ae0177c1569d710e76616431d834342efa6`.
+2. No authoritative source JSONL containing the VERIFIED real-repair records has yet been
+   located in the inspected Drive folders or repository search. The old report's 7 train / 4
+   validation examples are not an adequate substitute.
+3. The persistent approval secret file / Secret Manager availability has not been checked in
+   the GPU account. Do not print or expose the secret.
+4. No GPU preflight, backward test, split generation, training, or unseen evaluation has been
+   run as part of this preparation audit.
+5. The source branch has not been merged into main. Do not copy only selected scripts into a
+   different code version; use the branch as a coherent source snapshot after reviewing its
+   dependencies and commit history.
+
+### Safe next sequence after switching account
+- Mount Drive and inspect (without printing contents) whether the persistent approval secret file
+  exists and is at least 32 characters.
+- Clone/fetch the exact branch and record its commit SHA; verify all source blob SHAs above.
+- Locate the authentic VERIFIED source JSONL and verify its SHA against its source manifest.
+- Run split preparation into a new timestamped output directory only; inspect counts, repo/commit
+  boundaries, duplicate/leakage checks, and sequence-length compatibility. Keep held-out unseen
+  data separate from training and validation.
+- Verify the exact checkpoint by SHA and format. If it remains missing, stop: the current trainer
+  is a continuation-only runner and cannot safely start from random weights.
+- Only after all artifacts pass, check CUDA device/VRAM, run the non-updating backward preflight,
+  then obtain the owner's explicit SHA-bound approval. No approval and no training before this.
+- Save any future output to a new run directory, never overwrite historical evidence; verify
+  checkpoint reload, file SHA, parameter SHA change, validation, and separately held-out repair
+  tests before making capability claims.
+
+**Disposition:** preparation only. Existing source and historical evidence are preserved. No
+checkpoint was recreated, no branch was merged, no secret was accessed, and no training was run.
+
