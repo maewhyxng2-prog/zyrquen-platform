@@ -6,8 +6,9 @@
   "artifacts": [
     {
       "path": "training_report.json",
-      "sha256": "",
-      "kind": "training report JSON"
+      "sha256": null,
+      "kind": "training report JSON",
+      "git_blob_sha": "346bd64de21c4dd3dd8e9d0b2641506f4c1a8254"
     },
     {
       "path": "zyrquen_800m_repair.pt",
