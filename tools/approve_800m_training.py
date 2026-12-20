@@ -2,8 +2,8 @@
 """Issue a one-use, SHA-bound Tier-2 approval for fresh ZYRQUEN 800M repair training.
 
 The owner confirms the exact training dataset SHA interactively. The durable
-HMAC secret is retrieved from Google Secret Manager and is never printed.
-This approval is intentionally dataset-bound and does not authorize Native V2.
+HMAC secret is loaded from the private Drive secret file or configured secret
+manager and is never printed. This approval is dataset-bound and does not authorize Native V2.
 """
 from __future__ import annotations
 
