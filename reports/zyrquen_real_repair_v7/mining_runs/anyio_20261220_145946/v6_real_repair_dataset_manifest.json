@@ -1,0 +1,46 @@
+{
+  "script_sha256": "05e6593a07a9a8cf00c9af4b6db0c792f0addb06efcb92232fd077055b0fa180",
+  "generated_utc": "2026-12-20T15:09:20Z",
+  "elapsed_sec": 574.2,
+  "repos": {
+    "anyio": {
+      "head": "cd66e1acced287597684533bc558d6ee7adf4bd4",
+      "candidates": 66
+    }
+  },
+  "candidate_commits": 66,
+  "counts": {
+    "VERIFIED": 1,
+    "FAILED": 16,
+    "UNVERIFIED": 49
+  },
+  "reasons": {
+    "UNVERIFIED:no_passing_tests_after_fix_(env/collection)": 49,
+    "FAILED:tests_still_fail_after_fix": 16,
+    "VERIFIED:fail_before_pass_after_linked_to_diff": 1
+  },
+  "verified_repos": [
+    "anyio"
+  ],
+  "split": {
+    "mode": "locked_heldout_repos_excluded_from_train",
+    "locked": [
+      "attrs",
+      "flask",
+      "jinja",
+      "jinja2",
+      "pluggy"
+    ]
+  },
+  "meets_target_hundreds": false,
+  "dataset_file": "v6_real_repair_pairs.jsonl",
+  "dataset_sha256": "5589e53ef6091a891d5f8faac5c7d2246cfaae583afbbca91cb88e67d50e6290",
+  "all_candidates_sha256": "341198ca7ea14bb92a08b287588efdbb541b63fda521150bcea9bf5f7d18dd09",
+  "constraints": {
+    "read_only_on_repos": true,
+    "training": "NOT RUN",
+    "checkpoint_modified": false,
+    "pushed": false,
+    "synthetic_data_included": false
+  }
+}
