@@ -35,14 +35,9 @@ The repository's `requirements.txt` specifies `uvicorn==0.38.0`; the environment
 - Detailed first-run report: `httpx_restore_test_report_20261220.json` in Google Drive recovery directory.
 - Detailed dependency-aligned report: `httpx_dependency_aligned_test_20261220.json` in Google Drive recovery directory.
 
-## Status and next action
+## Interim status after test run 2 (superseded by test run 3)
 
-- Recovery archive integrity: VERIFIED.
-- Source restoration: VERIFIED.
-- Full test suite: NOT PASSING (1,407 passed; 10 failed; 1 skipped).
-- HTTPX source patch: NOT MADE.
-- No test was weakened or edited to manufacture a pass.
-- Next: investigate the CLI header formatting and logging capture behavior against the exact upstream test environment; make a source change only if a reproducible HTTPX defect is demonstrated, then rerun the full suite.
+At this point the dependency-aligned run had 1,407 passed, 10 failed, and 1 skipped. This was an interim result only; the backend-isolation and full-suite results below supersede it. No HTTPX source patch was made and no test was weakened.
 
 
 ## Test run 3 — backend isolation and full-suite confirmation
@@ -65,3 +60,16 @@ The fixture's Uvicorn HTTP protocol backend was changed temporarily for controll
 - The eight CLI failures are reproducible with Uvicorn's httptools backend and are avoided with h11. This isolates the observed discrepancy to backend-dependent response header formatting in the test server environment; it does not establish an HTTPX source defect.
 - No HTTPX source patch was made, no assertions were weakened, and the temporary fixture change was fully reverted.
 - The passing result is conditional on the h11 backend. It must not be represented as proof that the httptools backend passes.
+
+## Final incident disposition
+
+- Recovery archive integrity: VERIFIED.
+- Source restoration: VERIFIED.
+- Full test suite: **1,417 passed, 1 skipped, 0 failed with Uvicorn h11**.
+- Uvicorn httptools: 8 CLI header-capitalization assertions remain failing; this is a backend-specific test-server output difference, not a demonstrated HTTPX source defect.
+- HTTPX source patch: NOT REQUIRED / NOT MADE.
+- Tests weakened or assertions removed: NONE.
+- Temporary fixture change: REVERTED and SHA-256 verified.
+- Preserved untracked TLS secrets log: `test` (54 bytes); not committed.
+
+**Closure:** The recovery and conditional full-suite validation are complete. Do not describe the httptools backend as passing. Reopen only if the project requires httptools-specific CLI test compatibility or a separate defect is reproduced.
