@@ -129,6 +129,7 @@ def main():
     ap.add_argument("--approval-db", required=True)
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--epochs", type=int, default=1)
+    ap.add_argument("--max-train-examples", type=int, default=0, help="Optional deterministic pilot cap; 0 uses the full train split.")
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--learning-rate", type=float, default=1e-5)
     ap.add_argument("--seed", type=int, default=42)
@@ -139,8 +140,8 @@ def main():
     out_dir = Path(args.output_dir).resolve()
     if not train_path.is_file() or not val_path.is_file():
         raise FileNotFoundError("Train and validation JSONL files are required")
-    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048:
-        raise ValueError("Invalid epochs or max_seq_len")
+    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048 or args.max_train_examples < 0:
+        raise ValueError("Invalid epochs, max_seq_len, or max_train_examples")
     if not torch.cuda.is_available():
         raise RuntimeError("BLOCKED: CUDA GPU is required; CPU fallback is disabled")
     if args.max_seq_len > Zyrquen800MConfig().max_seq_len:
@@ -152,6 +153,9 @@ def main():
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
     train_rows = read_jsonl(train_path)
+    train_examples_available = len(train_rows)
+    if args.max_train_examples:
+        train_rows = train_rows[:args.max_train_examples]
     val_rows = read_jsonl(val_path)
     for row in train_rows + val_rows:
         encode_pair(row, args.max_seq_len, torch.device("cuda"))
@@ -220,6 +224,8 @@ def main():
         "parameter_count": params,
         "device": torch.cuda.get_device_name(0),
         "train_examples": len(train_rows),
+        "train_examples_available": train_examples_available,
+        "max_train_examples": args.max_train_examples,
         "validation_examples": len(val_rows),
         "train_sha256": train_sha,
         "validation_sha256": sha256_file(val_path),
