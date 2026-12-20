@@ -90,6 +90,8 @@ def main() -> int:
             "action": ACTION,
             "architecture": "ZYRQUEN_800M_INDEPENDENT",
             "dataset_sha256": dataset_sha,
+            "base_checkpoint_sha256": checkpoint_sha,
+            "base_checkpoint": str(base_checkpoint),
             "approval_scope": scope,
         },
         steps=[{
@@ -99,7 +101,7 @@ def main() -> int:
             "max_attempts": 1,
         }],
         requested_by_user_id=OWNER_AUDIT_ID,
-        trigger_dedup_key=f"zyrquen-800m-repair-training:{dataset_sha}:{run_id}",
+        trigger_dedup_key=f"zyrquen-800m-continuation:{dataset_sha}:{checkpoint_sha}:{run_id}",
     )
     if not created:
         raise SystemExit("BLOCKED: unexpected duplicate approval run.")
@@ -107,7 +109,7 @@ def main() -> int:
     step = WorkflowStepSpec(
         step_key=STEP_KEY,
         handler_key=ACTION,
-        description="Fresh independent ZYRQUEN 800M training on the explicitly identified repair dataset.",
+        description="Continue existing ZYRQUEN 800M weights and optimizer state on the explicitly identified repair dataset and base checkpoint.",
         tier="tier2_approval",
         action_type=ACTION,
         lane="compute_heavy",
