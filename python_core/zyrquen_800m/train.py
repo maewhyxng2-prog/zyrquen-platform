@@ -73,10 +73,10 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
             x, labels = encode_pair(row, max_seq_len, device)
             if train:
                 optimizer.zero_grad(set_to_none=True)
-            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=False):
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
                 logits = model(x)
                 loss = F.cross_entropy(
-                    logits.reshape(-1, logits.size(-1)),
+                    logits.float().reshape(-1, logits.size(-1)),
                     labels.reshape(-1),
                     ignore_index=IGNORE_ID,
                 )
@@ -87,7 +87,7 @@ def run_epoch(model, rows, optimizer, device, max_seq_len, train: bool, scaler=N
                     raise RuntimeError("FP16 training requires CUDA GradScaler")
                 scaler.scale(loss).backward()
                 scaler.unscale_(optimizer)
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
                 scaler.step(optimizer)
                 scaler.update()
             losses.append(float(loss.detach().cpu()))
@@ -130,9 +130,10 @@ def main():
         encode_pair(row, args.max_seq_len, torch.device("cuda"))
 
     device = torch.device("cuda")
-    # FP16 parameter storage is required for the 14.56 GB Tesla T4 budget:
-    # weights, gradients and SGD momentum otherwise exceed currently free VRAM.
-    model = Zyrquen800M().to(device=device, dtype=torch.float16)
+    # Keep FP32 master parameters, gradients, and SGD momentum. T4 autocast
+    # runs eligible matrix operations in FP16 while optimizer updates remain FP32.
+    # Gradient checkpointing bounds activation memory for this 800M model.
+    model = Zyrquen800M().to(device=device, dtype=torch.float32)
     model.gradient_checkpointing = True
     params = model.parameter_count()
     before_sha = parameter_sha256(model)
@@ -166,6 +167,7 @@ def main():
         raise RuntimeError("NO_WEIGHT_CHANGE: optimizer ran but parameter SHA did not change")
 
     checkpoint_path = out_dir / "zyrquen_800m_repair.pt"
+    checkpoint_tmp = checkpoint_path.with_suffix(checkpoint_path.suffix + ".tmp")
     torch.save({
         "format": "zyrquen.800m.repair_checkpoint.v1",
         "model_state_dict": model.state_dict(),
@@ -179,7 +181,8 @@ def main():
         "history": history,
         "parameter_count": params,
         "seed": args.seed,
-    }, checkpoint_path)
+    }, checkpoint_tmp)
+    os.replace(checkpoint_tmp, checkpoint_path)
     report = {
         "format": "zyrquen.800m.real_training_report.v1",
         "status": "TRAINED",
@@ -200,7 +203,9 @@ def main():
         "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
     }
     report_path = out_dir / "training_report.json"
-    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    report_tmp = report_path.with_suffix(report_path.suffix + ".tmp")
+    report_tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(report_tmp, report_path)
     print(json.dumps(report, indent=2, ensure_ascii=False))
 
 
