@@ -122,10 +122,8 @@ def build(input_path: Path, output_path: Path, report_path: Path,
             raise ValueError("Input must be converted SFT JSONL, not raw mining records")
         if not row.get("commit") or not row.get("task_id"):
             raise ValueError("Each SFT row must include task_id and commit")
-        for file_item in [{"path": row.get("path", ""), "buggy": None, "fixed": None}]:
-            pass
         buggy = row.get("input", "")
-        marker = "\nFIXED CODE:\n"
+        marker = "\n\nFIXED CODE:\n"
         if "BUGGY CODE:\n" not in buggy or marker not in buggy:
             raise ValueError(f"Unexpected SFT input format for {row['task_id']}")
         before = buggy.split("BUGGY CODE:\n", 1)[1].split(marker, 1)[0]
