@@ -360,16 +360,29 @@ def execute_exp_b_training(
         candidate_path = result.get("candidate_checkpoint_path")
         if not candidate_path or not Path(str(candidate_path)).is_file():
             raise ApprovalViolationError("Training completed without a verifiable candidate checkpoint.")
-        snapshot = snapshot_checkpoint(
-            candidate_path,
-            _data_dir() / "exp_b" / "recovery",
-            run_id=str(run_id),
-            step=int(result.get("metrics", {}).get("optimizer_steps", 0)),
-            metrics=result.get("metrics", {}),
-            config_sha256=binding["config_sha256"],
-            dataset_sha256=binding["dataset_sha256"],
-        )
-        snapshot["verified"] = verify_recovery_manifest(snapshot["manifest_path"])
+        recovery_dir = _data_dir() / "exp_b" / "recovery"
+        final_step = int(result.get("metrics", {}).get("optimizer_steps", 0))
+        final_manifest = recovery_dir / f"expb_{run_id}_step_{final_step:08d}.gz.manifest.json"
+        if final_manifest.is_file():
+            verified = verify_recovery_manifest(final_manifest)
+            snapshot = {
+                "checkpoint_path": verified["checkpoint_path"],
+                "manifest_path": str(final_manifest),
+                "checkpoint_sha256": verified["checkpoint_sha256"],
+                "checkpoint_size": verified["checkpoint_size"],
+                "verified": verified,
+            }
+        else:
+            snapshot = snapshot_checkpoint(
+                candidate_path,
+                recovery_dir,
+                run_id=str(run_id),
+                step=final_step,
+                metrics=result.get("metrics", {}),
+                config_sha256=binding["config_sha256"],
+                dataset_sha256=binding["dataset_sha256"],
+            )
+            snapshot["verified"] = verify_recovery_manifest(snapshot["manifest_path"])
         result["recovery"] = snapshot
         append_event(run_dir / "events.jsonl", {
             "event": "training_completed",
