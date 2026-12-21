@@ -12,11 +12,13 @@ from __future__ import annotations
 
 import ast
 import difflib
+from contextlib import contextmanager
 import hashlib
 import importlib.util
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -617,3 +619,189 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
         "tail": "\n".join(out.strip().splitlines()[-35:]),
         "timestamp": _now_iso(),
     }
+
+
+def repository_preflight(
+    repo_root: Path, expected_branch: str | None = None
+) -> dict[str, Any]:
+    """Fail-closed read-only preflight before creating an isolated repair copy."""
+    context = capture_repo_context(repo_root)
+    blockers: list[str] = []
+    if not context.get("ok"):
+        blockers.append(str(context.get("error") or "INVALID_REPOSITORY"))
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "blockers": blockers,
+            "context": context,
+        }
+    if not context.get("has_git"):
+        blockers.append("NO_GIT_METADATA")
+    if context.get("working_tree_status") != "CLEAN":
+        blockers.append("DIRTY_WORKTREE")
+    if expected_branch and context.get("branch") != expected_branch:
+        blockers.append(
+            f"BRANCH_MISMATCH: expected {expected_branch!r}, got {context.get('branch')!r}"
+        )
+    head = str(context.get("head") or "")
+    if len(head) != 40 or any(ch not in "0123456789abcdef" for ch in head.lower()):
+        blockers.append("INVALID_OR_MISSING_HEAD")
+    return {
+        "ok": not blockers,
+        "status": "PASS" if not blockers else "BLOCKED",
+        "blockers": blockers,
+        "context": context,
+    }
+
+
+@contextmanager
+def isolated_repo_worktree(
+    repo_root: Path, expected_branch: str | None = None
+):
+    """Yield a disposable local clone; never write into the source repository.
+
+    A clean Git repository is cloned with independent object files (no hardlinks).
+    Dirty repositories, branch mismatches, clone failures, and source HEAD races
+    are blocked before a candidate patch is tested.
+    """
+    source = Path(repo_root).resolve()
+    preflight = repository_preflight(source, expected_branch=expected_branch)
+    if not preflight["ok"]:
+        yield {
+            "ok": False,
+            "status": "BLOCKED",
+            "path": None,
+            "error": "; ".join(preflight["blockers"]),
+            "preflight": preflight,
+        }
+        return
+
+    original_head = str(preflight["context"]["head"])
+    with tempfile.TemporaryDirectory(prefix="zyrquen_isolated_repo_") as temp_dir:
+        isolated_path = Path(temp_dir) / "repo"
+        try:
+            proc = subprocess.run(
+                ["git", "clone", "--quiet", "--no-hardlinks", str(source), str(isolated_path)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except Exception as exc:  # noqa: BLE001
+            yield {
+                "ok": False,
+                "status": "BLOCKED",
+                "path": str(isolated_path),
+                "error": f"ISOLATED_CLONE_ERROR: {exc}",
+                "preflight": preflight,
+            }
+            return
+
+        if proc.returncode != 0:
+            yield {
+                "ok": False,
+                "status": "BLOCKED",
+                "path": str(isolated_path),
+                "error": "ISOLATED_CLONE_FAILED: " + (proc.stderr or proc.stdout or "git clone failed")[-2000:],
+                "preflight": preflight,
+            }
+            return
+
+        cloned = _run_git(isolated_path, "rev-parse", "HEAD")
+        cloned_head = cloned.stdout.strip() if cloned and cloned.returncode == 0 else ""
+        source_after = capture_repo_context(source)
+        if cloned_head != original_head or not source_after.get("ok") or source_after.get("context", {}).get("head") != original_head:
+            yield {
+                "ok": False,
+                "status": "BLOCKED",
+                "path": str(isolated_path),
+                "error": "SOURCE_HEAD_CHANGED_DURING_ISOLATION",
+                "preflight": preflight,
+                "cloned_head": cloned_head,
+                "source_after": source_after,
+            }
+            return
+        if source_after.get("context", {}).get("working_tree_status") != "CLEAN":
+            yield {
+                "ok": False,
+                "status": "BLOCKED",
+                "path": str(isolated_path),
+                "error": "SOURCE_WORKTREE_BECAME_DIRTY_DURING_ISOLATION",
+                "preflight": preflight,
+                "source_after": source_after,
+            }
+            return
+
+        branch_proc = _run_git(isolated_path, "rev-parse", "--abbrev-ref", "HEAD")
+        isolated_branch = branch_proc.stdout.strip() if branch_proc and branch_proc.returncode == 0 else "DETACHED"
+        yield {
+            "ok": True,
+            "status": "READY",
+            "path": str(isolated_path),
+            "repo_root": str(isolated_path),
+            "branch": isolated_branch,
+            "head": cloned_head,
+            "preflight": preflight,
+        }
+
+
+def verify_repo_patch_in_isolated_worktree(
+    repo_root: Path, scope_rel: str, plan: dict[str, Any]
+) -> dict[str, Any]:
+    """Apply a planned patch only in a disposable clone, then run its real tests."""
+    if not isinstance(plan, dict) or not plan.get("ok"):
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "error": "INVALID_PATCH_PLAN",
+            "tests": {"status": "NOT RUN", "stderr": "Patch plan is not approved/valid."},
+        }
+
+    with isolated_repo_worktree(repo_root) as isolated:
+        if not isolated.get("ok"):
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "error": isolated.get("error", "ISOLATION_BLOCKED"),
+                "isolated": isolated,
+                "tests": {"status": "NOT RUN", "stderr": isolated.get("error", "ISOLATION_BLOCKED")},
+            }
+
+        isolated_root = Path(isolated["path"])
+        applied = apply_repo_patch(isolated_root, scope_rel, plan)
+        if not applied.get("ok"):
+            return {
+                "ok": False,
+                "status": "FAIL",
+                "error": applied.get("error", "PATCH_APPLY_FAILED"),
+                "isolated": isolated,
+                "patch": applied,
+                "tests": {"status": "NOT RUN", "stderr": "Patch could not be applied in isolated clone."},
+            }
+
+        ast_result = check_python_ast(isolated_root, applied.get("changed_files", []))
+        if ast_result.get("status") == "FAIL":
+            return {
+                "ok": False,
+                "status": "FAIL",
+                "error": "PYTHON_AST_CHECK_FAILED",
+                "isolated": isolated,
+                "patch": applied,
+                "ast": ast_result,
+                "tests": {"status": "NOT RUN", "stderr": "AST check failed; tests were not run."},
+            }
+
+        tests_result = run_repo_tests(isolated_root, list(plan.get("test_paths") or []))
+        passed = ast_result.get("status") in {"PASS", "NOT RUN"} and tests_result.get("status") == "PASS"
+        return {
+            "ok": passed,
+            "status": "PASS" if passed else ("BLOCKED" if tests_result.get("status") in {"BLOCKED", "NOT RUN"} else "FAIL"),
+            "isolated": isolated,
+            "patch": {
+                "changed_files": applied.get("changed_files", []),
+                "after_sha256": applied.get("after_sha256", {}),
+            },
+            "ast": ast_result,
+            "tests": tests_result,
+            "source_repository_modified": False,
+        }
