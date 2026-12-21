@@ -18,18 +18,19 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 # Copy active application sources and compile frontend + Python bytecode
-COPY index.html metadata.json tsconfig.json vite.config.ts server.ts ./
+COPY index.html metadata.json firebase-applet-config.json tsconfig.json vite.config.ts server.ts ./
 COPY src ./src
 COPY public ./public
 COPY python_core ./python_core
 COPY apps ./apps
+COPY tools ./tools
+COPY resume_10056/CODING_PIPELINE_V2 ./resume_10056/CODING_PIPELINE_V2
 
 RUN npm run build && \
     python3 -m compileall -q python_core && \
     mkdir -p /data/zyrquen
 
 EXPOSE 3000
-VOLUME ["/data/zyrquen"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"

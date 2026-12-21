@@ -16,7 +16,9 @@
 **/test-results/
 **/*.tsbuildinfo
 **/data/
+!python_core/**/data/
 **/models/
+!python_core/**/models/
 **/checkpoints/
 **/runs/
 **/artifacts/
