@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import dotenv from 'dotenv';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -26,6 +27,24 @@ const SESSION_SECRET =
   process.env.ZYRQUEN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
+
+const codeTrainingExecutionRateLimit = rateLimit({
+  windowMs: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_RATE_LIMIT) || 3,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const authedReq = req as AuthedRequest;
+    return authedReq.user?.id || req.ip || 'anonymous';
+  },
+  handler: (_req, res) => {
+    res.status(429).json({
+      ok: false,
+      error: 'Too many code-training execution requests. Please try again later.',
+      code: 'CODE_TRAINING_RATE_LIMITED',
+    });
+  },
+});
 
 export class PythonBackendUnavailableError extends Error {
   readonly statusCode = 503;
@@ -3527,7 +3546,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.json(result);
   });
 
-  app.post('/api/developer/code-training/experiment/:runId/execute', requireAuth, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/developer/code-training/experiment/:runId/execute', requireAuth, codeTrainingExecutionRateLimit, async (req: AuthedRequest, res: Response) => {
     const approvalId = String(req.body?.approvalId || '').trim().slice(0, 64);
     if (!approvalId) {
       res.status(400).json({ ok: false, error: 'approvalId is required' });
