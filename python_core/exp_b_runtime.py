@@ -319,17 +319,19 @@ def execute_exp_b_training(
             raise ApprovalViolationError("No optimizer update occurred; approval was not consumed.")
         experiment = result.get("experiment") or {}
         candidate_path = result.get("candidate_checkpoint_path")
-        if candidate_path:
-            snapshot = snapshot_checkpoint(
-                candidate_path,
-                _data_dir() / "exp_b" / "recovery",
-                run_id=str(run_id),
-                step=int(result.get("metrics", {}).get("optimizer_steps", 0)),
-                metrics=result.get("metrics", {}),
-                config_sha256=binding["config_sha256"],
-                dataset_sha256=binding["dataset_sha256"],
-            )
-            result["recovery"] = snapshot
+        if not candidate_path or not Path(str(candidate_path)).is_file():
+            raise ApprovalViolationError("Training completed without a verifiable candidate checkpoint.")
+        snapshot = snapshot_checkpoint(
+            candidate_path,
+            _data_dir() / "exp_b" / "recovery",
+            run_id=str(run_id),
+            step=int(result.get("metrics", {}).get("optimizer_steps", 0)),
+            metrics=result.get("metrics", {}),
+            config_sha256=binding["config_sha256"],
+            dataset_sha256=binding["dataset_sha256"],
+        )
+        snapshot["verified"] = verify_recovery_manifest(snapshot["manifest_path"])
+        result["recovery"] = snapshot
         append_event(run_dir / "events.jsonl", {
             "event": "training_completed",
             "run_id": run_id,
