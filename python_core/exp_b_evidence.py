@@ -99,7 +99,7 @@ def snapshot_checkpoint(
     os.close(fd)
     try:
         shutil.copyfile(src, tmp_name)
-        with open(tmp_name, "rb") as stream:
+        with open(tmp_name, "rb+") as stream:
             os.fsync(stream.fileno())
         copied_sha = sha256_file(tmp_name)
         if copied_sha != source_sha:
