@@ -469,6 +469,7 @@ def _continue_neural_training_from_checkpoint(
     max_grad_norm: float = 1.0,
     anchor_l2_lambda: float = 0.01,
     seed: int = 42,
+    before_optimizer_step: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
     """Continue updating weights of an existing approved NativeTransformerLM checkpoint."""
     anchor_params = copy.deepcopy(model.params)
@@ -522,6 +523,8 @@ def _continue_neural_training_from_checkpoint(
                 else:
                     prog = min(1.0, (opt_step - warmup) / max(1, total_opt_steps - warmup))
                     cur_lr = lr * (0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * prog)))
+                if before_optimizer_step is not None:
+                    before_optimizer_step(opt_step)
                 _adamw_step(
                     model.params,
                     accum_grads,
@@ -545,6 +548,8 @@ def _continue_neural_training_from_checkpoint(
             _add_l2_anchor_grads(model.params, anchor_params, accum_grads, anchor_l2_lambda)
             gnorm = _grad_l2_norm(accum_grads, g_scale)
             clip_scale = min(1.0, max_grad_norm / gnorm) if gnorm > max_grad_norm and gnorm > 0 else 1.0
+            if before_optimizer_step is not None:
+                before_optimizer_step(opt_step)
             _adamw_step(
                 model.params,
                 accum_grads,
@@ -599,6 +604,8 @@ def run_code_problem_experiment(
     epochs: int = 3,
     seed: int = 42,
     continue_from_latest: bool = True,
+    base_checkpoint_path: Path | None = None,
+    before_optimizer_step: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
     """
     Train or continue training `NativeTransformerLM` on AST/Sandbox-verified code
@@ -644,7 +651,15 @@ def run_code_problem_experiment(
     continued_from_version: int | None = None
     resumed_model: NativeTransformerLM | None = None
     resumed_tok: NativeBPETokenizer | None = None
-    if continue_from_latest and prev_neural and prev_neural["weights_path"]:
+    if base_checkpoint_path is not None:
+        wpath = Path(base_checkpoint_path)
+        if wpath.is_symlink() or not wpath.is_file():
+            return {"ok": False, "error": "Exp B approved base checkpoint missing or unsafe."}
+        loaded_model, loaded_tok, _ = NativeTransformerLM.load_checkpoint(wpath)
+        resumed_model, resumed_tok = loaded_model, loaded_tok
+        if prev_neural and Path(str(prev_neural["weights_path"] or "")).resolve() == wpath.resolve():
+            continued_from_version = int(prev_neural["version"])
+    elif continue_from_latest and prev_neural and prev_neural["weights_path"]:
         wpath = Path(str(prev_neural["weights_path"]))
         if wpath.exists():
             try:
@@ -669,6 +684,7 @@ def run_code_problem_experiment(
             grad_accum_steps=2,
             anchor_l2_lambda=0.01,
             seed=seed,
+            before_optimizer_step=before_optimizer_step,
         )
     else:
         # Measure random-init pre-training contrastive baseline with the same tokenizer & seed
@@ -826,6 +842,7 @@ def run_code_problem_experiment(
         "improved": improved,
         "metrics": metrics_payload,
         "external_models_used": False,
+        "candidate_checkpoint_path": str(cand_path),
     }
 
 
