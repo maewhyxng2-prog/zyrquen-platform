@@ -39,6 +39,12 @@ export class PythonBackendUnavailableError extends Error {
   }
 }
 
+function sendExpBBlocked(res: Response, err: unknown): void {
+  const raw = err instanceof Error ? err.message : String(err || 'Exp B approval service unavailable');
+  const message = raw.startsWith('BLOCKED:') ? raw : `BLOCKED: ${raw}`;
+  res.status(503).json({ ok: false, status: 'BLOCKED', error: message });
+}
+
 function sendRouteError(
   res: Response,
   err: unknown,
@@ -3440,7 +3446,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     const epochs = Number.isFinite(rawEpochs) ? Math.max(2, Math.min(8, Math.round(rawEpochs))) : 3;
     const rawSeed = Number(req.body?.seed ?? 42);
     const seed = Number.isFinite(rawSeed) ? Math.round(rawSeed) : 42;
-    const result = await runPythonScript<{
+    let result: {
       ok: boolean;
       status?: string;
       error?: string;
@@ -3449,15 +3455,21 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       expires_at?: string;
       binding?: Record<string, unknown>;
       message?: string;
-    }>('zyrquen_core.py', {
-      cmd: 'request_exp_b_training',
-      payload: {
-        authenticated_user_id: req.user!.id,
-        dataset_id: datasetId,
-        epochs,
-        seed,
-      },
-    });
+    };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'request_exp_b_training',
+        payload: {
+          authenticated_user_id: req.user!.id,
+          dataset_id: datasetId,
+          epochs,
+          seed,
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
     if (!result.ok) {
       res.status(400).json(result);
       return;
@@ -3481,22 +3493,23 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       res.status(400).json({ ok: false, error: 'decision must be approve or reject' });
       return;
     }
-    const result = await runPythonScript<{
-      ok: boolean;
-      error?: string;
-      status?: string;
-      ticket_id?: string;
-    }>('zyrquen_core.py', {
-      cmd: 'decide_exp_b_approval',
-      payload: {
-        approval_id: String(req.params.id || '').trim().slice(0, 64),
-        authenticated_user_id: req.user!.id,
-        authenticated_role: req.user!.role,
-        configured_owner_user_id: String(process.env.ZYRQUEN_PROJECT_OWNER_USER_ID || '').trim(),
-        approve: rawDecision === 'approve',
-        reason: String(req.body?.reason || '').trim().slice(0, 400),
-      },
-    });
+    let result: { ok: boolean; error?: string; status?: string; ticket_id?: string };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'decide_exp_b_approval',
+        payload: {
+          approval_id: String(req.params.id || '').trim().slice(0, 64),
+          authenticated_user_id: req.user!.id,
+          authenticated_role: req.user!.role,
+          configured_owner_user_id: String(process.env.ZYRQUEN_PROJECT_OWNER_USER_ID || '').trim(),
+          approve: rawDecision === 'approve',
+          reason: String(req.body?.reason || '').trim().slice(0, 400),
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
     if (!result.ok) {
       res.status(403).json(result);
       return;
@@ -3520,7 +3533,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       res.status(400).json({ ok: false, error: 'approvalId is required' });
       return;
     }
-    const result = await runPythonScript<{
+    let result: {
       ok: boolean;
       status?: string;
       error?: string;
@@ -3528,15 +3541,21 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       experiment?: Record<string, unknown>;
       metrics?: Record<string, unknown>;
       recovery?: Record<string, unknown>;
-    }>('zyrquen_core.py', {
-      cmd: 'execute_exp_b_training',
-      payload: {
-        run_id: String(req.params.runId || '').trim().slice(0, 64),
-        approval_id: approvalId,
-        authenticated_user_id: req.user!.id,
-        authenticated_role: req.user!.role,
-      },
-    });
+    };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'execute_exp_b_training',
+        payload: {
+          run_id: String(req.params.runId || '').trim().slice(0, 64),
+          approval_id: approvalId,
+          authenticated_user_id: req.user!.id,
+          authenticated_role: req.user!.role,
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
     if (!result.ok) {
       res.status(400).json(result);
       return;
