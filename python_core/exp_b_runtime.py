@@ -318,13 +318,13 @@ def execute_exp_b_training(
         if not consumed["done"]:
             raise ApprovalViolationError("No optimizer update occurred; approval was not consumed.")
         experiment = result.get("experiment") or {}
-        candidate_path = experiment.get("weights_path")
+        candidate_path = result.get("candidate_checkpoint_path")
         if candidate_path:
             snapshot = snapshot_checkpoint(
                 candidate_path,
                 _data_dir() / "exp_b" / "recovery",
                 run_id=str(run_id),
-                step=len(result.get("metrics", {}).get("history", [])),
+                step=int(result.get("metrics", {}).get("optimizer_steps", 0)),
                 metrics=result.get("metrics", {}),
                 config_sha256=binding["config_sha256"],
                 dataset_sha256=binding["dataset_sha256"],
