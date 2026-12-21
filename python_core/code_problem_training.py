@@ -592,6 +592,7 @@ def _continue_neural_training_from_checkpoint(
         "test_perplexity": final_test_eval["perplexity"],
         "test_accuracy": final_test_eval["accuracy"],
         "history": history,
+        "optimizer_steps": opt_step,
     }
 
 
@@ -760,10 +761,21 @@ def run_code_problem_experiment(
         "regression_detected": regression_detected,
         "tokenizer": train_res["tokenizer_metrics"],
         "history": train_res["history"],
+        "optimizer_steps": int(train_res.get("optimizer_steps", 0)),
         "honest_limitations": [
             "NativeTransformerLM runs at token level with max_seq_len=32 and compact parameter budget on CPU; it measures code-token cross-entropy and contrastive fix-vs-bug ranking rather than full multi-file code synthesis.",
         ],
     }
+    from exp_b_evidence import evaluate_candidate
+
+    regression_gate = evaluate_candidate(
+        before={"train_loss": init_train, "val_loss": init_val, "test_loss": init_test},
+        after={"train_loss": final_train, "val_loss": final_val, "test_loss": final_test},
+        max_regression_ratio=1.15,
+    )
+    metrics_payload["regression_gate"] = regression_gate
+    improved = bool(improved and regression_gate["eligible_for_review"])
+
     train_res["model"].save_checkpoint(cand_path, train_res["tokenizer"], metrics=metrics_payload)
 
     mode_desc = (
