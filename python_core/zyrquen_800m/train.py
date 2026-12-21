@@ -177,6 +177,11 @@ def main():
     out_dir = Path(args.output_dir).resolve()
     if not train_path.is_file() or not val_path.is_file():
         raise FileNotFoundError("Train and validation JSONL files are required")
+    existing_checkpoint_dir = out_dir / "checkpoints"
+    if existing_checkpoint_dir.exists() and any(existing_checkpoint_dir.iterdir()):
+        raise FileExistsError(
+            "Refusing to overwrite existing recovery snapshots; use a fresh output-dir."
+        )
     if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048 or args.max_train_examples < 0 or args.grad_accum_steps < 1:
         raise ValueError("Invalid epochs, max_seq_len, or max_train_examples")
     if not torch.cuda.is_available():
