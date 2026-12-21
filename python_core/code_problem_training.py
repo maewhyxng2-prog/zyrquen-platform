@@ -607,6 +607,7 @@ def run_code_problem_experiment(
     continue_from_latest: bool = True,
     base_checkpoint_path: Path | None = None,
     base_checkpoint_version: int | None = None,
+    base_checkpoint_val_loss: float | None = None,
     before_optimizer_step: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
     """
@@ -663,6 +664,8 @@ def run_code_problem_experiment(
             continued_from_version = int(base_checkpoint_version)
         elif prev_neural and Path(str(prev_neural["weights_path"] or "")).resolve() == wpath.resolve():
             continued_from_version = int(prev_neural["version"])
+        if base_checkpoint_val_loss is not None:
+            prev_val_loss = float(base_checkpoint_val_loss)
     elif continue_from_latest and prev_neural and prev_neural["weights_path"]:
         wpath = Path(str(prev_neural["weights_path"]))
         if wpath.exists():
