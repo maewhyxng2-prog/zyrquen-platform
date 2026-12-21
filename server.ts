@@ -28,6 +28,16 @@ const SESSION_SECRET =
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
 
+const codeTrainingApprovalRateLimit = rateLimit({
+  windowMs: Number(process.env.ZYRQUEN_CODE_TRAINING_APPROVAL_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.ZYRQUEN_CODE_TRAINING_APPROVAL_RATE_LIMIT) || 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({ ok: false, error: 'Too many code-training requests. Try again later.' });
+  },
+});
+
 const codeTrainingExecutionRateLimit = rateLimit({
   windowMs: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_WINDOW_MS) || 15 * 60 * 1000,
   limit: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_RATE_LIMIT) || 3,
@@ -3506,7 +3516,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.status(201).json(result);
   });
 
-  app.post('/api/developer/code-training/approval/:id/decide', requireAuth, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/developer/code-training/approval/:id/decide', codeTrainingApprovalRateLimit, requireAuth, async (req: AuthedRequest, res: Response) => {
     const rawDecision = String(req.body?.decision || '').toLowerCase();
     if (!['approve', 'reject'].includes(rawDecision)) {
       res.status(400).json({ ok: false, error: 'decision must be approve or reject' });
@@ -3546,7 +3556,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.json(result);
   });
 
-  app.post('/api/developer/code-training/experiment/:runId/execute', requireAuth, codeTrainingExecutionRateLimit, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/developer/code-training/experiment/:runId/execute', codeTrainingApprovalRateLimit, requireAuth, codeTrainingExecutionRateLimit, async (req: AuthedRequest, res: Response) => {
     const approvalId = String(req.body?.approvalId || '').trim().slice(0, 64);
     if (!approvalId) {
       res.status(400).json({ ok: false, error: 'approvalId is required' });
