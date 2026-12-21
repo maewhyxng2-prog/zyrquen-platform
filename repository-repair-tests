@@ -1,0 +1,107 @@
+name: ZYRQUEN Repository Repair Tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "python_core/repo_repair.py"
+      - "python_core/repo_multifile_repair.py"
+      - "python_core/repo_depgraph.py"
+      - "python_core/tool_center/software_engineering.py"
+      - "python_core/intelligence_workflow.py"
+      - "python_core/tests/test_repo_*.py"
+      - "python_core/tests/test_patch_delta_policy_and_repairs.py"
+      - "python_core/tests/test_safe_stdlib_import_repair.py"
+      - "tests/test_repo_*.py"
+      - ".github/workflows/repository-repair-tests.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "python_core/repo_repair.py"
+      - "python_core/repo_multifile_repair.py"
+      - "python_core/repo_depgraph.py"
+      - "python_core/tool_center/software_engineering.py"
+      - "python_core/intelligence_workflow.py"
+      - "python_core/tests/test_repo_*.py"
+      - "python_core/tests/test_patch_delta_policy_and_repairs.py"
+      - "python_core/tests/test_safe_stdlib_import_repair.py"
+      - "tests/test_repo_*.py"
+      - ".github/workflows/repository-repair-tests.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: repository-repair-tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  repository-repair-regression:
+    name: Repository Repair & Isolation Regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/python_core
+      PYTHON_DOTENV_DISABLED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "requirements-coding-dataset.txt"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest python-dotenv
+          if [ -f requirements-coding-dataset.txt ]; then
+            python -m pip install -r requirements-coding-dataset.txt
+          fi
+
+      - name: Compile repository-repair modules
+        run: |
+          python -m py_compile \
+            python_core/repo_repair.py \
+            python_core/repo_multifile_repair.py \
+            python_core/repo_depgraph.py \
+            python_core/tool_center/software_engineering.py \
+            python_core/intelligence_workflow.py
+
+      - name: Run repository-repair workflow tests
+        run: |
+          extra_tests=()
+          if [ -f python_core/tests/test_repo_repair_isolation.py ]; then
+            extra_tests+=(python_core/tests/test_repo_repair_isolation.py)
+          fi
+          python -m pytest -q \
+            python_core/tests/test_repo_repair_workflow.py \
+            tests/test_repo_multifile_repair.py \
+            tests/test_repo_depgraph.py \
+            tests/test_repo_depgraph_workflow_integration.py \
+            tests/test_repo_depgraph_workflow_wiring.py \
+            python_core/tests/test_repo_diff_workflow_integration.py \
+            python_core/tests/test_patch_delta_policy_and_repairs.py \
+            python_core/tests/test_safe_stdlib_import_repair.py \
+            "${extra_tests[@]}" \
+            --junitxml=repository-repair-junit.xml \
+            --durations=20
+
+      - name: Upload repository-repair evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repository-repair-test-evidence
+          path: repository-repair-junit.xml
+          if-no-files-found: warn
+          retention-days: 14
