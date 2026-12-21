@@ -1,0 +1,37 @@
+{
+  "format": "zyrquen.real_repair_source_audit.v1",
+  "status": "SOURCE_EVIDENCE_VERIFIED_DATA_NOT_TRAINED",
+  "source_path": "reports/httpx_real_repair_mining_20261219/v6_real_repair_dataset.jsonl",
+  "source_blob_sha": "88676328f6eda900c09f7f9a00d1bf323494bfa9",
+  "source_records": 9,
+  "records_passing_current_repair_data_verify_record": 9,
+  "distinct_verified_commits": [
+    "15d09a3bbc20372cd87e48f17f7c9381c8220a0f",
+    "1e110964736a95d822144390b99d7ecf17fca527",
+    "3b9060ee1121b48669e0b30045c9344065f4f2ae",
+    "49d74a2e7f773f88a84dd4af900d7a8543636ae2",
+    "99cba6ac642b12f0331d069ae324402c54c4c600",
+    "9ae170a936df39f42a6ddf8eb2c27026e20bea7e",
+    "a682f6f1c7f1c5e10c66ae5bef139aea37ef0c4e",
+    "e63b6594f2863b7c8274eb0991ebc6cad63661f7",
+    "ee432c0d3098375df258b6d5844e7569080b2369"
+  ],
+  "before_test_summary": {
+    "failed": 14,
+    "error": 0,
+    "passed": 275
+  },
+  "after_test_summary": {
+    "failed": 0,
+    "error": 0,
+    "passed": 289
+  },
+  "synthetic_examples_added": 0,
+  "holdout_used": false,
+  "training_executed": false,
+  "checkpoint_created": false,
+  "notes": [
+    "Computed from all JSONL records on the referenced branch.",
+    "This summary confirms source-record gates only; window generation, split generation, GPU preflight, approval consumption, optimizer steps, weight changes, and checkpoint creation have not been executed."
+  ]
+}
