@@ -3442,22 +3442,24 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     const seed = Number.isFinite(rawSeed) ? Math.round(rawSeed) : 42;
     const result = await runPythonScript<{
       ok: boolean;
+      status?: string;
       error?: string;
-      experiment?: Record<string, unknown>;
-      improved?: boolean;
-      metrics?: Record<string, unknown>;
-      external_models_used?: boolean;
+      run_id?: string;
+      ticket_id?: string;
+      expires_at?: string;
+      binding?: Record<string, unknown>;
+      message?: string;
     }>('zyrquen_core.py', {
-      cmd: 'run_code_training_experiment',
+      cmd: 'request_exp_b_training',
       payload: {
-        user_id: req.user!.id,
+        authenticated_user_id: req.user!.id,
         dataset_id: datasetId,
         epochs,
         seed,
       },
     });
     if (!result.ok) {
-      res.status(400).json({ error: result.error || 'Code training experiment failed' });
+      res.status(400).json(result);
       return;
     }
     await runPythonScript('db_bridge.py', {
@@ -3465,9 +3467,88 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       payload: {
         actor_id: req.user!.id,
         actor_email: req.user!.email,
-        action: 'CODE_TRAINING_EXPERIMENT',
-        target: String(result.experiment?.id || 'code-experiment'),
-        outcome: String(result.experiment?.approval_status || 'RECORDED'),
+        action: 'EXP_B_TIER2_REQUESTED',
+        target: String(result.run_id || ''),
+        outcome: String(result.status || 'PENDING_APPROVAL'),
+      },
+    });
+    res.status(201).json(result);
+  });
+
+  app.post('/api/developer/code-training/approval/:id/decide', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const rawDecision = String(req.body?.decision || '').toLowerCase();
+    if (!['approve', 'reject'].includes(rawDecision)) {
+      res.status(400).json({ ok: false, error: 'decision must be approve or reject' });
+      return;
+    }
+    const result = await runPythonScript<{
+      ok: boolean;
+      error?: string;
+      status?: string;
+      ticket_id?: string;
+    }>('zyrquen_core.py', {
+      cmd: 'decide_exp_b_approval',
+      payload: {
+        approval_id: String(req.params.id || '').trim().slice(0, 64),
+        authenticated_user_id: req.user!.id,
+        authenticated_role: req.user!.role,
+        configured_owner_user_id: String(process.env.ZYRQUEN_PROJECT_OWNER_USER_ID || '').trim(),
+        approve: rawDecision === 'approve',
+        reason: String(req.body?.reason || '').trim().slice(0, 400),
+      },
+    });
+    if (!result.ok) {
+      res.status(403).json(result);
+      return;
+    }
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: `EXP_B_TIER2_${rawDecision.toUpperCase()}`,
+        target: String(result.ticket_id || req.params.id),
+        outcome: String(result.status || rawDecision.toUpperCase()),
+      },
+    });
+    res.json(result);
+  });
+
+  app.post('/api/developer/code-training/experiment/:runId/execute', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const approvalId = String(req.body?.approvalId || '').trim().slice(0, 64);
+    if (!approvalId) {
+      res.status(400).json({ ok: false, error: 'approvalId is required' });
+      return;
+    }
+    const result = await runPythonScript<{
+      ok: boolean;
+      status?: string;
+      error?: string;
+      run_id?: string;
+      experiment?: Record<string, unknown>;
+      metrics?: Record<string, unknown>;
+      recovery?: Record<string, unknown>;
+    }>('zyrquen_core.py', {
+      cmd: 'execute_exp_b_training',
+      payload: {
+        run_id: String(req.params.runId || '').trim().slice(0, 64),
+        approval_id: approvalId,
+        authenticated_user_id: req.user!.id,
+        authenticated_role: req.user!.role,
+      },
+    });
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: 'EXP_B_TIER2_EXECUTED',
+        target: String(result.run_id || req.params.runId),
+        outcome: String(result.status || 'UNKNOWN'),
       },
     });
     res.status(201).json(result);
