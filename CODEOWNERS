@@ -1,0 +1,29 @@
+# ZYRQUEN repository ownership rules
+# GitHub evaluates the last matching rule for each changed path.
+# Keep the repository owner as the required reviewer until dedicated teams exist.
+
+# Default owner for all repository changes.
+* @maewhyxng2-prog
+
+# Security policy, CI/CD and repository governance.
+/.github/ @maewhyxng2-prog
+/.github/workflows/ @maewhyxng2-prog
+
+# Application entrypoints and server-side request handling.
+/server.ts @maewhyxng2-prog
+/src/server/ @maewhyxng2-prog
+/apps/ @maewhyxng2-prog
+
+# Autonomous repair, native intelligence and governance core.
+/python_core/ @maewhyxng2-prog
+
+# Tests that validate security, repair, workflow and regression behavior.
+/src/test/ @maewhyxng2-prog
+/tests/ @maewhyxng2-prog
+/python_core/tests/ @maewhyxng2-prog
+
+# Dependency and build manifests.
+/package.json @maewhyxng2-prog
+/package-lock.json @maewhyxng2-prog
+/vite.config.ts @maewhyxng2-prog
+/tsconfig.json @maewhyxng2-prog
