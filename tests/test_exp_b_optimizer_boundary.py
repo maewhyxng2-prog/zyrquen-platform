@@ -31,6 +31,7 @@ class ExpBOptimizerBoundaryTests(unittest.TestCase):
         )
         callback_steps = []
         optimizer_steps = []
+        completed_steps = []
         original_step = training._adamw_step
 
         def authorize(step_number):
@@ -53,12 +54,14 @@ class ExpBOptimizerBoundaryTests(unittest.TestCase):
                 grad_accum_steps=1,
                 seed=7,
                 before_optimizer_step=authorize,
+                after_optimizer_step=completed_steps.append,
             )
 
         self.assertTrue(result["ok"], result)
         self.assertGreater(result["optimizer_steps"], 0)
         self.assertEqual(callback_steps, optimizer_steps)
         self.assertEqual(result["optimizer_steps"], len(optimizer_steps))
+        self.assertEqual(completed_steps, optimizer_steps)
 
 
 if __name__ == "__main__":
