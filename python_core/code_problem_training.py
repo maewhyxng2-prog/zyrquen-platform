@@ -470,7 +470,7 @@ def _continue_neural_training_from_checkpoint(
     anchor_l2_lambda: float = 0.01,
     seed: int = 42,
     before_optimizer_step: Callable[[int], None] | None = None,
-    after_optimizer_step: Callable[[int], None] | None = None,
+    after_optimizer_step: Callable[[int, NativeTransformerLM, NativeBPETokenizer], None] | None = None,
 ) -> dict[str, Any]:
     """Continue updating weights of an existing approved NativeTransformerLM checkpoint."""
     anchor_params = copy.deepcopy(model.params)
@@ -541,7 +541,7 @@ def _continue_neural_training_from_checkpoint(
                     clip_scale=clip_scale,
                 )
                 if after_optimizer_step is not None:
-                    after_optimizer_step(opt_step)
+                    after_optimizer_step(opt_step, model, tokenizer)
                 accum_grads = model.zero_grads()
                 accum_count = 0
 
