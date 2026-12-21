@@ -1,0 +1,51 @@
+name: ZYRQUEN 800M CPU Runtime Tests
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "python_core/zyrquen_800m/**"
+      - "python_core/tests/test_zyrquen_800m_runtime.py"
+      - ".github/workflows/zyrquen-800m-tests.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "python_core/zyrquen_800m/**"
+      - "python_core/tests/test_zyrquen_800m_runtime.py"
+      - ".github/workflows/zyrquen-800m-tests.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: zyrquen-800m-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  cpu-runtime-tests:
+    name: 800M model math and trainer unit tests (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    env:
+      ZYRQUEN_REQUIRE_TORCH_TESTS: "1"
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU PyTorch and pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch==2.14.1" pytest \
+            --index-url https://download.pytorch.org/whl/cpu \
+            --extra-index-url https://pypi.org/simple
+
+      - name: Run 800M CPU runtime tests
+        run: python -m pytest python_core/tests/test_zyrquen_800m_runtime.py -q
