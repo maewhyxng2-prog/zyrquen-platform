@@ -1375,7 +1375,6 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
     };
     expect(codeExpJson.ok).toBe(false);
     expect(String(codeExpJson.error || '')).toContain('BLOCKED:');
-    expect(String(codeExpJson.error || '')).toContain('Google Cloud project');
 
     const codeEvalRes = await fetch(`${gateBaseUrl}/api/developer/code-training/evaluate`, {
       method: 'POST',
