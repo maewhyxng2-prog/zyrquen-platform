@@ -89,6 +89,19 @@ class Zyrquen800MRuntimeTests(unittest.TestCase):
             for old, new in zip(before, model.parameters())
         ))
 
+    def test_zero_gradient_accumulation_is_rejected(self):
+        import torch
+        import torch.nn as nn
+        from python_core.zyrquen_800m.train import run_epoch
+
+        model = nn.Linear(2, 2)
+        optimizer = torch.optim.SGD(model.parameters(), lr=0.1)
+        with self.assertRaisesRegex(ValueError, "grad_accum_steps"):
+            run_epoch(
+                model, [], optimizer, torch.device("cpu"), 8,
+                train=True, scaler=None, grad_accum_steps=0,
+            )
+
     def test_validation_does_not_update_weights(self):
         import torch
         import torch.nn as nn
