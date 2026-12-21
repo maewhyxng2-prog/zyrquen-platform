@@ -606,6 +606,7 @@ def run_code_problem_experiment(
     seed: int = 42,
     continue_from_latest: bool = True,
     base_checkpoint_path: Path | None = None,
+    base_checkpoint_version: int | None = None,
     before_optimizer_step: Callable[[int], None] | None = None,
 ) -> dict[str, Any]:
     """
@@ -658,7 +659,9 @@ def run_code_problem_experiment(
             return {"ok": False, "error": "Exp B approved base checkpoint missing or unsafe."}
         loaded_model, loaded_tok, _ = NativeTransformerLM.load_checkpoint(wpath)
         resumed_model, resumed_tok = loaded_model, loaded_tok
-        if prev_neural and Path(str(prev_neural["weights_path"] or "")).resolve() == wpath.resolve():
+        if base_checkpoint_version is not None:
+            continued_from_version = int(base_checkpoint_version)
+        elif prev_neural and Path(str(prev_neural["weights_path"] or "")).resolve() == wpath.resolve():
             continued_from_version = int(prev_neural["version"])
     elif continue_from_latest and prev_neural and prev_neural["weights_path"]:
         wpath = Path(str(prev_neural["weights_path"]))
