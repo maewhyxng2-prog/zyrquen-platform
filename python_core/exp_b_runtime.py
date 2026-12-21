@@ -305,12 +305,36 @@ def execute_exp_b_training(
                 "ticket_id": approval_id,
                 "optimizer_step": int(step_number),
             })
-    def after_optimizer_step(step_number: int) -> None:
+    def after_optimizer_step(step_number: int, model, tokenizer) -> None:
         append_event(run_dir / "events.jsonl", {
             "event": "optimizer_step_completed",
             "run_id": run_id,
             "optimizer_step": int(step_number),
         })
+        if int(step_number) % 10 == 0:
+            live_path = run_dir / f"live_step_{int(step_number):08d}.json.gz"
+            model.save_checkpoint(
+                live_path,
+                tokenizer,
+                metrics={"run_id": run_id, "optimizer_step": int(step_number), "recovery_snapshot": True},
+            )
+            snapshot = snapshot_checkpoint(
+                live_path,
+                _data_dir() / "exp_b" / "recovery",
+                run_id=str(run_id),
+                step=int(step_number),
+                metrics={"optimizer_step": int(step_number), "snapshot_kind": "periodic"},
+                config_sha256=binding["config_sha256"],
+                dataset_sha256=binding["dataset_sha256"],
+            )
+            snapshot["verified"] = verify_recovery_manifest(snapshot["manifest_path"])
+            live_path.unlink()
+            append_event(run_dir / "events.jsonl", {
+                "event": "periodic_recovery_snapshot_verified",
+                "run_id": run_id,
+                "optimizer_step": int(step_number),
+                "checkpoint_sha256": snapshot["checkpoint_sha256"],
+            })
 
     store.update_run(str(run_id), status="RUNNING", started_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     try:
