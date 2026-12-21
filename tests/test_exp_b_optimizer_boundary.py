@@ -54,7 +54,7 @@ class ExpBOptimizerBoundaryTests(unittest.TestCase):
                 grad_accum_steps=1,
                 seed=7,
                 before_optimizer_step=authorize,
-                after_optimizer_step=completed_steps.append,
+                after_optimizer_step=lambda step, _model, _tokenizer: completed_steps.append(step),
             )
 
         self.assertTrue(result["ok"], result)
