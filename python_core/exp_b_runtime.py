@@ -305,8 +305,9 @@ def execute_exp_b_training(
                 "ticket_id": approval_id,
                 "optimizer_step": int(step_number),
             })
+    def after_optimizer_step(step_number: int) -> None:
         append_event(run_dir / "events.jsonl", {
-            "event": "optimizer_step",
+            "event": "optimizer_step_completed",
             "run_id": run_id,
             "optimizer_step": int(step_number),
         })
@@ -325,6 +326,7 @@ def execute_exp_b_training(
             base_checkpoint_version=config.get("base_checkpoint_version"),
             base_checkpoint_val_loss=config.get("base_checkpoint_val_loss"),
             before_optimizer_step=before_optimizer_step,
+            after_optimizer_step=after_optimizer_step,
         )
         if not result.get("ok"):
             raise ApprovalViolationError(str(result.get("error") or "Exp B training failed."))
