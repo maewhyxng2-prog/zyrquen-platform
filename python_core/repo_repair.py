@@ -770,3 +770,152 @@ def run_repo_tests(repo_root: Path, test_paths: list[str]) -> dict[str, Any]:
         "tail": "\n".join(out.strip().splitlines()[-35:]),
         "timestamp": _now_iso(),
     }
+
+def repository_preflight(
+    raw_path: str | Path | None,
+    *,
+    require_git: bool = True,
+    require_clean: bool = True,
+    allow_detached: bool = False,
+    expected_branch: str | None = None,
+) -> dict[str, Any]:
+    """Return one fail-closed contract before planning or applying a patch."""
+    repo_root, path_error = validate_repository_path(raw_path)
+    if path_error or repo_root is None:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "blockers": [path_error or "Invalid repository path."],
+            "context": {"ok": False, "error": path_error or "Invalid repository path."},
+        }
+
+    context = capture_repo_context(repo_root)
+    blockers: list[str] = []
+    if not context.get("ok"):
+        blockers.append(str(context.get("error") or "Unable to capture repository context."))
+    if require_git and not context.get("has_git"):
+        blockers.append("GIT_REQUIRED: repository is not a Git working tree.")
+    if require_git and context.get("head") in {None, "NO_GIT_HEAD", "UNBORN_HEAD"}:
+        blockers.append("GIT_HEAD_REQUIRED: repository has no committed HEAD.")
+    if require_git and not allow_detached and context.get("branch") == "HEAD":
+        blockers.append("DETACHED_HEAD: a named branch is required by policy.")
+    if require_clean and context.get("dirty"):
+        dirty_files = ", ".join(context.get("dirty_files") or [])
+        blockers.append(f"DIRTY_WORKTREE: working tree contains uncommitted changes ({dirty_files}).")
+    if expected_branch and context.get("branch") != expected_branch:
+        blockers.append(
+            f"BRANCH_MISMATCH: expected '{expected_branch}', got '{context.get('branch')}'."
+        )
+
+    return {
+        "ok": not blockers,
+        "status": "PASS" if not blockers else "BLOCKED",
+        "blockers": blockers,
+        "context": context,
+        "policy": {
+            "require_git": require_git,
+            "require_clean": require_clean,
+            "allow_detached": allow_detached,
+            "expected_branch": expected_branch,
+        },
+    }
+
+
+@contextmanager
+def isolated_repo_worktree(
+    raw_path: str | Path | None,
+    *,
+    parent_dir: str | Path | None = None,
+    require_clean: bool = True,
+    allow_detached: bool = False,
+) -> Iterator[dict[str, Any]]:
+    """Create and remove a disposable detached worktree around a repair run."""
+    preflight = repository_preflight(
+        raw_path,
+        require_git=True,
+        require_clean=require_clean,
+        allow_detached=allow_detached,
+    )
+    if not preflight["ok"]:
+        yield {"ok": False, "status": "BLOCKED", "preflight": preflight}
+        return
+
+    source = Path(preflight["context"]["repo_path"]).resolve()
+    worktree = Path(tempfile.mkdtemp(prefix="zyrquen-repair-wt-", dir=str(parent_dir) if parent_dir else None))
+    worktree.rmdir()
+    added = False
+    try:
+        proc = _run_git(source, "worktree", "add", "--detach", str(worktree), preflight["context"]["head"])
+        if proc is None or proc.returncode != 0:
+            message = (proc.stderr if proc is not None else "git command failed").strip()
+            yield {
+                "ok": False,
+                "status": "BLOCKED",
+                "preflight": preflight,
+                "error": f"ISOLATED_WORKTREE_CREATE_FAILED: {message}",
+            }
+            return
+        added = True
+        yield {
+            "ok": True,
+            "status": "READY",
+            "path": str(worktree),
+            "source_context": preflight["context"],
+            "context": capture_repo_context(worktree),
+        }
+    finally:
+        if added:
+            _run_git(source, "worktree", "remove", "--force", str(worktree))
+        if worktree.exists():
+            shutil.rmtree(worktree, ignore_errors=True)
+
+
+def verify_repo_patch_in_isolated_worktree(
+    raw_path: str | Path | None,
+    scope_rel: str,
+    plan: dict[str, Any],
+    *,
+    require_clean: bool = True,
+) -> dict[str, Any]:
+    """Apply and test a planned patch without writing the source repository."""
+    preflight = repository_preflight(raw_path, require_git=True, require_clean=require_clean)
+    if not preflight["ok"]:
+        return {"ok": False, "status": "BLOCKED", "preflight": preflight}
+
+    with isolated_repo_worktree(raw_path, require_clean=require_clean) as isolated:
+        if not isolated.get("ok"):
+            return {"ok": False, "status": "BLOCKED", "preflight": preflight, "isolated": isolated}
+        worktree = Path(isolated["path"])
+        applied = apply_repo_patch(worktree, scope_rel, plan)
+        if not applied.get("ok"):
+            return {
+                "ok": False,
+                "status": "BLOCKED" if applied.get("stale") else "FAIL",
+                "preflight": preflight,
+                "isolated": isolated,
+                "patch": applied,
+                "ast": {"status": "NOT RUN"},
+                "tests": {"status": "NOT RUN"},
+            }
+        ast_result = check_python_ast(worktree, applied.get("changed_files", []))
+        if ast_result.get("status") == "FAIL":
+            return {
+                "ok": False,
+                "status": "FAIL",
+                "preflight": preflight,
+                "isolated": isolated,
+                "patch": applied,
+                "ast": ast_result,
+                "tests": {"status": "NOT RUN"},
+            }
+        tests = run_repo_tests(worktree, list(plan.get("test_paths") or []))
+        passed = tests.get("status") == "PASS"
+        return {
+            "ok": passed,
+            "status": "PASS" if passed else tests.get("status", "FAIL"),
+            "preflight": preflight,
+            "isolated": isolated,
+            "patch": applied,
+            "ast": ast_result,
+            "tests": tests,
+        }

@@ -1365,36 +1365,16 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
         seed: 42,
       }),
     });
-    expect(codeExpRes.status).toBe(201);
+    // Exp B is request-only until the persistent Secret Manager key is available.
+    // In this isolated CI environment there is deliberately no production secret,
+    // so the route must fail closed without starting any optimizer update.
+    expect(codeExpRes.status).toBe(503);
     const codeExpJson = (await codeExpRes.json()) as {
       ok: boolean;
-      improved: boolean;
-      external_models_used: boolean;
-      experiment: { id: string; approval_status: string };
-      metrics: {
-        initial_train_loss: number;
-        final_train_loss: number;
-        initial_val_loss: number;
-        final_val_loss: number;
-        unseen_execution_verified: boolean;
-      };
+      error?: string;
     };
-    expect(codeExpJson.ok).toBe(true);
-    expect(codeExpJson.external_models_used).toBe(false);
-    expect(codeExpJson.metrics.unseen_execution_verified).toBe(true);
-    expect(codeExpJson.metrics.final_train_loss).toBeLessThan(codeExpJson.metrics.initial_train_loss);
-
-    if (codeExpJson.experiment.approval_status === 'PENDING_APPROVAL') {
-      const approveCodeExpRes = await fetch(
-        `${gateBaseUrl}/api/admin/experiments/${codeExpJson.experiment.id}/decide`,
-        {
-          method: 'POST',
-          headers: adminHeaders,
-          body: JSON.stringify({ decision: 'approve' }),
-        }
-      );
-      expect(approveCodeExpRes.status).toBe(200);
-    }
+    expect(codeExpJson.ok).toBe(false);
+    expect(String(codeExpJson.error || '')).toContain('BLOCKED:');
 
     const codeEvalRes = await fetch(`${gateBaseUrl}/api/developer/code-training/evaluate`, {
       method: 'POST',

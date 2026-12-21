@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { execFile, spawn, type ChildProcessWithoutNullStreams } from 'child_process';
 import dotenv from 'dotenv';
 import express from 'express';
+import rateLimit from 'express-rate-limit';
 import type { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
@@ -27,6 +28,34 @@ const SESSION_SECRET =
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const revokedTokenIds = new Set<string>();
 
+const codeTrainingApprovalRateLimit = rateLimit({
+  windowMs: Number(process.env.ZYRQUEN_CODE_TRAINING_APPROVAL_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.ZYRQUEN_CODE_TRAINING_APPROVAL_RATE_LIMIT) || 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({ ok: false, error: 'Too many code-training requests. Try again later.' });
+  },
+});
+
+const codeTrainingExecutionRateLimit = rateLimit({
+  windowMs: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.ZYRQUEN_CODE_TRAINING_EXECUTE_RATE_LIMIT) || 3,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const authedReq = req as AuthedRequest;
+    return authedReq.user?.id || req.ip || 'anonymous';
+  },
+  handler: (_req, res) => {
+    res.status(429).json({
+      ok: false,
+      error: 'Too many code-training execution requests. Please try again later.',
+      code: 'CODE_TRAINING_RATE_LIMITED',
+    });
+  },
+});
+
 export class PythonBackendUnavailableError extends Error {
   readonly statusCode = 503;
   readonly code = 'PYTHON_BACKEND_UNAVAILABLE';
@@ -37,6 +66,12 @@ export class PythonBackendUnavailableError extends Error {
     super(message);
     this.name = 'PythonBackendUnavailableError';
   }
+}
+
+function sendExpBBlocked(res: Response, err: unknown): void {
+  const raw = err instanceof Error ? err.message : String(err || 'Exp B approval service unavailable');
+  const message = raw.startsWith('BLOCKED:') ? raw : `BLOCKED: ${raw}`;
+  res.status(503).json({ ok: false, status: 'BLOCKED', error: message });
 }
 
 function sendRouteError(
@@ -3440,24 +3475,32 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     const epochs = Number.isFinite(rawEpochs) ? Math.max(2, Math.min(8, Math.round(rawEpochs))) : 3;
     const rawSeed = Number(req.body?.seed ?? 42);
     const seed = Number.isFinite(rawSeed) ? Math.round(rawSeed) : 42;
-    const result = await runPythonScript<{
+    let result: {
       ok: boolean;
+      status?: string;
       error?: string;
-      experiment?: Record<string, unknown>;
-      improved?: boolean;
-      metrics?: Record<string, unknown>;
-      external_models_used?: boolean;
-    }>('zyrquen_core.py', {
-      cmd: 'run_code_training_experiment',
-      payload: {
-        user_id: req.user!.id,
-        dataset_id: datasetId,
-        epochs,
-        seed,
-      },
-    });
+      run_id?: string;
+      ticket_id?: string;
+      expires_at?: string;
+      binding?: Record<string, unknown>;
+      message?: string;
+    };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'request_exp_b_training',
+        payload: {
+          authenticated_user_id: req.user!.id,
+          dataset_id: datasetId,
+          epochs,
+          seed,
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
     if (!result.ok) {
-      res.status(400).json({ error: result.error || 'Code training experiment failed' });
+      res.status(400).json(result);
       return;
     }
     await runPythonScript('db_bridge.py', {
@@ -3465,9 +3508,95 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       payload: {
         actor_id: req.user!.id,
         actor_email: req.user!.email,
-        action: 'CODE_TRAINING_EXPERIMENT',
-        target: String(result.experiment?.id || 'code-experiment'),
-        outcome: String(result.experiment?.approval_status || 'RECORDED'),
+        action: 'EXP_B_TIER2_REQUESTED',
+        target: String(result.run_id || ''),
+        outcome: String(result.status || 'PENDING_APPROVAL'),
+      },
+    });
+    res.status(201).json(result);
+  });
+
+  app.post('/api/developer/code-training/approval/:id/decide', codeTrainingApprovalRateLimit, requireAuth, async (req: AuthedRequest, res: Response) => {
+    const rawDecision = String(req.body?.decision || '').toLowerCase();
+    if (!['approve', 'reject'].includes(rawDecision)) {
+      res.status(400).json({ ok: false, error: 'decision must be approve or reject' });
+      return;
+    }
+    let result: { ok: boolean; error?: string; status?: string; ticket_id?: string };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'decide_exp_b_approval',
+        payload: {
+          approval_id: String(req.params.id || '').trim().slice(0, 64),
+          authenticated_user_id: req.user!.id,
+          authenticated_role: req.user!.role,
+          configured_owner_user_id: String(process.env.ZYRQUEN_PROJECT_OWNER_USER_ID || '').trim(),
+          approve: rawDecision === 'approve',
+          reason: String(req.body?.reason || '').trim().slice(0, 400),
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
+    if (!result.ok) {
+      res.status(403).json(result);
+      return;
+    }
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: `EXP_B_TIER2_${rawDecision.toUpperCase()}`,
+        target: String(result.ticket_id || req.params.id),
+        outcome: String(result.status || rawDecision.toUpperCase()),
+      },
+    });
+    res.json(result);
+  });
+
+  app.post('/api/developer/code-training/experiment/:runId/execute', codeTrainingApprovalRateLimit, requireAuth, codeTrainingExecutionRateLimit, async (req: AuthedRequest, res: Response) => {
+    const approvalId = String(req.body?.approvalId || '').trim().slice(0, 64);
+    if (!approvalId) {
+      res.status(400).json({ ok: false, error: 'approvalId is required' });
+      return;
+    }
+    let result: {
+      ok: boolean;
+      status?: string;
+      error?: string;
+      run_id?: string;
+      experiment?: Record<string, unknown>;
+      metrics?: Record<string, unknown>;
+      recovery?: Record<string, unknown>;
+    };
+    try {
+      result = await runPythonScript<typeof result>('zyrquen_core.py', {
+        cmd: 'execute_exp_b_training',
+        payload: {
+          run_id: String(req.params.runId || '').trim().slice(0, 64),
+          approval_id: approvalId,
+          authenticated_user_id: req.user!.id,
+          authenticated_role: req.user!.role,
+        },
+      });
+    } catch (err) {
+      sendExpBBlocked(res, err);
+      return;
+    }
+    if (!result.ok) {
+      res.status(400).json(result);
+      return;
+    }
+    await runPythonScript('db_bridge.py', {
+      action: 'log_audit',
+      payload: {
+        actor_id: req.user!.id,
+        actor_email: req.user!.email,
+        action: 'EXP_B_TIER2_EXECUTED',
+        target: String(result.run_id || req.params.runId),
+        outcome: String(result.status || 'UNKNOWN'),
       },
     });
     res.status(201).json(result);

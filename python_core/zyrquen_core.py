@@ -7054,17 +7054,52 @@ def dispatch_command(cmd: str, payload: dict) -> dict:
         conn.close()
         return res
     if cmd == "run_code_training_experiment":
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "error": "Direct Exp B training is disabled. Create a Tier-2 approval request, obtain owner/admin approval, then execute the approved run.",
+        }
+    if cmd == "request_exp_b_training":
+        from exp_b_runtime import request_exp_b_training
+
         conn = get_db()
-        res = run_code_problem_experiment(
-            conn,
-            CHECKPOINT_DIR,
-            str(payload.get("user_id", "system")),
-            dataset_id=payload.get("dataset_id"),
-            epochs=int(payload.get("epochs", 3)),
-            seed=int(payload.get("seed", 42)),
+        try:
+            return request_exp_b_training(
+                conn,
+                CHECKPOINT_DIR,
+                authenticated_user_id=str(payload.get("authenticated_user_id", "")),
+                dataset_id=payload.get("dataset_id"),
+                epochs=int(payload.get("epochs", 3)),
+                seed=int(payload.get("seed", 42)),
+            )
+        finally:
+            conn.close()
+    if cmd == "decide_exp_b_approval":
+        from exp_b_runtime import decide_exp_b_approval
+
+        return decide_exp_b_approval(
+            approval_id=str(payload.get("approval_id", "")),
+            authenticated_user_id=str(payload.get("authenticated_user_id", "")),
+            configured_owner_user_id=str(payload.get("configured_owner_user_id", "")),
+            authenticated_role=str(payload.get("authenticated_role", "")),
+            approve=bool(payload.get("approve", False)),
+            reason=str(payload.get("reason", "")),
         )
-        conn.close()
-        return res
+    if cmd == "execute_exp_b_training":
+        from exp_b_runtime import execute_exp_b_training
+
+        conn = get_db()
+        try:
+            return execute_exp_b_training(
+                conn,
+                CHECKPOINT_DIR,
+                run_id=str(payload.get("run_id", "")),
+                approval_id=str(payload.get("approval_id", "")),
+                authenticated_user_id=str(payload.get("authenticated_user_id", "")),
+                authenticated_role=str(payload.get("authenticated_role", "")),
+            )
+        finally:
+            conn.close()
     if cmd == "evaluate_code_model":
         conn = get_db()
         res = evaluate_code_problem_model(conn)
