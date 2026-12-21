@@ -1368,7 +1368,7 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
     // Exp B is request-only until the persistent Secret Manager key is available.
     // In this isolated CI environment there is deliberately no production secret,
     // so the route must fail closed without starting any optimizer update.
-    expect(codeExpRes.status).toBe(400);
+    expect(codeExpRes.status).toBe(503);
     const codeExpJson = (await codeExpRes.json()) as {
       ok: boolean;
       error?: string;
