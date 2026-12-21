@@ -1,32 +1,23 @@
 from __future__ import annotations
 
+import os
 import unittest
 
-import torch
-import torch.nn as nn
-import torch.nn.functional as F
+try:
+    import torch
+except ImportError:
+    torch = None
 
-from python_core.zyrquen_800m.model import (
-    Zyrquen800M,
-    Zyrquen800MConfig,
-    apply_rope,
-    build_rope_cache,
-)
-from python_core.zyrquen_800m.train import IGNORE_ID, run_epoch
+if torch is None and os.environ.get("ZYRQUEN_REQUIRE_TORCH_TESTS") == "1":
+    raise RuntimeError("PyTorch is required by the dedicated ZYRQUEN 800M test workflow")
 
 
-class TinyByteModel(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.embedding = nn.Embedding(258, 16)
-        self.projection = nn.Linear(16, 258)
-
-    def forward(self, input_ids):
-        return self.projection(self.embedding(input_ids))
-
-
+@unittest.skipIf(torch is None, "PyTorch is installed only in the dedicated 800M test job")
 class Zyrquen800MRuntimeTests(unittest.TestCase):
     def test_cached_rope_matches_reference_formula(self):
+        import torch
+        from python_core.zyrquen_800m.model import apply_rope, build_rope_cache
+
         torch.manual_seed(7)
         batch, heads, seq, head_dim = 2, 4, 9, 8
         x = torch.randn(batch, heads, seq, head_dim)
@@ -45,13 +36,12 @@ class Zyrquen800MRuntimeTests(unittest.TestCase):
         self.assertTrue(torch.allclose(actual, expected, atol=1e-6, rtol=1e-6))
 
     def test_small_transformer_forward_backward_with_checkpointing(self):
+        import torch
+        import torch.nn.functional as F
+        from python_core.zyrquen_800m.model import Zyrquen800M, Zyrquen800MConfig
+
         cfg = Zyrquen800MConfig(
-            vocab_size=258,
-            d_model=16,
-            n_layers=2,
-            n_heads=4,
-            d_ff=32,
-            max_seq_len=16,
+            vocab_size=258, d_model=16, n_layers=2, n_heads=4, d_ff=32, max_seq_len=16
         )
         model = Zyrquen800M(cfg)
         model.gradient_checkpointing = True
@@ -66,6 +56,19 @@ class Zyrquen800MRuntimeTests(unittest.TestCase):
         ))
 
     def test_gradient_accumulation_handles_partial_final_window(self):
+        import torch
+        import torch.nn as nn
+        from python_core.zyrquen_800m.train import run_epoch
+
+        class TinyByteModel(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.embedding = nn.Embedding(258, 16)
+                self.projection = nn.Linear(16, 258)
+
+            def forward(self, input_ids):
+                return self.projection(self.embedding(input_ids))
+
         torch.manual_seed(11)
         model = TinyByteModel()
         optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
@@ -87,6 +90,19 @@ class Zyrquen800MRuntimeTests(unittest.TestCase):
         ))
 
     def test_validation_does_not_update_weights(self):
+        import torch
+        import torch.nn as nn
+        from python_core.zyrquen_800m.train import run_epoch
+
+        class TinyByteModel(nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.embedding = nn.Embedding(258, 16)
+                self.projection = nn.Linear(16, 258)
+
+            def forward(self, input_ids):
+                return self.projection(self.embedding(input_ids))
+
         model = TinyByteModel()
         optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
         rows = [{"task_id": "v", "input": "fix:", "target": "ok"}]
