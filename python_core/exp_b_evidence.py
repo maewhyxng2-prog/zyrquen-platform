@@ -80,6 +80,7 @@ def snapshot_checkpoint(
     metrics: Mapping[str, Any],
     config_sha256: str,
     dataset_sha256: str,
+    tag: str = "",
 ) -> dict[str, Any]:
     """Create a versioned immutable checkpoint copy and SHA manifest; refuses overwrite."""
     src = Path(source_checkpoint)
@@ -89,7 +90,11 @@ def snapshot_checkpoint(
         raise EvidenceError("run_id and non-negative step are required")
     root = Path(recovery_dir)
     root.mkdir(parents=True, exist_ok=True)
-    name = f"expb_{run_id}_step_{int(step):08d}{src.suffix or '.ckpt'}"
+    clean_tag = str(tag or "").strip().lower()
+    if clean_tag and (not clean_tag.replace("-", "").replace("_", "").isalnum()):
+        raise EvidenceError("Recovery snapshot tag contains invalid characters")
+    stem = f"expb_{run_id}_step_{int(step):08d}" + (f"_{clean_tag}" if clean_tag else "")
+    name = f"{stem}{src.suffix or '.ckpt'}"
     target = root / name
     manifest_path = root / f"{name}.manifest.json"
     if target.exists() or manifest_path.exists():
