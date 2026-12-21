@@ -42,12 +42,20 @@ class RMSNorm(nn.Module):
         return (x * scale.to(dtype=x.dtype)) * self.weight
 
 
-def apply_rope(x, positions, base=10000.0):
-    head_dim = x.shape[-1]
-    inv_freq = 1.0 / (base ** (torch.arange(0, head_dim, 2, device=x.device, dtype=torch.float32) / head_dim))
-    angles = torch.outer(positions.to(torch.float32), inv_freq)
-    cos = angles.cos().to(dtype=x.dtype)[None, None, :, :]
-    sin = angles.sin().to(dtype=x.dtype)[None, None, :, :]
+def build_rope_cache(seq_len: int, head_dim: int, device, dtype, base: float = 10000.0):
+    """Build rotary position factors once per forward and reuse across all layers."""
+    positions = torch.arange(seq_len, device=device, dtype=torch.float32)
+    inv_freq = 1.0 / (
+        base ** (torch.arange(0, head_dim, 2, device=device, dtype=torch.float32) / head_dim)
+    )
+    angles = torch.outer(positions, inv_freq)
+    return (
+        angles.cos().to(dtype=dtype)[None, None, :, :],
+        angles.sin().to(dtype=dtype)[None, None, :, :],
+    )
+
+
+def apply_rope(x, cos, sin):
     x_even = x[..., 0::2]
     x_odd = x[..., 1::2]
     out = torch.empty_like(x)
@@ -77,11 +85,11 @@ class SelfAttention(nn.Module):
         self.v = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
         self.o = nn.Linear(cfg.d_model, cfg.d_model, bias=False)
 
-    def forward(self, x, positions):
+    def forward(self, x, rope_cos, rope_sin):
         batch, seq, dim = x.shape
         shape = (batch, seq, self.heads, self.head_dim)
-        q = apply_rope(self.q(x).view(shape).transpose(1, 2), positions)
-        k = apply_rope(self.k(x).view(shape).transpose(1, 2), positions)
+        q = apply_rope(self.q(x).view(shape).transpose(1, 2), rope_cos, rope_sin)
+        k = apply_rope(self.k(x).view(shape).transpose(1, 2), rope_cos, rope_sin)
         v = self.v(x).view(shape).transpose(1, 2)
         y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
         return self.o(y.transpose(1, 2).contiguous().view(batch, seq, dim))
@@ -95,8 +103,8 @@ class TransformerBlock(nn.Module):
         self.norm2 = RMSNorm(cfg.d_model, cfg.norm_eps)
         self.mlp = SwiGLU(cfg)
 
-    def forward(self, x, positions):
-        x = x + self.attn(self.norm1(x), positions)
+    def forward(self, x, rope_cos, rope_sin):
+        x = x + self.attn(self.norm1(x), rope_cos, rope_sin)
         return x + self.mlp(self.norm2(x))
 
 
@@ -114,14 +122,20 @@ class Zyrquen800M(nn.Module):
             raise ValueError("input_ids must have shape [batch, sequence]")
         if input_ids.shape[1] > self.cfg.max_seq_len:
             raise ValueError("sequence exceeds max_seq_len")
-        positions = torch.arange(input_ids.shape[1], device=input_ids.device)
         x = self.token_embedding(input_ids)
+        if input_ids.device.type == "cuda" and torch.is_autocast_enabled("cuda"):
+            rope_dtype = torch.get_autocast_dtype("cuda")
+        else:
+            rope_dtype = x.dtype
+        rope_cos, rope_sin = build_rope_cache(
+            input_ids.shape[1], self.cfg.d_model // self.cfg.n_heads, x.device, rope_dtype
+        )
         for layer in self.layers:
             if self.training and getattr(self, "gradient_checkpointing", False):
                 from torch.utils.checkpoint import checkpoint
-                x = checkpoint(layer, x, positions, use_reentrant=False)
+                x = checkpoint(layer, x, rope_cos, rope_sin, use_reentrant=False)
             else:
-                x = layer(x, positions)
+                x = layer(x, rope_cos, rope_sin)
         return self.lm_head(self.final_norm(x))
 
     def parameter_count(self):
