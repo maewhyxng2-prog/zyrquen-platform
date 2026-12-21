@@ -89,6 +89,18 @@ class Zyrquen800MRuntimeTests(unittest.TestCase):
             for old, new in zip(before, model.parameters())
         ))
 
+    def test_parameter_sha_changes_only_when_weights_change(self):
+        import torch
+        import torch.nn as nn
+        from python_core.zyrquen_800m.train import parameter_sha256
+
+        model = nn.Embedding(258, 8)
+        before = parameter_sha256(model)
+        self.assertEqual(before, parameter_sha256(model))
+        with torch.no_grad():
+            model.weight[0, 0].add_(1.0)
+        self.assertNotEqual(before, parameter_sha256(model))
+
     def test_zero_gradient_accumulation_is_rejected(self):
         import torch
         import torch.nn as nn
