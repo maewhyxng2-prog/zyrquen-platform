@@ -22,6 +22,7 @@ from exp_b_gate import (
     decide_approval,
     request_approval,
     verified_binding,
+    verify_readonly,
 )
 from exp_b_evidence import append_event, snapshot_checkpoint, verify_recovery_manifest
 from native_neural import NativeTransformerLM
@@ -84,6 +85,8 @@ def request_exp_b_training(
     if not all(splits.get(k) for k in ("train", "val", "test")):
         raise ApprovalViolationError("Train/val/test splits are all required.")
 
+    # Resolve the existing durable key before creating any workflow or artifact state.
+    secret = load_approval_secret()
     safe_epochs = max(2, min(8, int(epochs)))
     safe_seed = int(seed)
     train_lines = list(splits["train"])
@@ -174,7 +177,6 @@ def request_exp_b_training(
         "created_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
     _write_new(run_dir / "request.json", _canonical_bytes(metadata))
-    secret = load_approval_secret()
     ticket = request_approval(
         store,
         authenticated_user_id=actor,
@@ -269,6 +271,12 @@ def execute_exp_b_training(
     if binding != meta.get("binding"):
         raise ApprovalViolationError("Checkpoint, dataset, or config binding changed after approval.")
     secret = load_approval_secret()
+    verify_readonly(
+        store,
+        approval_id=approval_id,
+        binding=binding,
+        approval_secret=secret,
+    )
     consumed = {"done": False}
 
     def before_optimizer_step(step_number: int) -> None:
