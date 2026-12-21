@@ -23,6 +23,8 @@ COPY src ./src
 COPY public ./public
 COPY python_core ./python_core
 COPY apps ./apps
+COPY tools ./tools
+COPY resume_10056/CODING_PIPELINE_V2 ./resume_10056/CODING_PIPELINE_V2
 
 RUN npm run build && \
     python3 -m compileall -q python_core && \
