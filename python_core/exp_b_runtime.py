@@ -330,6 +330,7 @@ def execute_exp_b_training(
             )
             snapshot["verified"] = verify_recovery_manifest(snapshot["manifest_path"])
             live_path.unlink()
+            live_path.with_name(live_path.name + ".sha256").unlink(missing_ok=True)
             append_event(run_dir / "events.jsonl", {
                 "event": "periodic_recovery_snapshot_verified",
                 "run_id": run_id,
