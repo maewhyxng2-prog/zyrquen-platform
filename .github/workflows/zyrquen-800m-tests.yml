@@ -48,4 +48,4 @@ jobs:
             --extra-index-url https://pypi.org/simple
 
       - name: Run 800M CPU runtime tests
-        run: python -m pytest python_core/tests/test_zyrquen_800m_runtime.py -q
+        run: python -m pytest --noconftest python_core/tests/test_zyrquen_800m_runtime.py -q
