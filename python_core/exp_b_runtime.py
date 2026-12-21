@@ -145,9 +145,12 @@ def request_exp_b_training(
     if not dataset_path.exists():
         _write_new(dataset_path, dataset_payload)
 
+    val_sequences = [tokenizer.encode(line, add_bos=True, add_eos=True) for line in splits["val"] if line.strip()]
+    base_val_loss = float(model.evaluate_sequences(val_sequences)["loss"]) if val_sequences else None
     config = {
         "protocol": "zyrquen-expb-tier2-v1",
         "dataset_id": str(ds["id"]),
+        "base_checkpoint_val_loss": base_val_loss,
         "epochs": safe_epochs,
         "seed": safe_seed,
         "training_mode": mode,
