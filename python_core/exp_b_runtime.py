@@ -311,6 +311,7 @@ def execute_exp_b_training(
             seed=int(config["seed"]),
             continue_from_latest=False,
             base_checkpoint_path=checkpoint_path,
+            base_checkpoint_version=config.get("base_checkpoint_version"),
             before_optimizer_step=before_optimizer_step,
         )
         if not result.get("ok"):
