@@ -4,6 +4,7 @@ from pathlib import Path
 
 from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
+from .patch_validation import validate_pairs_jsonl
 
 
 def main():
@@ -23,12 +24,16 @@ def main():
     extract.add_argument("--max-commits", type=int, default=100)
     extract.add_argument("--max-file-bytes", type=int, default=262144)
 
+    validate = sub.add_parser("validate-pairs")
+    validate.add_argument("--input", required=True)
+    validate.add_argument("--output", required=True)
+    validate.add_argument("--timeout-seconds", type=int, default=10)
+
     args = parser.parse_args()
 
     if args.command == "discover":
         candidates = discover(args.repo, args.max_commits)
         write_jsonl(candidates, args.output)
-
         print(json.dumps({
             "status": "DISCOVERY_COMPLETE",
             "candidate_count": len(candidates),
@@ -49,6 +54,20 @@ def main():
             "initial_pair_status": "UNVERIFIED",
             "counts": counts,
             "output": str(output.resolve()),
+        }, indent=2))
+
+    elif args.command == "validate-pairs":
+        counts = validate_pairs_jsonl(
+            args.input,
+            args.output,
+            timeout_seconds=args.timeout_seconds,
+        )
+        print(json.dumps({
+            "status": "PATCH_VALIDATION_COMPLETE",
+            "validation_level": "PATCH_APPLICATION_ONLY",
+            "repair_correctness_verified": False,
+            "counts": counts,
+            "output": str(Path(args.output).resolve()),
         }, indent=2))
 
 
