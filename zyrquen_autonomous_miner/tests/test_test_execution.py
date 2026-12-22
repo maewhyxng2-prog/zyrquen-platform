@@ -72,6 +72,23 @@ class TestSandboxContracts(unittest.TestCase):
             self.assertTrue(result["tests_executed"])
             self.assertFalse(result["repair_correctness_verified"])
 
+    def test_docker_start_error_is_not_counted_as_test_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("zyrquen_autonomous_miner.test_execution.shutil.which", return_value="/usr/bin/docker"):
+                def fake_run(args, **kwargs):
+                    if args[1:2] == ["info"]:
+                        return Mock(returncode=0, stdout="25\\n", stderr="")
+                    mount = args[args.index("--mount") + 1]
+                    self.assertNotIn(",rw", mount)
+                    return Mock(returncode=125, stdout=b"invalid mount option")
+                with patch("zyrquen_autonomous_miner.test_execution.subprocess.run", side_effect=fake_run):
+                    result = execute_tests(temp, GOOD_IMAGE, ["python", "-c", "print(42)"])
+            self.assertEqual(result["status"], "SANDBOX_START_FAILED")
+            self.assertFalse(result["container_started"])
+            self.assertFalse(result["tests_executed"])
+            self.assertFalse(result["command_started"])
+            self.assertFalse(result["repair_correctness_verified"])
+
     def test_nonzero_exit_is_failure_not_repair_verification(self):
         with tempfile.TemporaryDirectory() as temp:
             with patch("zyrquen_autonomous_miner.test_execution.shutil.which", return_value="/usr/bin/docker"):
