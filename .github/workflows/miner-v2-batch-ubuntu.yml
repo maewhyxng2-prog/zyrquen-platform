@@ -1,5 +1,5 @@
 name: ZYRQUEN Miner V2 — Batch Mining (Ubuntu)
-# Diagnostic rerun for isolated sandbox execution
+# Acceptance rerun after fixing Docker --mount syntax and exit-125 reporting
 
 on:
   workflow_dispatch:
