@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["22.x"]
+        node-version: ["24.12.0"]
 
     steps:
       - name: Checkout source
@@ -64,8 +64,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install npm dependencies (reproducible npm ci)
-        run: npm ci --no-audit --no-fund
+      - name: Install npm dependencies (isolated npm cache)
+        env:
+          NPM_CONFIG_CACHE: ${{ runner.temp }}/npm-cache-${{ github.run_id }}-${{ github.job }}
+        run: |
+          set -euo pipefail
+          rm -rf "$NPM_CONFIG_CACHE"
+          npm ci --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
 
       - name: Run Node.js Backend, Fail-Closed 503 & Python E2E tests
         run: npx vitest run src/test/e2e_server.test.ts src/test/fail_closed_503.test.ts
