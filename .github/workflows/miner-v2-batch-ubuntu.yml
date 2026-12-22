@@ -1,4 +1,5 @@
 name: ZYRQUEN Miner V2 — Batch Mining (Ubuntu)
+# Diagnostic rerun for isolated sandbox execution
 
 on:
   workflow_dispatch:
