@@ -1,0 +1,32 @@
+{
+  "format": "zyrquen.800m.real_training_report.v1",
+  "status": "TRAINED",
+  "training_executed": true,
+  "architecture": "ZYRQUEN_800M_INDEPENDENT",
+  "parameter_count": 800401408,
+  "device": "Tesla T4",
+  "epochs": 1,
+  "train_examples": 7,
+  "train_examples_available": 7,
+  "max_train_examples": 0,
+  "validation_examples": 4,
+  "train_sha256": "02d58b3bbaa0e92850cb040842a67f60abe503998b60a23bb846df2ca270407e",
+  "validation_sha256": "27c016ed8c1ca339ab63e2d68b4153af7c89c28a3c0eedbd9b0aa0b7deadc11c",
+  "initial_parameter_sha256": "214eaab3d22212b0cff1f10e709b61469aecc81f4abbc81f2c681901f5aa99f9",
+  "final_parameter_sha256": "25656a5559cd1b1444aee520e7b15407b5b98987156da3f91f8bc27111e95183",
+  "weights_changed": true,
+  "checkpoint": "runs/zyrquen_800m_verified_repair/zyrquen_800m_repair.pt",
+  "checkpoint_sha256": "1876b2949b91bb82c4a4d71bb6608ae0177c1569d710e76616431d834342efa6",
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 5.729437669118245,
+      "validation_loss": 5.699982643127441
+    }
+  ],
+  "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
+  "drive_backup": "MyDrive/ZYRQUEN_800M_RUNS/first_real_training",
+  "approval_id": "a7653afa-cf66-4b3d-84e7-30278aafbd22",
+  "run_id": "eef11f06-b557-4e89-8984-2ada1000ae35",
+  "note": "Report transcribed from the successful Colab run output supplied by the project owner. Checkpoint binary remains in Google Drive; this GitHub report records its SHA256 and Drive location."
+}

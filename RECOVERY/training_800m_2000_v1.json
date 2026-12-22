@@ -1,0 +1,12 @@
+{
+  "workflow_id": "4da7b7be-826e-4c05-8cc9-49ef3a6a18f2",
+  "approval_id": "be1b76b9-952a-4cd0-8af1-5b3a92695dfe",
+  "status": "VERIFIED_SUCCESS",
+  "training_executed": true,
+  "weights_changed": true,
+  "dataset_records": 2000,
+  "train_loss": 4.71714181804657,
+  "validation_loss": 3.8807876467704774,
+  "final_model_sha256": "19ee945c9c4b542be8a72bf55bc44e9c21557aa9b56039a19b902367e0267319",
+  "training_report_sha256": "d2c6c02f7ab21b6fecabc4051aa5c5c78bc913c6d844ce0ffce2cce1362f5b7c"
+}
