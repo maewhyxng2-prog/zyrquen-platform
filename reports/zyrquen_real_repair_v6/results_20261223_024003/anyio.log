@@ -1,0 +1,26 @@
+{
+  "candidate_commits": 190,
+  "counts": {
+    "VERIFIED": 0,
+    "FAILED": 0,
+    "UNVERIFIED": 190
+  },
+  "reasons": {
+    "UNVERIFIED:no_passing_tests_after_fix_(env/collection)": 186,
+    "UNVERIFIED:timeout": 2,
+    "UNVERIFIED:no_runnable_test_file_(helper_only)": 2
+  },
+  "split": {
+    "mode": "locked_heldout_repos_excluded_from_train",
+    "locked": [
+      "attrs",
+      "flask",
+      "jinja",
+      "jinja2",
+      "pluggy"
+    ]
+  },
+  "meets_target_hundreds": false,
+  "dataset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "elapsed_sec": 1947.6
+}
