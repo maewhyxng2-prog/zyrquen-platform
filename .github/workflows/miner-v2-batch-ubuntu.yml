@@ -1,0 +1,182 @@
+name: ZYRQUEN Miner V2 — Batch Mining (Ubuntu)
+
+on:
+  workflow_dispatch:
+    inputs:
+      repository_url:
+        description: "Public GitHub repository URL; leave blank to mine this repository"
+        required: false
+        default: ""
+        type: string
+      max_commits:
+        description: "Maximum recent commits to inspect (2–500)"
+        required: false
+        default: "100"
+        type: string
+      max_file_bytes:
+        description: "Maximum before/after source file size in bytes (1–262144)"
+        required: false
+        default: "262144"
+        type: string
+  push:
+    branches:
+      - feature/miner-v2-test-execution-sandbox
+    paths:
+      - ".github/workflows/miner-v2-batch-ubuntu.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miner-v2-batch-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  mine:
+    name: Discover, extract and validate batch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      PYTHONUNBUFFERED: "1"
+      PIP_NO_INDEX: "1"
+    steps:
+      - name: Checkout miner source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+
+      - name: Validate inputs and runner
+        id: inputs
+        shell: bash
+        env:
+          REPOSITORY_URL: ${{ inputs.repository_url || format('https://github.com/{0}.git', github.repository) }}
+          MAX_COMMITS_INPUT: ${{ inputs.max_commits || '100' }}
+          MAX_FILE_BYTES_INPUT: ${{ inputs.max_file_bytes || '262144' }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$REPOSITORY_URL" =~ ^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(\.git)?/?$ ]]; then
+            echo "BLOCKED: only public https://github.com/owner/repo URLs are accepted" >&2
+            exit 2
+          fi
+          [[ "$MAX_COMMITS_INPUT" =~ ^[0-9]+$ ]] || { echo "Invalid max_commits"; exit 2; }
+          [[ "$MAX_FILE_BYTES_INPUT" =~ ^[0-9]+$ ]] || { echo "Invalid max_file_bytes"; exit 2; }
+          (( MAX_COMMITS_INPUT >= 2 && MAX_COMMITS_INPUT <= 500 )) || { echo "max_commits must be 2..500"; exit 2; }
+          (( MAX_FILE_BYTES_INPUT >= 1 && MAX_FILE_BYTES_INPUT <= 262144 )) || { echo "max_file_bytes must be 1..262144"; exit 2; }
+          echo "repository_url=$REPOSITORY_URL" >> "$GITHUB_OUTPUT"
+          echo "max_commits=$MAX_COMMITS_INPUT" >> "$GITHUB_OUTPUT"
+          echo "max_file_bytes=$MAX_FILE_BYTES_INPUT" >> "$GITHUB_OUTPUT"
+          python3 --version
+          git --version
+          git status --short
+
+      - name: Prepare batch workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/zyrquen-batch/source" "$RUNNER_TEMP/zyrquen-batch/output"
+          echo "BATCH_ROOT=$RUNNER_TEMP/zyrquen-batch" >> "$GITHUB_ENV"
+
+      - name: Clone source history without checkout or submodules
+        shell: bash
+        env:
+          REPOSITORY_URL: ${{ steps.inputs.outputs.repository_url }}
+          MAX_COMMITS: ${{ steps.inputs.outputs.max_commits }}
+        run: |
+          set -euo pipefail
+          DEPTH=$((MAX_COMMITS + 1))
+          git -c core.hooksPath=/dev/null clone \
+            --no-checkout --no-recurse-submodules --no-tags \
+            --filter=blob:none --depth="$DEPTH" \
+            "$REPOSITORY_URL" "$BATCH_ROOT/source/repo"
+          git -C "$BATCH_ROOT/source/repo" rev-parse HEAD | tee "$BATCH_ROOT/output/source_head.txt"
+          git -C "$BATCH_ROOT/source/repo" log -1 --format='%H %s' | tee "$BATCH_ROOT/output/source_head_subject.txt"
+
+      - name: Discover and extract repair pairs
+        shell: bash
+        env:
+          MAX_COMMITS: ${{ steps.inputs.outputs.max_commits }}
+          MAX_FILE_BYTES: ${{ steps.inputs.outputs.max_file_bytes }}
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python3 -m zyrquen_autonomous_miner.cli extract-pairs \
+            --repo "$BATCH_ROOT/source/repo" \
+            --output "$BATCH_ROOT/output/repair_pairs.jsonl" \
+            --max-commits "$MAX_COMMITS" \
+            --max-file-bytes "$MAX_FILE_BYTES" \
+            | tee "$BATCH_ROOT/output/extraction.log"
+          test -f "$BATCH_ROOT/output/repair_pairs.jsonl"
+
+      - name: Validate patch application only
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python3 -m zyrquen_autonomous_miner.cli validate-pairs \
+            --input "$BATCH_ROOT/output/repair_pairs.jsonl" \
+            --output "$BATCH_ROOT/output/patch_validation.jsonl" \
+            --timeout-seconds 10 \
+            | tee "$BATCH_ROOT/output/patch_validation.log"
+
+      - name: Build SHA-256 manifest and batch report
+        if: always()
+        shell: bash
+        env:
+          REPOSITORY_URL: ${{ steps.inputs.outputs.repository_url }}
+          MAX_COMMITS: ${{ steps.inputs.outputs.max_commits }}
+          MAX_FILE_BYTES: ${{ steps.inputs.outputs.max_file_bytes }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$BATCH_ROOT/output"
+          MINER_COMMIT="$(git rev-parse HEAD 2>/dev/null || printf 'UNKNOWN')"
+          SOURCE_HEAD="$(cat "$BATCH_ROOT/output/source_head.txt" 2>/dev/null || printf 'UNAVAILABLE')"
+          python3 - "$BATCH_ROOT/output" "$MINER_COMMIT" "$SOURCE_HEAD" "$REPOSITORY_URL" "$MAX_COMMITS" "$MAX_FILE_BYTES" "${GITHUB_RUN_ID:-unknown}" <<'PY'
+          import hashlib, json, pathlib, sys, time
+          out = pathlib.Path(sys.argv[1])
+          miner_commit, source_head, repo_url, max_commits, max_bytes, run_id = sys.argv[2:]
+          files = {}
+          for p in sorted(out.iterdir()):
+              if p.is_file() and p.name not in {"manifest.json", "batch_report.json"}:
+                  data = p.read_bytes()
+                  files[p.name] = {"size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+          report = {
+              "format": "zyrquen.miner.batch_report.v1",
+              "run_id": run_id,
+              "created_unix": int(time.time()),
+              "repository_url": repo_url,
+              "source_head": source_head,
+              "miner_commit": miner_commit,
+              "limits": {"max_commits": max_commits, "max_file_bytes": max_bytes},
+              "stage_status": {
+                  "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
+                  "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
+                  "test_execution": "NOT_EXECUTED",
+                  "repair_correctness": "UNVERIFIED"
+              },
+              "files": files
+          }
+          (out / "batch_report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+          manifest = {
+              "format": "zyrquen.miner.sha256_manifest.v1",
+              "files": {
+                  name: {"size_bytes": info["size_bytes"], "sha256": info["sha256"]}
+                  for name, info in files.items()
+              }
+          }
+          (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          print(json.dumps(report, indent=2))
+          PY
+          (cd "$BATCH_ROOT/output" && sha256sum * > SHA256SUMS)
+          (cd "$BATCH_ROOT/output" && sha256sum -c SHA256SUMS)
+
+      - name: Upload batch evidence artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: zyrquen-miner-batch-${{ github.run_id }}
+          path: ${{ runner.temp }}/zyrquen-batch/output/
+          if-no-files-found: warn
+          retention-days: 30
