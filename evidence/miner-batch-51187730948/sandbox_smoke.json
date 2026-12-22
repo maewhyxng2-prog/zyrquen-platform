@@ -1,0 +1,30 @@
+{
+  "command": ["python", "-c", "print(42)"],
+  "command_started": true,
+  "container_started": true,
+  "execution_allowed": true,
+  "exit_code": 0,
+  "format": "zyrquen.miner.test_execution.v1",
+  "log": "42\n",
+  "log_sha256": "084c799cd551dd1d8d5c5f9a5d593b2e931f5e36122ee5c793c1d08a19839cc0",
+  "log_truncated": false,
+  "repair_correctness_verified": false,
+  "sandbox": {
+    "capabilities_dropped": "ALL",
+    "cpu_limit": 2,
+    "image": "python@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14",
+    "memory_limit": "2g",
+    "network": "disabled",
+    "no_new_privileges": true,
+    "pids_limit": 128,
+    "read_only_root": true,
+    "runtime": "docker",
+    "secrets_mounted": false,
+    "workspace_ephemeral_copy": true
+  },
+  "status": "TESTS_PASSED",
+  "tests_executed": true,
+  "timed_out": false,
+  "timeout_seconds": 60,
+  "workspace_isolated": true
+}
