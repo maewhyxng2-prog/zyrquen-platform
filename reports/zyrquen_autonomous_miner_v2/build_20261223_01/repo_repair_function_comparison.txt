@@ -1,0 +1,398 @@
+
+========================= LINES 190-410 =========================
+
+190:         str(remote_url or ""),
+191:         head if has_git else tree_fingerprint,
+192:     ])
+193:     repo_identity = hashlib.sha256(identity_seed.encode("utf-8")).hexdigest()
+194: 
+195:     return {
+196:         "ok": True,
+197:         "repo_path": str(repo_root),
+198:         "repo_identity": repo_identity,
+199:         "has_git": has_git,
+200:         "branch": branch,
+201:         "head": head,
+202:         "working_tree_status": working_tree_status,
+203:         "dirty": dirty,
+204:         "dirty_files": dirty_files,
+205:         "remote_url": remote_url,
+206:         "tree_fingerprint": tree_fingerprint,
+207:         "file_count_sampled": len(file_entries),
+208:         "captured_at": _now_iso(),
+209:     }
+210: 
+211: 
+212: def repository_preflight(
+213:     raw_path: str | Path | None,
+214:     *,
+215:     require_git: bool = True,
+216:     require_clean: bool = True,
+217:     allow_detached: bool = False,
+218:     expected_branch: str | None = None,
+219: ) -> dict[str, Any]:
+220:     """Return one fail-closed contract before planning or applying a patch."""
+221:     repo_root, path_error = validate_repository_path(raw_path)
+222:     if path_error or repo_root is None:
+223:         return {
+224:             "ok": False,
+225:             "status": "BLOCKED",
+226:             "blockers": [path_error or "Invalid repository path."],
+227:             "context": {"ok": False, "error": path_error or "Invalid repository path."},
+228:         }
+229: 
+230:     context = capture_repo_context(repo_root)
+231:     blockers: list[str] = []
+232:     if not context.get("ok"):
+233:         blockers.append(str(context.get("error") or "Unable to capture repository context."))
+234:     if require_git and not context.get("has_git"):
+235:         blockers.append("GIT_REQUIRED: repository is not a Git working tree.")
+236:     if require_git and context.get("head") in {None, "NO_GIT_HEAD", "UNBORN_HEAD"}:
+237:         blockers.append("GIT_HEAD_REQUIRED: repository has no committed HEAD.")
+238:     if require_git and not allow_detached and context.get("branch") == "HEAD":
+239:         blockers.append("DETACHED_HEAD: a named branch is required by policy.")
+240:     if require_clean and context.get("dirty"):
+241:         dirty_files = ", ".join(context.get("dirty_files") or [])
+242:         blockers.append(f"DIRTY_WORKTREE: working tree contains uncommitted changes ({dirty_files}).")
+243:     if expected_branch and context.get("branch") != expected_branch:
+244:         blockers.append(
+245:             f"BRANCH_MISMATCH: expected '{expected_branch}', got '{context.get('branch')}'."
+246:         )
+247: 
+248:     return {
+249:         "ok": not blockers,
+250:         "status": "PASS" if not blockers else "BLOCKED",
+251:         "blockers": blockers,
+252:         "context": context,
+253:         "policy": {
+254:             "require_git": require_git,
+255:             "require_clean": require_clean,
+256:             "allow_detached": allow_detached,
+257:             "expected_branch": expected_branch,
+258:         },
+259:     }
+260: 
+261: 
+262: @contextmanager
+263: def isolated_repo_worktree(
+264:     raw_path: str | Path | None,
+265:     *,
+266:     parent_dir: str | Path | None = None,
+267:     require_clean: bool = True,
+268:     allow_detached: bool = False,
+269: ) -> Iterator[dict[str, Any]]:
+270:     """Create and remove a disposable detached worktree around a repair run."""
+271:     preflight = repository_preflight(
+272:         raw_path,
+273:         require_git=True,
+274:         require_clean=require_clean,
+275:         allow_detached=allow_detached,
+276:     )
+277:     if not preflight["ok"]:
+278:         yield {"ok": False, "status": "BLOCKED", "preflight": preflight}
+279:         return
+280: 
+281:     source = Path(preflight["context"]["repo_path"]).resolve()
+282:     worktree = Path(tempfile.mkdtemp(prefix="zyrquen-repair-wt-", dir=str(parent_dir) if parent_dir else None))
+283:     worktree.rmdir()
+284:     added = False
+285:     try:
+286:         proc = _run_git(source, "worktree", "add", "--detach", str(worktree), preflight["context"]["head"])
+287:         if proc is None or proc.returncode != 0:
+288:             message = (proc.stderr if proc is not None else "git command failed").strip()
+289:             yield {
+290:                 "ok": False,
+291:                 "status": "BLOCKED",
+292:                 "preflight": preflight,
+293:                 "error": f"ISOLATED_WORKTREE_CREATE_FAILED: {message}",
+294:             }
+295:             return
+296:         added = True
+297:         yield {
+298:             "ok": True,
+299:             "status": "READY",
+300:             "path": str(worktree),
+301:             "source_context": preflight["context"],
+302:             "context": capture_repo_context(worktree),
+303:         }
+304:     finally:
+305:         if added:
+306:             _run_git(source, "worktree", "remove", "--force", str(worktree))
+307:         if worktree.exists():
+308:             shutil.rmtree(worktree, ignore_errors=True)
+309: 
+310: 
+311: def verify_repo_patch_in_isolated_worktree(
+312:     raw_path: str | Path | None,
+313:     scope_rel: str,
+314:     plan: dict[str, Any],
+315:     *,
+316:     require_clean: bool = True,
+317: ) -> dict[str, Any]:
+318:     """Apply and test a planned patch without writing the source repository."""
+319:     preflight = repository_preflight(raw_path, require_git=True, require_clean=require_clean)
+320:     if not preflight["ok"]:
+321:         return {"ok": False, "status": "BLOCKED", "preflight": preflight}
+322: 
+323:     with isolated_repo_worktree(raw_path, require_clean=require_clean) as isolated:
+324:         if not isolated.get("ok"):
+325:             return {"ok": False, "status": "BLOCKED", "preflight": preflight, "isolated": isolated}
+326:         worktree = Path(isolated["path"])
+327:         applied = apply_repo_patch(worktree, scope_rel, plan)
+328:         if not applied.get("ok"):
+329:             return {
+330:                 "ok": False,
+331:                 "status": "BLOCKED" if applied.get("stale") else "FAIL",
+332:                 "preflight": preflight,
+333:                 "isolated": isolated,
+334:                 "patch": applied,
+335:                 "ast": {"status": "NOT RUN"},
+336:                 "tests": {"status": "NOT RUN"},
+337:             }
+338:         ast_result = check_python_ast(worktree, applied.get("changed_files", []))
+339:         if ast_result.get("status") == "FAIL":
+340:             return {
+341:                 "ok": False,
+342:                 "status": "FAIL",
+343:                 "preflight": preflight,
+344:                 "isolated": isolated,
+345:                 "patch": applied,
+346:                 "ast": ast_result,
+347:                 "tests": {"status": "NOT RUN"},
+348:             }
+349:         tests = run_repo_tests(worktree, list(plan.get("test_paths") or []))
+350:         passed = tests.get("status") == "PASS"
+351:         return {
+352:             "ok": passed,
+353:             "status": "PASS" if passed else tests.get("status", "FAIL"),
+354:             "preflight": preflight,
+355:             "isolated": isolated,
+356:             "patch": applied,
+357:             "ast": ast_result,
+358:             "tests": tests,
+359:         }
+360: 
+361: 
+362: def compute_diff_summary(diffs: dict[str, str]) -> dict[str, Any]:
+363:     """Compute canonical unified diff bytes, server-side SHA-256, and additions/deletions counts."""
+364:     clean_diffs = {str(k): str(v) for k, v in sorted((diffs or {}).items()) if str(v)}
+365:     chunks: list[str] = []
+366:     additions = 0
+367:     deletions = 0
+368:     files_stats: list[dict[str, Any]] = []
+369: 
+370:     for rel, diff_text in clean_diffs.items():
+371:         chunk = diff_text if diff_text.endswith("\n") else (diff_text + "\n")
+372:         chunks.append(chunk)
+373:         file_add = 0
+374:         file_del = 0
+375:         for line in chunk.splitlines():
+376:             if line.startswith(("+++", "---", "@@")):
+377:                 continue
+378:             if line.startswith("+"):
+379:                 file_add += 1
+380:             elif line.startswith("-"):
+381:                 file_del += 1
+382:         additions += file_add
+383:         deletions += file_del
+384:         files_stats.append({
+385:             "file": rel,
+386:             "additions": file_add,
+387:             "deletions": file_del,
+388:             "diff_sha256": hashlib.sha256(chunk.encode("utf-8")).hexdigest(),
+389:         })
+390: 
+391:     unified_diff = "".join(chunks)
+392:     is_empty = not bool(unified_diff)
+393:     diff_sha256 = None if is_empty else hashlib.sha256(unified_diff.encode("utf-8")).hexdigest()
+394: 
+395:     return {
+396:         "changed_files": list(clean_diffs.keys()),
+397:         "additions": additions,
+398:         "deletions": deletions,
+399:         "files_stats": files_stats,
+400:         "diffs": clean_diffs,
+401:         "unified_diff": unified_diff,
+402:         "diff_sha256": diff_sha256,
+403:         "diff_bytes": len(unified_diff.encode("utf-8")),
+404:         "is_empty": is_empty,
+405:     }
+406: 
+407: 
+408: def _resolve_scoped(repo_root: Path, scope_rel: str, raw: str) -> tuple[Path | None, str, str | None]:
+409:     rel = str(raw or "").strip()
+410:     if not rel or "\x00" in rel or "\\" in rel or rel.startswith("/"):
+
+========================= LINES 760-930 =========================
+
+760:             "command": " ".join(display_cmd),
+761:             "stdout": "",
+762:             "stderr": f"runner error: {exc}",
+763:             "tail": f"runner error: {exc}",
+764:             "timestamp": _now_iso(),
+765:         }
+766:     out = (proc.stdout or "") + (proc.stderr or "")
+767:     # pytest exit codes: 0 ok, 5 = no tests collected (not a pass)
+768:     status = "PASS" if proc.returncode == 0 else ("BLOCKED" if proc.returncode in (4, 5) else "FAIL")
+769:     return {
+770:         "status": status,
+771:         "returncode": proc.returncode,
+772:         "exit_code": proc.returncode,
+773:         "command": " ".join(display_cmd),
+774:         "stdout": (proc.stdout or "")[-4000:],
+775:         "stderr": (proc.stderr or "")[-4000:],
+776:         "tail": "\n".join(out.strip().splitlines()[-35:]),
+777:         "timestamp": _now_iso(),
+778:     }
+779: 
+780: def repository_preflight(
+781:     raw_path: str | Path | None,
+782:     *,
+783:     require_git: bool = True,
+784:     require_clean: bool = True,
+785:     allow_detached: bool = False,
+786:     expected_branch: str | None = None,
+787: ) -> dict[str, Any]:
+788:     """Return one fail-closed contract before planning or applying a patch."""
+789:     repo_root, path_error = validate_repository_path(raw_path)
+790:     if path_error or repo_root is None:
+791:         return {
+792:             "ok": False,
+793:             "status": "BLOCKED",
+794:             "blockers": [path_error or "Invalid repository path."],
+795:             "context": {"ok": False, "error": path_error or "Invalid repository path."},
+796:         }
+797: 
+798:     context = capture_repo_context(repo_root)
+799:     blockers: list[str] = []
+800:     if not context.get("ok"):
+801:         blockers.append(str(context.get("error") or "Unable to capture repository context."))
+802:     if require_git and not context.get("has_git"):
+803:         blockers.append("GIT_REQUIRED: repository is not a Git working tree.")
+804:     if require_git and context.get("head") in {None, "NO_GIT_HEAD", "UNBORN_HEAD"}:
+805:         blockers.append("GIT_HEAD_REQUIRED: repository has no committed HEAD.")
+806:     if require_git and not allow_detached and context.get("branch") == "HEAD":
+807:         blockers.append("DETACHED_HEAD: a named branch is required by policy.")
+808:     if require_clean and context.get("dirty"):
+809:         dirty_files = ", ".join(context.get("dirty_files") or [])
+810:         blockers.append(f"DIRTY_WORKTREE: working tree contains uncommitted changes ({dirty_files}).")
+811:     if expected_branch and context.get("branch") != expected_branch:
+812:         blockers.append(
+813:             f"BRANCH_MISMATCH: expected '{expected_branch}', got '{context.get('branch')}'."
+814:         )
+815: 
+816:     return {
+817:         "ok": not blockers,
+818:         "status": "PASS" if not blockers else "BLOCKED",
+819:         "blockers": blockers,
+820:         "context": context,
+821:         "policy": {
+822:             "require_git": require_git,
+823:             "require_clean": require_clean,
+824:             "allow_detached": allow_detached,
+825:             "expected_branch": expected_branch,
+826:         },
+827:     }
+828: 
+829: 
+830: @contextmanager
+831: def isolated_repo_worktree(
+832:     raw_path: str | Path | None,
+833:     *,
+834:     parent_dir: str | Path | None = None,
+835:     require_clean: bool = True,
+836:     allow_detached: bool = False,
+837: ) -> Iterator[dict[str, Any]]:
+838:     """Create and remove a disposable detached worktree around a repair run."""
+839:     preflight = repository_preflight(
+840:         raw_path,
+841:         require_git=True,
+842:         require_clean=require_clean,
+843:         allow_detached=allow_detached,
+844:     )
+845:     if not preflight["ok"]:
+846:         yield {"ok": False, "status": "BLOCKED", "preflight": preflight}
+847:         return
+848: 
+849:     source = Path(preflight["context"]["repo_path"]).resolve()
+850:     worktree = Path(tempfile.mkdtemp(prefix="zyrquen-repair-wt-", dir=str(parent_dir) if parent_dir else None))
+851:     worktree.rmdir()
+852:     added = False
+853:     try:
+854:         proc = _run_git(source, "worktree", "add", "--detach", str(worktree), preflight["context"]["head"])
+855:         if proc is None or proc.returncode != 0:
+856:             message = (proc.stderr if proc is not None else "git command failed").strip()
+857:             yield {
+858:                 "ok": False,
+859:                 "status": "BLOCKED",
+860:                 "preflight": preflight,
+861:                 "error": f"ISOLATED_WORKTREE_CREATE_FAILED: {message}",
+862:             }
+863:             return
+864:         added = True
+865:         yield {
+866:             "ok": True,
+867:             "status": "READY",
+868:             "path": str(worktree),
+869:             "source_context": preflight["context"],
+870:             "context": capture_repo_context(worktree),
+871:         }
+872:     finally:
+873:         if added:
+874:             _run_git(source, "worktree", "remove", "--force", str(worktree))
+875:         if worktree.exists():
+876:             shutil.rmtree(worktree, ignore_errors=True)
+877: 
+878: 
+879: def verify_repo_patch_in_isolated_worktree(
+880:     raw_path: str | Path | None,
+881:     scope_rel: str,
+882:     plan: dict[str, Any],
+883:     *,
+884:     require_clean: bool = True,
+885: ) -> dict[str, Any]:
+886:     """Apply and test a planned patch without writing the source repository."""
+887:     preflight = repository_preflight(raw_path, require_git=True, require_clean=require_clean)
+888:     if not preflight["ok"]:
+889:         return {"ok": False, "status": "BLOCKED", "preflight": preflight}
+890: 
+891:     with isolated_repo_worktree(raw_path, require_clean=require_clean) as isolated:
+892:         if not isolated.get("ok"):
+893:             return {"ok": False, "status": "BLOCKED", "preflight": preflight, "isolated": isolated}
+894:         worktree = Path(isolated["path"])
+895:         applied = apply_repo_patch(worktree, scope_rel, plan)
+896:         if not applied.get("ok"):
+897:             return {
+898:                 "ok": False,
+899:                 "status": "BLOCKED" if applied.get("stale") else "FAIL",
+900:                 "preflight": preflight,
+901:                 "isolated": isolated,
+902:                 "patch": applied,
+903:                 "ast": {"status": "NOT RUN"},
+904:                 "tests": {"status": "NOT RUN"},
+905:             }
+906:         ast_result = check_python_ast(worktree, applied.get("changed_files", []))
+907:         if ast_result.get("status") == "FAIL":
+908:             return {
+909:                 "ok": False,
+910:                 "status": "FAIL",
+911:                 "preflight": preflight,
+912:                 "isolated": isolated,
+913:                 "patch": applied,
+914:                 "ast": ast_result,
+915:                 "tests": {"status": "NOT RUN"},
+916:             }
+917:         tests = run_repo_tests(worktree, list(plan.get("test_paths") or []))
+918:         passed = tests.get("status") == "PASS"
+919:         return {
+920:             "ok": passed,
+921:             "status": "PASS" if passed else tests.get("status", "FAIL"),
+922:             "preflight": preflight,
+923:             "isolated": isolated,
+924:             "patch": applied,
+925:             "ast": ast_result,
+926:             "tests": tests,
+927:         }
+928: 
+929: 
+930: ======================================================================

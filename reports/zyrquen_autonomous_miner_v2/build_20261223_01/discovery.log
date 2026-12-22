@@ -1,0 +1,6 @@
+{
+  "status": "DISCOVERY_COMPLETE",
+  "candidate_count": 24,
+  "all_candidates_initial_status": "UNVERIFIED",
+  "output": "/data/data/com.termux/files/home/zyrquen-fix-66/reports/zyrquen_autonomous_miner_v2/build_20261223_01/discovered_candidates.jsonl"
+}
