@@ -1,0 +1,96 @@
+{
+  "format": "zyrquen.v2.build_manifest.v1",
+  "file_count": 18,
+  "files": [
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/BUILD_MANIFEST.json",
+      "size_bytes": 229358,
+      "sha256": "4c531d9616834aa61d0cb325058439000175c9e3bfb3e889b16289ccd3bb3f0d"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/candidate_audit.json",
+      "size_bytes": 21263,
+      "sha256": "1cf78037939a4d45195adf2a57e2c03ebd1ba8184bea0e0f1f7553f30d0d6536"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/candidate_repair_shortlist.json",
+      "size_bytes": 136348,
+      "sha256": "fefc28b3b7f90e9a3876db9f57e5871c64af25c9453ff1246410bc97df0a6b22"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/discovered_candidates.jsonl",
+      "size_bytes": 8224,
+      "sha256": "2c31a67579d6b8ba2092a20921d4a181c1eb370511dc75defdb57025b4abce8f"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/discovery.log",
+      "size_bytes": 256,
+      "sha256": "c0d6e92a8e9b3e793f720aa7a77819aa711a1498981930b51c3b9e75123c08d4"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/pytest.log",
+      "size_bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/pytest_isolated.log",
+      "size_bytes": 98,
+      "sha256": "0f63423895c9108b8bf58f88f05a659cb23e96f01d3361b2261d57bc520de099"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/repo_repair_current_source_review.txt",
+      "size_bytes": 41730,
+      "sha256": "9d5d429ff67b5753c8b17a4b1218ae9559a3efbc0aa34952b159776bba362d6d"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/repo_repair_function_comparison.txt",
+      "size_bytes": 17020,
+      "sha256": "4e3c4ab28e5ba9394c78305b2a9f7639286dff89b26cb3463885e0a7ea08f13e"
+    },
+    {
+      "path": "reports/zyrquen_autonomous_miner_v2/build_20261223_01/repo_repair_patch_review.txt",
+      "size_bytes": 105126,
+      "sha256": "53d3d0d208069c6178f32c3f086b51718e2a2c4dcd1777b74ec590393928d905"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/README.md",
+      "size_bytes": 774,
+      "sha256": "31420c5bffc441d8675afb182c14c990e63903fe06302db0423b849a21cbc1b0"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/__init__.py",
+      "size_bytes": 63,
+      "sha256": "72c9acc8d471e40ff6fb3338a4588dd996bfcdf2ff58deabb7419637be4ae939"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/cli.py",
+      "size_bytes": 945,
+      "sha256": "ddb89d36a2dd46d289fb5b9a7204454b848455fc477933913eadbc8c3c71ea94"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/evidence.py",
+      "size_bytes": 1653,
+      "sha256": "aaa64df7d7fe7d1d21dee7a10fa4738f4a03a96bb1193fab1788a312b726ed71"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/git_discovery.py",
+      "size_bytes": 2286,
+      "sha256": "c966febce77641e53a1326e6b6b3c98c6797df2b949a554d3d31cb831cf8777b"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/models.py",
+      "size_bytes": 929,
+      "sha256": "ffb1323763b34526f50b76a48caa1688eba4093c8522bbd300f43e569e2ba5fd"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/scheduler.py",
+      "size_bytes": 877,
+      "sha256": "37ec61d71a63fcd24475b54cba62d42f4718e434e40bffaf063eb0b4181af708"
+    },
+    {
+      "path": "zyrquen_autonomous_miner/tests/test_core.py",
+      "size_bytes": 2448,
+      "sha256": "a579aae8d653a754aa54fde027df6acb51f7e26d0b9894090327f0b27e15403b"
+    }
+  ]
+}

@@ -1,0 +1,587 @@
+{
+  "format": "zyrquen.v2.candidate_audit.v1",
+  "candidate_count": 24,
+  "all_statuses": "UNVERIFIED",
+  "candidates": [
+    {
+      "candidate_id": "26f4f7b3f62ddf8e52bd03a714f649710667c6fc71597cc38389160cbf9b56d6",
+      "commit": "9e1cc4e8eefaf9087abeb63d893c9d780d514feb",
+      "parent": "bc306ec6ba692eee0597c6b8975bed7a3ddc330a",
+      "subject": "Add verified V6 mining evidence for Uvicorn and AnyIO",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "b747ba4be886eecd0ca5af323f7ad24ed8de999958999579c2cdf20ef845d3b2",
+      "patch_bytes": 313070,
+      "diff_stat": "14 files changed, 638 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/SHA256SUMS"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/UPLOAD_REPORT.md"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/anyio.log"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/anyio.pid"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/anyio/v6_real_repair_all_candidates.jsonl"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/anyio/v6_real_repair_dataset_manifest.json"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/anyio/v6_real_repair_pairs.jsonl"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/miner_sha256.txt"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/uvicorn.log"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/uvicorn.pid"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/uvicorn/v6_real_repair_all_candidates.jsonl"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/uvicorn/v6_real_repair_dataset_manifest.json"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/uvicorn/v6_real_repair_pairs.jsonl"
+        },
+        {
+          "status": "A",
+          "path": "reports/zyrquen_real_repair_v6/results_20261223_024003/v6_real_repair_mining.py"
+        }
+      ],
+      "source_files": [
+        "reports/zyrquen_real_repair_v6/results_20261223_024003/v6_real_repair_mining.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "84bda753b72374b7798528345874e2de14e3712ee437d0f303b768f204ca57c3",
+      "commit": "db1d52c0756530ae836f2bd5b78d4719702a63a7",
+      "parent": "ff6942517e57123fb8ccdcdec8ee0b921e20d796",
+      "subject": "fix(repo-repair): read isolation context fields correctly",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "b2e9fa1e0f5217d13dcfb77d589cea835f1b64aaf79144774cba369c6ffc6601",
+      "patch_bytes": 1127,
+      "diff_stat": "1 file changed, 2 insertions(+), 2 deletions(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "python_core/repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "316de565efe55cb98521c0c00cc31564f96a204d346e9afb1fe86f186079db12",
+      "commit": "8a19df3068196cc77e747b74586ababe500c678c",
+      "parent": "4dd390bab854bad5c5819fc389962ed8679fc94a",
+      "subject": "fix(800m): use AdamW lr 2e-4 for epoch4 training",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "9c7342bfc1ebdfffc2678ac9efa9aefc125c85307cac16f9c85d0ec4f5f67c14",
+      "patch_bytes": 1286,
+      "diff_stat": "1 file changed, 3 insertions(+), 3 deletions(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/zyrquen_800m/train.py"
+        }
+      ],
+      "source_files": [
+        "python_core/zyrquen_800m/train.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "a4bf4a62c92cc9c7d152ee366597338c9a595ee84e98d414938c3c042b1678e7",
+      "commit": "923b777b51920da421b7c72bb504bfd90f950b71",
+      "parent": "a5c5277103beab552b515ebcbc477e1ab1a497d8",
+      "subject": "fix: restore isolated repository worktree repair helpers",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "60aebb862b5ab9b7a8c23f03caac6348abb8f7db6389b3a26c4a8bcbba335ee0",
+      "patch_bytes": 6319,
+      "diff_stat": "1 file changed, 149 insertions(+)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "python_core/repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "fd7dd1bd0031843b084d6c48031ab84b9865ea44f5331f8800401d65cb180c5a",
+      "commit": "d9a271e9ed6633ca0f69ab9781c26add8ab50f35",
+      "parent": "37fb10472b0862e9de514ae8542c0ba08ff2c19f",
+      "subject": "fix(repair): add isolated worktree verification API",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "70b7782433ddeff3b42faddce2c77e77ce8654c7207f26e68ac908dfa41589af",
+      "patch_bytes": 6830,
+      "diff_stat": "1 file changed, 154 insertions(+), 1 deletion(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "python_core/repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "31b41a826e1e91f1b2c559a02800a81eb923e5e4f7dda0eb3267f7850832bf18",
+      "commit": "a5c5277103beab552b515ebcbc477e1ab1a497d8",
+      "parent": "a4644444b1b8c3e55b365253407d4185145ab5d7",
+      "subject": "fix(security): rate-limit code training approval routes ahead of auth",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "395c88deb18453d3554c0d37fe1a51af324ebac18d2ffa3eecebb1283abd3f3b",
+      "patch_bytes": 2174,
+      "diff_stat": "1 file changed, 12 insertions(+), 2 deletions(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "server.ts"
+        }
+      ],
+      "source_files": [
+        "server.ts"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "b4024e0d0698595dc83296964b62a67dc606f05220e15409ffac32f1211ad8c5",
+      "commit": "1e0278145c3c6c426c35247b15ac33dc68518a0c",
+      "parent": "37fb10472b0862e9de514ae8542c0ba08ff2c19f",
+      "subject": "fix(repair): add isolated worktree verification API",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "70b7782433ddeff3b42faddce2c77e77ce8654c7207f26e68ac908dfa41589af",
+      "patch_bytes": 6830,
+      "diff_stat": "1 file changed, 154 insertions(+), 1 deletion(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "python_core/repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "c32b594d570acec352a20a918767d92d21de1c1452edb61f77e603502b3c2008",
+      "commit": "a4644444b1b8c3e55b365253407d4185145ab5d7",
+      "parent": "6627e02fcac47c716ede4d5fc00a8cc745828ebf",
+      "subject": "fix(security): rate-limit code training execution",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "e79c1fccfd5ca99b41a73b9370d5fea843c8214161782c99cf736aa00b42e5cc",
+      "patch_bytes": 3406,
+      "diff_stat": "3 files changed, 37 insertions(+), 1 deletion(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "package-lock.json"
+        },
+        {
+          "status": "M",
+          "path": "package.json"
+        },
+        {
+          "status": "M",
+          "path": "server.ts"
+        }
+      ],
+      "source_files": [
+        "server.ts"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "9f90060bc823bceec93cfd4f0a400e843f485844f9f2f373d7dcb0b207fb8ff2",
+      "commit": "ff6942517e57123fb8ccdcdec8ee0b921e20d796",
+      "parent": "8c7d301618741a486cce245256ff02cff050164d",
+      "subject": "fix(repair): implement isolated repository verification preflight",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "69c1b9c7d88c2c42f9d964afbb712c487512b90f8bf1096daf36a3dc71c781a9",
+      "patch_bytes": 8117,
+      "diff_stat": "1 file changed, 188 insertions(+)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "python_core/repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "34ef8ec9f80e2bc665b879c05f108d86193494dc344ebd2573edecc610059cc6",
+      "commit": "dc70a672d03a6b5b31abc987be3238dd563a4462",
+      "parent": "b0acc90561c648bd73375f483e2f342ec25edfc4",
+      "subject": "test(800m): verify parameter SHA tracks actual weight updates",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "d46bc29b81fc8312ef314d43a8e6c1354a19e8d60ad8bccc1da9b8d040002910",
+      "patch_bytes": 970,
+      "diff_stat": "1 file changed, 12 insertions(+)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "2190f4ec5fe81d8b96211396d1fe738b8f4abef5fb7816721f5c8da43d352468",
+      "commit": "2cae0a7a59276c9729e9bc8d953ba798e8968e5c",
+      "parent": "58fc9f574a0a67a39a35f7ac977d862f5760e0f5",
+      "subject": "Delete repo_repair.py",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "40f8f166e031cddb1368fb622e7f2cd4ef84527ceb567a6873d524aadc073bdf",
+      "patch_bytes": 31857,
+      "diff_stat": "1 file changed, 772 deletions(-)",
+      "changed_files": [
+        {
+          "status": "D",
+          "path": "repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "78d93c624b81af7302e39a4fc2b3f112e74c87e156399add570e1926d5e15b75",
+      "commit": "58fc9f574a0a67a39a35f7ac977d862f5760e0f5",
+      "parent": "03c34ba05d333f16dcfb16491743be02b5c1934a",
+      "subject": "Rename test_repo_repair_isolation.py to python_core/tests/test_repo_repair_isolation.py",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "c8a743d95bf1c788aa547a656bcc814705ea462542215236b6b5351fdf4830b1",
+      "patch_bytes": 215,
+      "diff_stat": "1 file changed, 0 insertions(+), 0 deletions(-)",
+      "changed_files": [
+        {
+          "status": "R100",
+          "path": "python_core/tests/test_repo_repair_isolation.py"
+        }
+      ],
+      "source_files": [
+        "python_core/tests/test_repo_repair_isolation.py"
+      ],
+      "test_files": [
+        "python_core/tests/test_repo_repair_isolation.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "bae22b1f7a8dc8afccea6ee49c6ce6eb7160a0c0f5ea49bf1d6fd7074ebac2ff",
+      "commit": "307f6b401d1deeb1041400e1fcc7d881238bd3e9",
+      "parent": "4d71e4c64d01941d8e8f03c60421625f347572fc",
+      "subject": "test(800m): cover invalid gradient accumulation configuration",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "bc8fc6f6fa2173e1a69bfbf2820395de4593353fdcaca3f8bb69fdead8c04ce6",
+      "patch_bytes": 1009,
+      "diff_stat": "1 file changed, 13 insertions(+)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "641bf3f3570b147229a943fd03eca585a987b941fb9e28e3b23a46bdaf82b1e1",
+      "commit": "8ba09994dfcab4979410a0a31b5aa1049c4792e8",
+      "parent": "4d8fb25f56bcedd002401b9a0c1c1c869235f2e9",
+      "subject": "test(800m): isolate optional PyTorch dependency in core suite",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "565e421aa6d6094359d69b196f867e9b65f9682d94ffb65ed5896bc924101505",
+      "patch_bytes": 3790,
+      "diff_stat": "1 file changed, 42 insertions(+), 26 deletions(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "88d0c0b9f3a244020db17c32f247d0ed2152b1c90523484e298e9a3fcc5ebe32",
+      "commit": "03c34ba05d333f16dcfb16491743be02b5c1934a",
+      "parent": "3808902ae4b16f0a942ac509b0f6f1177f0cb4dc",
+      "subject": "Add files via upload",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "a040158f017fb44ec78fcc9565225726c11e3ff2f885cbceaf7e17468895df22",
+      "patch_bytes": 4566,
+      "diff_stat": "1 file changed, 106 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "test_repo_repair_isolation.py"
+        }
+      ],
+      "source_files": [
+        "test_repo_repair_isolation.py"
+      ],
+      "test_files": [
+        "test_repo_repair_isolation.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "f2504965bd02104564639765019bb4a3ad1427c2ed7a7a7da3559f5a00135ef5",
+      "commit": "4d8fb25f56bcedd002401b9a0c1c1c869235f2e9",
+      "parent": "cfbb7d4e909af9fd414db455631e117e536e66d9",
+      "subject": "fix(800m): refuse overwriting existing recovery snapshots",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "1e18ef869460870c42360093d2f71a3a8655fce5547e187e4a653af883687817",
+      "patch_bytes": 943,
+      "diff_stat": "1 file changed, 5 insertions(+)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/zyrquen_800m/train.py"
+        }
+      ],
+      "source_files": [
+        "python_core/zyrquen_800m/train.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "931602bd9a66b94fcaa7cdb13c18904a38063f98dfb023fe8e7b05436d1e8653",
+      "commit": "3808902ae4b16f0a942ac509b0f6f1177f0cb4dc",
+      "parent": "96da97008cb1da352a3272c7f05fc61b003f32c4",
+      "subject": "Add files via upload",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "a650e545faf9eb0b16ba02ccc41e883813ccf0177823eb934974962f04d6ddec",
+      "patch_bytes": 31853,
+      "diff_stat": "1 file changed, 772 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "repo_repair.py"
+        }
+      ],
+      "source_files": [
+        "repo_repair.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "caf04bba2a86aeaa1939a49655117dcf8cbbd14d7b9f39e572bce07857649351",
+      "commit": "cfbb7d4e909af9fd414db455631e117e536e66d9",
+      "parent": "e82fdc3f2db2208282edc2fd5b1284d1a3b0eba4",
+      "subject": "test(800m): move runtime tests into Python core suite",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "8b263e9357a66d438418d2fcaa3e534c4d1220059d62260ad7d8cef86e7486ee",
+      "patch_bytes": 4251,
+      "diff_stat": "1 file changed, 106 deletions(-)",
+      "changed_files": [
+        {
+          "status": "D",
+          "path": "tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "c80fabb5733e72b156003245fb24bc329bf7ab16cca924945ee7029d5667e8e2",
+      "commit": "e82fdc3f2db2208282edc2fd5b1284d1a3b0eba4",
+      "parent": "937bb0dec92e3599410b51a0eafeb768fe87da03",
+      "subject": "test(800m): run runtime tests in Python core CI",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "3a3e1b293acad9a87f5fed574126ed583a93824bcc6c6aa0da4cc67a39d83bd1",
+      "patch_bytes": 4283,
+      "diff_stat": "1 file changed, 106 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "python_core/tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "python_core/tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "bacdb2e4cf814c96e03b25f0a99da5251f1c7d1447a042257a39d94d17ac8008",
+      "commit": "937bb0dec92e3599410b51a0eafeb768fe87da03",
+      "parent": "c6ccb01e981617d22c305f417d94312995f77f4a",
+      "subject": "test(800m): cover rotary cache and gradient accumulation",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "340f5a026e9ba8cc04305e259069fb9830aa3062a0dbaa951f50339dd1b80d37",
+      "patch_bytes": 4247,
+      "diff_stat": "1 file changed, 106 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "tests/test_zyrquen_800m_runtime.py"
+        }
+      ],
+      "source_files": [
+        "tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_files": [
+        "tests/test_zyrquen_800m_runtime.py"
+      ],
+      "test_file_count": 1
+    },
+    {
+      "candidate_id": "d724e2ace98b7e7ef3dc09b2c4c061691158110c632c488a35dbb0e9046f79cd",
+      "commit": "3a2e9591370a1ec0f57df49174a81c5a73131c04",
+      "parent": "3dd61c4eb837071a3ca37a4e73b5306daf9535f8",
+      "subject": "feat(800m): add low-memory architecture verification",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "807990e8b3e8d25ea539f5c4dcae0fd151b59e09386c7ebf4024aeb9eeddb951",
+      "patch_bytes": 1007,
+      "diff_stat": "1 file changed, 24 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "tools/verify_zyrquen_800m_architecture.py"
+        }
+      ],
+      "source_files": [
+        "tools/verify_zyrquen_800m_architecture.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "4423ab142297ca5cf23785ec4db20d9613824748c79e4aad1ee81327ba8d7b31",
+      "commit": "3dd61c4eb837071a3ca37a4e73b5306daf9535f8",
+      "parent": "8bb641eacb37f5744adf01e001dcd97f81e3e27a",
+      "subject": "feat(800m): support existing private Drive approval secret",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "4536f3e08f06491b8b34ffc4fdac0f6e838d54be3618f58c7e1dd5f91b754cb0",
+      "patch_bytes": 4576,
+      "diff_stat": "1 file changed, 25 insertions(+), 20 deletions(-)",
+      "changed_files": [
+        {
+          "status": "M",
+          "path": "python_core/approval_secret.py"
+        }
+      ],
+      "source_files": [
+        "python_core/approval_secret.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "25c175d9fd839bc9dd33f5df29718d32fea614fec174120665952fe4f93d95fc",
+      "commit": "8bb641eacb37f5744adf01e001dcd97f81e3e27a",
+      "parent": "6cc3783596e8d5b4807d49dfcaf4c960a2f786b6",
+      "subject": "feat(800m): add independent verified repair training component",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "6deb1cbd5129660a99906b90f6a96ea714f3900a5cff74ae5c200b4c24c37f36",
+      "patch_bytes": 5545,
+      "diff_stat": "1 file changed, 126 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "tools/prepare_800m_verified_repair_splits.py"
+        }
+      ],
+      "source_files": [
+        "tools/prepare_800m_verified_repair_splits.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    },
+    {
+      "candidate_id": "ba8675a7dc50a438282368ce54637691b11568663aee3e357a0a1f05ca1aa995",
+      "commit": "6cc3783596e8d5b4807d49dfcaf4c960a2f786b6",
+      "parent": "c7c17aa7e6cee7a11f024202aa48020b39a9f51f",
+      "subject": "feat(800m): add independent verified repair training component",
+      "initial_status": "UNVERIFIED",
+      "patch_sha256": "e5486e77222a9793b03c895af142ca7449e7b2ac19cd4f2679ba9b8af05a7ff8",
+      "patch_bytes": 6209,
+      "diff_stat": "1 file changed, 150 insertions(+)",
+      "changed_files": [
+        {
+          "status": "A",
+          "path": "tools/approve_800m_training.py"
+        }
+      ],
+      "source_files": [
+        "tools/approve_800m_training.py"
+      ],
+      "test_files": [],
+      "test_file_count": 0
+    }
+  ]
+}

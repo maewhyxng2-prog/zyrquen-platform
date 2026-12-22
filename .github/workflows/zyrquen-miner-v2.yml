@@ -11,7 +11,7 @@ on:
       target_branch:
         description: "Source branch to inspect"
         required: true
-        default: "main"
+        default: "feature/zyrquen-miner-v2"
 
 permissions:
   contents: read
@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   mine:
-    name: Run real repair mining
+    name: Run candidate discovery and evidence audit
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
