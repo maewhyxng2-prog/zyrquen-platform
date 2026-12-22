@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform android -- Python 3.13.13, pytest-9.2.0, pluggy-1.7.0 -- /data/data/com.termux/files/usr/bin/python
+cachedir: .pytest_cache
+rootdir: /data/data/com.termux/files/home/zyrquen-miner-v2-terminal
+collecting ... collected 3 items
+
+zyrquen_autonomous_miner/tests/test_sandbox_preflight.py::test_real_runtime_detection_fails_closed PASSED [ 33%]
+zyrquen_autonomous_miner/tests/test_sandbox_preflight.py::test_real_proot_is_not_accepted_as_secure_runtime PASSED [ 66%]
+zyrquen_autonomous_miner/tests/test_sandbox_preflight.py::test_detected_runtime_never_enables_unconfigured_execution PASSED [100%]
+
+============================== 3 passed in 0.13s ===============================
