@@ -1,0 +1,137 @@
+
+name: ZYRQUEN Autonomous Miner V2
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_candidates:
+        description: "Maximum candidates to process"
+        required: true
+        default: "16"
+      target_branch:
+        description: "Source branch to inspect"
+        required: true
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zyrquen-miner-v2
+  cancel-in-progress: false
+
+jobs:
+  mine:
+    name: Run real repair mining
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify miner package
+        run: |
+          set -euo pipefail
+          test -f zyrquen_autonomous_miner/__init__.py
+          test -f zyrquen_autonomous_miner/models.py
+          test -f zyrquen_autonomous_miner/git_discovery.py
+          test -f zyrquen_autonomous_miner/evidence.py
+          test -f zyrquen_autonomous_miner/cli.py
+
+      - name: Initialize evidence directory
+        run: |
+          set -euo pipefail
+          mkdir -p reports/zyrquen_autonomous_miner_v2
+          date -u +"%Y-%m-%dT%H:%M:%SZ" \
+            > reports/zyrquen_autonomous_miner_v2/start_utc.txt
+          git rev-parse HEAD \
+            > reports/zyrquen_autonomous_miner_v2/source_commit.txt
+
+      - name: Discover real source candidates
+        run: |
+          set -euo pipefail
+          python -m zyrquen_autonomous_miner.cli discover \
+            --repo . \
+            --output reports/zyrquen_autonomous_miner_v2/candidates.jsonl
+
+      - name: Validate candidate evidence
+        env:
+          MAX_CANDIDATES: ${{ inputs.max_candidates }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path(
+              "reports/zyrquen_autonomous_miner_v2/candidates.jsonl"
+          )
+          rows = [
+              json.loads(line)
+              for line in path.read_text().splitlines()
+              if line.strip()
+          ]
+
+          limit = int(os.environ["MAX_CANDIDATES"])
+          if limit < 1 or limit > 100:
+              raise SystemExit("Invalid max_candidates")
+
+          rows = rows[:limit]
+          counts = {
+              "VERIFIED": 0,
+              "FAILED": 0,
+              "UNVERIFIED": 0,
+          }
+
+          for row in rows:
+              status = row.get("status", "UNVERIFIED")
+              if status not in counts:
+                  raise SystemExit(f"Invalid status: {status}")
+              counts[status] += 1
+
+          report = {
+              "candidate_count": len(rows),
+              "status_counts": counts,
+              "synthetic_data": False,
+              "repair_execution": "NOT_IMPLEMENTED",
+              "verification": "UNVERIFIED",
+          }
+
+          out = Path(
+              "reports/zyrquen_autonomous_miner_v2/summary.json"
+          )
+          out.write_text(json.dumps(report, indent=2) + "\n")
+
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Generate SHA256 manifest
+        if: always()
+        run: |
+          set -euo pipefail
+          cd reports/zyrquen_autonomous_miner_v2
+          find . -type f ! -name SHA256SUMS \
+            -print0 | sort -z | xargs -0 sha256sum \
+            > SHA256SUMS
+          cd ../../..
+          sha256sum reports/zyrquen_autonomous_miner_v2/SHA256SUMS \
+            > reports/zyrquen_autonomous_miner_v2/manifest.sha256
+
+      - name: Upload mining evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyrquen-miner-v2-evidence-${{ github.run_id }}
+          path: reports/zyrquen_autonomous_miner_v2/
+          if-no-files-found: warn
+          retention-days: 90
