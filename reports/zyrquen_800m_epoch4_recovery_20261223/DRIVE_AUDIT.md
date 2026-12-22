@@ -133,3 +133,33 @@ The separately inventoried DATA files have different sizes from the recovery cop
 - Do not overwrite the base checkpoint.
 - Preserve the original SGD optimizer state; do not silently substitute Adam/AdamW or reset optimizer state.
 - Record and verify checkpoint/report/manifest/SHA backup to Drive before any future training continuation.
+
+
+## Dataset SHA-256 audit and expanded MyDrive checkpoint search (2026-12-23)
+
+Actual SHA-256 results collected from the mounted Drive:
+
+| File | Size bytes | SHA-256 |
+|---|---:|---|
+| TRAINED_800M_NEW/DATA/train.jsonl | 873,024 | be4c34cfce3b80a4bcbf79a3b10bf20d3d92aaf825af58399ba2671367d0ea4c |
+| TRAINED_800M_NEW/DATA/validation.jsonl | 44,364 | 012ab5c30fad3b33e9e6a259b381abb898d5d31774134a88446fbd2ac59ee66b |
+| TRAINED_800M_NEW/DATA/unseen.jsonl | 44,667 | 163b896e6a8312e7f5d60b8175d8fc0e73cf9cadd69cc080a158dfae9ca5bba4 |
+| TRAINED_800M_NEW/EPOCH4_RECOVERY_20261222/train.jsonl | 945,024 | 9301df3415cb07a6e116acb4cb6e556c1e43b3e1fc660d3c262b5374baa3acbf |
+| TRAINED_800M_NEW/EPOCH4_RECOVERY_20261222/validation.jsonl | 48,464 | a7472a79c7b3431609c6aa22b7a8ee9e21d71c1806656c3ed3ecc63ee58dad38 |
+| TRAINED_800M_NEW/EPOCH4_RECOVERY_20261222/unseen.jsonl | 48,367 | 35ff8a995977a2f65bb35c8a095c4df95bf9d3dad47d7ef34e7bd42f3266530b |
+
+Interpretation:
+- DATA/train.jsonl and DATA/validation.jsonl exactly match the train and validation SHA values in the historical Epoch 1 and Epoch 2 reports (be4c34cf... and 012ab5c3...).
+- The three EPOCH4_RECOVERY_20261222 JSONL files do not match those historical train/validation hashes or the hashes claimed by their own recovery state for the original checkpoint lineage.
+- Therefore the DATA train/validation pair is the evidenced historical dataset identity for Epoch 1/2, while the Recovery dataset pair is a different dataset. This does **not** prove that either pair is suitable for continuing from the missing e7fe... checkpoint; the checkpoint's own embedded metadata and optimizer state must be inspected once the actual file is recovered.
+- DATA/unseen SHA is recorded as 163b896e...; no matching embedded or report reference was available in the inspected artifacts.
+
+Expanded checkpoint search:
+- A recursive search of all files visible under /content/drive/MyDrive for .pt, .pth, .ckpt, and names containing zyrquen_800m_repair returned CHECKPOINT_FILE_COUNT: 0.
+- This result applies only to the currently mounted and accessible MyDrive tree. It does not cover Shared Drives, inaccessible folders, other Google accounts, or the three previously identified external folder IDs until those folders are separately enumerated.
+
+Next steps:
+1. Inspect the three known external Drive folder IDs separately and enumerate their contents, without downloading large files yet.
+2. If any checkpoint candidate is found, verify its exact size and SHA-256 before loading or copying it.
+3. Recover and inspect the Epoch 3 checkpoint and its optimizer state; the Epoch 3 log alone is not a recoverable checkpoint.
+4. Keep training stopped until the correct checkpoint, matching dataset lineage, original SGD optimizer state, trainer resume behavior, and a fresh valid approval are verified.
