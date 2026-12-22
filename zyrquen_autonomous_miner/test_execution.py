@@ -28,7 +28,7 @@ def _validate_image(image):
 def _validate_command(command):
     if not isinstance(command, list) or not command:
         raise SandboxBlocked("Test command must be a non-empty argv list")
-    if any(not isinstance(arg, str) or not arg or "\\x00" in arg for arg in command):
+    if any(not isinstance(arg, str) or not arg or "\x00" in arg for arg in command):
         raise SandboxBlocked("Test command contains an invalid argument")
     return command
 
@@ -113,7 +113,7 @@ def write_result(result, output):
     path = Path(output)
     path.parent.mkdir(parents=True, exist_ok=True)
     temp = path.with_suffix(path.suffix + ".tmp")
-    data = json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\\n"
+    data = json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n"
     with temp.open("w", encoding="utf-8") as handle:
         handle.write(data)
         handle.flush()
