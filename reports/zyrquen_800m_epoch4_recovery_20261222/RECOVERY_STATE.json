@@ -1,0 +1,39 @@
+{
+  "timestamp_utc": "2026-12-22T15:33:05.692291+00:00",
+  "checkpoint": {
+    "path": "/content/drive/MyDrive/TRAINED_800M_NEW/EPOCH4_RECOVERY_20261222/zyrquen_800m_repair.pt",
+    "size_bytes": 6403317071,
+    "sha256": "e7fe319e5ccbfa296558cf807f21d52e71a37458dac249e7e47548b42ef9d0f0"
+  },
+  "datasets": {
+    "train": {
+      "path": "/content/drive/MyDrive/TRAINED_800M_NEW/DATA/train.jsonl",
+      "size_bytes": 945024,
+      "sha256": "9301df3415cb07a6e116acb4cb6e556c1e43b3e1fc660d3c262b5374baa3acbf"
+    },
+    "validation": {
+      "path": "/content/drive/MyDrive/TRAINED_800M_NEW/DATA/validation.jsonl",
+      "size_bytes": 48464,
+      "sha256": "a7472a79c7b3431609c6aa22b7a8ee9e21d71c1806656c3ed3ecc63ee58dad38"
+    },
+    "unseen": {
+      "path": "/content/drive/MyDrive/TRAINED_800M_NEW/DATA/unseen.jsonl",
+      "size_bytes": 48367,
+      "sha256": "35ff8a995977a2f65bb35c8a095c4df95bf9d3dad47d7ef34e7bd42f3266530b"
+    }
+  },
+  "approval": {
+    "approval_id": "8b58d143-a62b-4f23-bc4d-58b7c25764b1",
+    "run_id": "6b166ab7-d9c4-4d8b-a75f-9245a0e00f7b",
+    "scope": "training.execute:data=9301df3415cb07a6e116acb4cb6e556c1e43b3e1fc660d3c262b5374baa3acbf:ckpt=e7fe319e5ccbfa296558cf807f21d52e71a37458dac249e7e47548b42ef9d0f0",
+    "expiry_utc": "2026-12-22T16:06:10.208282+00:00"
+  },
+  "git": {
+    "repository": "https://github.com/maewhyxng2-prog/zyrquen-platform.git",
+    "branch": "main",
+    "commit": "8a19df3068196cc77e747b74586ababe500c678c"
+  },
+  "training_log_status": "PLACEHOLDER",
+  "training_report_status": "PLACEHOLDER",
+  "epoch_4_status": "NOT_STARTED"
+}
