@@ -1,0 +1,165 @@
+name: ZYRQUEN Recovery Audit
+
+run-name: Recovery audit on ${{ github.ref_name }} by ${{ github.actor }}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "reports/zyrquen_800m_epoch4_recovery_20261222/**"
+      - ".github/workflows/zyrquen-recovery-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zyrquen-recovery-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  recovery-audit:
+    name: Read-only recovery integrity audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Verify recovery metadata consistency
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import re
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          root = Path("reports/zyrquen_800m_epoch4_recovery_20261222")
+          required = [
+              "RECOVERY_STATE.json",
+              "SHA256SUMS.txt",
+              "recovery_index.json",
+              "recovery_manifest.json",
+          ]
+          errors = []
+          for name in required:
+              if not (root / name).is_file():
+                  errors.append(f"MISSING: {name}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+
+          state_path = root / "RECOVERY_STATE.json"
+          sums_path = root / "SHA256SUMS.txt"
+          index_path = root / "recovery_index.json"
+          manifest_path = root / "recovery_manifest.json"
+
+          state = json.loads(state_path.read_text(encoding="utf-8"))
+          index = json.loads(index_path.read_text(encoding="utf-8"))
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+          # Parse SHA256SUMS without assuming that the large checkpoint/data
+          # payloads are present in GitHub. Their digests are cross-checked
+          # against the independently stored recovery state and manifest.
+          sums = {}
+          for line in sums_path.read_text(encoding="utf-8").splitlines():
+              match = re.fullmatch(r"([0-9a-f]{64})\\s+[* ]?(.+)", line.strip())
+              if not match:
+                  errors.append(f"INVALID SHA256SUMS LINE: {line}")
+                  continue
+              sums[match.group(2)] = match.group(1)
+
+          checkpoint = state.get("checkpoint", {})
+          ckpt_sha = checkpoint.get("sha256")
+          if not ckpt_sha or not re.fullmatch(r"[0-9a-f]{64}", ckpt_sha):
+              errors.append("INVALID checkpoint SHA256 in RECOVERY_STATE")
+          if ckpt_sha and sums.get("zyrquen_800m_repair.pt") != ckpt_sha:
+              errors.append("CHECKPOINT SHA256 mismatch between state and SHA256SUMS")
+
+          expected_files = {
+              "RECOVERY_STATE.json": {
+                  "size_bytes": state_path.stat().st_size,
+                  "sha256": hashlib.sha256(state_path.read_bytes()).hexdigest(),
+              },
+              "train.jsonl": state.get("datasets", {}).get("train", {}),
+              "validation.jsonl": state.get("datasets", {}).get("validation", {}),
+              "unseen.jsonl": state.get("datasets", {}).get("unseen", {}),
+              "zyrquen_800m_repair.pt": checkpoint,
+          }
+
+          manifest_files = manifest.get("files", {})
+          for name, expected in expected_files.items():
+              actual = manifest_files.get(name)
+              if not actual:
+                  errors.append(f"MISSING FROM MANIFEST: {name}")
+                  continue
+              for field in ("sha256", "size_bytes"):
+                  value = expected.get(field)
+                  if value is not None and actual.get(field) != value:
+                      errors.append(f"MANIFEST {field} mismatch: {name}")
+              digest = expected.get("sha256")
+              if digest and sums.get(name) != digest:
+                  errors.append(f"SHA256SUMS mismatch: {name}")
+
+          if index.get("checksum_verified") is not True:
+              errors.append("RECOVERY INDEX does not declare checksum_verified=true")
+
+          approval = state.get("approval", {})
+          expiry_text = approval.get("expiry_utc")
+          approval_state = "UNKNOWN"
+          if expiry_text:
+              expiry = datetime.fromisoformat(expiry_text.replace("Z", "+00:00"))
+              approval_state = "EXPIRED" if expiry <= datetime.now(timezone.utc) else "NOT_EXPIRED"
+          # This is metadata-only reporting. It does NOT validate the live
+          # approvals database and never grants permission to execute training.
+
+          report = {
+              "audit": "ZYRQUEN_RECOVERY_METADATA_AUDIT",
+              "result": "PASS" if not errors else "FAIL",
+              "checkpoint_epoch": state.get("epoch_4_status", "not specified"),
+              "checkpoint_sha256": ckpt_sha,
+              "approval_metadata_expiry": approval_state,
+              "approval_validation": "NOT_PERFORMED_READ_ONLY_METADATA_ONLY",
+              "training_execution": "NOT_RUN",
+              "errors": errors,
+              "checked_files": required,
+              "note": "GitHub runner does not possess the Colab Drive checkpoint or live approvals.db. Payload hashes are cross-checked as recorded metadata, not re-read from those external files."
+          }
+
+          Path("zyrquen-recovery-audit-report.json").write_text(
+              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+          )
+
+          summary = [
+              "# ZYRQUEN Recovery Audit",
+              "",
+              f"- Result: **{report['result']}**",
+              f"- Checkpoint SHA-256: `{ckpt_sha}`",
+              f"- Approval expiry metadata: **{approval_state}**",
+              "- Live approvals.db validation: **NOT PERFORMED**",
+              "- Training execution: **NOT RUN**",
+              "",
+              "This workflow checks repository metadata only. It does not authorize or start training.",
+          ]
+          Path("audit-summary.md").write_text("\\n".join(summary) + "\\n", encoding="utf-8")
+          print("\\n".join(summary))
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Publish audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zyrquen-recovery-audit-report
+          path: |
+            zyrquen-recovery-audit-report.json
+            audit-summary.md
+          if-no-files-found: ignore
+          retention-days: 30
