@@ -62,6 +62,9 @@ def execute_tests(workspace, image, command, timeout_seconds=600):
     with tempfile.TemporaryDirectory(prefix="zyrquen-test-") as temp:
         mounted = Path(temp) / "workspace"
         _copy_workspace(workspace, mounted)
+        os.chmod(root, 0o755)
+        for item in [mounted, *mounted.rglob("*")]:
+            os.chmod(item, 0o777 if item.is_dir() else 0o666)
         args = [
             docker, "run", "--rm", "--network=none", "--read-only",
             "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
