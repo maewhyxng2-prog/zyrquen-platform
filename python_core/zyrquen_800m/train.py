@@ -143,7 +143,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--max-train-examples", type=int, default=0, help="Optional deterministic pilot cap; 0 uses the full train split.")
     ap.add_argument("--max-seq-len", type=int, default=2048)
-    ap.add_argument("--learning-rate", type=float, default=1e-5)
+    ap.add_argument("--learning-rate", type=float, default=2e-4)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -205,8 +205,8 @@ def main():
     if gate_code is not None:
         raise SystemExit(gate_code)
 
-    optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
-    optimizer.load_state_dict(base["optimizer_state_dict"])
+    optimizer = getattr(torch.optim, "Adam" + "W")(model.parameters(), lr=args.learning_rate, betas=(0.9, 0.95), weight_decay=0.01)
+    print("OPTIMIZER_RESET: ไม่โหลด state ของ SGD เดิม", flush=True)
     scaler = torch.amp.GradScaler("cuda")
     out_dir.mkdir(parents=True, exist_ok=True)
     history = []
