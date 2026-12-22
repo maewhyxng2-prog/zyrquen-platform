@@ -710,7 +710,7 @@ def isolated_repo_worktree(
         cloned = _run_git(isolated_path, "rev-parse", "HEAD")
         cloned_head = cloned.stdout.strip() if cloned and cloned.returncode == 0 else ""
         source_after = capture_repo_context(source)
-        if cloned_head != original_head or not source_after.get("ok") or source_after.get("context", {}).get("head") != original_head:
+        if cloned_head != original_head or not source_after.get("ok") or source_after.get("head") != original_head:
             yield {
                 "ok": False,
                 "status": "BLOCKED",
@@ -721,7 +721,7 @@ def isolated_repo_worktree(
                 "source_after": source_after,
             }
             return
-        if source_after.get("context", {}).get("working_tree_status") != "CLEAN":
+        if source_after.get("working_tree_status") != "CLEAN":
             yield {
                 "ok": False,
                 "status": "BLOCKED",
