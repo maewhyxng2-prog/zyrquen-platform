@@ -16,8 +16,25 @@ class ExtractionError(RuntimeError):
     pass
 
 
+def _git_blob_size(repo, revision, path):
+    spec = f"{revision}:{path}"
+    result = subprocess.run(
+        ["git", "-C", str(repo), "cat-file", "-s", spec],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        return None
+    try:
+        return int(result.stdout.strip())
+    except ValueError:
+        raise ExtractionError("Git returned an invalid blob size")
+
+
 def _git_bytes(repo, revision, path):
-    # Use argv (never a shell) and cap output after retrieval before decoding.
+    # Use argv (never a shell); caller checks blob size before reading content.
     spec = f"{revision}:{path}"
     result = subprocess.run(
         ["git", "-C", str(repo), "show", spec],
@@ -64,14 +81,20 @@ def extract_repair_pairs(repo, max_commits=100,
                 counts["skipped_unsupported_extension"] += 1
                 continue
 
+            before_size = _git_blob_size(repo, candidate.parent, path)
+            after_size = _git_blob_size(repo, candidate.commit, path)
+            if before_size is None or after_size is None:
+                counts["skipped_missing_version"] += 1
+                continue
+
+            if before_size > max_file_bytes or after_size > max_file_bytes:
+                counts["skipped_too_large"] += 1
+                continue
+
             before_bytes = _git_bytes(repo, candidate.parent, path)
             after_bytes = _git_bytes(repo, candidate.commit, path)
             if before_bytes is None or after_bytes is None:
                 counts["skipped_missing_version"] += 1
-                continue
-
-            if len(before_bytes) > max_file_bytes or len(after_bytes) > max_file_bytes:
-                counts["skipped_too_large"] += 1
                 continue
 
             before = _decode_source(before_bytes, max_file_bytes)
