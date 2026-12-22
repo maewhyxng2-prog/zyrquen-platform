@@ -81,7 +81,7 @@ def main():
             timeout_seconds=args.timeout_seconds,
         )
         output = write_result(result, args.output)
-        summary = {key: value for key, value in result.items() if key != "log"}
+        summary = dict(result)
         summary["output"] = str(output.resolve())
         print(json.dumps(summary, indent=2))
         if result["status"] != "TESTS_PASSED":
