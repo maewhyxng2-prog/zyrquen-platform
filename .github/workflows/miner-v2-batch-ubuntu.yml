@@ -163,6 +163,13 @@ jobs:
           import hashlib, json, pathlib, sys, time
           out = pathlib.Path(sys.argv[1])
           miner_commit, source_head, repo_url, max_commits, max_bytes, run_id = sys.argv[2:]
+          smoke_status = "NOT_REACHED"
+          smoke_path = out / "sandbox_smoke.json"
+          if smoke_path.is_file():
+              try:
+                  smoke_status = json.loads(smoke_path.read_text(encoding="utf-8")).get("status", "INVALID_REPORT")
+              except Exception:
+                  smoke_status = "INVALID_REPORT"
           files = {}
           for p in sorted(out.iterdir()):
               if p.is_file() and p.name not in {"manifest.json", "batch_report.json"}:
@@ -179,7 +186,7 @@ jobs:
               "stage_status": {
                   "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
-                  "test_execution": "SANDBOX_SMOKE_ONLY" if "sandbox_smoke.json" in files else "NOT_EXECUTED_OR_FAILED",
+                  "test_execution": smoke_status,\n                  "test_scope": "CONTROLLED_PRINT_SMOKE_ONLY",
                   "repair_correctness": "UNVERIFIED",
                   "target_repository_tests": "NOT_EXECUTED",
                   "sandbox_contract_tests": "EXECUTED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
