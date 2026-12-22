@@ -69,7 +69,7 @@ jobs:
           # against the independently stored recovery state and manifest.
           sums = {}
           for line in sums_path.read_text(encoding="utf-8").splitlines():
-              match = re.fullmatch(r"([0-9a-f]{64})\\s+[* ]?(.+)", line.strip())
+              match = re.fullmatch(r"([0-9a-f]{64})\s+[* ]?(.+)", line.strip())
               if not match:
                   errors.append(f"INVALID SHA256SUMS LINE: {line}")
                   continue
@@ -133,7 +133,7 @@ jobs:
           }
 
           Path("zyrquen-recovery-audit-report.json").write_text(
-              json.dumps(report, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
           )
 
           summary = [
@@ -147,8 +147,8 @@ jobs:
               "",
               "This workflow checks repository metadata only. It does not authorize or start training.",
           ]
-          Path("audit-summary.md").write_text("\\n".join(summary) + "\\n", encoding="utf-8")
-          print("\\n".join(summary))
+          Path("audit-summary.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+          print("\n".join(summary))
           if errors:
               sys.exit(1)
           PY
