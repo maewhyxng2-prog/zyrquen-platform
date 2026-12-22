@@ -121,6 +121,31 @@ jobs:
             --timeout-seconds 10 \
             | tee "$BATCH_ROOT/output/patch_validation.log"
 
+      - name: Run Miner V2 sandbox contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python3 -m unittest zyrquen_autonomous_miner.tests.test_test_execution -v \
+            2>&1 | tee "$BATCH_ROOT/output/sandbox_unit_tests.log"
+
+      - name: Run isolated Docker smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          docker pull python:3.12-slim
+          IMAGE="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim)"
+          [[ "$IMAGE" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "No immutable image digest"; exit 2; }
+          python3 -m zyrquen_autonomous_miner.cli run-tests \
+            --workspace "$GITHUB_WORKSPACE/zyrquen_autonomous_miner" \
+            --image "$IMAGE" \
+            --command-json '["python","-c","print(42)"]' \
+            --output "$BATCH_ROOT/output/sandbox_smoke.json" \
+            --timeout-seconds 60 \
+            | tee "$BATCH_ROOT/output/sandbox_smoke.log"
+          grep -q '"status": "TESTS_PASSED"' "$BATCH_ROOT/output/sandbox_smoke.json"
+
       - name: Build SHA-256 manifest and batch report
         if: always()
         shell: bash
@@ -153,8 +178,8 @@ jobs:
               "stage_status": {
                   "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
-                  "test_execution": "NOT_EXECUTED",
-                  "repair_correctness": "UNVERIFIED"
+                  "test_execution": "SANDBOX_SMOKE_ONLY" if "sandbox_smoke.json" in files else "NOT_EXECUTED_OR_FAILED",
+                  "repair_correctness": "UNVERIFIED",\n                  "target_repository_tests": "NOT_EXECUTED",\n                  "sandbox_contract_tests": "COMPLETED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
               },
               "files": files
           }
