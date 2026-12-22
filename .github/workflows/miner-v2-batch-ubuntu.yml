@@ -181,7 +181,7 @@ jobs:
                   "test_execution": "SANDBOX_SMOKE_ONLY" if "sandbox_smoke.json" in files else "NOT_EXECUTED_OR_FAILED",
                   "repair_correctness": "UNVERIFIED",
                   "target_repository_tests": "NOT_EXECUTED",
-                  "sandbox_contract_tests": "COMPLETED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
+                  "sandbox_contract_tests": "EXECUTED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
               },
               "files": files
           }
