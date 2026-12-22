@@ -5,12 +5,11 @@ from pathlib import Path
 from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
+from .test_execution import execute_tests, write_result
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="ZYRQUEN Autonomous Miner V2 Core"
-    )
+    parser = argparse.ArgumentParser(description="ZYRQUEN Autonomous Miner V2 Core")
     sub = parser.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("discover")
@@ -29,6 +28,14 @@ def main():
     validate.add_argument("--output", required=True)
     validate.add_argument("--timeout-seconds", type=int, default=10)
 
+    run_tests = sub.add_parser("run-tests")
+    run_tests.add_argument("--workspace", required=True)
+    run_tests.add_argument("--image", required=True)
+    run_tests.add_argument("--command-json", required=True,
+                           help="JSON argv array; never a shell command string")
+    run_tests.add_argument("--output", required=True)
+    run_tests.add_argument("--timeout-seconds", type=int, default=600)
+
     args = parser.parse_args()
 
     if args.command == "discover":
@@ -43,8 +50,7 @@ def main():
 
     elif args.command == "extract-pairs":
         rows, counts = extract_repair_pairs(
-            args.repo,
-            max_commits=args.max_commits,
+            args.repo, max_commits=args.max_commits,
             max_file_bytes=args.max_file_bytes,
         )
         output = write_pairs_jsonl(rows, args.output)
@@ -58,9 +64,7 @@ def main():
 
     elif args.command == "validate-pairs":
         counts = validate_pairs_jsonl(
-            args.input,
-            args.output,
-            timeout_seconds=args.timeout_seconds,
+            args.input, args.output, timeout_seconds=args.timeout_seconds,
         )
         print(json.dumps({
             "status": "PATCH_VALIDATION_COMPLETE",
@@ -69,6 +73,19 @@ def main():
             "counts": counts,
             "output": str(Path(args.output).resolve()),
         }, indent=2))
+
+    elif args.command == "run-tests":
+        command = json.loads(args.command_json)
+        result = execute_tests(
+            args.workspace, args.image, command,
+            timeout_seconds=args.timeout_seconds,
+        )
+        output = write_result(result, args.output)
+        summary = {key: value for key, value in result.items() if key != "log"}
+        summary["output"] = str(output.resolve())
+        print(json.dumps(summary, indent=2))
+        if result["status"] != "TESTS_PASSED":
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":
