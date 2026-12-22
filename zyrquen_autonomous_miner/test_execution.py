@@ -72,7 +72,7 @@ def execute_tests(workspace, image, command, timeout_seconds=600):
             "--pids-limit=128", "--memory=2g", "--memory-swap=2g",
             "--cpus=2", "--user=65532:65532", "--workdir=/workspace",
             "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=256m",
-            "--mount", f"type=bind,src={mounted},dst=/workspace,rw",
+            "--mount", f"type=bind,src={mounted},dst=/workspace",
             image, *command,
         ]
         try:
@@ -91,11 +91,24 @@ def execute_tests(workspace, image, command, timeout_seconds=600):
             exit_code = None
     truncated = len(raw_log) > MAX_LOG_BYTES
     log = raw_log[:MAX_LOG_BYTES]
+    docker_start_failed = exit_code == 125
+    command_not_invoked = exit_code in (126, 127)
+    if timed_out:
+        status = "TESTS_FAILED"
+    elif docker_start_failed:
+        status = "SANDBOX_START_FAILED"
+    elif command_not_invoked:
+        status = "TEST_COMMAND_NOT_INVOKED"
+    else:
+        status = "TESTS_PASSED" if exit_code == 0 else "TESTS_FAILED"
+
     return {
         "format": FORMAT,
-        "status": "TESTS_PASSED" if exit_code == 0 and not timed_out else "TESTS_FAILED",
+        "status": status,
         "execution_allowed": True,
-        "tests_executed": True,
+        "container_started": not docker_start_failed,
+        "tests_executed": not (docker_start_failed or command_not_invoked) and not timed_out,
+        "command_started": not (docker_start_failed or command_not_invoked) and not timed_out,
         "repair_correctness_verified": False,
         "sandbox": {
             "runtime": "docker", "network": "disabled", "read_only_root": True,
