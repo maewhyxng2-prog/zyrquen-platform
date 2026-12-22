@@ -29,7 +29,7 @@ class TestSandboxContracts(unittest.TestCase):
 
     def test_rejects_nul_argument(self):
         with self.assertRaises(SandboxBlocked):
-            _validate_command(["pytest\\x00"])
+            _validate_command(["pytest\x00"])
 
     def test_timeout_is_bounded(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -51,7 +51,7 @@ class TestSandboxContracts(unittest.TestCase):
             target.write_text("not trusted")
             (root / "link").symlink_to(target)
             with patch("zyrquen_autonomous_miner.test_execution.shutil.which", return_value="/usr/bin/docker"):
-                with patch("zyrquen_autonomous_miner.test_execution.subprocess.run", return_value=Mock(returncode=0, stdout="25\\n")):
+                with patch("zyrquen_autonomous_miner.test_execution.subprocess.run", return_value=Mock(returncode=0, stdout="25\n")):
                     with self.assertRaises(SandboxBlocked):
                         execute_tests(root, GOOD_IMAGE, ["python", "-V"])
 
@@ -60,7 +60,7 @@ class TestSandboxContracts(unittest.TestCase):
             with patch("zyrquen_autonomous_miner.test_execution.shutil.which", return_value="/usr/bin/docker"):
                 def fake_run(args, **kwargs):
                     if args[1:2] == ["info"]:
-                        return Mock(returncode=0, stdout="25\\n", stderr="")
+                        return Mock(returncode=0, stdout="25\n", stderr="")
                     for flag in ("--network=none", "--read-only", "--cap-drop=ALL",
                                  "--security-opt=no-new-privileges:true", "--pids-limit=128",
                                  "--memory=2g", "--cpus=2"):
@@ -77,7 +77,7 @@ class TestSandboxContracts(unittest.TestCase):
             with patch("zyrquen_autonomous_miner.test_execution.shutil.which", return_value="/usr/bin/docker"):
                 def fake_run(args, **kwargs):
                     if args[1:2] == ["info"]:
-                        return Mock(returncode=0, stdout="25\\n", stderr="")
+                        return Mock(returncode=0, stdout="25\n", stderr="")
                     return Mock(returncode=3, stdout=b"failed")
                 with patch("zyrquen_autonomous_miner.test_execution.subprocess.run", side_effect=fake_run):
                     result = execute_tests(temp, GOOD_IMAGE, ["python", "-V"])
