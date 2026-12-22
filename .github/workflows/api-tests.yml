@@ -56,15 +56,20 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: "22"
+          node-version: "24.12.0"
 
       - name: Set up Python for full-stack E2E tests
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
 
-      - name: Install web dependencies (reproducible npm ci)
-        run: npm ci --no-audit --no-fund
+      - name: Install web dependencies (isolated npm cache)
+        env:
+          NPM_CONFIG_CACHE: ${{ runner.temp }}/npm-cache-${{ github.run_id }}-${{ github.job }}
+        run: |
+          set -euo pipefail
+          rm -rf "$NPM_CONFIG_CACHE"
+          npm ci --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
 
       - name: Run Vitest (including full-stack HTTP + Python E2E)
         run: npm test
