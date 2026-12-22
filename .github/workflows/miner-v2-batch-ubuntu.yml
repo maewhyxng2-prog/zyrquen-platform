@@ -1,5 +1,5 @@
 name: ZYRQUEN Miner V2 — Batch Mining (Ubuntu)
-# Acceptance rerun after fixing Docker --mount syntax and exit-125 reporting
+# Acceptance rerun: Docker mount syntax fixed; truthful smoke-status report enabled
 
 on:
   workflow_dispatch:
