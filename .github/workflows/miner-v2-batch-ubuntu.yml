@@ -179,7 +179,9 @@ jobs:
                   "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "test_execution": "SANDBOX_SMOKE_ONLY" if "sandbox_smoke.json" in files else "NOT_EXECUTED_OR_FAILED",
-                  "repair_correctness": "UNVERIFIED",\n                  "target_repository_tests": "NOT_EXECUTED",\n                  "sandbox_contract_tests": "COMPLETED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
+                  "repair_correctness": "UNVERIFIED",
+                  "target_repository_tests": "NOT_EXECUTED",
+                  "sandbox_contract_tests": "COMPLETED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
               },
               "files": files
           }
