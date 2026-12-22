@@ -77,3 +77,78 @@ def test_discovery_finds_real_git_commit(tmp_path):
     assert found[0].subject == "change source"
     assert found[0].changed_files == ("sample.py",)
     assert found[0].status == "UNVERIFIED"
+
+
+
+def test_extract_repair_pairs_from_real_git_history(tmp_path):
+    from zyrquen_autonomous_miner.repair_pairs import extract_repair_pairs
+
+    repo = tmp_path / "repair-repo"
+    repo.mkdir()
+
+    def command(*args):
+        subprocess.run(
+            ["git", "-C", str(repo), *args],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+    command("init")
+    command("config", "user.email", "test@example.invalid")
+    command("config", "user.name", "Miner V2 Test")
+
+    source = repo / "sample.py"
+    source.write_text("def value():\n    return 1\n", encoding="utf-8")
+    command("add", "sample.py")
+    command("commit", "-m", "initial source")
+
+    source.write_text("def value():\n    return 2\n", encoding="utf-8")
+    command("commit", "-am", "fix sample value")
+
+    rows, counts = extract_repair_pairs(repo, max_commits=10)
+
+    assert len(rows) == 1
+    assert counts["pairs_extracted"] == 1
+    assert rows[0]["before"] == "def value():\n    return 1\n"
+    assert rows[0]["after"] == "def value():\n    return 2\n"
+    assert "return 1" in rows[0]["patch"]
+    assert "return 2" in rows[0]["patch"]
+    assert rows[0]["status"] == "UNVERIFIED"
+    assert rows[0]["verification"]["tests_executed"] is False
+    assert len(rows[0]["before_sha256"]) == 64
+    assert len(rows[0]["after_sha256"]) == 64
+
+
+def test_extract_repair_pairs_skips_oversized_files(tmp_path):
+    from zyrquen_autonomous_miner.repair_pairs import extract_repair_pairs
+
+    repo = tmp_path / "large-repo"
+    repo.mkdir()
+
+    def command(*args):
+        subprocess.run(
+            ["git", "-C", str(repo), *args],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+    command("init")
+    command("config", "user.email", "test@example.invalid")
+    command("config", "user.name", "Miner V2 Test")
+
+    source = repo / "large.py"
+    source.write_text("value = 1\n", encoding="utf-8")
+    command("add", "large.py")
+    command("commit", "-m", "initial source")
+
+    source.write_text("value = 2\n", encoding="utf-8")
+    command("commit", "-am", "change large source")
+
+    rows, counts = extract_repair_pairs(
+        repo, max_commits=10, max_file_bytes=4
+    )
+
+    assert rows == []
+    assert counts["skipped_too_large"] == 1
