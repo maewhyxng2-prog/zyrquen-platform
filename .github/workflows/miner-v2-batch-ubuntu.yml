@@ -186,7 +186,8 @@ jobs:
               "stage_status": {
                   "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
-                  "test_execution": smoke_status,\n                  "test_scope": "CONTROLLED_PRINT_SMOKE_ONLY",
+                  "test_execution": smoke_status,
+                  "test_scope": "CONTROLLED_PRINT_SMOKE_ONLY",
                   "repair_correctness": "UNVERIFIED",
                   "target_repository_tests": "NOT_EXECUTED",
                   "sandbox_contract_tests": "EXECUTED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
