@@ -80,6 +80,8 @@ def atomic_copy_verified(source: str | Path, destination: str | Path) -> dict[st
     dst = Path(destination)
     if not src.is_file():
         raise FileNotFoundError(f"Recovery source missing: {src}")
+    if dst.exists():
+        raise FileExistsError(f"Refusing to overwrite immutable recovery snapshot: {dst}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     temp = dst.with_name(dst.name + ".tmp")
     try:
