@@ -217,3 +217,28 @@ def test_enrich_difficulty_parametrized(added, level):
              "diff_added": added, "diff_removed": 0}]
     kept, _ = enrich_pairs(rows)
     assert kept[0]["difficulty"] == level
+
+def test_szz_finds_bug_introducing_commit(tmp_path):
+    import subprocess
+    from zyrquen_autonomous_miner.git_discovery import (
+        szz_bug_introducing)
+    repo = tmp_path / "r"
+    repo.mkdir()
+    def git(*a):
+        return subprocess.run(["git", "-C", str(repo), *a],
+                              capture_output=True, text=True,
+                              check=True).stdout.strip()
+    git("init", "-q")
+    git("config", "user.email", "t@t.t")
+    git("config", "user.name", "t")
+    (repo / "app.py").write_text("def f():\n    return 1\n")
+    git("add", ".")
+    git("commit", "-qm", "introduce bug")
+    born = git("rev-parse", "HEAD")
+    (repo / "app.py").write_text("def f():\n    return 2\n")
+    git("add", ".")
+    git("commit", "-qm", "fix bug")
+    fix = git("rev-parse", "HEAD")
+    suspects = szz_bug_introducing(repo, fix)
+    assert suspects and suspects[0]["commit"] == born
+    assert suspects[0]["blamed_lines"] >= 1

@@ -110,3 +110,51 @@ def write_jsonl(candidates, output):
         handle.flush()
         os.fsync(handle.fileno())
     return output
+
+def szz_bug_introducing(repo, fix_commit):
+    """SZZ: blame lines deleted by the fix to find where bug was born."""
+    import collections
+    import subprocess
+    repo = str(repo)
+    diff = subprocess.run(
+        ["git", "-C", repo, "diff", "--unified=0",
+         f"{fix_commit}^", fix_commit, "--", "*.py"],
+        capture_output=True, text=True).stdout
+    suspects = collections.Counter()
+    current_file = None
+    old_line = None
+    for line in diff.splitlines():
+        if line.startswith("--- a/"):
+            current_file = line[6:]
+        elif line.startswith("@@"):
+            try:
+                old_line = int(line.split("-")[1].split(",")[0]
+                               .split()[0])
+            except (IndexError, ValueError):
+                old_line = None
+        elif line.startswith("-") and not line.startswith("---"):
+            if current_file and old_line and \
+                    "test" not in current_file:
+                blame = subprocess.run(
+                    ["git", "-C", repo, "blame", "-L",
+                     f"{old_line},{old_line}", "--porcelain",
+                     f"{fix_commit}^", "--", current_file],
+                    capture_output=True, text=True).stdout
+                if blame:
+                    suspects[blame.split()[0]] += 1
+            if old_line:
+                old_line += 1
+        elif not line.startswith("+"):
+            if old_line:
+                old_line += 1
+    return [{"commit": c, "blamed_lines": n}
+            for c, n in suspects.most_common()]
+
+def deep_trace(repo, fix_commits):
+    traces = []
+    for commit in fix_commits:
+        traces.append({
+            "fix_commit": commit,
+            "bug_introducing": szz_bug_introducing(repo, commit),
+        })
+    return traces

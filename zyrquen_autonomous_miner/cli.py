@@ -38,6 +38,11 @@ def main():
     mine_cmd.add_argument("--workers", type=int, default=3)
     mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
 
+    deep = sub.add_parser("deep-trace")
+    deep.add_argument("--repo", required=True)
+    deep.add_argument("--verification", required=True)
+    deep.add_argument("--output", required=True)
+
     many = sub.add_parser("mine-many")
     many.add_argument("--repos", nargs="+", required=True)
     many.add_argument("--output-root", required=True)
@@ -100,6 +105,22 @@ def main():
                             workers=args.workers,
                             limit=args.limit)
         print(json.dumps(summary, indent=2))
+
+    elif args.command == "deep-trace":
+        from .git_discovery import deep_trace
+        rows = [json.loads(line) for line in
+                Path(args.verification).read_text(
+                    encoding="utf-8").splitlines() if line.strip()]
+        fixes = [r["commit"] for r in rows
+                 if r.get("status") == "VERIFIED_REPAIR"]
+        traces = deep_trace(args.repo, fixes)
+        Path(args.output).write_text(
+            json.dumps(traces, indent=2), encoding="utf-8")
+        for t in traces:
+            print("[DEEP]", t["fix_commit"][:8], "born in",
+                  [(b["commit"][:8], b["blamed_lines"])
+                   for b in t["bug_introducing"][:3]])
+        print("[DEEP] traced", len(traces), "verified repairs")
 
     elif args.command == "mine-many":
         summaries = mine_many(args.repos, args.output_root,
