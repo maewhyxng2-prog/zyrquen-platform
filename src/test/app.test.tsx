@@ -625,7 +625,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent.click(signInButtons[signInButtons.length - 1]);
 
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
-    expect(screen.queryByRole('navigation', { name: 'แถบนำทางมือถือ' })).not.toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'แถบนำทางมือถือ' })).toBeInTheDocument();
 
     // Recent conversation accessible cleanly from bottom bar Folder popover without dashboard clutter
     fireEvent.click(screen.getByRole('button', { name: 'เลือกโปรเจกต์หรือประวัติล่าสุด' }));
