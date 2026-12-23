@@ -278,17 +278,32 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
         env = dict(os.environ)
         env["PYTHONPATH"] = os.pathsep.join(
             [worktree, str(Path(worktree) / "src")])
+        targets = select_test_targets(test_rows)
+        result['test_targets'] = targets
+        cmd += targets
         before = _run(cmd, worktree, timeout, env)
         result["before"] = before
         if before["returncode"] == 0:
             result["reason"] = "tests pass before fix; not a repair proof"
             return result
         if before["returncode"] is None:
-            result["reason"] = "timeout before fix"
-            return result
+            retry = _run(cmd[:cmd.index(targets[0])] + targets[:1],
+                         worktree, max(15, timeout // 2), env)
+            result["retry"] = retry
+            if retry["returncode"] is None:
+                result["status"] = "FLAKY_TIMEOUT"
+                result["reason"] = "timeout before fix, retry timeout"
+                return result
+            before = retry
+            result["before"] = before
         if before["returncode"] in (2, 3, 4, 5):
             result["status"] = "ENVIRONMENT_BLOCKED"
+            import re as _re
+            missing = _re.search(
+                r"No module named '([^']+)'", before["tail"])
             result["reason"] = (
+                "missing_dependency:" + missing.group(1)
+                if missing else
                 "pytest collection error rc="
                 + str(before["returncode"]))
             return result
@@ -411,9 +426,14 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
 
     def job(item):
         key, candidate_id, source_rows = item
+        test_rows = tests_by_candidate.get(candidate_id, [])
+        if not test_rows:
+            test_rows = find_related_tests(
+                repo, source_rows[0]['parent'], source_rows)
         result = verify_candidate(
-            repo, source_rows,
-            tests_by_candidate.get(candidate_id, []), timeout)
+            repo, source_rows, test_rows, timeout)
+        result['changed_functions'] = sorted(
+            _changed_function_names(source_rows))
         result["pair_ids"] = [r["pair_id"] for r in source_rows]
         return key, result
 
@@ -450,6 +470,30 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
         "verified_pair_ids": verified,
         "elapsed_sec": round(time.time() - started, 2),
     }
+    verified_ids = set(verified)
+    with (output_dir / "verified_dataset.jsonl").open(
+            "w", encoding="utf-8") as handle:
+        for row in kept:
+            if row["pair_id"] in verified_ids:
+                handle.write(json.dumps({
+                    "pair_id": row["pair_id"],
+                    "commit": row["commit"],
+                    "path": row["path"],
+                    "before": row["before"],
+                    "after": row["after"],
+                    "patch": row["patch"],
+                    "before_sha256": row["before_sha256"],
+                    "after_sha256": row["after_sha256"],
+                    "status": "VERIFIED_REPAIR",
+                }, ensure_ascii=False) + "\n")
+    head = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "HEAD"],
+        capture_output=True, text=True).stdout.strip()
+    (output_dir / "state.json").write_text(json.dumps({
+        "last_mined_head": head,
+        "max_commits": max_commits,
+    }, indent=2), encoding="utf-8")
+    summary["last_mined_head"] = head
     (output_dir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2),
         encoding="utf-8")
@@ -457,3 +501,45 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
           "verified_pairs", len(verified),
           "sec", summary["elapsed_sec"], flush=True)
     return summary
+
+def _changed_function_names(source_rows):
+    names = set()
+    for row in source_rows:
+        if not row["path"].endswith(".py"):
+            continue
+        before = _test_functions(row["before"].replace("def test_", "def _t_"))
+        for tree_src in (row["before"], row["after"]):
+            try:
+                tree = ast.parse(tree_src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef,
+                                     ast.AsyncFunctionDef)):
+                    names.add(node.name)
+    return {n for n in names if len(n) > 3}
+
+def find_related_tests(repo, parent, source_rows, limit=3):
+    """Find existing tests referencing changed functions."""
+    names = _changed_function_names(source_rows)
+    found = []
+    for name in sorted(names):
+        proc = subprocess.run(
+            ["git", "-C", str(repo), "grep", "-l", "-w", name,
+             parent, "--", "tests", "test"],
+            capture_output=True, text=True)
+        for line in proc.stdout.splitlines():
+            path = line.split(":", 1)[-1].strip()
+            if path.endswith(".py") and path not in found:
+                found.append(path)
+        if len(found) >= limit:
+            break
+    rows = []
+    for path in found[:limit]:
+        proc = subprocess.run(
+            ["git", "-C", str(repo), "show", f"{parent}:{path}"],
+            capture_output=True, text=True)
+        if proc.returncode == 0:
+            rows.append({"path": path, "before": proc.stdout,
+                         "after": proc.stdout})
+    return rows
