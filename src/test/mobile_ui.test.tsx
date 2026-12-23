@@ -143,7 +143,7 @@ describe('ZYRQUEN Ω∞ Mobile-First UI (P0–P3 Regression)', () => {
 
     const shellRoot = container.firstElementChild as HTMLElement;
     expect(shellRoot.getAttribute('data-keyboard-open')).toBe('false');
-    expect(screen.queryByRole('navigation', { name: 'แถบนำทางมือถือ' })).toBeNull();
+    expect(screen.getByRole('navigation', { name: 'แถบนำทางมือถือ' })).toBeInTheDocument();
 
     // Simulate soft keyboard opening on Android Chrome (visualViewport shrinks + offsetTop shifts)
     act(() => {
