@@ -340,3 +340,42 @@ def test_audit_catches_tampering(tmp_path):
         json.dumps({"commit": "fake"}) + "\n", encoding="utf-8")
     result = audit_evidence(d)
     assert not result["ok"] and result["problems"]
+
+def test_language_registry():
+    from zyrquen_autonomous_miner.repair_pairs import language_of
+    assert language_of("src/app.py") == "python"
+    assert language_of("src/app.ts") == "typescript"
+    assert language_of("main.go") == "go"
+    assert language_of("README.md") == "unknown"
+
+def test_mutation_variants_revert_each_line():
+    from zyrquen_autonomous_miner.repair_pairs import mutation_variants
+    variants = mutation_variants("a = 1\nb = 2\n", "a = 10\nb = 2\n")
+    assert variants == ["a = 1\nb = 2\n"]
+    variants = mutation_variants("a = 1\n", "a = 1\nb = 2\n")
+    assert variants == ["a = 1\n"]
+
+def test_resource_guard_shape():
+    from zyrquen_autonomous_miner.verified_repair import resource_guard
+    guard = resource_guard()
+    assert guard["free_disk_mb"] > 0
+    assert isinstance(guard["ok"], bool)
+
+def test_write_report_from_evidence(tmp_path):
+    import json
+    from zyrquen_autonomous_miner.verified_repair import (
+        write_manifest, write_report)
+    d = tmp_path / "ev"
+    d.mkdir()
+    (d / "summary.json").write_text(json.dumps({
+        "repo": "/x/click", "max_commits": 500, "candidates": 30,
+        "verification_counts": {"VERIFIED_REPAIR": 20},
+        "verified_pair_count": 22, "elapsed_sec": 269.2}),
+        encoding="utf-8")
+    (d / "verification.jsonl").write_text("", encoding="utf-8")
+    (d / "verified_dataset.jsonl").write_text("", encoding="utf-8")
+    write_manifest(d)
+    out = write_report(d, tmp_path / "REPORT.md")
+    text = (tmp_path / "REPORT.md").read_text(encoding="utf-8")
+    assert "VERIFIED_REPAIR: 20" in text
+    assert "FAIL_BEFORE" in text

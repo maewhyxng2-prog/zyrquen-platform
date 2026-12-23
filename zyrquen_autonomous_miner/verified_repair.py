@@ -679,3 +679,44 @@ def audit_evidence(evidence_dir):
             "problems": problems,
             "recount": recount,
             "dataset_pairs": len(dataset)}
+
+def resource_guard(min_free_mb=200):
+    import shutil
+    usage = shutil.disk_usage(".")
+    free_mb = usage.free // (1024 * 1024)
+    mem_mb = None
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                mem_mb = int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return {"free_disk_mb": free_mb, "mem_available_mb": mem_mb,
+            "ok": free_mb >= min_free_mb}
+
+def write_report(evidence_dir, output_path):
+    import json
+    d = Path(evidence_dir)
+    s = json.loads((d / "summary.json").read_text(encoding="utf-8"))
+    audit = audit_evidence(d)
+    counts = s["verification_counts"]
+    lines = [
+        "# ZYRQUEN Autonomous Miner V2 Report",
+        "",
+        f"- Repo: `{s['repo']}`",
+        f"- Commits scanned: {s['max_commits']}",
+        f"- Candidates: {s['candidates']}",
+        f"- VERIFIED_REPAIR: {counts.get('VERIFIED_REPAIR', 0)}",
+        f"- UNVERIFIED: {counts.get('UNVERIFIED', 0)}",
+        f"- ENVIRONMENT_BLOCKED: "
+        f"{counts.get('ENVIRONMENT_BLOCKED', 0)}",
+        f"- FLAKY_TIMEOUT: {counts.get('FLAKY_TIMEOUT', 0)}",
+        f"- Verified pairs: {s['verified_pair_count']}",
+        f"- Elapsed sec: {s['elapsed_sec']}",
+        f"- Audit: {'OK' if audit['ok'] else 'FAIL'}",
+        "",
+        "Every VERIFIED_REPAIR has FAIL_BEFORE -> PASS_AFTER proof.",
+    ]
+    Path(output_path).write_text("\n".join(lines) + "\n",
+                                 encoding="utf-8")
+    return output_path

@@ -333,3 +333,29 @@ def global_dedupe(rows, registry=None):
         registry.add(key)
         kept.append(row)
     return kept, dropped, sorted(registry)
+
+LANGUAGE_BY_EXT = {
+    ".py": "python", ".js": "javascript", ".ts": "typescript",
+    ".go": "go", ".rs": "rust", ".java": "java", ".c": "c",
+    ".cpp": "cpp", ".rb": "ruby", ".php": "php",
+}
+
+def language_of(path):
+    import os
+    return LANGUAGE_BY_EXT.get(os.path.splitext(path)[1].lower(),
+                               "unknown")
+
+def mutation_variants(before, after):
+    """Each variant reverts one changed line of the fix."""
+    before_lines = before.splitlines()
+    after_lines = after.splitlines()
+    variants = []
+    for i, line in enumerate(after_lines):
+        if i >= len(before_lines) or before_lines[i] != line:
+            variant = list(after_lines)
+            if i < len(before_lines):
+                variant[i] = before_lines[i]
+            else:
+                del variant[i]
+            variants.append("\n".join(variant) + "\n")
+    return variants
