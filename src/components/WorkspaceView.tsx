@@ -1475,14 +1475,12 @@ export function WorkspaceView({
                 <select
                   aria-label="รูปแบบการทำงานของ Terminal Agent"
                   value={engineeringAction}
-                  onChange={(e) =>
-                    (() => {
-                      const nextAction = e.target.value as 'chat' | 'inspect' | 'repair';
-                      setEngineeringAction(nextAction);
-                      if (nextAction === 'repair') setEngineeringTarget('.');
-                      if (nextAction === 'inspect') setEngineeringTarget('python_core');
-                    })()
-                  }
+                  onChange={(e) => {
+                    const nextAction = e.target.value as 'chat' | 'inspect' | 'repair';
+                    setEngineeringAction(nextAction);
+                    if (nextAction === 'repair') setEngineeringTarget('.');
+                    if (nextAction === 'inspect') setEngineeringTarget('python_core');
+                  }}
                   className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                 >
                   <option value="chat">Chat & Native Reasoning</option>
