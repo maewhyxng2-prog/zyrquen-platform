@@ -17,7 +17,9 @@ def test_real_runtime_detection_fails_closed():
 def test_real_proot_is_not_accepted_as_secure_runtime():
     result = inspect_sandbox_runtimes()
 
-    assert "proot" in result["unsupported_runtime_candidates"]
+    import shutil
+    if shutil.which("proot"):
+        assert "proot" in result["unsupported_runtime_candidates"]
     assert "proot" not in result["secure_runtime_candidates"]
     assert result["execution_allowed"] is False
 

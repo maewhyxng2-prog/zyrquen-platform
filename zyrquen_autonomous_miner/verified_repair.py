@@ -1002,6 +1002,8 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                 return None
             return result.returncode == 0
         if not run_tests():
+            print("[SYNTH] original tests fail", source_rel,
+                  flush=True)
             return {"ok": False, "reason": "original_tests_fail",
                     "proven": []}
         for item in inject_bugs_per_function(source):
