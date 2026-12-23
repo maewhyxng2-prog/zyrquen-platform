@@ -408,3 +408,71 @@ def verify_proof_chain(rows, chain):
             return False
         previous = entry["certificate"]
     return True
+
+def inject_bugs(source):
+    """Yield (operator, mutated_source) real AST mutations."""
+    import ast as _ast
+    try:
+        tree = _ast.parse(source)
+    except SyntaxError:
+        return []
+    results = []
+    flips = {_ast.Lt: _ast.Gt, _ast.Gt: _ast.Lt,
+             _ast.LtE: _ast.GtE, _ast.GtE: _ast.LtE,
+             _ast.Eq: _ast.NotEq, _ast.NotEq: _ast.Eq}
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Compare) and node.ops:
+            op_type = type(node.ops[0])
+            if op_type in flips:
+                import copy
+                mutated = copy.deepcopy(tree)
+                for m in _ast.walk(mutated):
+                    if isinstance(m, _ast.Compare) and m.ops and \
+                            type(m.ops[0]) is op_type:
+                        m.ops[0] = flips[op_type]()
+                        break
+                results.append(("flip_compare",
+                                _ast.unparse(mutated) + "\n"))
+                break
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Constant) and \
+                isinstance(node.value, int) and \
+                not isinstance(node.value, bool):
+            import copy
+            mutated = copy.deepcopy(tree)
+            for m in _ast.walk(mutated):
+                if isinstance(m, _ast.Constant) and \
+                        m.value == node.value and \
+                        isinstance(m.value, int):
+                    m.value = node.value + 1
+                    break
+            results.append(("off_by_one",
+                            _ast.unparse(mutated) + "\n"))
+            break
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.If):
+            import copy
+            mutated = copy.deepcopy(tree)
+            for m in _ast.walk(mutated):
+                if isinstance(m, _ast.If):
+                    m.test = _ast.UnaryOp(op=_ast.Not(),
+                                          operand=m.test)
+                    break
+            results.append(("negate_condition",
+                            _ast.unparse(mutated) + "\n"))
+            break
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.BinOp) and \
+                isinstance(node.op, (_ast.Add, _ast.Sub)):
+            import copy
+            mutated = copy.deepcopy(tree)
+            for m in _ast.walk(mutated):
+                if isinstance(m, _ast.BinOp) and \
+                        isinstance(m.op, (_ast.Add, _ast.Sub)):
+                    m.op = _ast.Sub() if isinstance(
+                        m.op, _ast.Add) else _ast.Add()
+                    break
+            results.append(("swap_operator",
+                            _ast.unparse(mutated) + "\n"))
+            break
+    return [(op, src) for op, src in results if src != source]

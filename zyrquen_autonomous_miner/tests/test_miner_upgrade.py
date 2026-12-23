@@ -900,3 +900,20 @@ def test_proof_chain_tamper_evident():
     assert verify_proof_chain(rows, chain)
     rows[0]["after_sha256"] = "tampered"
     assert not verify_proof_chain(rows, chain)
+
+def test_inject_bugs_all_operators():
+    from zyrquen_autonomous_miner.repair_pairs import inject_bugs
+    source = ("def f(x):\n    if x < 10:\n"
+              "        return x + 1\n    return 0\n")
+    bugs = dict(inject_bugs(source))
+    assert "flip_compare" in bugs and "x > 10" in bugs["flip_compare"]
+    assert "off_by_one" in bugs
+    assert "negate_condition" in bugs
+    assert "not" in bugs["negate_condition"]
+    assert "swap_operator" in bugs
+    assert "x - 1" in bugs["swap_operator"]
+
+def test_inject_bugs_syntax_error_safe():
+    from zyrquen_autonomous_miner.repair_pairs import inject_bugs
+    assert inject_bugs("def broken(:\n") == []
+    assert inject_bugs("x = 'text'\n") == []
