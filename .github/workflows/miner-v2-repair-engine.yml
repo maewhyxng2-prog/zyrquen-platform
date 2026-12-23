@@ -1,0 +1,32 @@
+name: Miner V2 Repair Engine Tests
+
+on:
+  push:
+    branches: ["feature/miner-v2-repair-engine"]
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "zyrquen_autonomous_miner/**"
+      - ".github/workflows/miner-v2-repair-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repair-engine-unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Compile miner
+        run: python -m compileall -q zyrquen_autonomous_miner
+      - name: Test repair mining engine
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s zyrquen_autonomous_miner/tests -p 'test_repair_mining.py' -v
