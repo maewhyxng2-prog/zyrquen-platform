@@ -4,7 +4,7 @@
   "repository": "maewhyxng2-prog/zyrquen-platform",
   "branch": "feat/android-terminal-workbench-20261224",
   "base_commit": "cff7298a0caa4834230ba91745d7305988667842",
-  "head_commit_before_manifest": "70c0744349e60d8f1ea734518f99b43efcb09439",
+  "head_commit_before_manifest": "8ed60af1c1b6e4b54fe87b9fe2343bd58f817abb",
   "scope": [
     "Android five-item bottom navigation",
     "Terminal Workbench screen",
@@ -63,9 +63,9 @@
     },
     {
       "path": "src/test/chat_first_ui.test.tsx",
-      "git_blob_sha": "24292aec67054960094f893cb583aa996b01f33e",
+      "git_blob_sha": "571cd98830a8a8da9ee7d0f697a9400007f61e98",
       "sha256": "NOT_COMPUTED",
-      "bytes_utf8_estimate": 23474
+      "bytes_utf8_estimate": 23822
     }
   ],
   "verification": {
