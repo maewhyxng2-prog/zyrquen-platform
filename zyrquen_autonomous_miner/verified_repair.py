@@ -276,6 +276,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
         result['test_targets'] = targets
         cmd += targets
         env = dict(os.environ)
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONPATH"] = os.pathsep.join(
             [worktree, str(Path(worktree) / "src")])
         targets = select_test_targets(test_rows)
@@ -983,6 +984,7 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                         ignore=shutil.ignore_patterns(
                             ".git", "__pycache__", "*.egg-info"))
         env = dict(os.environ)
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONPATH"] = os.pathsep.join(
             [str(work / "src"), str(work),
              env.get("PYTHONPATH", "")])
