@@ -1,0 +1,44 @@
+{
+  "format": "zyrquen.miner.v2.mine_summary.v1",
+  "miner": "ZYRQUEN Autonomous Miner V2",
+  "repo": "/data/data/com.termux/files/home/mine-requests",
+  "max_commits": 3000,
+  "extract_counts": {
+    "candidates_seen": 185,
+    "pairs_extracted": 279,
+    "skipped_unsupported_extension": 0,
+    "skipped_missing_version": 2,
+    "skipped_binary_or_non_utf8": 0,
+    "skipped_too_large": 0,
+    "skipped_unchanged": 0
+  },
+  "filter_counts": {
+    "input": 279,
+    "kept": 160,
+    "dropped_duplicate": 1,
+    "dropped_test_file": 103,
+    "dropped_noise_file": 0,
+    "dropped_whitespace_only": 15,
+    "dropped_too_large_diff": 0,
+    "dropped_empty_diff": 0
+  },
+  "quality_dropped": 12,
+  "enrich_dropped": {
+    "semantic_duplicate": 3,
+    "eval_leakage": 0
+  },
+  "candidates": 122,
+  "verification_counts": {
+    "UNVERIFIED": 40,
+    "ENVIRONMENT_BLOCKED": 79,
+    "VERIFIED_REPAIR": 3
+  },
+  "verified_pair_count": 3,
+  "verified_pair_ids": [
+    "341e153be46b60d04c3ec3d761d8a6c1497c0483502ff207d67b9e711fbe4c85",
+    "07872eda5b0441ccffb56d94ffdd6248455d6ce830f5745318e468a2c82fca84",
+    "2305ee467cc2d48f019ddc0aaa38d297f92292cbb9a923f82edc4035b3d84e4c"
+  ],
+  "elapsed_sec": 134.63,
+  "last_mined_head": "76dfda3dbbe33933fa68700320ad889a3b97aa6a"
+}
