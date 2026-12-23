@@ -6,6 +6,7 @@ from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
 from .test_execution import execute_tests, write_result
+from .repair_mining import run_mining
 
 
 def main():
@@ -35,6 +36,14 @@ def main():
                            help="JSON argv array; never a shell command string")
     run_tests.add_argument("--output", required=True)
     run_tests.add_argument("--timeout-seconds", type=int, default=600)
+
+    mine = sub.add_parser("mine-repairs", help="Mine real historical source+test commits and verify fail-to-pass")
+    mine.add_argument("--repo", required=True)
+    mine.add_argument("--image", required=True, help="Immutable Docker image@sha256:digest")
+    mine.add_argument("--output-dir", required=True)
+    mine.add_argument("--max-commits", type=int, default=200)
+    mine.add_argument("--timeout-seconds", type=int, default=600)
+    mine.add_argument("--commit", help="Optional exact commit SHA or unique prefix")
 
     args = parser.parse_args()
 
@@ -73,6 +82,17 @@ def main():
             "counts": counts,
             "output": str(Path(args.output).resolve()),
         }, indent=2))
+
+    elif args.command == "mine-repairs":
+        summary = run_mining(
+            args.repo, args.image, args.output_dir,
+            max_commits=args.max_commits,
+            timeout=args.timeout_seconds,
+            commit=args.commit,
+        )
+        print(json.dumps(summary, indent=2))
+        if summary["verified_count"] == 0:
+            raise SystemExit(1)
 
     elif args.command == "run-tests":
         command = json.loads(args.command_json)
