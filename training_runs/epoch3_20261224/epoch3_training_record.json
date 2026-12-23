@@ -1,0 +1,53 @@
+{
+  "format": "zyrquen.training_evidence_record.v1",
+  "recorded_date": "2026-12-24",
+  "milestone": "Epoch 3 completed",
+  "repository": "maewhyxng2-prog/zyrquen-platform",
+  "branch": "fix/800m-t4-training-approval",
+  "source_commit": "62b17bbb45d2050cf9d6c76a44a3813abe216d81",
+  "architecture": "ZYRQUEN_800M_INDEPENDENT",
+  "parameter_count": 800401408,
+  "device": "Tesla T4",
+  "training": {
+    "status": "TRAINED",
+    "training_executed": true,
+    "completed_epoch": 3,
+    "base_checkpoint_epoch": 2,
+    "train_examples": 2000,
+    "validation_examples": 100,
+    "train_loss": 2.881377984881401,
+    "validation_loss": 2.731380202770233,
+    "train_sha256": "be4c34cfce3b80a4bcbf79a3b10bf20d3d92aaf825af58399ba2671367d0ea4c",
+    "validation_sha256": "012ab5c30fad3b33e9e6a259b381abb898d5d31774134a88446fbd2ac59ee66b",
+    "initial_parameter_sha256": "4d2dcfe5c0b2a5502cc60dc64d1bb571594dd8da735888a7335ec41aad7964c6",
+    "final_parameter_sha256": "28daf6411f431ceb6c7bd7cfbc7597b55fb835041231f04b78675758de450ac6",
+    "weights_changed": true,
+    "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
+    "process_exit_code": 0
+  },
+  "checkpoint": {
+    "filename": "zyrquen_800m_repair.pt",
+    "source_path": "/content/TRAINED_EPOCH3_RERUN/zyrquen_800m_repair.pt",
+    "size_bytes": 6403317071,
+    "sha256": "ac77974f635b061ce9127f38cd4301695f63dc73be9b0294407b67b60347a1a8",
+    "google_drive_copy": "REPORTED_COPIED_BY_USER_PROVIDED_LOG",
+    "google_drive_destination": "NOT_PROVIDED",
+    "destination_sha256_readback": "NOT_VERIFIED"
+  },
+  "supporting_files": [
+    {
+      "filename": "training_report.json",
+      "size_bytes": 1316,
+      "copy_status": "REPORTED_COPIED"
+    },
+    {
+      "filename": "train_epoch3_rerun_log.txt",
+      "size_bytes": 1591,
+      "copy_status": "REPORTED_COPIED"
+    }
+  ],
+  "evidence_limits": [
+    "The Google Drive copy success is based on the supplied console output; destination read-back SHA-256 has not been independently verified.",
+    "No unseen repair benchmark was run, so capability improvement on real repository repair tasks is not established."
+  ]
+}
