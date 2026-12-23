@@ -579,3 +579,57 @@ def mine_many(repos, output_root, max_commits=500, timeout=60):
             workers=workers))
         write_manifest(Path(output_root) / name)
     return summaries
+
+def miner_size():
+    import ast as _ast
+    base = Path(__file__).parent
+    files = {}
+    total_lines = total_bytes = total_funcs = 0
+    for path in sorted(base.glob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        funcs = sum(isinstance(n, (_ast.FunctionDef,
+                                   _ast.AsyncFunctionDef))
+                    for n in _ast.walk(_ast.parse(text)))
+        files[path.name] = {"lines": len(text.splitlines()),
+                            "bytes": path.stat().st_size,
+                            "functions": funcs}
+        total_lines += files[path.name]["lines"]
+        total_bytes += files[path.name]["bytes"]
+        total_funcs += funcs
+    tests = sum(p.read_text(encoding="utf-8").count("def test_")
+                for p in (base / "tests").glob("test_*.py"))
+    return {"files": files, "total_lines": total_lines,
+            "total_bytes": total_bytes,
+            "total_functions": total_funcs,
+            "test_functions": tests}
+
+def benchmark_evidence(evidence_dirs):
+    import json
+    rows = []
+    for d in evidence_dirs:
+        summary_path = Path(d) / "summary.json"
+        if not summary_path.exists():
+            continue
+        s = json.loads(summary_path.read_text(encoding="utf-8"))
+        counts = s.get("verification_counts", {})
+        candidates = s.get("candidates", 0)
+        verified = counts.get("VERIFIED_REPAIR", 0)
+        elapsed = s.get("elapsed_sec", 0) or 0
+        rows.append({
+            "evidence": str(d),
+            "repo": Path(s.get("repo", "?")).name,
+            "max_commits": s.get("max_commits"),
+            "candidates": candidates,
+            "verified_repairs": verified,
+            "verified_pairs": s.get("verified_pair_count", 0),
+            "proof_rate_pct": round(
+                100 * verified / candidates, 1) if candidates else 0,
+            "elapsed_sec": elapsed,
+            "verified_per_minute": round(
+                verified / (elapsed / 60), 2) if elapsed else 0,
+            "unverified": counts.get("UNVERIFIED", 0),
+            "env_blocked": counts.get("ENVIRONMENT_BLOCKED", 0),
+            "flaky": counts.get("FLAKY_TIMEOUT", 0),
+        })
+    return {"miner": "ZYRQUEN Autonomous Miner V2",
+            "size": miner_size(), "runs": rows}

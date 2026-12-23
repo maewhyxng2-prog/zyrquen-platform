@@ -290,3 +290,31 @@ def test_hotspots_and_revert_scan(tmp_path):
     scan = revert_and_issue_scan(repo)
     assert len(scan["reverts"]) == 1
     assert any("42" in i["issues"] for i in scan["issue_linked"])
+
+def test_miner_size_real():
+    from zyrquen_autonomous_miner.verified_repair import miner_size
+    size = miner_size()
+    assert size["total_lines"] > 500
+    assert size["total_bytes"] > 10000
+    assert size["total_functions"] > 20
+    assert "cli.py" in size["files"]
+
+def test_benchmark_evidence_math(tmp_path):
+    import json
+    from zyrquen_autonomous_miner.verified_repair import (
+        benchmark_evidence)
+    d = tmp_path / "ev"
+    d.mkdir()
+    (d / "summary.json").write_text(json.dumps({
+        "repo": "/x/click", "max_commits": 500, "candidates": 30,
+        "verification_counts": {"VERIFIED_REPAIR": 20,
+                                "UNVERIFIED": 8,
+                                "ENVIRONMENT_BLOCKED": 1,
+                                "FLAKY_TIMEOUT": 1},
+        "verified_pair_count": 22, "elapsed_sec": 269.2}),
+        encoding="utf-8")
+    report = benchmark_evidence([d])
+    run = report["runs"][0]
+    assert run["proof_rate_pct"] == 66.7
+    assert run["verified_per_minute"] == 4.46
+    assert report["size"]["total_lines"] > 0

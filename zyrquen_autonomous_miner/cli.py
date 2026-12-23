@@ -38,6 +38,10 @@ def main():
     mine_cmd.add_argument("--workers", type=int, default=3)
     mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
 
+    bench = sub.add_parser("benchmark")
+    bench.add_argument("--evidence", nargs="+", required=True)
+    bench.add_argument("--output", required=True)
+
     deep = sub.add_parser("deep-trace")
     deep.add_argument("--repo", required=True)
     deep.add_argument("--verification", required=True)
@@ -105,6 +109,23 @@ def main():
                             workers=args.workers,
                             limit=args.limit)
         print(json.dumps(summary, indent=2))
+
+    elif args.command == "benchmark":
+        from .verified_repair import benchmark_evidence
+        report = benchmark_evidence(args.evidence)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2), encoding="utf-8")
+        size = report["size"]
+        print("[SIZE] lines", size["total_lines"],
+              "bytes", size["total_bytes"],
+              "functions", size["total_functions"],
+              "test_functions", size["test_functions"])
+        for r in report["runs"]:
+            print("[BENCH]", r["repo"],
+                  "proof_rate", str(r["proof_rate_pct"]) + "%",
+                  "verified", r["verified_repairs"],
+                  "pairs", r["verified_pairs"],
+                  "per_min", r["verified_per_minute"])
 
     elif args.command == "deep-trace":
         from .git_discovery import deep_trace
