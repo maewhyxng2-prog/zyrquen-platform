@@ -167,8 +167,8 @@ def run_mining(repo, image, output_dir, max_commits=200, timeout=600, commit=Non
         # An explicitly requested SHA must not be hidden by the recent-commit
         # discovery window. Resolve and inspect that exact commit directly.
         resolved = _run(repo, "rev-parse", "--verify", f"{commit}^{{commit}}").decode().strip()
-        metadata = _run(repo, "show", "-s", "--format=%H%x09%P%x09%s", resolved).decode().rstrip("\\n")
-        fields = metadata.split("\\t", 2)
+        metadata = _run(repo, "show", "-s", "--format=%H%x09%P%x09%s", resolved).decode().rstrip("\n")
+        fields = metadata.split("\t", 2)
         if len(fields) != 3 or not fields[1].strip():
             raise MiningError("Explicit candidate must resolve to a commit with a parent")
         commit_sha, parents, subject = fields
