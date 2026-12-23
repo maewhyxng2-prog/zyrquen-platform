@@ -337,7 +337,8 @@ def main():
                     "epoch_loss_count": epoch_loss_count,
                     "train_sha256": train_sha,
                     "validation_sha256": validation_sha,
-                    "rng_state": capture_rng_state(),\n                    "run_initial_parameter_sha256": before_sha,
+                    "rng_state": capture_rng_state(),
+                    "run_initial_parameter_sha256": before_sha,
                 }
                 payload = checkpoint_payload(
                     model, optimizer, scaler, epoch_completed=epoch_index,
