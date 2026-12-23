@@ -8,6 +8,7 @@ export type AppScreen =
   | 'analysis'
   | 'artifacts'
   | 'workspace'
+  | 'terminal'
   | 'inspect'
   | 'diff'
   | 'test'
