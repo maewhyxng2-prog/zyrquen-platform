@@ -1,8 +1,9 @@
-"""Gated, independent trainer for ZYRQUEN 800M repair windows.
+"""Independent trainer for ZYRQUEN 800M repair windows.
 
 This runner never imports Native V2 checkpoints. It trains only from UTF-8 byte
-repair pairs, masks prompt tokens from causal loss, requires the Tier-2
-training.execute approval bound to the exact train.jsonl SHA, and requires CUDA.
+repair pairs, masks prompt tokens from causal loss, resumes from a verified
+native checkpoint, and requires CUDA. Training authorization is owner-approved
+outside this runner; no Tier-2 ticket is required.
 It intentionally does not claim unseen/generalization evaluation: provide a
 separately audited unseen split in a later evaluation workflow.
 """
@@ -24,8 +25,15 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from python_core.training_gate import gate_or_block, sha256_file
 from python_core.zyrquen_800m.model import Zyrquen800M, Zyrquen800MConfig
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 PAD_ID = 256
@@ -137,8 +145,6 @@ def main():
     ap.add_argument("--train", required=True)
     ap.add_argument("--resume-checkpoint", required=True, help="Existing ZYRQUEN 800M checkpoint; never starts from random weights.")
     ap.add_argument("--validation", required=True)
-    ap.add_argument("--approval-id", required=True)
-    ap.add_argument("--approval-db", required=True)
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--epochs", type=int, default=1)
     ap.add_argument("--max-train-examples", type=int, default=0, help="Optional deterministic pilot cap; 0 uses the full train split.")
@@ -196,15 +202,6 @@ def main():
     print(json.dumps({"status": "GPU_RESUME_PREFLIGHT_PASSED", "parameter_count": params, "base_checkpoint_sha256": base_checkpoint_sha, "optimizer_step": False}), flush=True)
     before_sha = parameter_sha256(model)
 
-    gate_code = gate_or_block(
-        approval_id=args.approval_id,
-        approval_db=args.approval_db,
-        data_path=train_path,
-        base_checkpoint_sha256=base_checkpoint_sha,
-    )
-    if gate_code is not None:
-        raise SystemExit(gate_code)
-
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
     optimizer.load_state_dict(base["optimizer_state_dict"])
     scaler = torch.amp.GradScaler("cuda")
@@ -247,6 +244,8 @@ def main():
         "format": "zyrquen.800m.real_training_report.v1",
         "status": "TRAINED",
         "training_executed": True,
+        "authorization_mode": "OWNER_AUTHORIZED_TIER2_GATE_REMOVAL",
+        "tier2_gate_enforced": False,
         "architecture": "ZYRQUEN_800M_INDEPENDENT",
         "parameter_count": params,
         "device": torch.cuda.get_device_name(0),
