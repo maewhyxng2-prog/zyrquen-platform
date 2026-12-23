@@ -986,12 +986,14 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
         env["PYTHONPATH"] = os.pathsep.join(
             [str(work / "src"), str(work),
              env.get("PYTHONPATH", "")])
-        def run_tests(keyword=None):
+        def run_tests(test_names=None):
             cmd = ["python", "-m", "pytest", "-q", "-o",
                    "addopts=", "-p", "no:cacheprovider", "-x"]
-            if keyword:
-                cmd += ["-k", keyword]
-            cmd.append(str(work / test_rel))
+            if test_names:
+                cmd += [str(work / test_rel) + "::" + name
+                        for name in test_names]
+            else:
+                cmd.append(str(work / test_rel))
             result = subprocess.run(
                 cmd,
                 capture_output=True, text=True,
@@ -1006,9 +1008,12 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
             (work / source_rel).write_text(
                 item["mutated_source"], encoding="utf-8")
             try:
-                outcome = run_tests(
-                    keyword=item["function"].lstrip("_") or None)
-                if outcome is None:
+                test_source = (work / test_rel).read_text(
+                    encoding="utf-8", errors="ignore")
+                selected = select_tests_for_function(
+                    test_source, item["function"])
+                outcome = run_tests(selected) if selected else None
+                if outcome is not False:
                     outcome = run_tests()
                 caught = outcome is False
             except subprocess.TimeoutExpired:
