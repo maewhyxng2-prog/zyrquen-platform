@@ -2,7 +2,7 @@ name: Node.js
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feature/miner-v2-repair-engine"]
     paths:
       - "server.ts"
       - "scripts/verify_reproducible_npm_ci.mjs"
