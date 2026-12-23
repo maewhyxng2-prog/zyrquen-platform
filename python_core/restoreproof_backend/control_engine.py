@@ -303,11 +303,13 @@ def _confine_path(candidate: Path, allowed_root: Optional[Path]) -> Path:
         raise ValueError("allowed_root is required for backup path confinement")
     root_abs = os.path.abspath(allowed_root)
     candidate_abs = os.path.abspath(candidate)
-    if candidate_abs != root_abs:
-        if not candidate_abs.startswith(root_abs + os.sep):
+    rel = os.path.relpath(candidate_abs, root_abs)
+    normalized = os.path.normpath(os.path.join(root_abs, rel))
+    if not normalized.startswith(root_abs + os.sep):
+        if normalized != root_abs:
             raise ValueError(f"Path outside allowed backup workspace: {candidate}")
     root_resolved = allowed_root.resolve()
-    resolved = Path(candidate_abs).resolve()
+    resolved = Path(normalized).resolve()
     if resolved != root_resolved:
         if not str(resolved).startswith(str(root_resolved) + os.sep):
             raise ValueError(f"Path outside allowed backup workspace: {candidate}")
