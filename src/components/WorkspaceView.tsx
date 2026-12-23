@@ -1471,7 +1471,7 @@ export function WorkspaceView({
             {engineeringOpen && (
               <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/75 px-3 py-2 text-xs">
                 <select
-                  aria-label="รูปแบบคำสั่งวิศวกรรม"
+                  aria-label="รูปแบบการทำงานของ Terminal Agent"
                   value={engineeringAction}
                   onChange={(e) =>
                     setEngineeringAction(e.target.value as 'chat' | 'inspect' | 'repair')
@@ -1479,9 +1479,14 @@ export function WorkspaceView({
                   className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                 >
                   <option value="chat">Chat & Native Reasoning</option>
-                  <option value="inspect">Inspect Repo (Read-Only)</option>
-                  <option value="repair">Repair + Diff + Verify (Isolated)</option>
+                  <option value="inspect">Terminal Agent · Inspect (Read-Only)</option>
+                  <option value="repair">Terminal Agent · Repair (Approval Required)</option>
                 </select>
+                {engineeringAction !== 'chat' && (
+                  <p className="w-full text-[11px] leading-5 text-[var(--color-text-muted)]">
+                    Chat จะส่งคำสั่งให้ Workflow Engine เรียกใช้เครื่องมือที่ลงทะเบียนผ่าน Tool Center และ Sandbox; งานแก้ไขไฟล์จะหยุดรอ ApprovalGate ก่อนเปลี่ยนแปลง
+                  </p>
+                )}
                 {engineeringAction !== 'chat' && (
                   <input
                     type="text"
@@ -1604,9 +1609,9 @@ export function WorkspaceView({
                         return next;
                       });
                     }}
-                    aria-label="ตั้งค่าคำสั่งวิศวกรรม Repository"
+                    aria-label="ตั้งค่า Terminal Agent"
                     aria-expanded={engineeringOpen}
-                    title="สั่งการ Engineering Workflow จริง"
+                    title="ส่งคำสั่งจาก Chat ให้ Terminal Agent ปฏิบัติงานผ่าน Workflow Engine"
                     className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                       engineeringOpen || engineeringAction !== 'chat'
                         ? 'bg-[var(--color-primary)]/15 text-[var(--color-accent)]'
@@ -1618,8 +1623,8 @@ export function WorkspaceView({
                       {engineeringAction === 'chat'
                         ? 'Engineering'
                         : engineeringAction === 'inspect'
-                          ? 'Inspect'
-                          : 'Repair'}
+                          ? 'Terminal Agent'
+                          : 'Terminal Agent'}
                     </span>
                   </button>
                 )}
