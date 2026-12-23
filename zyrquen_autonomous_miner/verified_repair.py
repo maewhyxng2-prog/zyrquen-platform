@@ -244,6 +244,49 @@ def select_test_targets(test_rows):
     return targets
 
 
+def ensure_repo_dependencies(repo):
+    """Install the target repo's declared dependencies if missing.
+
+    Reads [project] dependencies from pyproject.toml and plain
+    requirements.txt lines. Only missing packages are installed.
+    Returns the list of specs installed.
+    """
+    import importlib.metadata as _md
+    import re as _re
+    import subprocess as _sp
+    import sys as _sys
+    repo = Path(repo)
+    specs = []
+    pyproject = repo / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            import tomllib
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            specs += list(data.get("project", {}).get("dependencies", []))
+        except Exception:
+            pass
+    req = repo / "requirements.txt"
+    if req.is_file():
+        for line in req.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith(("#", "-")):
+                specs.append(line)
+    missing = []
+    for spec in specs:
+        name = _re.split(r"[<>=!~\[; ]", spec)[0].strip()
+        if not name:
+            continue
+        try:
+            _md.version(name)
+        except _md.PackageNotFoundError:
+            missing.append(spec)
+    if missing:
+        print("[MINE] installing missing dependencies:", missing, flush=True)
+        _sp.run([_sys.executable, "-m", "pip", "install", "-q", *missing],
+                check=False, timeout=600)
+    return missing
+
+
 def verify_candidate(repo, source_rows, test_rows, timeout=180):
     """FAIL_BEFORE -> PASS_AFTER in a throwaway git worktree."""
     repo = Path(repo).resolve()
@@ -272,9 +315,6 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
                "--no-header", "-p", "no:cacheprovider",
                "-o", "addopts=", "-o", "filterwarnings=",
                "-W", "ignore::pytest.PytestConfigWarning"]
-        targets = select_test_targets(test_rows)
-        result['test_targets'] = targets
-        cmd += targets
         env = dict(os.environ)
         env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONPATH"] = os.pathsep.join(
@@ -369,6 +409,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
     started = time.time()
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    ensure_repo_dependencies(repo)
     print("[MINE] V2 extract fix_only", repo, flush=True)
     rows, extract_counts = extract_repair_pairs(
         repo, max_commits, fix_only=True)
