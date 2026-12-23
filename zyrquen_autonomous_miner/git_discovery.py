@@ -158,3 +158,66 @@ def deep_trace(repo, fix_commits):
             "bug_introducing": szz_bug_introducing(repo, commit),
         })
     return traces
+
+def hotspots(repo, max_commits=2000):
+    import collections
+    import subprocess
+    out = subprocess.run(
+        ["git", "-C", str(repo), "log", f"-{max_commits}",
+         "--name-only", "--pretty=format:%s"],
+        capture_output=True, text=True).stdout
+    churn, fixes = collections.Counter(), collections.Counter()
+    is_fix = False
+    for line in out.splitlines():
+        if line.endswith(".py") and "/" in line or line.endswith(".py"):
+            churn[line] += 1
+            if is_fix:
+                fixes[line] += 1
+        elif line.strip():
+            low = line.lower()
+            is_fix = any(w in low for w in
+                         ("fix", "bug", "crash", "error", "regression"))
+    ranked = [{"path": p, "churn": churn[p], "fix_touches": fixes[p],
+               "risk": churn[p] + 3 * fixes[p]}
+              for p in churn if "test" not in p]
+    return sorted(ranked, key=lambda r: -r["risk"])[:20]
+
+def cochange(repo, max_commits=2000):
+    import collections
+    import itertools
+    import subprocess
+    out = subprocess.run(
+        ["git", "-C", str(repo), "log", f"-{max_commits}",
+         "--name-only", "--pretty=format:COMMIT"],
+        capture_output=True, text=True).stdout
+    pairs = collections.Counter()
+    files = []
+    for line in out.splitlines() + ["COMMIT"]:
+        if line == "COMMIT":
+            for a, b in itertools.combinations(sorted(set(files)), 2):
+                pairs[(a, b)] += 1
+            files = []
+        elif line.endswith(".py"):
+            files.append(line)
+    return [{"files": list(k), "together": v}
+            for k, v in pairs.most_common(20) if v >= 3]
+
+def revert_and_issue_scan(repo, max_commits=2000):
+    import re as _re
+    import subprocess
+    out = subprocess.run(
+        ["git", "-C", str(repo), "log", f"-{max_commits}",
+         "--pretty=format:%H%x1f%s"],
+        capture_output=True, text=True).stdout
+    reverts, issues = [], []
+    for line in out.splitlines():
+        if "\x1f" not in line:
+            continue
+        commit, subject = line.split("\x1f", 1)
+        if subject.lower().startswith("revert"):
+            reverts.append({"commit": commit, "subject": subject})
+        found = _re.findall(r"#(\d+)", subject)
+        if found:
+            issues.append({"commit": commit, "issues": found,
+                           "subject": subject})
+    return {"reverts": reverts, "issue_linked": issues}

@@ -312,3 +312,24 @@ def enrich_pairs(rows, eval_hashes=None):
         row["ast_semantic_hash"] = sem
         kept.append(row)
     return kept, dropped
+
+def split_dataset(rows, val_ratio=0.1):
+    train, val = [], []
+    order = {"easy": 0, "medium": 1, "hard": 2}
+    for row in rows:
+        bucket = int(row["after_sha256"][:8], 16) % 100
+        (val if bucket < val_ratio * 100 else train).append(row)
+    train.sort(key=lambda r: order.get(r.get("difficulty"), 1))
+    return train, val
+
+def global_dedupe(rows, registry=None):
+    registry = set(registry or [])
+    kept, dropped = [], 0
+    for row in rows:
+        key = row.get("ast_semantic_hash") or row["after_sha256"]
+        if key in registry:
+            dropped += 1
+            continue
+        registry.add(key)
+        kept.append(row)
+    return kept, dropped, sorted(registry)

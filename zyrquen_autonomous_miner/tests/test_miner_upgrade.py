@@ -242,3 +242,51 @@ def test_szz_finds_bug_introducing_commit(tmp_path):
     suspects = szz_bug_introducing(repo, fix)
     assert suspects and suspects[0]["commit"] == born
     assert suspects[0]["blamed_lines"] >= 1
+
+def test_split_dataset_deterministic_and_curriculum():
+    from zyrquen_autonomous_miner.repair_pairs import split_dataset
+    rows = [{"after_sha256": f"{i:064x}", "difficulty": d}
+            for i, d in enumerate(
+                ["hard", "easy", "medium"] * 10)]
+    train1, val1 = split_dataset(rows)
+    train2, val2 = split_dataset(rows)
+    assert train1 == train2 and val1 == val2
+    assert len(train1) + len(val1) == 30
+    levels = [r["difficulty"] for r in train1]
+    assert levels == sorted(
+        levels, key={"easy": 0, "medium": 1, "hard": 2}.get)
+
+def test_global_dedupe_across_repos():
+    from zyrquen_autonomous_miner.repair_pairs import global_dedupe
+    rows = [{"after_sha256": "a", "ast_semantic_hash": "h1"},
+            {"after_sha256": "b", "ast_semantic_hash": "h1"},
+            {"after_sha256": "c", "ast_semantic_hash": "h2"}]
+    kept, dropped, registry = global_dedupe(rows)
+    assert len(kept) == 2 and dropped == 1
+    kept2, dropped2, _ = global_dedupe(rows, registry)
+    assert kept2 == [] and dropped2 == 3
+
+def test_hotspots_and_revert_scan(tmp_path):
+    import subprocess
+    from zyrquen_autonomous_miner.git_discovery import (
+        hotspots, revert_and_issue_scan)
+    repo = tmp_path / "r2"
+    repo.mkdir()
+    def git(*a):
+        subprocess.run(["git", "-C", str(repo), *a],
+                       capture_output=True, check=True)
+    git("init", "-q")
+    git("config", "user.email", "t@t.t")
+    git("config", "user.name", "t")
+    (repo / "app.py").write_text("x = 1\n")
+    git("add", "."); git("commit", "-qm", "init")
+    (repo / "app.py").write_text("x = 2\n")
+    git("add", "."); git("commit", "-qm", "Fix crash #42")
+    (repo / "app.py").write_text("x = 1\n")
+    git("add", "."); git("commit", "-qm", 'Revert "Fix crash #42"')
+    spots = hotspots(repo)
+    assert spots and spots[0]["path"] == "app.py"
+    assert spots[0]["fix_touches"] >= 1
+    scan = revert_and_issue_scan(repo)
+    assert len(scan["reverts"]) == 1
+    assert any("42" in i["issues"] for i in scan["issue_linked"])
