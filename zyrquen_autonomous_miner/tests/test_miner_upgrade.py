@@ -957,3 +957,22 @@ def test_synthetic_mine_repo(tmp_path):
     assert summary["files_scanned"] == 1
     assert summary["proven_pairs"] >= 1
     assert (tmp_path / "out" / "manifest.json").exists()
+
+def test_inject_per_function_scales():
+    from zyrquen_autonomous_miner.repair_pairs import (
+        inject_bugs_per_function)
+    source = ("def a(x):\n    return x + 1\n\n"
+              "def b(x):\n    return x - 1\n")
+    results = inject_bugs_per_function(source)
+    functions = {r["function"] for r in results}
+    assert functions == {"a", "b"}
+    assert all(r["mutated_source"] != source for r in results)
+
+def test_combine_bugs_hard_pair():
+    from zyrquen_autonomous_miner.repair_pairs import combine_bugs
+    source = ("def f(x):\n    if x < 10:\n"
+              "        return x + 1\n    return 0\n")
+    combined = combine_bugs(source)
+    assert combined
+    assert "+" in combined[0][0]
+    assert combined[0][1] != source

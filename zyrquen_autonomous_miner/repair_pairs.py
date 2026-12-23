@@ -476,3 +476,38 @@ def inject_bugs(source):
                             _ast.unparse(mutated) + "\n"))
             break
     return [(op, src) for op, src in results if src != source]
+
+def inject_bugs_per_function(source):
+    """Mutate each function separately for scale."""
+    import ast as _ast
+    try:
+        tree = _ast.parse(source)
+    except SyntaxError:
+        return []
+    results = []
+    for node in tree.body:
+        if not isinstance(node, (_ast.FunctionDef,
+                                 _ast.AsyncFunctionDef)):
+            continue
+        segment = _ast.get_source_segment(source, node)
+        if not segment:
+            continue
+        for operator, mutated_fn in inject_bugs(segment + "\n"):
+            results.append({
+                "function": node.name,
+                "operator": operator,
+                "mutated_source": source.replace(
+                    segment, mutated_fn.rstrip("\n"), 1),
+            })
+    return results
+
+def combine_bugs(source):
+    """Apply two mutations at once for hard pairs."""
+    first = inject_bugs(source)
+    combined = []
+    for op1, mutated1 in first:
+        for op2, mutated2 in inject_bugs(mutated1):
+            if op2 != op1 and mutated2 != source:
+                combined.append((f"{op1}+{op2}", mutated2))
+                return combined
+    return combined
