@@ -76,6 +76,7 @@ def extract_repair_pairs(repo, max_commits=100,
     }
 
     for candidate in candidates:
+        print("[EXTRACT]", candidate.commit[:8], candidate.subject[:70], flush=True)
         for path in candidate.changed_files:
             if Path(path).suffix.lower() not in SOURCE_EXTENSIONS:
                 counts["skipped_unsupported_extension"] += 1

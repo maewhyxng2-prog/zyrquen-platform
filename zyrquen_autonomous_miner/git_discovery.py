@@ -47,6 +47,7 @@ def discover(repo, max_commits=100):
     candidates = []
 
     for row in rows.splitlines():
+        print("[SCAN]", row[:100], flush=True)
         parts = row.split("\t", 2)
         if len(parts) != 3:
             continue
