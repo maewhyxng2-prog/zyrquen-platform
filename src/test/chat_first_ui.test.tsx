@@ -458,7 +458,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(screen.queryByLabelText('Autonomous Engineering Execution Status')).toBeNull();
 
     // Select Inspect via inline Repository selector and submit real command
-    fireEvent.change(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent'), {
+    fireEvent.change(screen.getByLabelText('รูปแบบคำสั่งวิศวกรรม'), {
       target: { value: 'inspect' },
     });
     fireEvent.change(screen.getByLabelText('ช่องป้อนคำสั่งหลัก'), {
@@ -634,6 +634,9 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
 
     // Enable Engineering command mode in composer and run
     fireEvent.click(screen.getByRole('button', { name: 'ตั้งค่า Terminal Agent' }));
+    expect(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · Inspect (Read-Only)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · Repair (Approval Required)' })).toBeInTheDocument();
     const inputBox = screen.getByLabelText('ช่องพิมพ์คำสั่งงาน');
     fireEvent.change(inputBox, { target: { value: 'ตรวจสอบ regression ใน python_core' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
