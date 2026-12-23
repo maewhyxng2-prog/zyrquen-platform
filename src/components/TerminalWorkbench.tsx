@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Activity, CheckCircle2, ChevronDown, CircleAlert, FileCode2, FolderOpen, GitBranch, Play, RefreshCw, ShieldCheck, TerminalSquare } from 'lucide-react';
+import { Activity, ChevronDown, FileCode2, Play, RefreshCw, ShieldCheck, TerminalSquare } from 'lucide-react';
 import { apiRequest, ApiError } from '../lib/api';
 
 type TerminalAction =
