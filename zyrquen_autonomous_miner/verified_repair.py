@@ -276,6 +276,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
         result['test_targets'] = targets
         cmd += targets
         env = dict(os.environ)
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONPATH"] = os.pathsep.join(
             [worktree, str(Path(worktree) / "src")])
         targets = select_test_targets(test_rows)
@@ -983,15 +984,18 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                         ignore=shutil.ignore_patterns(
                             ".git", "__pycache__", "*.egg-info"))
         env = dict(os.environ)
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
         env["PYTHONPATH"] = os.pathsep.join(
             [str(work / "src"), str(work),
              env.get("PYTHONPATH", "")])
-        def run_tests(keyword=None):
+        def run_tests(test_names=None):
             cmd = ["python", "-m", "pytest", "-q", "-o",
                    "addopts=", "-p", "no:cacheprovider", "-x"]
-            if keyword:
-                cmd += ["-k", keyword]
-            cmd.append(str(work / test_rel))
+            if test_names:
+                cmd += [str(work / test_rel) + "::" + name
+                        for name in test_names]
+            else:
+                cmd.append(str(work / test_rel))
             result = subprocess.run(
                 cmd,
                 capture_output=True, text=True,
@@ -1000,15 +1004,20 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                 return None
             return result.returncode == 0
         if not run_tests():
+            print("[SYNTH] original tests fail", source_rel,
+                  flush=True)
             return {"ok": False, "reason": "original_tests_fail",
                     "proven": []}
         for item in inject_bugs_per_function(source):
             (work / source_rel).write_text(
                 item["mutated_source"], encoding="utf-8")
             try:
-                outcome = run_tests(
-                    keyword=item["function"].lstrip("_") or None)
-                if outcome is None:
+                test_source = (work / test_rel).read_text(
+                    encoding="utf-8", errors="ignore")
+                selected = select_tests_for_function(
+                    test_source, item["function"])
+                outcome = run_tests(selected) if selected else None
+                if outcome is not False:
                     outcome = run_tests()
                 caught = outcome is False
             except subprocess.TimeoutExpired:
@@ -1028,3 +1037,23 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                       flush=True)
         (work / source_rel).write_text(source, encoding="utf-8")
     return {"ok": True, "proven": proven}
+
+def select_tests_for_function(test_source, function_name):
+    """Test functions whose body actually references the function."""
+    import ast as _ast
+    try:
+        tree = _ast.parse(test_source)
+    except SyntaxError:
+        return []
+    selected = []
+    for node in tree.body:
+        if isinstance(node, (_ast.FunctionDef,
+                             _ast.AsyncFunctionDef)) and \
+                node.name.startswith("test_"):
+            names = {n.id for n in _ast.walk(node)
+                      if isinstance(n, _ast.Name)}
+            attrs = {n.attr for n in _ast.walk(node)
+                     if isinstance(n, _ast.Attribute)}
+            if function_name in names or function_name in attrs:
+                selected.append(node.name)
+    return selected
