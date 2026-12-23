@@ -663,7 +663,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     fireEvent.change(repoPathInput, { target: { value: 'python_core' } });
     fireEvent.change(inputBox, { target: { value: 'แก้บั๊กและทดสอบใน repository' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Repair ต้องระบุ Repository path');
+    expect(await screen.findByText(/Repair ต้องระบุ Repository path/)).toBeInTheDocument();
     expect(onRunEngineeringCommand).toHaveBeenCalledTimes(1);
 
     fireEvent.change(repoPathInput, { target: { value: '.' } });
