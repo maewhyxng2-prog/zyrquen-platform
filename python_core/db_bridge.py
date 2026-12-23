@@ -2862,6 +2862,37 @@ def handle_action(action: str, payload: dict) -> dict:
         conn.close()
         return res
 
+    if action == "zyrquen_800m_status":
+        conn.close()
+        from zyrquen_800m.adapter import probe_800m_runtime_status
+
+        return probe_800m_runtime_status(
+            payload.get("checkpoint_path"),
+            expected_sha256=payload.get("expected_sha256"),
+        )
+
+    if action == "sandbox_status":
+        conn.close()
+        import platform
+        import shutil
+        from tool_center import get_tool_center_registry
+
+        bwrap_path = shutil.which("bwrap")
+        tc_reg = get_tool_center_registry()
+        cap_ids = tc_reg.list_capability_ids()
+        return {
+            "ok": True,
+            "platform": platform.system().lower(),
+            "python_version": platform.python_version(),
+            "bubblewrap_installed": bool(bwrap_path),
+            "default_isolation_mode": "restricted",
+            "hardened_mode_available": bool(bwrap_path and platform.system().lower() == "linux"),
+            "arbitrary_shell_allowed": False,
+            "path_traversal_blocked": True,
+            "registered_capabilities": len(cap_ids),
+            "external_models_used": False,
+        }
+
     conn.close()
     return {"ok": False, "error": f"Unknown bridge action '{action}'"}
 
