@@ -1,36 +1,48 @@
 # ZYRQUEN Autonomous Miner V2 — Core
 
-Initial implementation of the V2 discovery and evidence foundation.
+Discovery and evidence foundation for mining real repository history.
 
 ## Current capabilities
 
 - Discovers real Git commits and source-file changes.
-- Uses first-parent commit relationships.
-- Generates deterministic candidate IDs.
-- Keeps every discovered candidate UNVERIFIED by default.
-- Writes JSONL evidence with fsync.
-- Computes SHA-256 file manifests.
-- Provides a bounded parallel worker utility.
-- Uses Python standard library only.
+- Extracts parent/commit source pairs and unified patches.
+- Validates patch application and exact after-image reconstruction.
+- Provides fail-closed Docker test execution with no network, dropped
+  capabilities, read-only container root, resource limits, and an ephemeral
+  workspace copy.
+- Requires immutable SHA-256-pinned container images and argv-style commands.
+- Writes JSONL evidence and SHA-256 manifests.
 
-## Important limitations
+## Verification levels
 
-Discovery is not proof of a repair.
-A candidate must not become VERIFIED without an audited
-fail-before/pass-after test linked to the exact patch and environment.
+1. DISCOVERY — identifies repository history; no repair claim.
+2. EXTRACTION — records real before/after source pairs; unverified.
+3. PATCH_APPLICATION_ONLY — patch reproduces the recorded after-image.
+4. TEST_EXECUTION — a selected command ran in the isolated container.
+5. REPAIR_CORRECTNESS — requires audited fail-before/pass-after evidence tied
+   to the same defect, patch, repository revision, and test environment.
+
+A passing test command alone does not establish repair correctness. The runner
+does not infer test commands, install repository dependencies, mount secrets,
+or execute source code on the host. Docker absence, daemon failure, mutable
+image references, and unsafe workspace symlinks fail closed.
+
+## Test execution contract
+
+Use a digest-pinned image such as python:3.12-slim@sha256 followed by a
+64-character lowercase hexadecimal digest, and an explicit argv list. The
+command runs with network disabled. Choose an image that already contains the
+exact test tooling and dependencies; image construction and dependency
+provenance must be audited separately.
 
 This core does not modify source repositories, train models,
-or generate synthetic repair examples.
+or generate synthetic repair examples through the discovery commands.
 
-## Test execution sandbox status
+## Sandbox preflight
 
 The `sandbox-preflight` command checks for candidate isolation runtimes.
-It never executes project code or tests.
-
-The command deliberately fails closed: detecting Docker, Podman, or
-Bubblewrap alone does not establish a hardened execution policy. A real
-execution backend, resource limits, filesystem policy, and network policy
-must be implemented and verified before test execution is enabled.
+It never executes project code or tests. Detecting Docker, Podman, or
+Bubblewrap alone does not establish a hardened execution policy.
 
 `proot` is not accepted as a secure isolation runtime for this purpose.
 A BLOCKED result is not a test failure; it means isolated execution is

@@ -1,0 +1,14 @@
+{
+  "status": "EXTRACTION_COMPLETE",
+  "pair_count": 35,
+  "initial_pair_status": "UNVERIFIED",
+  "counts": {
+    "candidates_seen": 51,
+    "pairs_extracted": 35,
+    "skipped_unsupported_extension": 0,
+    "skipped_missing_version": 22,
+    "skipped_binary_or_non_utf8": 0,
+    "skipped_too_large": 1,
+    "skipped_unchanged": 0
+  }
+}

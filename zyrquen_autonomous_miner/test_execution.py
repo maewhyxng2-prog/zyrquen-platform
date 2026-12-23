@@ -63,14 +63,18 @@ def execute_tests(workspace, image, command, timeout_seconds=600):
         root = Path(temp)
         mounted = root / "workspace"
         _copy_workspace(workspace, mounted)
-        os.chmod(root, 0o755)
-        for item in [mounted, *mounted.rglob("*")]:
-            os.chmod(item, 0o777 if item.is_dir() else 0o666)
+        # Run as the workspace owner so no world-writable modes are needed and
+        # files created by the tests can be cleaned up by this process.
+        uid, gid = os.getuid(), os.getgid()
+        if uid == 0:
+            uid = gid = 65532  # never run the container as root
+            for item in [mounted, *mounted.rglob("*")]:
+                os.chown(item, uid, gid)
         args = [
             docker, "run", "--rm", "--network=none", "--read-only",
             "--cap-drop=ALL", "--security-opt=no-new-privileges:true",
             "--pids-limit=128", "--memory=2g", "--memory-swap=2g",
-            "--cpus=2", "--user=65532:65532", "--workdir=/workspace",
+            "--cpus=2", f"--user={uid}:{gid}", "--workdir=/workspace",
             "--tmpfs=/tmp:rw,noexec,nosuid,nodev,size=256m",
             "--mount", f"type=bind,src={mounted},dst=/workspace",
             image, *command,

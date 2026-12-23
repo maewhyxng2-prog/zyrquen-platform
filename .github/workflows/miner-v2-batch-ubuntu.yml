@@ -1,4 +1,5 @@
 name: ZYRQUEN Miner V2 — Batch Mining (Ubuntu)
+# Acceptance rerun: Docker mount syntax fixed; truthful smoke-status report enabled
 
 on:
   workflow_dispatch:
@@ -121,6 +122,31 @@ jobs:
             --timeout-seconds 10 \
             | tee "$BATCH_ROOT/output/patch_validation.log"
 
+      - name: Run Miner V2 sandbox contract tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          python3 -m unittest zyrquen_autonomous_miner.tests.test_test_execution -v \
+            2>&1 | tee "$BATCH_ROOT/output/sandbox_unit_tests.log"
+
+      - name: Run isolated Docker smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONPATH="$GITHUB_WORKSPACE"
+          docker pull python:3.12-slim
+          IMAGE="$(docker image inspect --format '{{index .RepoDigests 0}}' python:3.12-slim)"
+          [[ "$IMAGE" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "No immutable image digest"; exit 2; }
+          python3 -m zyrquen_autonomous_miner.cli run-tests \
+            --workspace "$GITHUB_WORKSPACE/zyrquen_autonomous_miner" \
+            --image "$IMAGE" \
+            --command-json '["python","-c","print(42)"]' \
+            --output "$BATCH_ROOT/output/sandbox_smoke.json" \
+            --timeout-seconds 60 \
+            | tee "$BATCH_ROOT/output/sandbox_smoke.log"
+          grep -q '"status": "TESTS_PASSED"' "$BATCH_ROOT/output/sandbox_smoke.json"
+
       - name: Build SHA-256 manifest and batch report
         if: always()
         shell: bash
@@ -137,6 +163,13 @@ jobs:
           import hashlib, json, pathlib, sys, time
           out = pathlib.Path(sys.argv[1])
           miner_commit, source_head, repo_url, max_commits, max_bytes, run_id = sys.argv[2:]
+          smoke_status = "NOT_REACHED"
+          smoke_path = out / "sandbox_smoke.json"
+          if smoke_path.is_file():
+              try:
+                  smoke_status = json.loads(smoke_path.read_text(encoding="utf-8")).get("status", "INVALID_REPORT")
+              except Exception:
+                  smoke_status = "INVALID_REPORT"
           files = {}
           for p in sorted(out.iterdir()):
               if p.is_file() and p.name not in {"manifest.json", "batch_report.json"}:
@@ -153,8 +186,11 @@ jobs:
               "stage_status": {
                   "discovery_extraction": "COMPLETED" if "repair_pairs.jsonl" in files else "FAILED_OR_NOT_REACHED",
                   "patch_application": "COMPLETED" if "patch_validation.jsonl" in files else "FAILED_OR_NOT_REACHED",
-                  "test_execution": "NOT_EXECUTED",
-                  "repair_correctness": "UNVERIFIED"
+                  "test_execution": smoke_status,
+                  "test_scope": "CONTROLLED_PRINT_SMOKE_ONLY",
+                  "repair_correctness": "UNVERIFIED",
+                  "target_repository_tests": "NOT_EXECUTED",
+                  "sandbox_contract_tests": "EXECUTED" if "sandbox_unit_tests.log" in files else "NOT_REACHED"
               },
               "files": files
           }

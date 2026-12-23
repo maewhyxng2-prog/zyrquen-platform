@@ -1,0 +1,16 @@
+test_docker_arguments_disable_network_and_privileges ... ok
+test_docker_start_error_is_not_counted_as_test_execution ... ok
+test_missing_docker_fails_closed ... ok
+test_nonzero_exit_is_failure_not_repair_verification ... ok
+test_rejects_empty_command_argument ... ok
+test_rejects_malformed_digest ... ok
+test_rejects_nul_argument ... ok
+test_requires_argv_not_shell_string ... ok
+test_requires_digest_pinned_image ... ok
+test_symlink_workspace_fails_closed ... ok
+test_timeout_is_bounded ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.005s
+
+OK

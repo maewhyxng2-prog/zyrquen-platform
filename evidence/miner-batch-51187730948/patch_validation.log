@@ -1,0 +1,6 @@
+{
+  "status": "PATCH_VALIDATION_COMPLETE",
+  "validation_level": "PATCH_APPLICATION_ONLY",
+  "repair_correctness_verified": false,
+  "counts": {"pairs_seen": 35, "patch_apply_verified": 35, "failed": 0}
+}

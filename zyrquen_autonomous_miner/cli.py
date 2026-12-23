@@ -5,15 +5,15 @@ from pathlib import Path
 from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
+from .test_execution import execute_tests, write_result
+from .repair_mining import run_mining
 from .sandbox_preflight import inspect_sandbox_runtimes
 from .repair_pairs import filter_pairs
 from .verified_repair import mine_many, mine_repo, verify_fix_pairs
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="ZYRQUEN Autonomous Miner V2 Core"
-    )
+    parser = argparse.ArgumentParser(description="ZYRQUEN Autonomous Miner V2 Core")
     sub = parser.add_subparsers(dest="command", required=True)
 
     scan = sub.add_parser("discover")
@@ -73,6 +73,22 @@ def main():
     validate.add_argument("--output", required=True)
     validate.add_argument("--timeout-seconds", type=int, default=10)
 
+    run_tests = sub.add_parser("run-tests")
+    run_tests.add_argument("--workspace", required=True)
+    run_tests.add_argument("--image", required=True)
+    run_tests.add_argument("--command-json", required=True,
+                           help="JSON argv array; never a shell command string")
+    run_tests.add_argument("--output", required=True)
+    run_tests.add_argument("--timeout-seconds", type=int, default=600)
+
+    mine = sub.add_parser("mine-repairs", help="Mine real historical source+test commits and verify fail-to-pass")
+    mine.add_argument("--repo", required=True)
+    mine.add_argument("--image", required=True, help="Immutable Docker image@sha256:digest")
+    mine.add_argument("--output-dir", required=True)
+    mine.add_argument("--max-commits", type=int, default=200)
+    mine.add_argument("--timeout-seconds", type=int, default=600)
+    mine.add_argument("--commit", help="Optional exact commit SHA or unique prefix")
+
     sub.add_parser(
         "sandbox-preflight",
         help="Check for isolated test runtime; never executes project tests",
@@ -93,8 +109,7 @@ def main():
 
     elif args.command == "extract-pairs":
         rows, counts = extract_repair_pairs(
-            args.repo,
-            max_commits=args.max_commits,
+            args.repo, max_commits=args.max_commits,
             max_file_bytes=args.max_file_bytes,
             fix_only=args.fix_only,
         )
@@ -195,9 +210,7 @@ def main():
 
     elif args.command == "validate-pairs":
         counts = validate_pairs_jsonl(
-            args.input,
-            args.output,
-            timeout_seconds=args.timeout_seconds,
+            args.input, args.output, timeout_seconds=args.timeout_seconds,
         )
         print(json.dumps({
             "status": "PATCH_VALIDATION_COMPLETE",
@@ -207,6 +220,29 @@ def main():
             "output": str(Path(args.output).resolve()),
         }, indent=2))
 
+    elif args.command == "mine-repairs":
+        summary = run_mining(
+            args.repo, args.image, args.output_dir,
+            max_commits=args.max_commits,
+            timeout=args.timeout_seconds,
+            commit=args.commit,
+        )
+        print(json.dumps(summary, indent=2))
+        if summary["verified_count"] == 0:
+            raise SystemExit(1)
+
+    elif args.command == "run-tests":
+        command = json.loads(args.command_json)
+        result = execute_tests(
+            args.workspace, args.image, command,
+            timeout_seconds=args.timeout_seconds,
+        )
+        output = write_result(result, args.output)
+        summary = dict(result)
+        summary["output"] = str(output.resolve())
+        print(json.dumps(summary, indent=2))
+        if result["status"] != "TESTS_PASSED":
+            raise SystemExit(1)
     elif args.command == "sandbox-preflight":
         result = inspect_sandbox_runtimes()
         print(json.dumps(result, indent=2))
