@@ -27,3 +27,36 @@ def test_filter_pairs_drops_noise_and_duplicates():
     assert counts["dropped_test_file"] == 1
     assert counts["dropped_noise_file"] == 1
     assert counts["dropped_whitespace_only"] == 1
+
+def test_enrich_pairs_semantic_dedupe_and_security():
+    from zyrquen_autonomous_miner.repair_pairs import enrich_pairs
+    rows = [
+        {"path": "a.py", "before": "x=1\n", "after": "x = f(y)\n",
+         "patch": "+x = f(y)\n", "after_sha256": "1",
+         "diff_added": 1, "diff_removed": 1},
+        {"path": "b.py", "before": "x=1\n", "after": "z = g(w)\n",
+         "patch": "+z = g(w)\n", "after_sha256": "2",
+         "diff_added": 1, "diff_removed": 1},
+        {"path": "c.py", "before": "x=1\n", "after": "eval(s)\n",
+         "patch": "+eval(s)\n", "after_sha256": "3",
+         "diff_added": 30, "diff_removed": 5},
+    ]
+    kept, dropped = enrich_pairs(rows)
+    assert len(kept) == 2
+    assert dropped["semantic_duplicate"] == 1
+    assert kept[0]["difficulty"] == "easy"
+    assert kept[1]["difficulty"] == "hard"
+    assert kept[1]["security_flags"] == ["eval"]
+
+def test_write_manifest_hashes_outputs(tmp_path):
+    import hashlib
+    import json
+    from zyrquen_autonomous_miner.verified_repair import write_manifest
+    (tmp_path / "summary.json").write_text("{}", encoding="utf-8")
+    manifest = write_manifest(tmp_path)
+    entry = manifest["files"]["summary.json"]
+    assert entry["sha256"] == hashlib.sha256(b"{}").hexdigest()
+    assert entry["bytes"] == 2
+    saved = json.loads(
+        (tmp_path / "manifest.json").read_text(encoding="utf-8"))
+    assert saved["format"] == "zyrquen.miner.v2.manifest.v1"
