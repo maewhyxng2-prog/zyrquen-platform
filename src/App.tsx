@@ -1367,7 +1367,7 @@ export default function App() {
         screen === 'memory' ||
         (screen === 'settings' && settingsTab !== 'account')
       }
-      hideBottomBarOnMobile={screen === 'workspace'}
+      hideBottomBarOnMobile={false}
       isProcessing={isCoreProcessing}
       sidebarCollapsed={uiPreferences.sidebarCollapsed}
       hideSidebarByDefault={screen === 'workspace' && !uiPreferences.showWorkspaceSidebar}
