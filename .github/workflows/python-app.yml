@@ -73,7 +73,7 @@ jobs:
       - name: Run pytest on Python Core & Phase 11-20
         run: |
           python -m pytest \
-            $(python3 -c "import glob,os; fs=sorted(glob.glob('python_core/tests/test_*.py')); print(' '.join(f for i,f in enumerate(fs) if i%4==int(os.environ['SHARD'])))") \
+            $(python3 -c "import glob,os; fs=sorted(glob.glob('python_core/tests/test_*.py'),key=lambda f:-os.path.getsize(f)); loads=[0]*4; groups=[[] for _ in range(4)]; [ (groups[loads.index(min(loads))].append(f), loads.__setitem__(loads.index(min(loads)), min(loads)+os.path.getsize(f))) for f in fs]; print(' '.join(groups[int(os.environ['SHARD'])]))") \
             --durations=20 \
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
