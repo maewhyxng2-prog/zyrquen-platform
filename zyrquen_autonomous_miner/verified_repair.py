@@ -874,12 +874,9 @@ def synthetic_mine(repo, output_dir, limit_files=20):
         scanned += 1
         print("[SYNTH]", source_path.name, "test",
               test_path.name, flush=True)
-        result = prove_synthetic_fast(
-            source_path.read_text(encoding="utf-8",
-                                  errors="ignore"),
-            test_path.read_text(encoding="utf-8",
-                                errors="ignore"),
-            module_name=source_path.stem)
+        result = prove_synthetic_repo_file(
+            repo, source_path.relative_to(repo),
+            test_path.relative_to(repo))
         for pair in result.get("proven", []):
             pair["path"] = str(source_path.relative_to(repo))
             proven_all.append(pair)
@@ -967,3 +964,58 @@ def corpus_queue(repos, registry_path):
              if registry.get(r, {}).get("status") != "done"]
     return {"queue": queue, "done": len(repos) - len(queue),
             "total": len(repos)}
+
+def prove_synthetic_repo_file(repo, source_rel, test_rel,
+                              timeout=120):
+    """Prove mutations inside a real copy of the repo package."""
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    from .repair_pairs import inject_bugs_per_function
+    repo = Path(repo)
+    source = (repo / source_rel).read_text(
+        encoding="utf-8", errors="ignore")
+    proven = []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "repo"
+        shutil.copytree(repo, work,
+                        ignore=shutil.ignore_patterns(
+                            ".git", "__pycache__", "*.egg-info"))
+        env = dict(os.environ)
+        env["PYTHONPATH"] = os.pathsep.join(
+            [str(work / "src"), str(work),
+             env.get("PYTHONPATH", "")])
+        def run_tests():
+            result = subprocess.run(
+                ["python", "-m", "pytest", "-q", "-o", "addopts=",
+                 "-p", "no:cacheprovider", "-x",
+                 str(work / test_rel)],
+                capture_output=True, text=True,
+                timeout=timeout, env=env, cwd=work)
+            return result.returncode == 0
+        if not run_tests():
+            return {"ok": False, "reason": "original_tests_fail",
+                    "proven": []}
+        for item in inject_bugs_per_function(source):
+            (work / source_rel).write_text(
+                item["mutated_source"], encoding="utf-8")
+            try:
+                caught = not run_tests()
+            except subprocess.TimeoutExpired:
+                caught = False
+            if caught:
+                proven.append({
+                    "operator": item["operator"],
+                    "function": item["function"],
+                    "path": str(source_rel),
+                    "before": item["mutated_source"],
+                    "after": source,
+                    "proof": "FAIL_BEFORE -> PASS_AFTER",
+                    "status": "VERIFIED_REPAIR",
+                })
+                print("[SYNTH] proven", source_rel,
+                      item["function"], item["operator"],
+                      flush=True)
+        (work / source_rel).write_text(source, encoding="utf-8")
+    return {"ok": True, "proven": proven}

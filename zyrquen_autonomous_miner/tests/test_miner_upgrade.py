@@ -1005,3 +1005,24 @@ def test_corpus_queue_skips_done(tmp_path):
     result = corpus_queue(["click", "httpx", "flask"], registry)
     assert result["queue"] == ["httpx", "flask"]
     assert result["done"] == 1
+
+def test_prove_synthetic_repo_file_relative_import(tmp_path):
+    from zyrquen_autonomous_miner.verified_repair import (
+        prove_synthetic_repo_file)
+    repo = tmp_path / "repo"
+    (repo / "src" / "pkg").mkdir(parents=True)
+    (repo / "tests").mkdir()
+    (repo / "src" / "pkg" / "__init__.py").write_text("")
+    (repo / "src" / "pkg" / "util.py").write_text(
+        "def double(x):\n    return x + x\n", encoding="utf-8")
+    (repo / "src" / "pkg" / "core.py").write_text(
+        "from .util import double\n\n"
+        "def compute(x):\n    return double(x) + 1\n",
+        encoding="utf-8")
+    (repo / "tests" / "test_core.py").write_text(
+        "from pkg.core import compute\n\n"
+        "def test_compute():\n    assert compute(2) == 5\n",
+        encoding="utf-8")
+    result = prove_synthetic_repo_file(
+        repo, "src/pkg/core.py", "tests/test_core.py")
+    assert result["ok"] and result["proven"]
