@@ -8,6 +8,7 @@ import re
 import subprocess
 import tarfile
 import tempfile
+import traceback
 from pathlib import Path
 
 from .git_discovery import SOURCE_EXTENSIONS, git
@@ -188,8 +189,15 @@ def run_mining(repo, image, output_dir, max_commits=200, timeout=600, commit=Non
             results.append({"commit": candidate["commit"], "verdict": report["verdict"],
                             "report": str(report_path), "reasons": report["reasons"]})
         except (MiningError, SandboxBlocked, OSError, ValueError) as exc:
-            results.append({"commit": candidate["commit"], "verdict": "BLOCKED",
-                            "error": f"{type(exc).__name__}: {exc}"})
+            results.append({
+                "commit": candidate["commit"],
+                "verdict": "BLOCKED",
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+                "errno": getattr(exc, "errno", None),
+                "filename": getattr(exc, "filename", None),
+                "traceback": traceback.format_exc(),
+            })
         if commit:
             break
     summary = {
