@@ -4,12 +4,13 @@
   "repository": "maewhyxng2-prog/zyrquen-platform",
   "branch": "feat/android-terminal-workbench-20261224",
   "base_commit": "cff7298a0caa4834230ba91745d7305988667842",
-  "head_commit_before_manifest": "a38c85dc5ae37295b05f13131261b181f08d570c",
+  "head_commit_before_manifest": "70c0744349e60d8f1ea734518f99b43efcb09439",
   "scope": [
     "Android five-item bottom navigation",
     "Terminal Workbench screen",
     "Registered Tool Center capability execution",
-    "Terminal and navigation regression tests"
+    "Terminal and navigation regression tests",
+    "Chat-driven Terminal Agent mode using existing Intelligence Workflow and Tool Center"
   ],
   "files": [
     {
@@ -53,6 +54,18 @@
       "git_blob_sha": "d26c8f246389a3155762007e87dc4106c60bfebc",
       "sha256": "NOT_COMPUTED",
       "bytes_utf8_estimate": 162563
+    },
+    {
+      "path": "src/components/WorkspaceView.tsx",
+      "git_blob_sha": "e56ef8eb0c0a2ac852ee6e8c27a1b5a7ec676606",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 90672
+    },
+    {
+      "path": "src/test/chat_first_ui.test.tsx",
+      "git_blob_sha": "24292aec67054960094f893cb583aa996b01f33e",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 23474
     }
   ],
   "verification": {
@@ -62,7 +75,7 @@
     "typecheck": "NOT RUN",
     "lint": "NOT RUN",
     "build": "NOT RUN",
-    "reason": "No workflow run was available for this branch and no local repository runtime was available in this session."
+    "reason": "Source files were read back from GitHub. No workflow run or local repository runtime was available to execute tests, typecheck, lint, or build."
   },
   "safety": {
     "arbitrary_shell": false,
@@ -77,7 +90,11 @@
     "backend_permissions_preserved": true,
     "main_modified_by_this_milestone": false,
     "merged": false,
-    "deployed": false
+    "deployed": false,
+    "chat_routes_to_existing_workflow_engine": true,
+    "workflow_uses_registered_tool_center": true,
+    "mutating_actions_require_approval": true,
+    "backend_core_modified": false
   },
   "recovery": "Use base_commit as the exact baseline. Re-read branch files and compare Git blob SHAs before restoring. SHA-256 values were not computed in this session; Git blob SHA values above are not SHA-256."
 }
