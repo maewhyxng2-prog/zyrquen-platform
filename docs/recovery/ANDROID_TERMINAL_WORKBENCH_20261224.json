@@ -4,13 +4,15 @@
   "repository": "maewhyxng2-prog/zyrquen-platform",
   "branch": "feat/android-terminal-workbench-20261224",
   "base_commit": "cff7298a0caa4834230ba91745d7305988667842",
-  "head_commit_before_manifest": "8ed60af1c1b6e4b54fe87b9fe2343bd58f817abb",
+  "head_commit_before_manifest": "348a396b37db5108b245ed7ea44a39e4a0501c44",
   "scope": [
     "Android five-item bottom navigation",
     "Terminal Workbench screen",
     "Registered Tool Center capability execution",
     "Terminal and navigation regression tests",
-    "Chat-driven Terminal Agent mode using existing Intelligence Workflow and Tool Center"
+    "Chat-driven Terminal Agent mode using existing Intelligence Workflow and Tool Center",
+    "Repair mode now defaults to repository root and rejects ambiguous non-repository paths before submission",
+    "Branch-scoped GitHub Actions CI workflow configured for npm ci, typecheck, lint, unit tests, and production build"
   ],
   "files": [
     {
@@ -57,15 +59,21 @@
     },
     {
       "path": "src/components/WorkspaceView.tsx",
-      "git_blob_sha": "e56ef8eb0c0a2ac852ee6e8c27a1b5a7ec676606",
+      "git_blob_sha": "af11e173a30d471fb84b947f5b58519d8237e983",
       "sha256": "NOT_COMPUTED",
-      "bytes_utf8_estimate": 90672
+      "bytes_utf8_estimate": 91347
     },
     {
       "path": "src/test/chat_first_ui.test.tsx",
-      "git_blob_sha": "571cd98830a8a8da9ee7d0f697a9400007f61e98",
+      "git_blob_sha": "200e325a00915677c13f2c3fe6e840e2545f8653",
       "sha256": "NOT_COMPUTED",
-      "bytes_utf8_estimate": 23822
+      "bytes_utf8_estimate": 25226
+    },
+    {
+      "path": ".github/workflows/terminal-agent-ci.yml",
+      "git_blob_sha": "ea8260ebd2d83de287958174d5c54dc73c18845c",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 830
     }
   ],
   "verification": {
@@ -75,7 +83,8 @@
     "typecheck": "NOT RUN",
     "lint": "NOT RUN",
     "build": "NOT RUN",
-    "reason": "Source files were read back from GitHub. No workflow run or local repository runtime was available to execute tests, typecheck, lint, or build."
+    "reason": "GitHub Actions workflow is present on the feature branch, but no run is associated with the latest pushed commit. No local runtime was available; test/typecheck/lint/build remain NOT RUN.",
+    "ci_workflow": "CONFIGURED_NOT_TRIGGERED"
   },
   "safety": {
     "arbitrary_shell": false,
@@ -94,7 +103,10 @@
     "chat_routes_to_existing_workflow_engine": true,
     "workflow_uses_registered_tool_center": true,
     "mutating_actions_require_approval": true,
-    "backend_core_modified": false
+    "backend_core_modified": false,
+    "repo_repair_uses_isolated_workspace": true,
+    "repo_mutation_requires_approval_gate": true,
+    "training_or_checkpoint_modified": false
   },
   "recovery": "Use base_commit as the exact baseline. Re-read branch files and compare Git blob SHAs before restoring. SHA-256 values were not computed in this session; Git blob SHA values above are not SHA-256."
 }
