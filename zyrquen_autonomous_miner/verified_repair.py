@@ -996,6 +996,8 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                 cmd,
                 capture_output=True, text=True,
                 timeout=timeout, env=env, cwd=work)
+            if result.returncode == 5:
+                return None
             return result.returncode == 0
         if not run_tests():
             return {"ok": False, "reason": "original_tests_fail",
@@ -1004,8 +1006,11 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
             (work / source_rel).write_text(
                 item["mutated_source"], encoding="utf-8")
             try:
-                caught = not run_tests(
+                outcome = run_tests(
                     keyword=item["function"].lstrip("_") or None)
+                if outcome is None:
+                    outcome = run_tests()
+                caught = outcome is False
             except subprocess.TimeoutExpired:
                 caught = False
             if caught:
