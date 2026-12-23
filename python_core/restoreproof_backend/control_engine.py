@@ -304,10 +304,11 @@ def _confine_path(candidate: Path, allowed_root: Optional[Path]) -> Path:
     root_abs = os.path.abspath(allowed_root)
     candidate_abs = os.path.abspath(candidate)
     rel = os.path.relpath(candidate_abs, root_abs)
+    if rel == ".." or rel.startswith(".." + os.sep):
+        raise ValueError(f"Path outside allowed backup workspace: {candidate}")
     normalized = os.path.normpath(os.path.join(root_abs, rel))
-    if not normalized.startswith(root_abs + os.sep):
-        if normalized != root_abs:
-            raise ValueError(f"Path outside allowed backup workspace: {candidate}")
+    if not normalized.startswith(root_abs):
+        raise ValueError(f"Path outside allowed backup workspace: {candidate}")
     root_resolved = allowed_root.resolve()
     resolved = Path(normalized).resolve()
     if resolved != root_resolved:
@@ -428,12 +429,16 @@ def register_backup_source(
     allowed_root: Optional[Path] = None,
 ) -> BackupSource:
     p = _confine_path(Path(uri), allowed_root)
-    if allowed_root is not None:
-        _root_abs = os.path.abspath(allowed_root)
-        _p_abs = os.path.abspath(p)
-        if _p_abs != _root_abs:
-            if not _p_abs.startswith(_root_abs + os.sep):
-                raise ValueError(f"Path outside allowed backup workspace: {uri}")
+    if allowed_root is None:
+        raise ValueError("allowed_root is required for backup path confinement")
+    _root_abs = os.path.abspath(allowed_root)
+    _rel = os.path.relpath(os.path.abspath(p), _root_abs)
+    if _rel == ".." or _rel.startswith(".." + os.sep):
+        raise ValueError(f"Path outside allowed backup workspace: {uri}")
+    _fullpath = os.path.normpath(os.path.join(_root_abs, _rel))
+    if not _fullpath.startswith(_root_abs):
+        raise ValueError(f"Path outside allowed backup workspace: {uri}")
+    p = Path(_fullpath)
     if p.exists() and p.is_file():
         sha = compute_sha256(p)
         size_b = p.stat().st_size
