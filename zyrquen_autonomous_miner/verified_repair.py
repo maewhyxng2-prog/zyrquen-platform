@@ -795,3 +795,26 @@ def call_miner_tool(name, args=None):
             workers=args.get("workers", 3),
             timeout=args.get("timeout_seconds", 60))}
     return {"ok": False, "error": f"unknown_tool:{name}"}
+
+def classify_proof(fail_before, pass_after, regressions):
+    if regressions:
+        return "REGRESSION"
+    if fail_before and pass_after:
+        return "VERIFIED_REPAIR"
+    if not fail_before:
+        return "UNVERIFIED_NO_FAIL_BEFORE"
+    return "UNVERIFIED_STILL_FAILING"
+
+def flaky_consensus(results):
+    if not results:
+        return "NO_EVIDENCE"
+    passes = sum(1 for r in results if r)
+    if passes == len(results):
+        return "STABLE_PASS"
+    if passes == 0:
+        return "STABLE_FAIL"
+    return "FLAKY"
+
+def early_exit_order(test_ids, historically_failing=None):
+    failing = set(historically_failing or [])
+    return sorted(test_ids, key=lambda t: t not in failing)

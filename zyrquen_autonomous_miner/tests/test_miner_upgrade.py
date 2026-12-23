@@ -865,3 +865,38 @@ def test_filter_500(path, kept_expected):
     from zyrquen_autonomous_miner.repair_pairs import filter_pairs
     kept, _ = filter_pairs([_row(path, 'x = 1\n', 'x = 2\n', 'p500')])
     assert len(kept) == kept_expected
+
+def test_classify_proof_regression_gate():
+    from zyrquen_autonomous_miner.verified_repair import classify_proof
+    assert classify_proof(True, True, []) == "VERIFIED_REPAIR"
+    assert classify_proof(True, True, ["test_x"]) == "REGRESSION"
+    assert classify_proof(False, True, []) == \
+        "UNVERIFIED_NO_FAIL_BEFORE"
+    assert classify_proof(True, False, []) == \
+        "UNVERIFIED_STILL_FAILING"
+
+def test_flaky_consensus():
+    from zyrquen_autonomous_miner.verified_repair import (
+        flaky_consensus)
+    assert flaky_consensus([True, True]) == "STABLE_PASS"
+    assert flaky_consensus([False, False]) == "STABLE_FAIL"
+    assert flaky_consensus([True, False]) == "FLAKY"
+    assert flaky_consensus([]) == "NO_EVIDENCE"
+
+def test_early_exit_order_failing_first():
+    from zyrquen_autonomous_miner.verified_repair import (
+        early_exit_order)
+    order = early_exit_order(["t1", "t2", "t3"], ["t3"])
+    assert order[0] == "t3"
+
+def test_proof_chain_tamper_evident():
+    from zyrquen_autonomous_miner.repair_pairs import (
+        proof_chain, verify_proof_chain)
+    rows = [{"commit": "a", "before_sha256": "1",
+             "after_sha256": "2"},
+            {"commit": "b", "before_sha256": "3",
+             "after_sha256": "4"}]
+    chain = proof_chain(rows)
+    assert verify_proof_chain(rows, chain)
+    rows[0]["after_sha256"] = "tampered"
+    assert not verify_proof_chain(rows, chain)

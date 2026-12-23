@@ -376,3 +376,35 @@ def dataset_card(rows, source_repo):
         "- Miner: ZYRQUEN Autonomous Miner V2",
     ]
     return "\n".join(lines) + "\n"
+
+def proof_certificate(row, previous_hash="GENESIS"):
+    payload = "|".join([
+        previous_hash,
+        row.get("commit", ""),
+        row.get("before_sha256", ""),
+        row.get("after_sha256", ""),
+        row.get("proof", "FAIL_BEFORE -> PASS_AFTER"),
+    ])
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+def proof_chain(rows):
+    chain, previous = [], "GENESIS"
+    for row in rows:
+        cert = proof_certificate(row, previous)
+        chain.append({"commit": row.get("commit"),
+                      "certificate": cert,
+                      "previous": previous})
+        previous = cert
+    return chain
+
+def verify_proof_chain(rows, chain):
+    if len(rows) != len(chain):
+        return False
+    previous = "GENESIS"
+    for row, entry in zip(rows, chain):
+        if entry["previous"] != previous:
+            return False
+        if entry["certificate"] != proof_certificate(row, previous):
+            return False
+        previous = entry["certificate"]
+    return True
