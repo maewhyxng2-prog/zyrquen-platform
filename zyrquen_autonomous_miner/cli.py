@@ -38,6 +38,9 @@ def main():
     mine_cmd.add_argument("--workers", type=int, default=3)
     mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
 
+    audit = sub.add_parser("audit")
+    audit.add_argument("--evidence", nargs="+", required=True)
+
     bench = sub.add_parser("benchmark")
     bench.add_argument("--evidence", nargs="+", required=True)
     bench.add_argument("--output", required=True)
@@ -109,6 +112,18 @@ def main():
                             workers=args.workers,
                             limit=args.limit)
         print(json.dumps(summary, indent=2))
+
+    elif args.command == "audit":
+        from .verified_repair import audit_evidence
+        all_ok = True
+        for d in args.evidence:
+            result = audit_evidence(d)
+            all_ok = all_ok and result["ok"]
+            print("[AUDIT]", d, "OK" if result["ok"] else "FAIL",
+                  result["recount"],
+                  "pairs", result["dataset_pairs"],
+                  result["problems"])
+        raise SystemExit(0 if all_ok else 1)
 
     elif args.command == "benchmark":
         from .verified_repair import benchmark_evidence

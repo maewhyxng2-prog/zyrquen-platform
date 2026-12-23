@@ -633,3 +633,49 @@ def benchmark_evidence(evidence_dirs):
         })
     return {"miner": "ZYRQUEN Autonomous Miner V2",
             "size": miner_size(), "runs": rows}
+
+def audit_evidence(evidence_dir):
+    import hashlib
+    import json
+    d = Path(evidence_dir)
+    problems = []
+    manifest = json.loads((d / "manifest.json").read_text(
+        encoding="utf-8"))
+    for name, entry in manifest["files"].items():
+        path = d / name
+        if not path.exists():
+            problems.append(f"missing {name}")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() \
+                != entry["sha256"]:
+            problems.append(f"tampered {name}")
+    summary = json.loads((d / "summary.json").read_text(
+        encoding="utf-8"))
+    verification = [json.loads(line) for line in
+                    (d / "verification.jsonl").read_text(
+                        encoding="utf-8").splitlines() if line.strip()]
+    recount = {}
+    for row in verification:
+        recount[row["status"]] = recount.get(row["status"], 0) + 1
+    if recount != summary["verification_counts"]:
+        problems.append(
+            f"count mismatch {recount} vs "
+            f"{summary['verification_counts']}")
+    verified_commits = {r["commit"] for r in verification
+                        if r["status"] == "VERIFIED_REPAIR"}
+    for row in verification:
+        if row["status"] == "VERIFIED_REPAIR" and \
+                "FAIL_BEFORE" not in str(row):
+            problems.append(f"no fail-before proof {row['commit']}")
+    dataset = [json.loads(line) for line in
+               (d / "verified_dataset.jsonl").read_text(
+                   encoding="utf-8").splitlines() if line.strip()]
+    if len(dataset) != summary["verified_pair_count"]:
+        problems.append("dataset count mismatch")
+    for row in dataset:
+        commit = row.get("commit") or row.get("fix_commit")
+        if commit and commit not in verified_commits:
+            problems.append(f"dataset pair not verified {commit}")
+    return {"evidence": str(d), "ok": not problems,
+            "problems": problems,
+            "recount": recount,
+            "dataset_pairs": len(dataset)}

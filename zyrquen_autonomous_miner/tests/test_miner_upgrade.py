@@ -318,3 +318,25 @@ def test_benchmark_evidence_math(tmp_path):
     assert run["proof_rate_pct"] == 66.7
     assert run["verified_per_minute"] == 4.46
     assert report["size"]["total_lines"] > 0
+
+def test_audit_catches_tampering(tmp_path):
+    import json
+    from zyrquen_autonomous_miner.verified_repair import (
+        audit_evidence, write_manifest)
+    d = tmp_path / "ev"
+    d.mkdir()
+    (d / "summary.json").write_text(json.dumps({
+        "verification_counts": {"VERIFIED_REPAIR": 1},
+        "verified_pair_count": 1}), encoding="utf-8")
+    (d / "verification.jsonl").write_text(json.dumps({
+        "commit": "abc", "status": "VERIFIED_REPAIR",
+        "proof": "FAIL_BEFORE -> PASS_AFTER"}) + "\n",
+        encoding="utf-8")
+    (d / "verified_dataset.jsonl").write_text(
+        json.dumps({"commit": "abc"}) + "\n", encoding="utf-8")
+    write_manifest(d)
+    assert audit_evidence(d)["ok"]
+    (d / "verified_dataset.jsonl").write_text(
+        json.dumps({"commit": "fake"}) + "\n", encoding="utf-8")
+    result = audit_evidence(d)
+    assert not result["ok"] and result["problems"]
