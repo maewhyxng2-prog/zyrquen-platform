@@ -1,0 +1,82 @@
+{
+  "miner": "ZYRQUEN Autonomous Miner V2",
+  "size": {
+    "files": {
+      "__init__.py": {
+        "lines": 3,
+        "bytes": 63,
+        "functions": 0
+      },
+      "cli.py": {
+        "lines": 192,
+        "bytes": 7779,
+        "functions": 1
+      },
+      "evidence.py": {
+        "lines": 62,
+        "bytes": 1653,
+        "functions": 4
+      },
+      "git_discovery.py": {
+        "lines": 223,
+        "bytes": 7746,
+        "functions": 10
+      },
+      "models.py": {
+        "lines": 36,
+        "bytes": 929,
+        "functions": 2
+      },
+      "patch_validation.py": {
+        "lines": 133,
+        "bytes": 4875,
+        "functions": 3
+      },
+      "repair_pairs.py": {
+        "lines": 335,
+        "bytes": 11934,
+        "functions": 17
+      },
+      "sandbox_preflight.py": {
+        "lines": 49,
+        "bytes": 1394,
+        "functions": 1
+      },
+      "scheduler.py": {
+        "lines": 30,
+        "bytes": 877,
+        "functions": 1
+      },
+      "test_execution.py": {
+        "lines": 139,
+        "bytes": 5479,
+        "functions": 5
+      },
+      "verified_repair.py": {
+        "lines": 635,
+        "bytes": 25593,
+        "functions": 22
+      }
+    },
+    "total_lines": 1837,
+    "total_bytes": 68322,
+    "total_functions": 66,
+    "test_functions": 56
+  },
+  "runs": [
+    {
+      "evidence": "evidence/miner-click-v2-final",
+      "repo": "click",
+      "max_commits": 500,
+      "candidates": 30,
+      "verified_repairs": 20,
+      "verified_pairs": 22,
+      "proof_rate_pct": 66.7,
+      "elapsed_sec": 269.2,
+      "verified_per_minute": 4.46,
+      "unverified": 8,
+      "env_blocked": 1,
+      "flaky": 1
+    }
+  ]
+}

@@ -6,6 +6,8 @@ from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
 from .sandbox_preflight import inspect_sandbox_runtimes
+from .repair_pairs import filter_pairs
+from .verified_repair import mine_many, mine_repo, verify_fix_pairs
 
 
 def main():
@@ -18,12 +20,53 @@ def main():
     scan.add_argument("--repo", required=True)
     scan.add_argument("--output", required=True)
     scan.add_argument("--max-commits", type=int, default=100)
+    scan.add_argument("--fix-only", action="store_true")
 
     extract = sub.add_parser("extract-pairs")
     extract.add_argument("--repo", required=True)
     extract.add_argument("--output", required=True)
     extract.add_argument("--max-commits", type=int, default=100)
     extract.add_argument("--max-file-bytes", type=int, default=262144)
+    extract.add_argument("--fix-only", action="store_true")
+    extract.add_argument("--filtered", action="store_true")
+
+    mine_cmd = sub.add_parser("mine")
+    mine_cmd.add_argument("--repo", required=True)
+    mine_cmd.add_argument("--output-dir", required=True)
+    mine_cmd.add_argument("--max-commits", type=int, default=500)
+    mine_cmd.add_argument("--limit", type=int, default=None)
+    mine_cmd.add_argument("--workers", type=int, default=3)
+    mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
+
+    synth = sub.add_parser("synthetic-mine")
+    synth.add_argument("--repo", required=True)
+    synth.add_argument("--output-dir", required=True)
+    synth.add_argument("--limit-files", type=int, default=20)
+
+    audit = sub.add_parser("audit")
+    audit.add_argument("--evidence", nargs="+", required=True)
+
+    bench = sub.add_parser("benchmark")
+    bench.add_argument("--evidence", nargs="+", required=True)
+    bench.add_argument("--output", required=True)
+
+    deep = sub.add_parser("deep-trace")
+    deep.add_argument("--repo", required=True)
+    deep.add_argument("--verification", required=True)
+    deep.add_argument("--output", required=True)
+
+    many = sub.add_parser("mine-many")
+    many.add_argument("--repos", nargs="+", required=True)
+    many.add_argument("--output-root", required=True)
+    many.add_argument("--max-commits", type=int, default=500)
+    many.add_argument("--timeout-seconds", type=int, default=60)
+
+    verify = sub.add_parser("verify-repairs")
+    verify.add_argument("--repo", required=True)
+    verify.add_argument("--output", required=True)
+    verify.add_argument("--max-commits", type=int, default=500)
+    verify.add_argument("--limit", type=int, default=None)
+    verify.add_argument("--timeout-seconds", type=int, default=180)
 
     validate = sub.add_parser("validate-pairs")
     validate.add_argument("--input", required=True)
@@ -38,7 +81,8 @@ def main():
     args = parser.parse_args()
 
     if args.command == "discover":
-        candidates = discover(args.repo, args.max_commits)
+        candidates = discover(args.repo, args.max_commits,
+                              fix_only=args.fix_only)
         write_jsonl(candidates, args.output)
         print(json.dumps({
             "status": "DISCOVERY_COMPLETE",
@@ -52,13 +96,100 @@ def main():
             args.repo,
             max_commits=args.max_commits,
             max_file_bytes=args.max_file_bytes,
+            fix_only=args.fix_only,
         )
+        if args.filtered:
+            rows, filter_counts = filter_pairs(rows)
+            counts["filter"] = filter_counts
         output = write_pairs_jsonl(rows, args.output)
         print(json.dumps({
             "status": "EXTRACTION_COMPLETE",
             "pair_count": len(rows),
             "initial_pair_status": "UNVERIFIED",
             "counts": counts,
+            "output": str(output.resolve()),
+        }, indent=2))
+
+    elif args.command == "mine":
+        summary = mine_repo(args.repo, args.output_dir,
+                            max_commits=args.max_commits,
+                            timeout=args.timeout_seconds,
+                            workers=args.workers,
+                            limit=args.limit)
+        print(json.dumps(summary, indent=2))
+
+    elif args.command == "synthetic-mine":
+        from .verified_repair import synthetic_mine
+        print(json.dumps(synthetic_mine(
+            args.repo, args.output_dir,
+            limit_files=args.limit_files), indent=2))
+
+    elif args.command == "audit":
+        from .verified_repair import audit_evidence
+        all_ok = True
+        for d in args.evidence:
+            result = audit_evidence(d)
+            all_ok = all_ok and result["ok"]
+            print("[AUDIT]", d, "OK" if result["ok"] else "FAIL",
+                  result["recount"],
+                  "pairs", result["dataset_pairs"],
+                  result["problems"])
+        raise SystemExit(0 if all_ok else 1)
+
+    elif args.command == "benchmark":
+        from .verified_repair import benchmark_evidence
+        report = benchmark_evidence(args.evidence)
+        Path(args.output).write_text(
+            json.dumps(report, indent=2), encoding="utf-8")
+        size = report["size"]
+        print("[SIZE] lines", size["total_lines"],
+              "bytes", size["total_bytes"],
+              "functions", size["total_functions"],
+              "test_functions", size["test_functions"])
+        for r in report["runs"]:
+            print("[BENCH]", r["repo"],
+                  "proof_rate", str(r["proof_rate_pct"]) + "%",
+                  "verified", r["verified_repairs"],
+                  "pairs", r["verified_pairs"],
+                  "per_min", r["verified_per_minute"])
+
+    elif args.command == "deep-trace":
+        from .git_discovery import deep_trace
+        rows = [json.loads(line) for line in
+                Path(args.verification).read_text(
+                    encoding="utf-8").splitlines() if line.strip()]
+        fixes = [r["commit"] for r in rows
+                 if r.get("status") == "VERIFIED_REPAIR"]
+        traces = deep_trace(args.repo, fixes)
+        Path(args.output).write_text(
+            json.dumps(traces, indent=2), encoding="utf-8")
+        for t in traces:
+            print("[DEEP]", t["fix_commit"][:8], "born in",
+                  [(b["commit"][:8], b["blamed_lines"])
+                   for b in t["bug_introducing"][:3]])
+        print("[DEEP] traced", len(traces), "verified repairs")
+
+    elif args.command == "mine-many":
+        summaries = mine_many(args.repos, args.output_root,
+                              max_commits=args.max_commits,
+                              timeout=args.timeout_seconds)
+        print(json.dumps(summaries, indent=2))
+
+    elif args.command == "verify-repairs":
+        results = verify_fix_pairs(
+            args.repo, max_commits=args.max_commits,
+            limit=args.limit, timeout=args.timeout_seconds)
+        output = Path(args.output)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("w", encoding="utf-8") as handle:
+            for row in results:
+                handle.write(json.dumps(
+                    row, ensure_ascii=False, sort_keys=True) + "\n")
+        from collections import Counter
+        print(json.dumps({
+            "status": "REPAIR_VERIFICATION_COMPLETE",
+            "verification_level": "FAIL_BEFORE_TO_PASS_AFTER",
+            "counts": dict(Counter(r["status"] for r in results)),
             "output": str(output.resolve()),
         }, indent=2))
 
