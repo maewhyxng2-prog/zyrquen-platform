@@ -1,11 +1,11 @@
-from zyrquen_autonomous_miner.git_discovery import fix_score
+from zyrquen_autonomous_miner.git_discovery import score_subject
 from zyrquen_autonomous_miner.pair_filter import filter_pairs
 
-def test_fix_score_prefers_real_fixes():
-    assert fix_score("Fix name clash after normalization", ["src/click/core.py"]) >= 3
-    assert fix_score("Fix docs and changelog", ["docs/index.md"]) < 3
-    assert fix_score("fix cov", [".【entity-github¦canonical_name=GitHub】/workflows/ci.yml"]) < 3
-    assert fix_score("Add new feature", ["src/click/core.py"]) < 3
+def test_score_subject_prefers_real_fixes():
+    assert score_subject("Fix name clash after normalization", ["src/click/core.py"]) >= 3
+    assert score_subject("Fix docs and changelog", ["docs/index.md"]) < 3
+    assert score_subject("fix cov", [".【entity-github¦canonical_name=GitHub】/workflows/ci.yml"]) < 3
+    assert score_subject("Add new feature", ["src/click/core.py"]) < 3
 
 def _row(path, before, after, pair_id):
     return {"path": path, "before": before, "after": after,
