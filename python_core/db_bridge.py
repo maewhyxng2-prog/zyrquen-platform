@@ -2875,7 +2875,9 @@ def main() -> None:
     req = json.loads(raw)
     action = req.get("action", "")
     payload = req.get("payload", {})
-    print(json.dumps(handle_action(action, payload)))  # codeql[py/clear-text-logging-sensitive-data] stdout is the IPC response channel to the parent server process, not a log
+    # stdout is the IPC response channel to the parent server process, not a log
+    # codeql[py/clear-text-logging-sensitive-data]
+    print(json.dumps(handle_action(action, payload)))
 
 
 if __name__ == "__main__":

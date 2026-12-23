@@ -7315,7 +7315,9 @@ def main() -> None:
 
     cmd = str(req.get("cmd", ""))
     payload = req.get("payload", {})
-    print(json.dumps(dispatch_command(cmd, payload)))  # codeql[py/clear-text-logging-sensitive-data] stdout is the IPC response channel to the parent server process, not a log
+    # stdout is the IPC response channel to the parent server process, not a log
+    # codeql[py/clear-text-logging-sensitive-data]
+    print(json.dumps(dispatch_command(cmd, payload)))
 
 
 if __name__ == "__main__":

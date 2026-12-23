@@ -364,7 +364,9 @@ def main() -> int:
         dry_run=bool(args.dry_run),
         record_db=not args.no_record_db,
     )
-    print(json.dumps(res, indent=2, ensure_ascii=False))  # codeql[py/clear-text-logging-sensitive-data] CLI result printed for the operator who ran the training
+    # CLI result printed for the operator who ran the training
+    # codeql[py/clear-text-logging-sensitive-data]
+    print(json.dumps(res, indent=2, ensure_ascii=False))
     return 0 if res.get("status") in {"READY", "TRAINED"} else 2
 
 

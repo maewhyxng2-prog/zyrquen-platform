@@ -62,7 +62,7 @@ def run() -> int:
 
     if not db_value or not secret:
         output["overall_status"] = "BLOCKED"
-        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))  # codeql[py/clear-text-logging-sensitive-data] output contains a secret fingerprint only, not the secret
+        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
         return 3
 
     db_path = Path(db_value).expanduser().resolve(strict=False)
@@ -83,7 +83,7 @@ def run() -> int:
     if not api_url or not token:
         output["overall_status"] = "BLOCKED"
         output["reason"] = "Set ZYRQUEN_API_BASE_URL and ZYRQUEN_ADMIN_BEARER_TOKEN in the runner environment."
-        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))  # codeql[py/clear-text-logging-sensitive-data] output contains a secret fingerprint only, not the secret
+        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
         return 3
 
     try:
@@ -91,7 +91,7 @@ def run() -> int:
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
         output["overall_status"] = "BLOCKED"
         output["api_error"] = type(exc).__name__
-        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))  # codeql[py/clear-text-logging-sensitive-data] output contains a secret fingerprint only, not the secret
+        print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
         return 3
 
     api_process = api.get("api_process") if isinstance(api.get("api_process"), dict) else {}
@@ -123,7 +123,9 @@ def run() -> int:
         "workflow_contract": api_process.get("workflow_contract"),
     }
     output["overall_status"] = "PASS" if all(checks.values()) else "BLOCKED"
-    print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))  # codeql[py/clear-text-logging-sensitive-data] output contains a secret fingerprint only, not the secret
+    # output contains a secret fingerprint only, not the secret
+    # codeql[py/clear-text-logging-sensitive-data]
+    print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if output["overall_status"] == "PASS" else 3
 
 
