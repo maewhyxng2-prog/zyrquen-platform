@@ -194,6 +194,8 @@ def main():
     ap.add_argument("--learning-rate", type=float, default=1e-5)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--checkpoint-every-steps", type=int, default=500, help="Atomic mid-epoch recovery interval; 0 disables step snapshots")
+    ap.add_argument("--backup-dir", default=None, help="Optional mounted Drive recovery directory; each snapshot is copied and SHA-verified")
+    ap.add_argument("--run-id", default=None, help="Unique recovery run label; defaults to UTC timestamp")
     args = ap.parse_args()
 
     train_path = Path(args.train).resolve()
@@ -244,7 +246,12 @@ def main():
         raise ValueError("Checkpoint parameter count mismatch")
     preflight_backward(model, train_rows[0], device, args.max_seq_len)
     print(json.dumps({"status": "GPU_RESUME_PREFLIGHT_PASSED", "parameter_count": params, "base_checkpoint_sha256": base_checkpoint_sha, "optimizer_step": False}), flush=True)
-    from python_core.zyrquen_800m.checkpoint_io import atomic_torch_save, atomic_write_json
+    from python_core.zyrquen_800m.checkpoint_io import atomic_copy_verified, atomic_torch_save, atomic_write_json
+    import time
+    run_id = args.run_id or time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    backup_run_dir = Path(args.backup_dir).resolve() / run_id if args.backup_dir else None
+    if backup_run_dir:
+        backup_run_dir.mkdir(parents=True, exist_ok=True)
 
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
     optimizer.load_state_dict(base["optimizer_state_dict"])
@@ -348,12 +355,22 @@ def main():
                     optimizer_steps=optimizer_steps, resume_path=resume_path,
                 )
                 saved = atomic_torch_save(payload, checkpoint_path)
+                drive_backup = None
+                if backup_run_dir:
+                    snapshot_name = f"zyrquen_800m_epoch_{epoch_index + 1:04d}_step_{optimizer_steps:08d}.pt"
+                    drive_backup = atomic_copy_verified(checkpoint_path, backup_run_dir / snapshot_name)
                 atomic_write_json({
                     "status":"CHECKPOINT_SAVED", "kind":"MID_EPOCH",
                     "epoch_index":epoch_index, "next_row_cursor":next_cursor,
                     "optimizer_steps":optimizer_steps, "checkpoint":saved,
+                    "drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},
                     "train_sha256":train_sha, "validation_sha256":validation_sha,
                 }, out_dir / "recovery_manifest.json")
+                if backup_run_dir:
+                    atomic_write_json({"status":"BACKED_UP_VERIFIED","run_id":run_id,
+                                       "snapshot":drive_backup,"epoch_index":epoch_index,
+                                       "next_row_cursor":next_cursor,"optimizer_steps":optimizer_steps},
+                                      backup_run_dir / "recovery_manifest.json")
                 print(json.dumps({"status":"MID_EPOCH_CHECKPOINT_SAVED", **saved,
                                   "epoch_index":epoch_index,"next_row_cursor":next_cursor,
                                   "optimizer_steps":optimizer_steps}), flush=True)
@@ -374,6 +391,10 @@ def main():
             optimizer_steps=optimizer_steps, resume_path=resume_path,
         )
         saved = atomic_torch_save(payload, checkpoint_path)
+        drive_backup = None
+        if backup_run_dir:
+            snapshot_name = f"zyrquen_800m_epoch_{final_epoch:04d}_final.pt"
+            drive_backup = atomic_copy_verified(checkpoint_path, backup_run_dir / snapshot_name)
         report = {
             "format":"zyrquen.800m.real_training_report.v1",
             "status":"TRAINED", "training_executed":True,
@@ -390,16 +411,17 @@ def main():
             "completed_epoch":final_epoch, "checkpoint":saved["path"],
             "checkpoint_sha256":saved["sha256"], "checkpoint_size_bytes":saved["size_bytes"],
             "optimizer_steps":optimizer_steps, "checkpoint_interval_steps":args.checkpoint_every_steps,
+            "drive_backup":drive_backup or {"status":"NOT_CONFIGURED"}, "recovery_run_id":run_id,
             "history":history, "unseen_evaluation":"NOT_RUN_NO_UNSEEN_SPLIT",
         }
         atomic_write_json(report, report_path)
         atomic_write_json({
             "status":"EPOCH_CHECKPOINT_SAVED","completed_epoch":final_epoch,
-            "checkpoint":saved,"report_path":str(report_path),
+            "checkpoint":saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},"report_path":str(report_path),
             "report_sha256":__import__("hashlib").sha256(report_path.read_bytes()).hexdigest(),
             "train_sha256":train_sha,"validation_sha256":validation_sha,
         }, out_dir / "recovery_manifest.json")
-        print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"completed_epoch":final_epoch}),flush=True)
+        print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},"completed_epoch":final_epoch}),flush=True)
         resume_state = None
         start_cursor = 0
         resumed_loss_sum = 0.0
