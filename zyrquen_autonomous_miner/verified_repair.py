@@ -940,3 +940,30 @@ def prove_synthetic_fast(source, test_source,
                 "status": "VERIFIED_REPAIR",
             })
     return {"ok": True, "proven": proven}
+
+def scale_plan(target_pairs=500000, step=100000,
+               pairs_per_function=2, pairs_per_minute=100,
+               functions_per_repo=300):
+    milestones = []
+    done = 0
+    while done < target_pairs:
+        done = min(target_pairs, done + step)
+        milestones.append({
+            "milestone_pairs": done,
+            "functions_needed": done // pairs_per_function,
+            "repos_needed": -(-done // pairs_per_function
+                              // functions_per_repo),
+            "hours_at_rate": round(done / pairs_per_minute / 60, 1),
+        })
+    return milestones
+
+def corpus_queue(repos, registry_path):
+    import json
+    registry = {}
+    path = Path(registry_path)
+    if path.exists():
+        registry = json.loads(path.read_text(encoding="utf-8"))
+    queue = [r for r in repos
+             if registry.get(r, {}).get("status") != "done"]
+    return {"queue": queue, "done": len(repos) - len(queue),
+            "total": len(repos)}

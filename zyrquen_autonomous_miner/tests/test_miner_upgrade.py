@@ -987,3 +987,21 @@ def test_prove_synthetic_fast_matches():
             "    assert b(1) == 0\n")
     result = prove_synthetic_fast(source, test)
     assert result["ok"] and len(result["proven"]) == 4
+
+def test_scale_plan_steps_100k():
+    from zyrquen_autonomous_miner.verified_repair import scale_plan
+    plan = scale_plan()
+    assert [m["milestone_pairs"] for m in plan] == [
+        100000, 200000, 300000, 400000, 500000]
+    assert plan[0]["functions_needed"] == 50000
+    assert plan[-1]["repos_needed"] > plan[0]["repos_needed"]
+
+def test_corpus_queue_skips_done(tmp_path):
+    import json
+    from zyrquen_autonomous_miner.verified_repair import corpus_queue
+    registry = tmp_path / "registry.json"
+    registry.write_text(json.dumps(
+        {"click": {"status": "done"}}), encoding="utf-8")
+    result = corpus_queue(["click", "httpx", "flask"], registry)
+    assert result["queue"] == ["httpx", "flask"]
+    assert result["done"] == 1
