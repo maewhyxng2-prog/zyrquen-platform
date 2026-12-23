@@ -299,11 +299,12 @@ def check_target_readiness(
 
 
 def _confine_path(candidate: Path, allowed_root: Optional[Path]) -> Path:
+    if allowed_root is None:
+        raise ValueError("allowed_root is required for backup path confinement")
+    root_resolved = allowed_root.resolve()
     resolved = candidate.resolve()
-    if allowed_root is not None:
-        root_resolved = allowed_root.resolve()
-        if resolved != root_resolved and not str(resolved).startswith(str(root_resolved) + os.sep):
-            raise ValueError(f"Path outside allowed backup workspace: {candidate}")
+    if resolved != root_resolved and not str(resolved).startswith(str(root_resolved) + os.sep):
+        raise ValueError(f"Path outside allowed backup workspace: {candidate}")
     return resolved
 
 

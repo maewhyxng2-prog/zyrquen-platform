@@ -79,7 +79,7 @@ _CARD_RE = re.compile(r"(?<!\d)(?:\d[ \-]?){13,19}(?!\d)")
 
 _UUID_OR_HEX_RE = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{12,}\b", re.IGNORECASE)
 _NUM_RE = re.compile(r"[-+]?\d+(?:\.\d+)?")
-_QUOTED_RE = re.compile(r"(['\"])(?:\\.|(?!\1).)*\1")
+_QUOTED_RE = re.compile(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"")
 _ENTITY_TOKEN_RE = re.compile(r"\b(?:[A-Z][A-Za-z0-9_.-]{1,32}|[A-Z]{2,}[A-Za-z0-9_.-]*)\b")
 
 _ARROW_TRIPLE_RE = re.compile(

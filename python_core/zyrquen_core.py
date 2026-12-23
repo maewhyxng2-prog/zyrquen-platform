@@ -950,10 +950,26 @@ def _fmt_num(v: float) -> int | float:
     return round(v, 8)
 
 
-_MATH_TRAILING_RE = re.compile(
-    r"(?:\s*(?:ได้เท่าไร|ได้เท่าไหร่|เป็นเท่าไร|เป็นเท่าไหร่|เท่าไร|เท่าไหร่|ให้หน่อยครับ|ให้หน่อยค่ะ|ให้หน่อย|หน่อยครับ|หน่อยค่ะ|หน่อย|ทีครับ|ทีค่ะ|นะครับ|นะคะ|ครับ|ค่ะ|นะ|please|plz|\?))+\s*$",
-    re.IGNORECASE,
-)
+_MATH_TRAILING_SUFFIXES = tuple(sorted(
+    ["ได้เท่าไร", "ได้เท่าไหร่", "เป็นเท่าไร", "เป็นเท่าไหร่", "เท่าไร", "เท่าไหร่",
+     "ให้หน่อยครับ", "ให้หน่อยค่ะ", "ให้หน่อย", "หน่อยครับ", "หน่อยค่ะ", "หน่อย",
+     "ทีครับ", "ทีค่ะ", "นะครับ", "นะคะ", "ครับ", "ค่ะ", "นะ", "please", "plz", "?"],
+    key=len, reverse=True,
+))
+
+def _strip_math_trailing(text: str) -> str:
+    out = text.strip()
+    changed = True
+    while changed:
+        changed = False
+        out = out.rstrip()
+        lowered = out.lower()
+        for suffix in _MATH_TRAILING_SUFFIXES:
+            if lowered.endswith(suffix):
+                out = out[: -len(suffix)].rstrip()
+                changed = True
+                break
+    return out
 
 
 def safe_eval_ast(node: ast.AST, steps: list) -> float:
@@ -1263,7 +1279,7 @@ def try_solve_equation(prompt: str) -> dict | None:
         re.IGNORECASE,
     )
     candidate = m.group(1).strip() if m else cleaned
-    candidate = _MATH_TRAILING_RE.sub("", candidate).strip()
+    candidate = _strip_math_trailing(candidate).strip()
     if "=" not in candidate:
         return None
 
@@ -1402,7 +1418,7 @@ def try_solve_linear_equation(prompt: str) -> dict | None:
 
 
 def try_statistics_reasoning(prompt: str) -> dict | None:
-    cleaned = _MATH_TRAILING_RE.sub("", prompt.strip()).strip()
+    cleaned = _strip_math_trailing(prompt.strip()).strip()
     m = re.match(
         r"^(?:สถิติ|วิเคราะห์ตัวเลข|ค่าเฉลี่ย|มัธยฐาน|stats|statistics|mean|median)\s*:?\s*(.+)$",
         cleaned,
@@ -1446,7 +1462,7 @@ def try_statistics_reasoning(prompt: str) -> dict | None:
 
 
 def try_math_reasoning(prompt: str) -> dict | None:
-    cleaned = _MATH_TRAILING_RE.sub("", prompt.strip()).strip()
+    cleaned = _strip_math_trailing(prompt.strip()).strip()
     m = re.search(
         r"(?:คำนวณ|หาค่า|คิดเลข|calculate|compute|eval|what is|evaluate)\s*:?\s*([0-9a-zA-Z_+\-*/%^().\s]+)$",
         cleaned,
@@ -2196,7 +2212,7 @@ def try_graph_path_query(conn: sqlite3.Connection, prompt: str) -> dict | None:
     if not m:
         return None
     start_term = m.group(1).strip()
-    end_term = _MATH_TRAILING_RE.sub("", m.group(2).strip()).strip()
+    end_term = _strip_math_trailing(m.group(2).strip()).strip()
     if not start_term or not end_term:
         return None
     max_depth = 8
@@ -7299,7 +7315,7 @@ def main() -> None:
 
     cmd = str(req.get("cmd", ""))
     payload = req.get("payload", {})
-    print(json.dumps(dispatch_command(cmd, payload)))
+    print(json.dumps(dispatch_command(cmd, payload)))  # codeql[py/clear-text-logging-sensitive-data] stdout is the IPC response channel to the parent server process, not a log
 
 
 if __name__ == "__main__":

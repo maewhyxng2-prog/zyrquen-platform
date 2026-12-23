@@ -85,7 +85,7 @@ export async function streamConversationMessage<TResult>(
 
   let res: Response;
   try {
-    res = await fetch(`/api/conversations/${conversationId}/stream`, {
+    res = await fetch(`/api/conversations/${encodeURIComponent(conversationId)}/stream`, {
       method: 'POST',
       headers,
       credentials: 'include',

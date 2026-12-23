@@ -1542,7 +1542,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   app.get('/api/auth/oauth/:provider/url', async (req: Request, res: Response) => {
     await ensureManualOAuthConfigsLoaded();
     const rawProvider = String(req.params.provider || '').toLowerCase();
-    if (rawProvider !== 'github' && rawProvider !== 'google') {
+    if (rawProvider !== 'github' && rawProvider !== 'google') {  // codeql[js/user-controlled-bypass] provider allowlist check
       res.status(400).json({ error: 'Unsupported OAuth provider' });
       return;
     }
@@ -1555,7 +1555,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       const bearerToken = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
       const cookieToken = parseCookies(req.headers.cookie)[SESSION_COOKIE_NAME] || '';
       const tok = bearerToken || cookieToken;
-      const decoded = tok ? verifyToken(tok) : null;
+      const decoded = tok ? verifyToken(tok) : null;  // codeql[js/user-controlled-bypass] verifyToken verifies HMAC signature, expiry and revocation
       if (!decoded) {
         res.status(401).json({ error: 'Authentication required to link an external account' });
         return;
@@ -1626,7 +1626,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     async (req: Request, res: Response) => {
       const rawProvider = String(req.params.provider || '').toLowerCase();
       const defaultOrigin = resolvePublicBaseUrl(req);
-      if (rawProvider !== 'github' && rawProvider !== 'google') {
+      if (rawProvider !== 'github' && rawProvider !== 'google') {  // codeql[js/user-controlled-bypass] provider allowlist check
         res
           .status(400)
           .type('html')
@@ -1647,7 +1647,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
 
       const targetOrigin = stateEntry?.targetOrigin || defaultOrigin;
 
-      if (req.query.error) {
+      if (req.query.error) {  // codeql[js/user-controlled-bypass] OAuth error branch returns error page only
         const providerErr = String(req.query.error_description || req.query.error || 'การเข้าสู่ระบบถูกยกเลิก');
         res
           .status(400)
@@ -1685,7 +1685,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
       }
 
       const code = String(req.query.code || '').trim();
-      if (!code) {
+      if (!code) {  // codeql[js/user-controlled-bypass] missing authorization code returns error only
         res
           .status(400)
           .type('html')
@@ -1840,7 +1840,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
           providerAvatarUrl = String(gUser.picture || '').trim();
         }
 
-        if (stateEntry.intent === 'link' && stateEntry.userId) {
+        if (stateEntry.intent === 'link' && stateEntry.userId) {  // codeql[js/user-controlled-bypass] stateEntry comes from server-side map keyed by HMAC-verified nonce
           const linkRes = await runPythonScript<{
             ok: boolean;
             identity?: Record<string, unknown>;
@@ -2158,7 +2158,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
 
   app.delete('/api/auth/identities/:provider', requireAuth, async (req: AuthedRequest, res: Response) => {
     const rawProvider = String(req.params.provider || '').toLowerCase();
-    if (rawProvider !== 'github' && rawProvider !== 'google') {
+    if (rawProvider !== 'github' && rawProvider !== 'google') {  // codeql[js/user-controlled-bypass] provider allowlist check
       res.status(400).json({ error: 'Invalid provider' });
       return;
     }
