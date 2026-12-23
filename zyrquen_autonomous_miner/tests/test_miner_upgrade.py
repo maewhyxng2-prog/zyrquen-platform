@@ -128,3 +128,92 @@ def test_enrich_pairs_eval_leakage_guard():
              "diff_added": 1, "diff_removed": 1}]
     kept, dropped = enrich_pairs(rows, eval_hashes={"leaked"})
     assert kept == [] and dropped["eval_leakage"] == 1
+
+import pytest
+
+@pytest.mark.parametrize("added,removed,level", [
+    (0, 0, "easy"), (1, 0, "easy"), (2, 3, "easy"), (5, 0, "easy"),
+    (3, 3, "medium"), (10, 0, "medium"), (10, 10, "medium"),
+    (11, 10, "hard"), (20, 5, "hard"), (100, 100, "hard"),
+])
+def test_difficulty_parametrized(added, removed, level):
+    from zyrquen_autonomous_miner.repair_pairs import difficulty_score
+    assert difficulty_score(
+        {"diff_added": added, "diff_removed": removed}) == (
+        level, added + removed)
+
+@pytest.mark.parametrize("code,flag", [
+    ("eval(x)\n", "eval"), ("exec(x)\n", "exec"),
+    ("subprocess.run(c)\n", "subprocess"),
+    ("os.system(c)\n", "os_system"),
+    ("password = 'hunter2'\n", "hardcoded_secret"),
+    ("token = \"abc\"\n", "hardcoded_secret"),
+    ("secret='xyz'\n", "hardcoded_secret"),
+    ("api_key = 'k'\n", "hardcoded_secret"),
+    ("x = eval\n", None), ("value = 1\n", None),
+])
+def test_security_parametrized(code, flag):
+    from zyrquen_autonomous_miner.repair_pairs import security_flags
+    flags = security_flags({"after": code})
+    assert (flag in flags) if flag else flags == []
+
+@pytest.mark.parametrize("after,patch,ok", [
+    ("x = 2\n", "+x = 2\n", True),
+    ("return x\n", "+return x\n", True),
+    ("raise ValueError()\n", "+raise ValueError()\n", True),
+    ("for i in y:\n    pass\n", "+for i in y:\n", True),
+    ("while x:\n    break\n", "+while x:\n", True),
+    ("import os\n", "+import os\n", False),
+    ("from os import path\n", "+from os import path\n", False),
+    ("# comment\n", "+# comment\n", False),
+    ("__version__ = '2'\n", "+__version__ = '2'\n", False),
+    ("def broken(:\n", "+def broken(:\n", False),
+])
+def test_quality_parametrized(after, patch, ok):
+    from zyrquen_autonomous_miner.repair_pairs import pair_quality
+    row = {"path": "a.py", "before": "x = 1\n",
+           "after": after, "patch": patch}
+    score, _ = pair_quality(row)
+    assert (score >= 0) == ok
+
+@pytest.mark.parametrize("a,b,same", [
+    ("x = 1\n", "y = 1\n", True),
+    ("x = f(a)\n", "z = g(b)\n", True),
+    ("x = a.b\n", "y = c.d\n", True),
+    ("def f(x):\n    return x\n", "def g(y):\n    return y\n", True),
+    ("x = [1, 2]\n", "y = [1, 2]\n", True),
+    ("x = 1\n", "x = 2\n", False),
+    ("x = f(a)\n", "x = f(a, b)\n", False),
+    ("x = [1]\n", "x = [1, 2]\n", False),
+    ("if x:\n    pass\n", "while x:\n    pass\n", False),
+    ("x = a + b\n", "x = a - b\n", False),
+])
+def test_ast_hash_parametrized(a, b, same):
+    from zyrquen_autonomous_miner.repair_pairs import ast_semantic_hash
+    assert (ast_semantic_hash(a) == ast_semantic_hash(b)) == same
+
+@pytest.mark.parametrize("path,kept_expected", [
+    ("src/app.py", 1), ("app.py", 1), ("pkg/mod.py", 1),
+    ("tests/test_app.py", 0), ("test_app.py", 0),
+    ("tests/helper.py", 0), ("README.md", 0), ("docs/guide.rst", 0),
+    ("config.toml", 0), ("data.json", 0),
+])
+def test_filter_path_parametrized(path, kept_expected):
+    from zyrquen_autonomous_miner.repair_pairs import filter_pairs
+    rows = [_row(path, "x = 1\n", "x = 2\n", "p1")]
+    kept, _ = filter_pairs(rows)
+    assert len(kept) == kept_expected
+
+@pytest.mark.parametrize("added,level", [
+    (1, "easy"), (5, "easy"), (6, "medium"), (20, "medium"),
+    (21, "hard"), (50, "hard"), (2, "easy"), (15, "medium"),
+    (30, "hard"), (4, "easy"),
+])
+def test_enrich_difficulty_parametrized(added, level):
+    from zyrquen_autonomous_miner.repair_pairs import enrich_pairs
+    rows = [{"path": "a.py", "before": "x=1\n",
+             "after": f"x = {added}\n", "patch": "+x\n",
+             "after_sha256": str(added),
+             "diff_added": added, "diff_removed": 0}]
+    kept, _ = enrich_pairs(rows)
+    assert kept[0]["difficulty"] == level
