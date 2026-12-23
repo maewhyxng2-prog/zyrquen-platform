@@ -87,7 +87,7 @@ def create_handler(store: EvidenceStore, pg_host: str, pg_port: int, pg_user: st
             self.send_header("Content-Length", str(len(body)))
             if extra_headers:
                 for k, v in extra_headers.items():
-                    self.send_header(k, v)
+                    self.send_header(str(k).replace("\r", "").replace("\n", ""), str(v).replace("\r", "").replace("\n", ""))
             self.end_headers()
             self.wfile.write(body)
 
@@ -531,6 +531,7 @@ def create_handler(store: EvidenceStore, pg_host: str, pg_port: int, pg_user: st
                             uri=uri,
                             manifest_hashes=body.get("manifest_hashes") or {},
                             actor=str(body.get("actor", "api")),
+                            allowed_root=store.data_dir,
                         )
                     self._send_json(201, {"ok": True, "backup": src.to_dict()})
                 except ValueError as exc:
