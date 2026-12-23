@@ -70,7 +70,16 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$NPM_CONFIG_CACHE"
-          npm ci --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
+          npm install --package-lock-only --include=optional --ignore-scripts --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
+          npm ci --include=optional --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
+
+      - name: Upload regenerated lockfile for reviewed repository update
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: regenerated-package-lock
+          path: package-lock.json
+          retention-days: 3
 
       - name: Run Node.js Backend, Fail-Closed 503 & Python E2E tests
         run: npx vitest run src/test/e2e_server.test.ts src/test/fail_closed_503.test.ts
