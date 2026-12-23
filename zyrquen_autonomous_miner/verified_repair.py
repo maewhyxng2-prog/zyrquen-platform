@@ -874,7 +874,7 @@ def synthetic_mine(repo, output_dir, limit_files=20):
         scanned += 1
         print("[SYNTH]", source_path.name, "test",
               test_path.name, flush=True)
-        result = prove_synthetic_pair(
+        result = prove_synthetic_fast(
             source_path.read_text(encoding="utf-8",
                                   errors="ignore"),
             test_path.read_text(encoding="utf-8",
