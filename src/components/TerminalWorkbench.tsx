@@ -33,12 +33,11 @@ const ACTIONS: Array<{
   { id: 'build', label: 'Build · Lint · Tests', description: 'เรียก Real Build Runner ใน Sandbox ของ Workspace', capability: 'development.real_build_runner', risk: 'SANDBOX EXECUTION' },
 ];
 
-export function TerminalWorkbench() {
+export function TerminalWorkbench({ token }: { token: string | null }) {
   const [action, setAction] = useState<TerminalAction>('git');
   const [workspace, setWorkspace] = useState('zyrquen-workspace');
   const [filename, setFilename] = useState('');
   const [content, setContent] = useState('');
-  const [token, setToken] = useState('');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<ToolResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +69,7 @@ export function TerminalWorkbench() {
       if (action === 'build') input = { workspace: workspace.trim(), run_lint: true, run_tests: true, timeout_s: 180 };
       const response = await apiRequest<ToolResult>('/api/tool-center/execute', {
         method: 'POST',
-        token: token.trim() || null,
+        token,
         body: { capabilityId: selected.capability, input },
       });
       setResult(response);
@@ -131,11 +130,7 @@ export function TerminalWorkbench() {
               {action === 'write' && <div><label htmlFor="terminal-content" className="mb-1.5 block text-xs text-[var(--color-text-secondary)]">เนื้อหาไฟล์</label><textarea id="terminal-content" value={content} onChange={(event) => setContent(event.target.value)} rows={7} className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs text-[var(--color-text)]" placeholder="วางเนื้อหาที่ต้องการเขียนลง Sandbox" /></div>}
             </div>
           )}
-          <details className="mt-4 rounded-xl border border-[var(--color-border)] p-3">
-            <summary className="cursor-pointer text-xs text-[var(--color-text-secondary)]">Advanced · API token (optional)</summary>
-            <input aria-label="Terminal API token" type="password" autoComplete="off" value={token} onChange={(event) => setToken(event.target.value)} className="mt-3 h-10 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-xs text-[var(--color-text)]" placeholder="ใช้ cookie session ได้โดยไม่ต้องกรอก" />
-            <p className="mt-1 text-[10px] text-[var(--color-text-muted)]">ไม่บันทึก Token ลงประวัติหรือแสดงในผลลัพธ์</p>
-          </details>
+          <div className="mt-4 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 text-[10px] text-[var(--color-text-muted)]">ใช้ Session ที่ลงชื่อเข้าใช้แล้วเพื่อยืนยันตัวตน API Token จะไม่ถูกขอหรือเก็บในหน้า Terminal</div>
 
           {confirmWrite && action === 'write' && (
             <div role="alert" className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
