@@ -262,6 +262,11 @@ def ast_semantic_hash(source):
             node.arg = "ARG"
         elif isinstance(node, _ast.Attribute):
             node.attr = "ATTR"
+        elif isinstance(node, (_ast.FunctionDef,
+                               _ast.AsyncFunctionDef)):
+            node.name = "FUNC"
+        elif isinstance(node, _ast.ClassDef):
+            node.name = "CLASS"
     return hashlib.sha256(_ast.dump(tree).encode()).hexdigest()
 
 def difficulty_score(row):
