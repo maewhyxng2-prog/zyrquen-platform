@@ -633,7 +633,9 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(screen.queryByText('TEST NOT RUN')).toBeNull();
 
     // Enable Engineering command mode in composer and run
-    fireEvent.click(screen.getByRole('button', { name: 'ตั้งค่า Terminal Agent' }));
+    const terminalAgentToggle = screen.getByRole('button', { name: 'ตั้งค่า Terminal Agent' });
+    expect(terminalAgentToggle).toHaveTextContent('Terminal Agent');
+    fireEvent.click(terminalAgentToggle);
     expect(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent')).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Terminal Agent · Inspect (Read-Only)' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Terminal Agent · Repair (Approval Required)' })).toBeInTheDocument();
