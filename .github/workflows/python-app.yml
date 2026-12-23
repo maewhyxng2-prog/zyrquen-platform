@@ -33,7 +33,11 @@ concurrency:
 
 jobs:
   pytest-core:
-    name: Python Core & Pytest Suite
+    name: Python Core & Pytest Suite (shard ${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -44,6 +48,7 @@ jobs:
       PYTHON_DOTENV_DISABLED: "1"
       ZYRQUEN_ENV: unit_test
       DATABASE_URL: "sqlite:///:memory:"
+      SHARD: ${{ matrix.shard }}
 
     steps:
       - name: Checkout source
@@ -59,7 +64,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest
+          python -m pip install pytest pytest-xdist
           if [ -f requirements-coding-dataset.txt ]; then pip install -r requirements-coding-dataset.txt; fi
 
       - name: Syntax & bytecode check
@@ -68,18 +73,18 @@ jobs:
       - name: Run pytest on Python Core & Phase 11-20
         run: |
           python -m pytest \
-            python_core/tests \
+            $(python3 -c "import glob,os; fs=sorted(glob.glob('python_core/tests/test_*.py')); print(' '.join(f for i,f in enumerate(fs) if i%4==int(os.environ['SHARD'])))") \
             --durations=20 \
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
             --junitxml=pytest-report.xml \
-            -v
+            -q -n auto --dist load
 
       - name: Upload pytest report
         if: ${{ always() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: pytest-report
+          name: pytest-report-${{ matrix.shard }}
           path: pytest-report.xml
           if-no-files-found: warn
           retention-days: 14
