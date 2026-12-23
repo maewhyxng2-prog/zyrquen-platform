@@ -417,3 +417,21 @@ def test_dataset_card_contents():
     assert "Pairs: 2" in card
     assert "Security flagged: 1" in card
     assert "FAIL_BEFORE" in card
+
+def test_miner_tool_spec_for_model():
+    from zyrquen_autonomous_miner.verified_repair import (
+        miner_tool_spec)
+    spec = miner_tool_spec()
+    names = [t["name"] for t in spec["tools"]]
+    assert "mine" in names and "audit" in names
+    assert "deep_trace" in names
+
+def test_call_miner_tool_dispatch():
+    from zyrquen_autonomous_miner.verified_repair import (
+        call_miner_tool)
+    size = call_miner_tool("size")
+    assert size["ok"] and size["result"]["total_lines"] > 500
+    guard = call_miner_tool("resource_guard")
+    assert guard["ok"] and "free_disk_mb" in guard["result"]
+    unknown = call_miner_tool("fly_to_moon")
+    assert not unknown["ok"]

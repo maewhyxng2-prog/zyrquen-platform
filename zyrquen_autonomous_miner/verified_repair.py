@@ -751,3 +751,47 @@ def validate_checkpoint(state_path, repo):
             and Path(state["repo"]).name != Path(repo).name:
         return {"ok": False, "reason": "repo_mismatch"}
     return {"ok": True, "state": state}
+
+def miner_tool_spec():
+    return {
+        "name": "zyrquen_autonomous_miner_v2",
+        "description": "Mine verified repair pairs from git history "
+                       "with FAIL_BEFORE -> PASS_AFTER proof.",
+        "tools": [
+            {"name": "mine", "args": ["repo", "output_dir",
+             "max_commits", "workers", "timeout_seconds"]},
+            {"name": "audit", "args": ["evidence_dir"]},
+            {"name": "benchmark", "args": ["evidence_dirs"]},
+            {"name": "size", "args": []},
+            {"name": "hotspots", "args": ["repo"]},
+            {"name": "deep_trace", "args": ["repo", "fix_commits"]},
+            {"name": "resource_guard", "args": []},
+        ],
+    }
+
+def call_miner_tool(name, args=None):
+    args = args or {}
+    if name == "size":
+        return {"ok": True, "result": miner_size()}
+    if name == "resource_guard":
+        return {"ok": True, "result": resource_guard()}
+    if name == "audit":
+        return {"ok": True,
+                "result": audit_evidence(args["evidence_dir"])}
+    if name == "benchmark":
+        return {"ok": True, "result": benchmark_evidence(
+            args["evidence_dirs"])}
+    if name == "hotspots":
+        from .git_discovery import hotspots
+        return {"ok": True, "result": hotspots(args["repo"])}
+    if name == "deep_trace":
+        from .git_discovery import deep_trace
+        return {"ok": True, "result": deep_trace(
+            args["repo"], args["fix_commits"])}
+    if name == "mine":
+        return {"ok": True, "result": mine_repo(
+            args["repo"], args["output_dir"],
+            max_commits=args.get("max_commits", 500),
+            workers=args.get("workers", 3),
+            timeout=args.get("timeout_seconds", 60))}
+    return {"ok": False, "error": f"unknown_tool:{name}"}
