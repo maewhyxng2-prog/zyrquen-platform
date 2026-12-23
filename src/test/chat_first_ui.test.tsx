@@ -653,5 +653,30 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
 
     expect(onSendMessage).not.toHaveBeenCalled();
     expect(await screen.findByText('FAIL')).toBeInTheDocument();
+
+    // Repair mode must target a repository root and must route through the approval-gated repo workflow.
+    fireEvent.change(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent'), {
+      target: { value: 'repair' },
+    });
+    const repoPathInput = screen.getByLabelText('Repository path สำหรับซ่อม');
+    expect(repoPathInput).toHaveValue('.');
+    fireEvent.change(repoPathInput, { target: { value: 'python_core' } });
+    fireEvent.change(inputBox, { target: { value: 'แก้บั๊กและทดสอบใน repository' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Repair ต้องระบุ Repository path');
+    expect(onRunEngineeringCommand).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(repoPathInput, { target: { value: '.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
+    await waitFor(() => {
+      expect(onRunEngineeringCommand).toHaveBeenCalledTimes(2);
+    });
+    expect(onRunEngineeringCommand).toHaveBeenLastCalledWith({
+      command: 'แก้บั๊กและทดสอบใน repository',
+      targetPath: '.',
+      permissionPolicy: 'approval_required',
+      mode: 'auto',
+      useRepoRepair: true,
+    });
   });
 });
