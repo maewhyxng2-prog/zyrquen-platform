@@ -1616,7 +1616,7 @@ export default function App() {
               />
             )}
 
-            {screen === 'terminal' && <TerminalWorkbench />}
+            {screen === 'terminal' && <TerminalWorkbench token={token} />}
 
             {screen === 'workspace' && (
               <WorkspaceView
