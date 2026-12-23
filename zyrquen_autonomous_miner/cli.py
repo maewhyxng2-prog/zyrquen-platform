@@ -5,6 +5,7 @@ from pathlib import Path
 from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
+from .sandbox_preflight import inspect_sandbox_runtimes
 
 
 def main():
@@ -28,6 +29,11 @@ def main():
     validate.add_argument("--input", required=True)
     validate.add_argument("--output", required=True)
     validate.add_argument("--timeout-seconds", type=int, default=10)
+
+    sub.add_parser(
+        "sandbox-preflight",
+        help="Check for isolated test runtime; never executes project tests",
+    )
 
     args = parser.parse_args()
 
@@ -69,6 +75,12 @@ def main():
             "counts": counts,
             "output": str(Path(args.output).resolve()),
         }, indent=2))
+
+    elif args.command == "sandbox-preflight":
+        result = inspect_sandbox_runtimes()
+        print(json.dumps(result, indent=2))
+        if result["status"] != "READY":
+            raise SystemExit(2)
 
 
 if __name__ == "__main__":
