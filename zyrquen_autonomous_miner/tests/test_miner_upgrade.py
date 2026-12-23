@@ -1026,3 +1026,15 @@ def test_prove_synthetic_repo_file_relative_import(tmp_path):
     result = prove_synthetic_repo_file(
         repo, "src/pkg/core.py", "tests/test_core.py")
     assert result["ok"] and result["proven"]
+
+def test_select_tests_by_reference_not_name():
+    from zyrquen_autonomous_miner.verified_repair import (
+        select_tests_for_function)
+    test_source = (
+        "from pkg import compute\n\n"
+        "def test_unrelated_name():\n"
+        "    assert compute(2) == 5\n\n"
+        "def test_compute_in_name_only():\n"
+        "    assert True\n")
+    assert select_tests_for_function(
+        test_source, "compute") == ["test_unrelated_name"]

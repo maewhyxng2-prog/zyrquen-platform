@@ -1028,3 +1028,23 @@ def prove_synthetic_repo_file(repo, source_rel, test_rel,
                       flush=True)
         (work / source_rel).write_text(source, encoding="utf-8")
     return {"ok": True, "proven": proven}
+
+def select_tests_for_function(test_source, function_name):
+    """Test functions whose body actually references the function."""
+    import ast as _ast
+    try:
+        tree = _ast.parse(test_source)
+    except SyntaxError:
+        return []
+    selected = []
+    for node in tree.body:
+        if isinstance(node, (_ast.FunctionDef,
+                             _ast.AsyncFunctionDef)) and \
+                node.name.startswith("test_"):
+            names = {n.id for n in _ast.walk(node)
+                      if isinstance(n, _ast.Name)}
+            attrs = {n.attr for n in _ast.walk(node)
+                     if isinstance(n, _ast.Attribute)}
+            if function_name in names or function_name in attrs:
+                selected.append(node.name)
+    return selected
