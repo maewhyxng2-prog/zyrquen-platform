@@ -823,7 +823,7 @@ def prove_synthetic_pair(source, test_source, module_name="subject"):
     """Inject bugs, keep only mutations tests actually catch."""
     import subprocess
     import tempfile
-    from .repair_pairs import inject_bugs
+    from .repair_pairs import inject_bugs_per_function
     proven = []
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -841,10 +841,13 @@ def prove_synthetic_pair(source, test_source, module_name="subject"):
         if not run(source):
             return {"ok": False, "reason": "original_tests_fail",
                     "proven": []}
-        for operator, mutated in inject_bugs(source):
+        for item in inject_bugs_per_function(source):
+            operator = item["operator"]
+            mutated = item["mutated_source"]
             if not run(mutated):
                 proven.append({
                     "operator": operator,
+                    "function": item["function"],
                     "before": mutated,
                     "after": source,
                     "proof": "FAIL_BEFORE -> PASS_AFTER",
