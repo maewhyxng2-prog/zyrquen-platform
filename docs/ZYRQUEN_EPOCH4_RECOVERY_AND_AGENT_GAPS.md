@@ -26,7 +26,7 @@ Audit basis: branch `fix/800m-t4-training-approval`, source/evidence head
 - `python_core/zyrquen_800m/train.py`: configurable optimizer-step recovery
   checkpoints (default 500 steps), saved shuffled order/cursor, optimizer and
   GradScaler state, Python/Torch/CUDA RNG state, partial-epoch loss counters,
-  dataset SHA guards, and optional versioned Drive snapshots via `--backup-dir`.
+  dataset SHA guards, and optional versioned Drive snapshots via `--backup-dir`, plus verified report copies and recovery manifests.
 - `tests/python_core/zyrquen_800m/test_checkpoint_io.py`: tests for loadability,
   JSON validity, hash/size reporting, temp cleanup, and verified snapshot copy.
 - `.github/workflows/zyrquen-checkpoint-tests.yml`: CI compile and focused test job.
