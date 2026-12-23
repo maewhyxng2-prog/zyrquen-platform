@@ -163,9 +163,23 @@ def run_mining(repo, image, output_dir, max_commits=200, timeout=600, commit=Non
     repo = Path(repo).resolve()
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
-    candidates = mine_candidates(repo, max_commits=max_commits)
     if commit:
-        candidates = [c for c in candidates if c["commit"].startswith(commit)]
+        # An explicitly requested SHA must not be hidden by the recent-commit
+        # discovery window. Resolve and inspect that exact commit directly.
+        resolved = _run(repo, "rev-parse", "--verify", f"{commit}^{{commit}}").decode().strip()
+        metadata = _run(repo, "show", "-s", "--format=%H%x09%P%x09%s", resolved).decode().rstrip("\\n")
+        fields = metadata.split("\\t", 2)
+        if len(fields) != 3 or not fields[1].strip():
+            raise MiningError("Explicit candidate must resolve to a commit with a parent")
+        commit_sha, parents, subject = fields
+        changed = _changed(repo, commit_sha)
+        tests = [p for p in changed if _is_test(p) and p.endswith(".py")]
+        sources = [p for p in changed if Path(p).suffix.lower() in SOURCE_EXTENSIONS and not _is_test(p)]
+        candidates = ([{"commit": commit_sha, "parent": parents.split()[0], "subject": subject,
+                        "test_files": sorted(tests), "source_files": sorted(sources)}]
+                      if tests and sources else [])
+    else:
+        candidates = mine_candidates(repo, max_commits=max_commits)
     results = []
     for index, candidate in enumerate(candidates):
         report_path = out / f"{index:04d}_{candidate['commit'][:12]}.json"
