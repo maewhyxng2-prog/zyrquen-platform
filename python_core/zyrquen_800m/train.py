@@ -171,7 +171,7 @@ def checkpoint_payload(model, optimizer, scaler, *, epoch_completed: int,
         "train_sha256": train_sha,
         "validation_sha256": validation_sha,
         "initial_parameter_sha256": before_sha,
-        "final_parameter_sha256": parameter_sha256(model),
+        "final_parameter_sha256": parameter_sha256(model) if resume_state is None else None,
         "history": history,
         "parameter_count": params,
         "seed": seed,
@@ -192,7 +192,7 @@ def main():
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--learning-rate", type=float, default=1e-5)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--checkpoint-every-steps", type=int, default=25, help="Atomic mid-epoch recovery interval; 0 disables step snapshots")
+    ap.add_argument("--checkpoint-every-steps", type=int, default=500, help="Atomic mid-epoch recovery interval; 0 disables step snapshots")
     args = ap.parse_args()
 
     train_path = Path(args.train).resolve()
@@ -278,7 +278,7 @@ def main():
         print(json.dumps({"status":"MID_EPOCH_RESUME_READY","epoch_index":start_epoch_index,
                           "next_row_cursor":start_cursor,"optimizer_steps":optimizer_steps}), flush=True)
 
-    before_sha = base.get("initial_parameter_sha256") or parameter_sha256(model)
+    before_sha = (base.get("initial_parameter_sha256") or parameter_sha256(model)) if resume_state else parameter_sha256(model)
     final_epoch = completed_epoch
     for epoch_offset in range(args.epochs):
         epoch_index = start_epoch_index if epoch_offset == 0 and resume_state else completed_epoch + epoch_offset
@@ -330,7 +330,7 @@ def main():
                     "optimizer_steps": optimizer_steps,
                     "train_sha256": train_sha,
                     "validation_sha256": validation_sha,
-                    "rng_state": capture_rng_state(),
+                    "rng_state": capture_rng_state(),\n                    "run_initial_parameter_sha256": before_sha,
                 }
                 payload = checkpoint_payload(
                     model, optimizer, scaler, epoch_completed=epoch_index,
