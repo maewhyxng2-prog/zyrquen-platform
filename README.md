@@ -33,6 +33,51 @@
 > - **R7 Competitive Evaluation:** `PARTIAL` (6 งานเฉพาะทาง ไม่ใช่หลักฐานยืนยันความสามารถระดับ Production); External Agent Comparisons: `NOT_RUN`
 > - **Internal Evidence:** `docs/ZYRQUEN_INTERNAL_EVIDENCE_RECORD_TIER3.md` *(หมายเหตุ: ยังไม่ได้สร้างไฟล์นี้ใน Repository จึงยังไม่ทำเป็นลิงก์เพื่อไม่ให้เกิดลิงก์เสีย)*
 
+## เป้าหมายการพัฒนาแพลตฟอร์ม AI Agent (Android-first)
+
+ส่วนนี้กำหนด **เป้าหมายผลิตภัณฑ์และแผนพัฒนา** ไม่ใช่การรับรองว่าความสามารถทั้งหมดมีอยู่แล้วในโค้ดปัจจุบัน
+
+### เป้าหมายผลิตภัณฑ์
+
+พัฒนา ZYRQUEN ให้เป็น AI Agent Platform ที่ใช้งานจาก Android ได้จริง ตั้งแต่รับคำสั่ง วางแผน เรียกใช้ Tools ที่ได้รับอนุญาต จัดการไฟล์/โค้ด รัน Build และ Tests ตรวจสอบผล ซ่อมข้อผิดพลาด และรายงานหลักฐานหรือข้อขัดข้อง โดยไม่สร้าง Mock Capability
+
+### ขอบเขตที่ต้องส่งมอบ
+
+1. **Android-first UI:** Dark Premium interface, Bottom Navigation (Home, Tasks, Chat, Workspace, More), Dashboard, Full-screen Chat, Agent Activity, File Explorer, Code/Diff Viewer, Model/Training Monitor, Sandbox/Security และ Settings
+2. **Real Chat Integration:** Chat ต้องเชื่อม Backend/Worker จริง รองรับประวัติสนทนา การแนบไฟล์ Loading/Error/Streaming/Cancel ตามความสามารถที่ Backend รองรับ และ Android keyboard/safe areas
+3. **Agent Architecture:** ตรวจสอบและพัฒนา Planner, Orchestrator, Tool Registry, Task Execution, Context/Memory, Workspace, Build/Test Runner และ Error Recovery โดยมีเจ้าของสถานะงานและ Approval ที่ชัดเจนเพียงชุดเดียว
+4. **800M Model Adapter:** ตรวจสอบ Architecture, Tokenizer, Checkpoint, Inference และ Evaluation ก่อนพัฒนา Adapter; ต้องทดสอบพฤติกรรมจริงกับ Checkpoint ที่เข้ากันได้ หากไม่มีหรือใช้ไม่ได้ให้รายงาน `BLOCKED`
+5. **Tools and Workspace:** File/Code operations, approved Build/Tests, result inspection, repair และ Git operations ต้องผ่าน Registered Tools, Permission Control และ Sandbox
+6. **Security:** คง Fail-Closed, Approval, Path Confinement, Workspace Isolation, Resource Limits, Secret Redaction และ Audit Logs; ห้ามเพิ่ม unrestricted host shell หรือเรียก best-effort runner ว่า hardened OS sandbox
+7. **Verification:** Unit, Integration, Agent E2E, Chat-to-Worker E2E, Tool Execution, Build/Repair Loop, Sandbox Isolation, Android Responsive และ Model Adapter tests ตามขอบเขตที่มีจริง
+
+### Milestones และเกณฑ์ตรวจรับ
+
+| Milestone | งานหลัก | หลักฐานที่ต้องมี |
+| :--- | :--- | :--- |
+| M0 — Audit | ตรวจ Branch/Commit/Status, สถาปัตยกรรมและ request path จริง, ระบุ gaps/risks | Baseline SHA, inventory, audit report |
+| M1 — Android UI | สร้างหน้าจอและ navigation โดยยึด API จริง | Build, responsive checks, UI tests |
+| M2 — Chat Integration | เชื่อม Chat กับ Backend/Worker | Chat-to-Worker E2E และผลจริง |
+| M3 — Agent Workflow | Planner/Orchestrator/Tasks/Recovery | Trace ของ task, approval และ tool calls |
+| M4 — Workspace & Tools | File operations, patch, build/test ผ่าน sandbox | Diff, command logs, test evidence |
+| M5 — 800M Adapter | เชื่อมต่อเมื่อ checkpoint/runtime ผ่านการตรวจ | Model/checkpoint hashes และ E2E |
+| M6 — Hardening & Release Review | Security regression, full tests, recovery docs | Test matrix, SHA-256 manifest, known gaps |
+
+### กติกา Git และ Recovery
+
+- ใช้ `main` เป็น **baseline/reference** สำหรับตรวจสอบเท่านั้น; การพัฒนาโค้ดให้เริ่มจาก Feature Branch ใหม่ที่สร้างจาก Base Commit ที่บันทึกไว้
+- แสดง Base Commit, Git Diff และรายการไฟล์ที่เปลี่ยนในแต่ละ Milestone
+- ห้าม Push, Merge หรือ Deploy โดยไม่มีคำอนุญาตชัดเจน
+- ห้าม force-push, rewrite history, ลบข้อมูล หรือเขียนทับ Checkpoint/Dataset เดิม
+- เก็บ Recovery Manifest, SHA-256 และขนาดไฟล์สำคัญ พร้อมคำสั่งกู้คืน
+- รายงานสถานะเป็น `PASS`, `FAIL`, `BLOCKED` หรือ `NOT RUN` ตามหลักฐานจริงเท่านั้น
+
+**ข้อกำหนดสำคัญ:** การมีหน้า UI, API, Blueprint, test fixture หรือการโหลดโมเดลได้ ไม่ได้พิสูจน์ว่า capability นั้นทำงานครบวงจร ต้องมีการทดสอบจริงและหลักฐานที่ตรวจสอบย้อนกลับได้ก่อนรายงานว่าสำเร็จ
+
+<div align="center">
+  <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
+</div>
+
 <div align="center">
   <img src="public/brand/readme/zyrquen-divider.svg" alt="" width="840" />
 </div>
