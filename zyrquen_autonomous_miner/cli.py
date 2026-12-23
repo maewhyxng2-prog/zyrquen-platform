@@ -38,6 +38,11 @@ def main():
     mine_cmd.add_argument("--workers", type=int, default=3)
     mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
 
+    synth = sub.add_parser("synthetic-mine")
+    synth.add_argument("--repo", required=True)
+    synth.add_argument("--output-dir", required=True)
+    synth.add_argument("--limit-files", type=int, default=20)
+
     audit = sub.add_parser("audit")
     audit.add_argument("--evidence", nargs="+", required=True)
 
@@ -112,6 +117,12 @@ def main():
                             workers=args.workers,
                             limit=args.limit)
         print(json.dumps(summary, indent=2))
+
+    elif args.command == "synthetic-mine":
+        from .verified_repair import synthetic_mine
+        print(json.dumps(synthetic_mine(
+            args.repo, args.output_dir,
+            limit_files=args.limit_files), indent=2))
 
     elif args.command == "audit":
         from .verified_repair import audit_evidence

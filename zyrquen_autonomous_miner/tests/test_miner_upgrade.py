@@ -942,3 +942,18 @@ def test_prove_synthetic_pair_rejects_failing_original():
         "    assert f(1) == 99\n")
     assert not result["ok"]
     assert result["reason"] == "original_tests_fail"
+
+def test_synthetic_mine_repo(tmp_path):
+    from zyrquen_autonomous_miner.verified_repair import (
+        synthetic_mine)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "calc.py").write_text(
+        "def add(a, b):\n    return a + b\n", encoding="utf-8")
+    (repo / "test_calc.py").write_text(
+        "from calc import add\n\ndef test_add():\n"
+        "    assert add(2, 3) == 5\n", encoding="utf-8")
+    summary = synthetic_mine(repo, tmp_path / "out")
+    assert summary["files_scanned"] == 1
+    assert summary["proven_pairs"] >= 1
+    assert (tmp_path / "out" / "manifest.json").exists()

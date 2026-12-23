@@ -851,3 +851,46 @@ def prove_synthetic_pair(source, test_source, module_name="subject"):
                     "status": "VERIFIED_REPAIR",
                 })
     return {"ok": True, "proven": proven}
+
+def synthetic_mine(repo, output_dir, limit_files=20):
+    import json
+    repo, output_dir = Path(repo), Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    proven_all, scanned = [], 0
+    tests = {p.stem.removeprefix("test_"): p
+             for p in repo.rglob("test_*.py")}
+    for source_path in sorted(repo.rglob("*.py")):
+        if scanned >= limit_files:
+            break
+        if "test" in source_path.parts or \
+                source_path.name.startswith("test_"):
+            continue
+        test_path = tests.get(source_path.stem)
+        if not test_path:
+            continue
+        scanned += 1
+        print("[SYNTH]", source_path.name, "test",
+              test_path.name, flush=True)
+        result = prove_synthetic_pair(
+            source_path.read_text(encoding="utf-8",
+                                  errors="ignore"),
+            test_path.read_text(encoding="utf-8",
+                                errors="ignore"),
+            module_name=source_path.stem)
+        for pair in result.get("proven", []):
+            pair["path"] = str(source_path.relative_to(repo))
+            proven_all.append(pair)
+            print("[SYNTH] proven", pair["path"],
+                  pair["operator"], flush=True)
+    with open(output_dir / "synthetic_dataset.jsonl", "w",
+              encoding="utf-8") as f:
+        for pair in proven_all:
+            f.write(json.dumps(pair) + "\n")
+    summary = {"format": "zyrquen.miner.v2.synthetic.v1",
+               "repo": str(repo), "files_scanned": scanned,
+               "proven_pairs": len(proven_all)}
+    (output_dir / "summary.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8")
+    write_manifest(output_dir)
+    print("[SYNTH] done", summary, flush=True)
+    return summary
