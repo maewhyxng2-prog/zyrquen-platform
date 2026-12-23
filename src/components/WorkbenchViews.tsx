@@ -31,6 +31,7 @@ import type {
   User,
 } from '../types';
 import { MODEL_VARIANTS } from '../types';
+import { Model800MStatusCard } from './Model800MStatusCard';
 import { ModelRegistryModal, type ModelRegistryModalTab } from './ModelRegistryModal';
 import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
 
@@ -587,6 +588,8 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
           </button>
         </div>
       </header>
+
+      <Model800MStatusCard token={token} />
 
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
