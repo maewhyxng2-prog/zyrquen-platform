@@ -4,7 +4,7 @@
   "repository": "maewhyxng2-prog/zyrquen-platform",
   "branch": "feat/android-terminal-workbench-20261224",
   "base_commit": "cff7298a0caa4834230ba91745d7305988667842",
-  "head_commit_before_manifest": "348a396b37db5108b245ed7ea44a39e4a0501c44",
+  "head_commit_before_manifest": "bd8e28c157c7ff333c6eab92e41f165810e148ce",
   "scope": [
     "Android five-item bottom navigation",
     "Terminal Workbench screen",
@@ -59,15 +59,15 @@
     },
     {
       "path": "src/components/WorkspaceView.tsx",
-      "git_blob_sha": "af11e173a30d471fb84b947f5b58519d8237e983",
+      "git_blob_sha": "fdd934c20e6bf9494605ecdc466a7e8fd43a882e",
       "sha256": "NOT_COMPUTED",
-      "bytes_utf8_estimate": 91347
+      "bytes_utf8_estimate": 91509
     },
     {
       "path": "src/test/chat_first_ui.test.tsx",
-      "git_blob_sha": "200e325a00915677c13f2c3fe6e840e2545f8653",
+      "git_blob_sha": "99d9f2a5f7619f6146ab5a58df1c5fdb05137c5d",
       "sha256": "NOT_COMPUTED",
-      "bytes_utf8_estimate": 25226
+      "bytes_utf8_estimate": 25348
     },
     {
       "path": ".github/workflows/terminal-agent-ci.yml",
@@ -79,12 +79,18 @@
   "verification": {
     "github_readback": "PASS",
     "branch_compare": "PASS",
-    "unit_tests": "NOT RUN",
-    "typecheck": "NOT RUN",
-    "lint": "NOT RUN",
-    "build": "NOT RUN",
-    "reason": "GitHub Actions workflow is present on the feature branch, but no run is associated with the latest pushed commit. No local runtime was available; test/typecheck/lint/build remain NOT RUN.",
-    "ci_workflow": "CONFIGURED_NOT_TRIGGERED"
+    "unit_tests": "PENDING_CI",
+    "typecheck": "PENDING_CI",
+    "lint": "PENDING_CI",
+    "build": "PENDING_CI",
+    "reason": "GitHub Actions branch workflow has been triggered. Earlier run for code/test commit 348a396b is still in progress without reported job steps; newer run is pending. Do not claim tests/typecheck/lint/build passed until a completed run is read back.",
+    "ci_workflow": "TRIGGERED_PENDING",
+    "ci_run_observed": {
+      "run_id": 51466374259,
+      "head_commit": "27c68d0cd21b643836ac78d21e2f892b86fce7a3",
+      "status": "pending",
+      "note": "A later test-only commit bd8e28c and this manifest refresh also trigger branch CI; no passing result observed yet."
+    }
   },
   "safety": {
     "arbitrary_shell": false,
