@@ -140,6 +140,47 @@ def preflight_backward(model, row, device, max_seq_len: int) -> float:
     return 0.0
 
 
+
+def capture_rng_state() -> dict:
+    return {
+        "python": random.getstate(),
+        "torch_cpu": torch.get_rng_state(),
+        "torch_cuda": torch.cuda.get_rng_state_all(),
+    }
+
+
+def restore_rng_state(state: dict) -> None:
+    random.setstate(state["python"])
+    torch.set_rng_state(state["torch_cpu"])
+    if torch.cuda.is_available() and state.get("torch_cuda"):
+        torch.cuda.set_rng_state_all(state["torch_cuda"])
+
+
+def checkpoint_payload(model, optimizer, scaler, *, epoch_completed: int,
+                       train_sha: str, validation_sha: str, before_sha: str,
+                       base_checkpoint_sha: str, resume_state: dict | None,
+                       history: list[dict], params: int, seed: int,
+                       resume_path: Path) -> dict:
+    return {
+        "format": "zyrquen.800m.repair_checkpoint.v1",
+        "model_state_dict": model.state_dict(),
+        "config": model.cfg.__dict__,
+        "optimizer_state_dict": optimizer.state_dict(),
+        "scaler_state_dict": scaler.state_dict(),
+        "epoch": epoch_completed,
+        "train_sha256": train_sha,
+        "validation_sha256": validation_sha,
+        "initial_parameter_sha256": before_sha,
+        "final_parameter_sha256": parameter_sha256(model),
+        "history": history,
+        "parameter_count": params,
+        "seed": seed,
+        "base_checkpoint_sha256": base_checkpoint_sha,
+        "base_checkpoint_path": str(resume_path),
+        "resume_state": resume_state,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--train", required=True)
@@ -151,6 +192,7 @@ def main():
     ap.add_argument("--max-seq-len", type=int, default=2048)
     ap.add_argument("--learning-rate", type=float, default=1e-5)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--checkpoint-every-steps", type=int, default=25, help="Atomic mid-epoch recovery interval; 0 disables step snapshots")
     args = ap.parse_args()
 
     train_path = Path(args.train).resolve()
@@ -158,7 +200,7 @@ def main():
     out_dir = Path(args.output_dir).resolve()
     if not train_path.is_file() or not val_path.is_file():
         raise FileNotFoundError("Train and validation JSONL files are required")
-    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048 or args.max_train_examples < 0:
+    if args.epochs < 1 or args.max_seq_len < 2 or args.max_seq_len > 2048 or args.max_train_examples < 0 or args.checkpoint_every_steps < 0:
         raise ValueError("Invalid epochs, max_seq_len, or max_train_examples")
     if not torch.cuda.is_available():
         raise RuntimeError("BLOCKED: CUDA GPU is required; CPU fallback is disabled")
@@ -178,6 +220,7 @@ def main():
         raise ValueError("Sequence length exceeds checkpoint model configuration")
 
     train_sha = sha256_file(train_path)
+    validation_sha = sha256_file(val_path)
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     torch.cuda.manual_seed_all(args.seed)
@@ -202,75 +245,163 @@ def main():
     print(json.dumps({"status": "GPU_RESUME_PREFLIGHT_PASSED", "parameter_count": params, "base_checkpoint_sha256": base_checkpoint_sha, "optimizer_step": False}), flush=True)
     before_sha = parameter_sha256(model)
 
+    from python_core.zyrquen_800m.checkpoint_io import atomic_torch_save, atomic_write_json
+
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
     optimizer.load_state_dict(base["optimizer_state_dict"])
     scaler = torch.amp.GradScaler("cuda")
+    if base.get("scaler_state_dict"):
+        scaler.load_state_dict(base["scaler_state_dict"])
     out_dir.mkdir(parents=True, exist_ok=True)
-    history = []
-    for epoch in range(1, args.epochs + 1):
-        order = list(range(len(train_rows)))
-        random.shuffle(order)
-        shuffled = [train_rows[i] for i in order]
-        train_loss = run_epoch(model, shuffled, optimizer, device, args.max_seq_len, True, scaler=scaler)
+    checkpoint_path = out_dir / "zyrquen_800m_repair.pt"
+    report_path = out_dir / "training_report.json"
+    history = list(base.get("history") or [])
+    resume_state = base.get("resume_state")
+    completed_epoch = int(base.get("epoch", 0))
+    start_epoch_index = completed_epoch
+    start_cursor = 0
+    order = None
+    optimizer_steps = int(base.get("optimizer_steps", 0))
+
+    if resume_state:
+        if resume_state.get("train_sha256") != train_sha or resume_state.get("validation_sha256") != validation_sha:
+            raise ValueError("RESUME_DATA_SHA_MISMATCH: refusing to continue with different datasets")
+        start_epoch_index = int(resume_state["epoch_index"])
+        start_cursor = int(resume_state["next_row_cursor"])
+        order = list(resume_state["shuffled_indices"])
+        if sorted(order) != list(range(len(train_rows))):
+            raise ValueError("RESUME_ORDER_INVALID: saved row order does not match training split")
+        if not 0 <= start_cursor <= len(order):
+            raise ValueError("RESUME_CURSOR_INVALID")
+        optimizer_steps = int(resume_state.get("optimizer_steps", optimizer_steps))
+        restore_rng_state(resume_state["rng_state"])
+        print(json.dumps({"status":"MID_EPOCH_RESUME_READY","epoch_index":start_epoch_index,
+                          "next_row_cursor":start_cursor,"optimizer_steps":optimizer_steps}), flush=True)
+
+    before_sha = base.get("initial_parameter_sha256") or parameter_sha256(model)
+    final_epoch = completed_epoch
+    for epoch_offset in range(args.epochs):
+        epoch_index = start_epoch_index if epoch_offset == 0 and resume_state else completed_epoch + epoch_offset
+        if epoch_offset == 0 and resume_state:
+            epoch_order = order
+            cursor = start_cursor
+        else:
+            epoch_order = list(range(len(train_rows)))
+            random.shuffle(epoch_order)
+            cursor = 0
+
+        model.train()
+        epoch_losses = []
+        for position in range(cursor, len(epoch_order)):
+            row = train_rows[epoch_order[position]]
+            x, labels = encode_pair(row, args.max_seq_len, device)
+            optimizer.zero_grad(set_to_none=True)
+            with torch.autocast(device_type="cuda", dtype=torch.float16, enabled=True):
+                logits = model(x)
+                loss = F.cross_entropy(
+                    logits.float().reshape(-1, logits.size(-1)),
+                    labels.reshape(-1),
+                    ignore_index=IGNORE_ID,
+                )
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Non-finite loss; aborting without claiming a successful run")
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
+            grads_finite = all(
+                torch.isfinite(parameter.grad).all().item()
+                for parameter in model.parameters() if parameter.grad is not None
+            )
+            if grads_finite:
+                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
+                scaler.step(optimizer)
+                optimizer_steps += 1
+                epoch_losses.append(float(loss.detach().cpu()))
+            else:
+                # GradScaler skips the optimizer update and reduces its scale.
+                scaler.step(optimizer)
+            scaler.update()
+
+            next_cursor = position + 1
+            if args.checkpoint_every_steps and optimizer_steps and optimizer_steps % args.checkpoint_every_steps == 0 and grads_finite:
+                state = {
+                    "epoch_index": epoch_index,
+                    "next_row_cursor": next_cursor,
+                    "shuffled_indices": epoch_order,
+                    "optimizer_steps": optimizer_steps,
+                    "train_sha256": train_sha,
+                    "validation_sha256": validation_sha,
+                    "rng_state": capture_rng_state(),
+                }
+                payload = checkpoint_payload(
+                    model, optimizer, scaler, epoch_completed=epoch_index,
+                    train_sha=train_sha, validation_sha=validation_sha,
+                    before_sha=before_sha, base_checkpoint_sha=base_checkpoint_sha,
+                    resume_state=state, history=history, params=params, seed=args.seed,
+                    resume_path=resume_path,
+                )
+                saved = atomic_torch_save(payload, checkpoint_path)
+                atomic_write_json({
+                    "status":"CHECKPOINT_SAVED", "kind":"MID_EPOCH",
+                    "epoch_index":epoch_index, "next_row_cursor":next_cursor,
+                    "optimizer_steps":optimizer_steps, "checkpoint":saved,
+                    "train_sha256":train_sha, "validation_sha256":validation_sha,
+                }, out_dir / "recovery_manifest.json")
+                print(json.dumps({"status":"MID_EPOCH_CHECKPOINT_SAVED", **saved,
+                                  "epoch_index":epoch_index,"next_row_cursor":next_cursor,
+                                  "optimizer_steps":optimizer_steps}), flush=True)
+
+        train_loss = sum(epoch_losses) / len(epoch_losses) if epoch_losses else float("nan")
         val_loss = run_epoch(model, val_rows, None, device, args.max_seq_len, False)
-        history.append({"epoch": epoch, "train_loss": train_loss, "validation_loss": val_loss})
+        history.append({"epoch": epoch_index + 1, "train_loss": train_loss, "validation_loss": val_loss,
+                        "optimizer_steps": optimizer_steps})
+        final_epoch = epoch_index + 1
         print(json.dumps(history[-1], ensure_ascii=False), flush=True)
+        payload = checkpoint_payload(
+            model, optimizer, scaler, epoch_completed=final_epoch,
+            train_sha=train_sha, validation_sha=validation_sha,
+            before_sha=before_sha, base_checkpoint_sha=base_checkpoint_sha,
+            resume_state=None, history=history, params=params, seed=args.seed,
+            resume_path=resume_path,
+        )
+        saved = atomic_torch_save(payload, checkpoint_path)
+        report = {
+            "format":"zyrquen.800m.real_training_report.v1",
+            "status":"TRAINED", "training_executed":True,
+            "authorization_mode":"OWNER_AUTHORIZED_TIER2_GATE_REMOVAL",
+            "tier2_gate_enforced":False, "architecture":"ZYRQUEN_800M_INDEPENDENT",
+            "parameter_count":params, "device":torch.cuda.get_device_name(0),
+            "train_examples":len(train_rows), "train_examples_available":train_examples_available,
+            "max_train_examples":args.max_train_examples, "validation_examples":len(val_rows),
+            "train_sha256":train_sha, "validation_sha256":validation_sha,
+            "initial_parameter_sha256":before_sha,
+            "final_parameter_sha256":payload["final_parameter_sha256"],
+            "weights_changed":before_sha != payload["final_parameter_sha256"],
+            "base_checkpoint_sha256":base_checkpoint_sha, "base_checkpoint_epoch":base.get("epoch"),
+            "completed_epoch":final_epoch, "checkpoint":saved["path"],
+            "checkpoint_sha256":saved["sha256"], "checkpoint_size_bytes":saved["size_bytes"],
+            "optimizer_steps":optimizer_steps, "checkpoint_interval_steps":args.checkpoint_every_steps,
+            "history":history, "unseen_evaluation":"NOT_RUN_NO_UNSEEN_SPLIT",
+        }
+        atomic_write_json(report, report_path)
+        atomic_write_json({
+            "status":"EPOCH_CHECKPOINT_SAVED","completed_epoch":final_epoch,
+            "checkpoint":saved,"report_path":str(report_path),
+            "report_sha256":__import__("hashlib").sha256(report_path.read_bytes()).hexdigest(),
+            "train_sha256":train_sha,"validation_sha256":validation_sha,
+        }, out_dir / "recovery_manifest.json")
+        print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"completed_epoch":final_epoch}),flush=True)
+        resume_state = None
+        start_cursor = 0
 
     after_sha = parameter_sha256(model)
     if before_sha == after_sha:
         raise RuntimeError("NO_WEIGHT_CHANGE: optimizer ran but parameter SHA did not change")
-
-    checkpoint_path = out_dir / "zyrquen_800m_repair.pt"
-    checkpoint_tmp = checkpoint_path.with_suffix(checkpoint_path.suffix + ".tmp")
-    torch.save({
-        "format": "zyrquen.800m.repair_checkpoint.v1",
-        "model_state_dict": model.state_dict(),
-        "config": model.cfg.__dict__,
-        "optimizer_state_dict": optimizer.state_dict(),
-        "epoch": int(base.get("epoch", 0)) + args.epochs,
-        "train_sha256": train_sha,
-        "validation_sha256": sha256_file(val_path),
-        "initial_parameter_sha256": before_sha,
-        "final_parameter_sha256": after_sha,
-        "base_checkpoint_epoch": base.get("epoch"),
-        "history": history,
-        "parameter_count": params,
-        "seed": args.seed,
-        "base_checkpoint_sha256": base_checkpoint_sha,
-        "base_checkpoint_path": str(resume_path),
-    }, checkpoint_tmp)
-    os.replace(checkpoint_tmp, checkpoint_path)
-    report = {
-        "format": "zyrquen.800m.real_training_report.v1",
-        "status": "TRAINED",
-        "training_executed": True,
-        "authorization_mode": "OWNER_AUTHORIZED_TIER2_GATE_REMOVAL",
-        "tier2_gate_enforced": False,
-        "architecture": "ZYRQUEN_800M_INDEPENDENT",
-        "parameter_count": params,
-        "device": torch.cuda.get_device_name(0),
-        "train_examples": len(train_rows),
-        "train_examples_available": train_examples_available,
-        "max_train_examples": args.max_train_examples,
-        "validation_examples": len(val_rows),
-        "train_sha256": train_sha,
-        "validation_sha256": sha256_file(val_path),
-        "initial_parameter_sha256": before_sha,
-        "final_parameter_sha256": after_sha,
-        "weights_changed": before_sha != after_sha,
-        "base_checkpoint_sha256": base_checkpoint_sha,
-        "base_checkpoint_epoch": base.get("epoch"),
-        "completed_epoch": int(base.get("epoch", 0)) + args.epochs,
-        "checkpoint": str(checkpoint_path),
-        "checkpoint_sha256": sha256_file(checkpoint_path),
-        "history": history,
-        "unseen_evaluation": "NOT_RUN_NO_UNSEEN_SPLIT",
-    }
-    report_path = out_dir / "training_report.json"
-    report_tmp = report_path.with_suffix(report_path.suffix + ".tmp")
-    report_tmp.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(report_tmp, report_path)
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    report["final_parameter_sha256"] = after_sha
+    report["weights_changed"] = before_sha != after_sha
+    atomic_write_json(report, report_path)
     print(json.dumps(report, indent=2, ensure_ascii=False))
+
 
 
 if __name__ == "__main__":
