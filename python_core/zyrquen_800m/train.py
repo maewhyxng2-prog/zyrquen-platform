@@ -1,4 +1,3 @@
-import bitsandbytes as bnb
 """Gated, independent trainer for ZYRQUEN 800M repair windows.
 
 This runner never imports Native V2 checkpoints. It trains only from UTF-8 byte
@@ -8,6 +7,7 @@ It intentionally does not claim unseen/generalization evaluation: provide a
 separately audited unseen split in a later evaluation workflow.
 """
 from __future__ import annotations
+import bitsandbytes as bnb
 
 import argparse
 import hashlib
