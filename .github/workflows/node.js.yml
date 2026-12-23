@@ -2,7 +2,7 @@ name: Node.js
 
 on:
   push:
-    branches: ["main", "feature/miner-v2-repair-engine"]
+    branches: ["main"]
     paths:
       - "server.ts"
       - "scripts/verify_reproducible_npm_ci.mjs"
@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["24.15.0"]
+        node-version: ["22.x"]
 
     steps:
       - name: Checkout source
@@ -64,22 +64,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install npm dependencies (isolated npm cache)
-        env:
-          NPM_CONFIG_CACHE: ${{ runner.temp }}/npm-cache-${{ github.run_id }}-${{ github.job }}
-        run: |
-          set -euo pipefail
-          rm -rf "$NPM_CONFIG_CACHE"
-          npm install --include=optional --ignore-scripts --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
-          npm ci --include=optional --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
-
-      - name: Upload regenerated lockfile for reviewed repository update
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: regenerated-package-lock
-          path: package-lock.json
-          retention-days: 3
+      - name: Install npm dependencies (reproducible npm ci)
+        run: npm ci --no-audit --no-fund
 
       - name: Run Node.js Backend, Fail-Closed 503 & Python E2E tests
         run: npx vitest run src/test/e2e_server.test.ts src/test/fail_closed_503.test.ts

@@ -79,7 +79,7 @@ def _archive(repo, revision, destination):
                     raise MiningError("Archive contains path traversal")
                 if member.issym() or member.islnk():
                     raise MiningError("Archive symlinks are not permitted")
-            archive.extractall(destination)
+            archive.extractall(destination, filter="data")
 
 
 def _test_count(result):
