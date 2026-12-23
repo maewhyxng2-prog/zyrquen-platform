@@ -5,6 +5,7 @@ import json
 import torch
 
 from python_core.zyrquen_800m.checkpoint_io import (
+    atomic_copy_verified,
     atomic_torch_save,
     atomic_write_json,
     sha256_file,
@@ -28,3 +29,16 @@ def test_atomic_json_is_valid_and_hashed(tmp_path):
     assert json.loads(target.read_text(encoding="utf-8"))["epoch"] == 3
     assert result["sha256"] == sha256_file(target)
     assert not target.with_name(target.name + ".tmp").exists()
+
+
+
+def test_atomic_copy_verified_reads_back_matching_bytes(tmp_path):
+    source = tmp_path / "source.pt"
+    destination = tmp_path / "drive" / "recovery.pt"
+    torch.save({"epoch": 4, "weights": torch.arange(16)}, source)
+    result = atomic_copy_verified(source, destination)
+    assert result["status"] == "BACKED_UP_VERIFIED"
+    assert result["size_bytes"] == source.stat().st_size == destination.stat().st_size
+    assert result["sha256"] == sha256_file(source) == sha256_file(destination)
+    assert torch.load(destination, map_location="cpu", weights_only=False)["epoch"] == 4
+    assert not destination.with_name(destination.name + ".tmp").exists()
