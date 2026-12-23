@@ -341,3 +341,119 @@ def verify_fix_pairs(repo, max_commits=500, limit=None, timeout=180):
         print("[RESULT]", results[-1]["status"],
               results[-1]["reason"], flush=True)
     return results
+
+def mine_repo(repo, output_dir, max_commits=500, timeout=60,
+              workers=3, limit=None):
+    """Single-run V2 pipeline: extract, filter, quality, verify."""
+    import hashlib
+    import json
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from .repair_pairs import pair_quality, write_pairs_jsonl
+    started = time.time()
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    print("[MINE] V2 extract fix_only", repo, flush=True)
+    rows, extract_counts = extract_repair_pairs(
+        repo, max_commits, fix_only=True)
+    kept, filter_counts = filter_pairs(rows)
+    quality_kept = []
+    quality_dropped = 0
+    for row in kept:
+        score, reasons = pair_quality(row)
+        if score < 0:
+            quality_dropped += 1
+            continue
+        row = dict(row)
+        row["quality_score"] = score
+        row["quality_reasons"] = reasons
+        quality_kept.append(row)
+    kept = quality_kept
+    print("[MINE] pairs", len(rows), "kept", len(kept),
+          "quality_dropped", quality_dropped, flush=True)
+    write_pairs_jsonl(kept, output_dir / "repair_pairs_filtered.jsonl")
+
+    tests_by_candidate = defaultdict(list)
+    for row in rows:
+        if _is_test_path(row["path"]):
+            tests_by_candidate[row["candidate_id"]].append(row)
+    sources_by_candidate = defaultdict(list)
+    for row in kept:
+        sources_by_candidate[row["candidate_id"]].append(row)
+    ordered = sorted(
+        sources_by_candidate.items(),
+        key=lambda item: not tests_by_candidate.get(item[0]))
+    if limit is not None:
+        ordered = ordered[:limit]
+
+    cache_path = output_dir / "verification_cache.json"
+    cache = {}
+    if cache_path.exists():
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    results = []
+    pending = []
+    for candidate_id, source_rows in ordered:
+        key = hashlib.sha256(
+            source_rows[0]["commit"].encode()).hexdigest()
+        if key in cache:
+            print("[CACHE]", source_rows[0]["commit"][:8],
+                  cache[key]["status"], flush=True)
+            results.append(cache[key])
+        else:
+            pending.append((key, candidate_id, source_rows))
+    print("[MINE] verify candidates", len(ordered),
+          "pending", len(pending), "workers", workers, flush=True)
+
+    checkpoint = (output_dir / "verification.jsonl").open(
+        "w", encoding="utf-8")
+    for row in results:
+        checkpoint.write(json.dumps(row, ensure_ascii=False) + "\n")
+    checkpoint.flush()
+
+    def job(item):
+        key, candidate_id, source_rows = item
+        result = verify_candidate(
+            repo, source_rows,
+            tests_by_candidate.get(candidate_id, []), timeout)
+        result["pair_ids"] = [r["pair_id"] for r in source_rows]
+        return key, result
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(job, item) for item in pending]
+        for future in as_completed(futures):
+            key, result = future.result()
+            cache[key] = result
+            results.append(result)
+            checkpoint.write(
+                json.dumps(result, ensure_ascii=False) + "\n")
+            checkpoint.flush()
+            print("[RESULT]", result["commit"][:8], result["status"],
+                  result["reason"], flush=True)
+    checkpoint.close()
+    cache_path.write_text(json.dumps(cache, ensure_ascii=False),
+                          encoding="utf-8")
+    from collections import Counter
+    verified = [pid for r in results
+                if r["status"] == "VERIFIED_REPAIR"
+                for pid in r.get("pair_ids", [])]
+    summary = {
+        "format": "zyrquen.miner.v2.mine_summary.v1",
+        "miner": "ZYRQUEN Autonomous Miner V2",
+        "repo": str(Path(repo).resolve()),
+        "max_commits": max_commits,
+        "extract_counts": extract_counts,
+        "filter_counts": filter_counts,
+        "quality_dropped": quality_dropped,
+        "candidates": len(results),
+        "verification_counts": dict(Counter(
+            r["status"] for r in results)),
+        "verified_pair_count": len(verified),
+        "verified_pair_ids": verified,
+        "elapsed_sec": round(time.time() - started, 2),
+    }
+    (output_dir / "summary.json").write_text(
+        json.dumps(summary, ensure_ascii=False, indent=2),
+        encoding="utf-8")
+    print("[MINE] done", summary["verification_counts"],
+          "verified_pairs", len(verified),
+          "sec", summary["elapsed_sec"], flush=True)
+    return summary

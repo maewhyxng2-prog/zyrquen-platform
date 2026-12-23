@@ -217,3 +217,34 @@ def filter_pairs(rows):
         kept.append(row)
     counts["kept"] = len(kept)
     return kept, counts
+
+def pair_quality(row):
+    """Score a repair pair; reject syntax-broken or trivial diffs."""
+    import ast as _ast
+    score = 0
+    reasons = []
+    if row["path"].endswith(".py"):
+        for label in ("before", "after"):
+            try:
+                _ast.parse(row[label])
+                score += 2
+            except SyntaxError:
+                return -100, [label + "_syntax_error"]
+    changed = [line[1:].strip() for line in row["patch"].splitlines()
+               if line[:1] in "+-" and not line.startswith(("+++", "---"))]
+    code = [c for c in changed if c and not c.startswith("#")]
+    if not code:
+        return -100, ["comment_only"]
+    if all(c.startswith(("import ", "from ")) for c in code):
+        return -100, ["import_only"]
+    if all("__version__" in c or "version" in c.lower()[:12]
+           for c in code):
+        return -100, ["version_bump_only"]
+    if any(k in " ".join(code) for k in
+           ("if ", "return", "raise", "try", "except", "for ", "while ")):
+        score += 3
+        reasons.append("logic_change")
+    if 1 <= len(code) <= 40:
+        score += 2
+        reasons.append("focused_diff")
+    return score, reasons

@@ -7,7 +7,7 @@ from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
 from .sandbox_preflight import inspect_sandbox_runtimes
 from .repair_pairs import filter_pairs
-from .verified_repair import verify_fix_pairs
+from .verified_repair import mine_repo, verify_fix_pairs
 
 
 def main():
@@ -29,6 +29,14 @@ def main():
     extract.add_argument("--max-file-bytes", type=int, default=262144)
     extract.add_argument("--fix-only", action="store_true")
     extract.add_argument("--filtered", action="store_true")
+
+    mine_cmd = sub.add_parser("mine")
+    mine_cmd.add_argument("--repo", required=True)
+    mine_cmd.add_argument("--output-dir", required=True)
+    mine_cmd.add_argument("--max-commits", type=int, default=500)
+    mine_cmd.add_argument("--limit", type=int, default=None)
+    mine_cmd.add_argument("--workers", type=int, default=3)
+    mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
 
     verify = sub.add_parser("verify-repairs")
     verify.add_argument("--repo", required=True)
@@ -78,6 +86,14 @@ def main():
             "counts": counts,
             "output": str(output.resolve()),
         }, indent=2))
+
+    elif args.command == "mine":
+        summary = mine_repo(args.repo, args.output_dir,
+                            max_commits=args.max_commits,
+                            timeout=args.timeout_seconds,
+                            workers=args.workers,
+                            limit=args.limit)
+        print(json.dumps(summary, indent=2))
 
     elif args.command == "verify-repairs":
         results = verify_fix_pairs(
