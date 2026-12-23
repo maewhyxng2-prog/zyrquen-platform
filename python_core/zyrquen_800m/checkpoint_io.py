@@ -69,3 +69,45 @@ def atomic_write_json(payload: dict[str, Any], destination: str | Path) -> dict[
         if temp.exists():
             temp.unlink()
     return {"path": str(target), "size_bytes": target.stat().st_size, "sha256": sha256_file(target)}
+
+
+
+def atomic_copy_verified(source: str | Path, destination: str | Path) -> dict[str, Any]:
+    """Copy a checkpoint to a recovery location and verify its bytes by read-back."""
+    import shutil
+
+    src = Path(source)
+    dst = Path(destination)
+    if not src.is_file():
+        raise FileNotFoundError(f"Recovery source missing: {src}")
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    temp = dst.with_name(dst.name + ".tmp")
+    try:
+        with src.open("rb") as source_stream, temp.open("wb") as target_stream:
+            shutil.copyfileobj(source_stream, target_stream, length=8 * 1024 * 1024)
+            target_stream.flush()
+            os.fsync(target_stream.fileno())
+        source_size = src.stat().st_size
+        copied_size = temp.stat().st_size
+        if copied_size != source_size:
+            raise IOError(f"Recovery copy size mismatch: source={source_size}, copy={copied_size}")
+        source_sha = sha256_file(src)
+        copied_sha = sha256_file(temp)
+        if copied_sha != source_sha:
+            raise IOError("Recovery copy SHA-256 mismatch before publish")
+        os.replace(temp, dst)
+        # Verify the published destination by reading it again.
+        final_size = dst.stat().st_size
+        final_sha = sha256_file(dst)
+        if final_size != source_size or final_sha != source_sha:
+            raise IOError("Published recovery destination failed read-back verification")
+        return {
+            "status": "BACKED_UP_VERIFIED",
+            "source": str(src),
+            "destination": str(dst),
+            "size_bytes": final_size,
+            "sha256": final_sha,
+        }
+    finally:
+        if temp.exists():
+            temp.unlink()
