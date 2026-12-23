@@ -262,6 +262,8 @@ def main():
     start_cursor = 0
     order = None
     optimizer_steps = int(base.get("optimizer_steps", 0))
+    resumed_loss_sum = 0.0
+    resumed_loss_count = 0
 
     if resume_state:
         if resume_state.get("train_sha256") != train_sha or resume_state.get("validation_sha256") != validation_sha:
@@ -274,6 +276,8 @@ def main():
         if not 0 <= start_cursor <= len(order):
             raise ValueError("RESUME_CURSOR_INVALID")
         optimizer_steps = int(resume_state.get("optimizer_steps", optimizer_steps))
+        resumed_loss_sum = float(resume_state.get("epoch_loss_sum", 0.0))
+        resumed_loss_count = int(resume_state.get("epoch_loss_count", 0))
         restore_rng_state(resume_state["rng_state"])
         print(json.dumps({"status":"MID_EPOCH_RESUME_READY","epoch_index":start_epoch_index,
                           "next_row_cursor":start_cursor,"optimizer_steps":optimizer_steps}), flush=True)
@@ -291,7 +295,8 @@ def main():
             cursor = 0
 
         model.train()
-        epoch_losses = []
+        epoch_loss_sum = resumed_loss_sum if epoch_offset == 0 and resume_state else 0.0
+        epoch_loss_count = resumed_loss_count if epoch_offset == 0 and resume_state else 0
         for position in range(cursor, len(epoch_order)):
             row = train_rows[epoch_order[position]]
             x, labels = encode_pair(row, args.max_seq_len, device)
@@ -315,7 +320,8 @@ def main():
                 torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0, error_if_nonfinite=True)
                 scaler.step(optimizer)
                 optimizer_steps += 1
-                epoch_losses.append(float(loss.detach().cpu()))
+                epoch_loss_sum += float(loss.detach().cpu())
+                epoch_loss_count += 1
             else:
                 # GradScaler skips the optimizer update and reduces its scale.
                 scaler.step(optimizer)
@@ -328,6 +334,8 @@ def main():
                     "next_row_cursor": next_cursor,
                     "shuffled_indices": epoch_order,
                     "optimizer_steps": optimizer_steps,
+                    "epoch_loss_sum": epoch_loss_sum,
+                    "epoch_loss_count": epoch_loss_count,
                     "train_sha256": train_sha,
                     "validation_sha256": validation_sha,
                     "rng_state": capture_rng_state(),\n                    "run_initial_parameter_sha256": before_sha,
@@ -350,7 +358,9 @@ def main():
                                   "epoch_index":epoch_index,"next_row_cursor":next_cursor,
                                   "optimizer_steps":optimizer_steps}), flush=True)
 
-        train_loss = sum(epoch_losses) / len(epoch_losses) if epoch_losses else float("nan")
+        if epoch_loss_count == 0:
+            raise RuntimeError("NO_VALID_OPTIMIZER_STEPS: refusing to mark an epoch trained")
+        train_loss = epoch_loss_sum / epoch_loss_count
         val_loss = run_epoch(model, val_rows, None, device, args.max_seq_len, False)
         history.append({"epoch": epoch_index + 1, "train_loss": train_loss, "validation_loss": val_loss,
                         "optimizer_steps": optimizer_steps})
@@ -392,6 +402,8 @@ def main():
         print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"completed_epoch":final_epoch}),flush=True)
         resume_state = None
         start_cursor = 0
+        resumed_loss_sum = 0.0
+        resumed_loss_count = 0
 
     after_sha = parameter_sha256(model)
     if before_sha == after_sha:
