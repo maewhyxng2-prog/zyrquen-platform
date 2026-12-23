@@ -1,5 +1,5 @@
 from zyrquen_autonomous_miner.git_discovery import score_subject
-from zyrquen_autonomous_miner.pair_filter import filter_pairs
+from zyrquen_autonomous_miner.repair_pairs import filter_pairs
 
 def test_score_subject_prefers_real_fixes():
     assert score_subject("Fix name clash after normalization", ["src/click/core.py"]) >= 3

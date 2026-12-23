@@ -6,8 +6,8 @@ from .git_discovery import discover, write_jsonl
 from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
 from .sandbox_preflight import inspect_sandbox_runtimes
-from .pair_filter import filter_pairs
-from .repair_verification import verify_fix_pairs
+from .repair_pairs import filter_pairs
+from .verified_repair import verify_fix_pairs
 
 
 def main():
