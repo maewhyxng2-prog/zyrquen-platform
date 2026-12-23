@@ -30,3 +30,46 @@ jobs:
         env:
           PYTHONPATH: .
         run: python -m unittest discover -s zyrquen_autonomous_miner/tests -p 'test_repair_mining.py' -v
+
+  mine-real-historical-repair:
+    needs: repair-engine-unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout full repository history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Resolve immutable Python test image
+        id: image
+        run: |
+          docker pull python:3.12-slim
+          IMAGE="$(docker image inspect python:3.12-slim --format '{{index .RepoDigests 0}}')"
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "Resolved image: $IMAGE"
+      - name: Run real historical fail-before/pass-after mining
+        env:
+          PYTHONPATH: .
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          CANDIDATE=0e411f10e9b10fe46b500adf122d2c57f9a56ec2
+          git cat-file -e "$CANDIDATE^{commit}"
+          python -m zyrquen_autonomous_miner.cli mine-repairs \
+            --repo "$GITHUB_WORKSPACE" \
+            --image "$IMAGE" \
+            --commit "$CANDIDATE" \
+            --max-commits 500 \
+            --timeout-seconds 600 \
+            --output-dir evidence/miner-v2-repair-run
+      - name: Upload mining evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: miner-v2-repair-evidence
+          path: evidence/miner-v2-repair-run/
+          if-no-files-found: warn
+          retention-days: 30
