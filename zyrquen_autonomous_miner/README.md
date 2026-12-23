@@ -34,3 +34,16 @@ Use a digest-pinned image such as python:3.12-slim@sha256 followed by a
 command runs with network disabled. Choose an image that already contains the
 exact test tooling and dependencies; image construction and dependency
 provenance must be audited separately.
+
+This core does not modify source repositories, train models,
+or generate synthetic repair examples through the discovery commands.
+
+## Sandbox preflight
+
+The `sandbox-preflight` command checks for candidate isolation runtimes.
+It never executes project code or tests. Detecting Docker, Podman, or
+Bubblewrap alone does not establish a hardened execution policy.
+
+`proot` is not accepted as a secure isolation runtime for this purpose.
+A BLOCKED result is not a test failure; it means isolated execution is
+not available or has not been configured.

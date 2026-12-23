@@ -1,0 +1,13 @@
+{
+  "format": "zyrquen.miner.v2.manifest.v1",
+  "files": {
+    "summary.json": {
+      "sha256": "8207870a5e1a4cf376d2094eb0ca18622bed0def53f22891e7c6f7758ec39775",
+      "bytes": 154
+    },
+    "synthetic_dataset.jsonl": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  }
+}

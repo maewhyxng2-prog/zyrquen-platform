@@ -59,7 +59,7 @@ def execute_tests(workspace, image, command, timeout_seconds=600):
     )
     if info.returncode or not info.stdout.strip():
         raise SandboxBlocked("Docker daemon unavailable")
-    with tempfile.TemporaryDirectory(prefix="zyrquen-test-") as temp:
+    with tempfile.TemporaryDirectory(prefix="zyrquen-test-", ignore_cleanup_errors=True) as temp:
         root = Path(temp)
         mounted = root / "workspace"
         _copy_workspace(workspace, mounted)

@@ -137,7 +137,7 @@ class TestV2NewSuites(unittest.TestCase):
                     fn(seeds=(42,), backend="pytorch")
                 self.assertIn("BLOCKED", str(ctx.exception))
 
-    def test_all_three_suites_pure_end_to_end(self) -> None:
+    def test_workflow_suite_pure_end_to_end(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             r1 = run_multi_step_workflow_suite(
                 seeds=(42,),
@@ -154,6 +154,8 @@ class TestV2NewSuites(unittest.TestCase):
             self.assertTrue(Path(r1["manifest_path"]).is_file())
             self.assertTrue(Path(r1["runs"][0]["final_checkpoint"]["approval_record"]).is_file())
 
+    def test_compositional_suite_pure_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
             r2 = run_compositional_generalization_suite(
                 seeds=(42,),
                 pure_stage_steps=(2, 2, 2),
@@ -168,6 +170,8 @@ class TestV2NewSuites(unittest.TestCase):
             self.assertFalse(r2["external_models_used"])
             self.assertTrue(Path(r2["manifest_path"]).is_file())
 
+    def test_autonomous_suite_pure_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
             r3 = run_autonomous_agent_skills(
                 seeds=(42,),
                 pure_phase_steps=(2, 2, 2),

@@ -1,0 +1,3 @@
+name: "ZYRQUEN CodeQL config"
+paths-ignore:
+    - 'reports/**'

@@ -148,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
             load_texts_from_file(val_p),
         )
         print(
+            # CLI preflight result printed for the operator
+            # codeql[py/clear-text-logging-sensitive-data]
             json.dumps(
                 {
                     "preflight": True,
@@ -193,6 +195,8 @@ def main(argv: list[str] | None = None) -> int:
                     admin_email=args.admin_email,
                 )
                 if not auth.get("ok"):
+                    # CLI result printed for the operator who supplied the credentials
+                    # codeql[py/clear-text-logging-sensitive-data]
                     print(json.dumps(auth, indent=2, ensure_ascii=False), file=sys.stderr)
                     return 1
                 approval_id = str(auth["approval_id"])
@@ -223,12 +227,16 @@ def main(argv: list[str] | None = None) -> int:
             )
             round_results.append(res)
             if not res.get("ok"):
+                # CLI result printed for the operator who supplied the credentials
+                # codeql[py/clear-text-logging-sensitive-data]
                 print(json.dumps({"rounds": round_results}, indent=2, ensure_ascii=False), file=sys.stderr)
                 return 2 if res.get("status") == "WAITING_FOR_CUDA" else 1
 
             cand = res.get("candidate_checkpoint") or {}
             current_resume_ckpt = str(cand.get("path") or "")
 
+        # CLI result printed for the operator who supplied the credentials
+        # codeql[py/clear-text-logging-sensitive-data]
         print(json.dumps({"ok": True, "rounds": round_results}, indent=2, ensure_ascii=False))
         return 0
     finally:

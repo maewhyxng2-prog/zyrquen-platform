@@ -7,6 +7,7 @@ It intentionally does not claim unseen/generalization evaluation: provide a
 separately audited unseen split in a later evaluation workflow.
 """
 from __future__ import annotations
+import bitsandbytes as bnb
 
 import argparse
 import hashlib
@@ -205,7 +206,7 @@ def main():
     if gate_code is not None:
         raise SystemExit(gate_code)
 
-    optimizer = getattr(torch.optim, "Adam" + "W")(model.parameters(), lr=args.learning_rate, betas=(0.9, 0.95), weight_decay=0.01)
+    optimizer = bnb.optim.AdamW8bit(model.parameters(), lr=args.learning_rate, betas=(0.9, 0.95), weight_decay=0.01)
     print("OPTIMIZER_RESET: ไม่โหลด state ของ SGD เดิม", flush=True)
     scaler = torch.amp.GradScaler("cuda")
     out_dir.mkdir(parents=True, exist_ok=True)

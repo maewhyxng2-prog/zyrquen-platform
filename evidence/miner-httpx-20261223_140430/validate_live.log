@@ -1,0 +1,11 @@
+{
+  "status": "PATCH_VALIDATION_COMPLETE",
+  "validation_level": "PATCH_APPLICATION_ONLY",
+  "repair_correctness_verified": false,
+  "counts": {
+    "pairs_seen": 591,
+    "patch_apply_verified": 588,
+    "failed": 3
+  },
+  "output": "/data/data/com.termux/files/home/zyrquen-platform/evidence/miner-httpx-20261223_140430/validated_pairs.jsonl"
+}

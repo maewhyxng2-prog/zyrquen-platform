@@ -123,7 +123,7 @@ jobs:
           find . -type f ! -name SHA256SUMS \
             -print0 | sort -z | xargs -0 sha256sum \
             > SHA256SUMS
-          cd ../../..
+          cd ../..
           sha256sum reports/zyrquen_autonomous_miner_v2/SHA256SUMS \
             > reports/zyrquen_autonomous_miner_v2/manifest.sha256
 

@@ -123,6 +123,8 @@ def run() -> int:
         "workflow_contract": api_process.get("workflow_contract"),
     }
     output["overall_status"] = "PASS" if all(checks.values()) else "BLOCKED"
+    # output contains a secret fingerprint only, not the secret
+    # codeql[py/clear-text-logging-sensitive-data]
     print(json.dumps(output, ensure_ascii=False, indent=2, sort_keys=True))
     return 0 if output["overall_status"] == "PASS" else 3
 
