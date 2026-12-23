@@ -82,6 +82,9 @@ const SettingsView = lazyWithRetry(() =>
 const WorkspaceView = lazyWithRetry(() =>
   import('./components/WorkspaceView').then((m) => ({ default: m.WorkspaceView }))
 );
+const TerminalWorkbench = lazyWithRetry(() =>
+  import('./components/TerminalWorkbench').then((m) => ({ default: m.TerminalWorkbench }))
+);
 const ProjectsView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.ProjectsView }))
 );
@@ -172,6 +175,7 @@ function readRouteFromUrl(): {
     view === 'analysis' ||
     view === 'artifacts' ||
     view === 'workspace' ||
+    view === 'terminal' ||
     view === 'inspect' ||
     view === 'diff' ||
     view === 'test' ||
@@ -1611,6 +1615,8 @@ export default function App() {
                 onNavigate={(next) => pushRoute(next, null, settingsTab)}
               />
             )}
+
+            {screen === 'terminal' && <TerminalWorkbench />}
 
             {screen === 'workspace' && (
               <WorkspaceView
