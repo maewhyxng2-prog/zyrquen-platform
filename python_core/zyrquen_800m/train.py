@@ -414,14 +414,21 @@ def main():
             "drive_backup":drive_backup or {"status":"NOT_CONFIGURED"}, "recovery_run_id":run_id,
             "history":history, "unseen_evaluation":"NOT_RUN_NO_UNSEEN_SPLIT",
         }
-        atomic_write_json(report, report_path)
+        report_saved = atomic_write_json(report, report_path)
+        drive_report_backup = None
+        if backup_run_dir:
+            drive_report_backup = atomic_copy_verified(
+                report_path, backup_run_dir / f"training_report_epoch_{final_epoch:04d}.json"
+            )
         atomic_write_json({
             "status":"EPOCH_CHECKPOINT_SAVED","completed_epoch":final_epoch,
-            "checkpoint":saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},"report_path":str(report_path),
+            "checkpoint":saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},
+            "report":report_saved,"drive_report_backup":drive_report_backup or {"status":"NOT_CONFIGURED"},
+            "report_path":str(report_path),
             "report_sha256":__import__("hashlib").sha256(report_path.read_bytes()).hexdigest(),
             "train_sha256":train_sha,"validation_sha256":validation_sha,
         }, out_dir / "recovery_manifest.json")
-        print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},"completed_epoch":final_epoch}),flush=True)
+        print(json.dumps({"status":"EPOCH_CHECKPOINT_SAVED",**saved,"drive_backup":drive_backup or {"status":"NOT_CONFIGURED"},"drive_report_backup":drive_report_backup or {"status":"NOT_CONFIGURED"},"completed_epoch":final_epoch}),flush=True)
         resume_state = None
         start_cursor = 0
         resumed_loss_sum = 0.0
