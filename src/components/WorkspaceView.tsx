@@ -1610,6 +1610,7 @@ export function WorkspaceView({
                         const next = !prev;
                         if (next && engineeringAction === 'chat') {
                           setEngineeringAction('inspect');
+                          setEngineeringTarget('python_core');
                         } else if (!next) {
                           setEngineeringAction('chat');
                         }
@@ -1626,8 +1627,9 @@ export function WorkspaceView({
                     }`}
                   >
                     <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="inline text-[10px] min-[390px]:text-[11px]">
-                      {engineeringAction === 'chat' ? 'Agent' : 'Terminal Agent'}
+                    <span className="inline whitespace-nowrap text-[10px] min-[390px]:text-[11px]">
+                      <span className="min-[390px]:hidden">Terminal</span>
+                      <span className="hidden min-[390px]:inline">Terminal Agent</span>
                     </span>
                   </button>
                 )}
