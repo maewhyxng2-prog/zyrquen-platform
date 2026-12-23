@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: ["24.12.0"]
+        node-version: ["24.15.0"]
 
     steps:
       - name: Checkout source
@@ -70,7 +70,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$NPM_CONFIG_CACHE"
-          npm install --package-lock-only --include=optional --ignore-scripts --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
+          npm install --include=optional --ignore-scripts --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
           npm ci --include=optional --no-audit --no-fund --cache "$NPM_CONFIG_CACHE"
 
       - name: Upload regenerated lockfile for reviewed repository update
