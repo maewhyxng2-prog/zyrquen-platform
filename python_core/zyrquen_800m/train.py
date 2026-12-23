@@ -243,8 +243,6 @@ def main():
         raise ValueError("Checkpoint parameter count mismatch")
     preflight_backward(model, train_rows[0], device, args.max_seq_len)
     print(json.dumps({"status": "GPU_RESUME_PREFLIGHT_PASSED", "parameter_count": params, "base_checkpoint_sha256": base_checkpoint_sha, "optimizer_step": False}), flush=True)
-    before_sha = parameter_sha256(model)
-
     from python_core.zyrquen_800m.checkpoint_io import atomic_torch_save, atomic_write_json
 
     optimizer = torch.optim.SGD(model.parameters(), lr=args.learning_rate, momentum=0.9)
