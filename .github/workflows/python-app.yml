@@ -73,7 +73,7 @@ jobs:
             --ignore=python_core/tests/test_continual_learning.py \
             --ignore=python_core/tests/test_p1_benchmark.py \
             --junitxml=pytest-report.xml \
-            -q -n auto --dist loadfile
+            -q -n auto --dist load
 
       - name: Upload pytest report
         if: ${{ always() }}
