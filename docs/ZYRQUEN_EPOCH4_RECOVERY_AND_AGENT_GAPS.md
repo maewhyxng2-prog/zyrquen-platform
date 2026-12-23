@@ -1,6 +1,6 @@
 # ZYRQUEN Epoch 4 recovery and Agent integration work package
 
-Status: **IN PROGRESS — helper added, trainer integration and runtime verification pending**.
+Status: **IN PROGRESS — mid-epoch trainer recovery and optional verified Drive mirroring implemented in source; CI/runtime verification pending**.
 
 Audit basis: branch `fix/800m-t4-training-approval`, source/evidence head
 `4703a3826681f5aca6a33a0b97b449228fc27330` (2026-12-24).
@@ -21,24 +21,24 @@ Audit basis: branch `fix/800m-t4-training-approval`, source/evidence head
 
 ## Added in this branch
 
-- `python_core/zyrquen_800m/checkpoint_io.py`: atomic local Torch/JSON writes,
-  file size and SHA-256 evidence. Explicitly does not claim Drive synchronization.
-- `tests/python_core/zyrquen_800m/test_checkpoint_io.py`: focused tests for
-  loadability, JSON validity, hash/size reporting, and temporary-file cleanup.
+- `python_core/zyrquen_800m/checkpoint_io.py`: atomic Torch/JSON writes and
+  immutable recovery snapshot copy with size + SHA-256 read-back verification.
+- `python_core/zyrquen_800m/train.py`: configurable optimizer-step recovery
+  checkpoints (default 500 steps), saved shuffled order/cursor, optimizer and
+  GradScaler state, Python/Torch/CUDA RNG state, partial-epoch loss counters,
+  dataset SHA guards, and optional versioned Drive snapshots via `--backup-dir`.
+- `tests/python_core/zyrquen_800m/test_checkpoint_io.py`: tests for loadability,
+  JSON validity, hash/size reporting, temp cleanup, and verified snapshot copy.
+- `.github/workflows/zyrquen-checkpoint-tests.yml`: CI compile and focused test job.
 
 ## Required before Epoch 4 uses periodic recovery
 
-- Integrate checkpoint writes into the trainer at a configurable optimizer-step
-  interval (and epoch boundaries).
-- Persist and restore optimizer, GradScaler, epoch, row cursor, exact shuffled
-  order, Python RNG, Torch CPU RNG, and CUDA RNG state. Reject mismatched train
-  or validation SHA values on resume.
-- Write a progress report/manifest atomically after each checkpoint; never
-  overwrite the input checkpoint.
-- Copy each completed snapshot to a separate Drive recovery directory, then
-  read it back and verify byte size + SHA-256 before reporting BACKED_UP.
-- Test interruption/resume equivalence on a small deterministic fixture before
-  using the 800M/T4 run.
+- Run the new CI tests and a deterministic interruption/resume equivalence test.
+- Validate mounted Google Drive behavior and available free space before a full
+  800M run. Supply `--backup-dir` on the training command; without it the report
+  explicitly says `NOT_CONFIGURED`.
+- Verify snapshots and manifests from Drive independently after the run.
+- Confirm the selected checkpoint cadence and storage budget before Epoch 4.
 
 ## Required before claiming autonomous tool use
 
