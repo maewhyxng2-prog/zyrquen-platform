@@ -248,3 +248,62 @@ def pair_quality(row):
         score += 2
         reasons.append("focused_diff")
     return score, reasons
+
+def ast_semantic_hash(source):
+    import ast as _ast
+    try:
+        tree = _ast.parse(source)
+    except SyntaxError:
+        return None
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Name):
+            node.id = "VAR"
+        elif isinstance(node, _ast.arg):
+            node.arg = "ARG"
+        elif isinstance(node, _ast.Attribute):
+            node.attr = "ATTR"
+    return hashlib.sha256(_ast.dump(tree).encode()).hexdigest()
+
+def difficulty_score(row):
+    added = row.get("diff_added", 0)
+    removed = row.get("diff_removed", 0)
+    total = added + removed
+    if total <= 5:
+        return "easy", total
+    if total <= 20:
+        return "medium", total
+    return "hard", total
+
+def security_flags(row):
+    flags = []
+    text = row["after"]
+    for pattern, label in [
+            (r"\beval\s*\(", "eval"), (r"\bexec\s*\(", "exec"),
+            (r"subprocess\.", "subprocess"), (r"os\.system\s*\(", "os_system"),
+            (r"(api[_-]?key|secret|password|token)\s*=\s*['\"][^'\"]+['\"]",
+             "hardcoded_secret")]:
+        if re.search(pattern, text, re.I):
+            flags.append(label)
+    return flags
+
+def enrich_pairs(rows, eval_hashes=None):
+    seen = set()
+    kept, dropped = [], {"semantic_duplicate": 0, "eval_leakage": 0}
+    for row in rows:
+        sem = ast_semantic_hash(row["after"])
+        if sem and sem in seen:
+            dropped["semantic_duplicate"] += 1
+            continue
+        if sem:
+            seen.add(sem)
+        if eval_hashes and row["after_sha256"] in eval_hashes:
+            dropped["eval_leakage"] += 1
+            continue
+        row = dict(row)
+        level, size = difficulty_score(row)
+        row["difficulty"] = level
+        row["difficulty_size"] = size
+        row["security_flags"] = security_flags(row)
+        row["ast_semantic_hash"] = sem
+        kept.append(row)
+    return kept, dropped

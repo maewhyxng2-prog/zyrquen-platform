@@ -363,7 +363,8 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
     import hashlib
     import json
     from concurrent.futures import ThreadPoolExecutor, as_completed
-    from .repair_pairs import pair_quality, write_pairs_jsonl
+    from .repair_pairs import (enrich_pairs, pair_quality,
+                               write_pairs_jsonl)
     started = time.time()
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -382,7 +383,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
         row["quality_score"] = score
         row["quality_reasons"] = reasons
         quality_kept.append(row)
-    kept = quality_kept
+    kept, enrich_dropped = enrich_pairs(quality_kept)
     print("[MINE] pairs", len(rows), "kept", len(kept),
           "quality_dropped", quality_dropped, flush=True)
     write_pairs_jsonl(kept, output_dir / "repair_pairs_filtered.jsonl")
@@ -463,6 +464,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
         "extract_counts": extract_counts,
         "filter_counts": filter_counts,
         "quality_dropped": quality_dropped,
+        "enrich_dropped": enrich_dropped,
         "candidates": len(results),
         "verification_counts": dict(Counter(
             r["status"] for r in results)),
@@ -497,6 +499,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
     (output_dir / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2),
         encoding="utf-8")
+    write_manifest(output_dir)
     print("[MINE] done", summary["verification_counts"],
           "verified_pairs", len(verified),
           "sec", summary["elapsed_sec"], flush=True)
@@ -543,3 +546,36 @@ def find_related_tests(repo, parent, source_rows, limit=3):
             rows.append({"path": path, "before": proc.stdout,
                          "after": proc.stdout})
     return rows
+
+def write_manifest(output_dir):
+    import hashlib
+    import json
+    output_dir = Path(output_dir)
+    entries = {}
+    for path in sorted(output_dir.iterdir()):
+        if path.is_file() and path.name != "manifest.json":
+            entries[path.name] = {
+                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                "bytes": path.stat().st_size,
+            }
+    manifest = {"format": "zyrquen.miner.v2.manifest.v1",
+                "files": entries}
+    (output_dir / "manifest.json").write_text(
+        json.dumps(manifest, indent=2), encoding="utf-8")
+    return manifest
+
+def mine_many(repos, output_root, max_commits=500, timeout=60):
+    import os as _os
+    workers = max(1, min(4, (_os.cpu_count() or 2) - 1))
+    print("[MINE-MANY] repos", len(repos), "workers", workers,
+          flush=True)
+    summaries = []
+    for repo in repos:
+        name = Path(repo).resolve().name
+        print("[MINE-MANY] repo", name, flush=True)
+        summaries.append(mine_repo(
+            repo, Path(output_root) / name,
+            max_commits=max_commits, timeout=timeout,
+            workers=workers))
+        write_manifest(Path(output_root) / name)
+    return summaries

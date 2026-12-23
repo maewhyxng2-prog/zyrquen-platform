@@ -7,7 +7,7 @@ from .repair_pairs import extract_repair_pairs, write_pairs_jsonl
 from .patch_validation import validate_pairs_jsonl
 from .sandbox_preflight import inspect_sandbox_runtimes
 from .repair_pairs import filter_pairs
-from .verified_repair import mine_repo, verify_fix_pairs
+from .verified_repair import mine_many, mine_repo, verify_fix_pairs
 
 
 def main():
@@ -37,6 +37,12 @@ def main():
     mine_cmd.add_argument("--limit", type=int, default=None)
     mine_cmd.add_argument("--workers", type=int, default=3)
     mine_cmd.add_argument("--timeout-seconds", type=int, default=60)
+
+    many = sub.add_parser("mine-many")
+    many.add_argument("--repos", nargs="+", required=True)
+    many.add_argument("--output-root", required=True)
+    many.add_argument("--max-commits", type=int, default=500)
+    many.add_argument("--timeout-seconds", type=int, default=60)
 
     verify = sub.add_parser("verify-repairs")
     verify.add_argument("--repo", required=True)
@@ -94,6 +100,12 @@ def main():
                             workers=args.workers,
                             limit=args.limit)
         print(json.dumps(summary, indent=2))
+
+    elif args.command == "mine-many":
+        summaries = mine_many(args.repos, args.output_root,
+                              max_commits=args.max_commits,
+                              timeout=args.timeout_seconds)
+        print(json.dumps(summaries, indent=2))
 
     elif args.command == "verify-repairs":
         results = verify_fix_pairs(
