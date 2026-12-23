@@ -160,7 +160,7 @@ def checkpoint_payload(model, optimizer, scaler, *, epoch_completed: int,
                        train_sha: str, validation_sha: str, before_sha: str,
                        base_checkpoint_sha: str, resume_state: dict | None,
                        history: list[dict], params: int, seed: int,
-                       resume_path: Path) -> dict:
+                       optimizer_steps: int, resume_path: Path) -> dict:
     return {
         "format": "zyrquen.800m.repair_checkpoint.v1",
         "model_state_dict": model.state_dict(),
@@ -174,6 +174,7 @@ def checkpoint_payload(model, optimizer, scaler, *, epoch_completed: int,
         "final_parameter_sha256": parameter_sha256(model) if resume_state is None else None,
         "history": history,
         "parameter_count": params,
+        "optimizer_steps": optimizer_steps,
         "seed": seed,
         "base_checkpoint_sha256": base_checkpoint_sha,
         "base_checkpoint_path": str(resume_path),
@@ -343,7 +344,7 @@ def main():
                     train_sha=train_sha, validation_sha=validation_sha,
                     before_sha=before_sha, base_checkpoint_sha=base_checkpoint_sha,
                     resume_state=state, history=history, params=params, seed=args.seed,
-                    resume_path=resume_path,
+                    optimizer_steps=optimizer_steps, resume_path=resume_path,
                 )
                 saved = atomic_torch_save(payload, checkpoint_path)
                 atomic_write_json({
@@ -369,7 +370,7 @@ def main():
             train_sha=train_sha, validation_sha=validation_sha,
             before_sha=before_sha, base_checkpoint_sha=base_checkpoint_sha,
             resume_state=None, history=history, params=params, seed=args.seed,
-            resume_path=resume_path,
+            optimizer_steps=optimizer_steps, resume_path=resume_path,
         )
         saved = atomic_torch_save(payload, checkpoint_path)
         report = {
