@@ -35,12 +35,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: "8.11.1"
-      - name: Run Android unit tests
-        run: gradle -p android :app:testDebugUnitTest
-      - name: Assemble release APK with R8
-        run: gradle -p android :app:assembleRelease
-      - name: Assemble debug APK
-        run: gradle -p android :app:assembleDebug
+      - name: Android unit tests + assemble release/debug APK
+        run: gradle -p android :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug --parallel --build-cache
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: realitycheck-release-apk
