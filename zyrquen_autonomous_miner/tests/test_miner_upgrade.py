@@ -917,3 +917,28 @@ def test_inject_bugs_syntax_error_safe():
     from zyrquen_autonomous_miner.repair_pairs import inject_bugs
     assert inject_bugs("def broken(:\n") == []
     assert inject_bugs("x = 'text'\n") == []
+
+def test_prove_synthetic_pair_only_caught_bugs():
+    from zyrquen_autonomous_miner.verified_repair import (
+        prove_synthetic_pair)
+    source = ("def f(x):\n    if x < 10:\n"
+              "        return x + 1\n    return 0\n")
+    test_source = ("from subject import f\n\n"
+                   "def test_f():\n"
+                   "    assert f(5) == 6\n"
+                   "    assert f(20) == 0\n")
+    result = prove_synthetic_pair(source, test_source)
+    assert result["ok"]
+    assert result["proven"]
+    assert all(p["status"] == "VERIFIED_REPAIR"
+               for p in result["proven"])
+
+def test_prove_synthetic_pair_rejects_failing_original():
+    from zyrquen_autonomous_miner.verified_repair import (
+        prove_synthetic_pair)
+    result = prove_synthetic_pair(
+        "def f(x):\n    return x\n",
+        "from subject import f\n\ndef test_f():\n"
+        "    assert f(1) == 99\n")
+    assert not result["ok"]
+    assert result["reason"] == "original_tests_fail"

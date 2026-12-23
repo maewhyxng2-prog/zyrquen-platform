@@ -818,3 +818,36 @@ def flaky_consensus(results):
 def early_exit_order(test_ids, historically_failing=None):
     failing = set(historically_failing or [])
     return sorted(test_ids, key=lambda t: t not in failing)
+
+def prove_synthetic_pair(source, test_source, module_name="subject"):
+    """Inject bugs, keep only mutations tests actually catch."""
+    import subprocess
+    import tempfile
+    from .repair_pairs import inject_bugs
+    proven = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / f"test_{module_name}.py").write_text(
+            test_source, encoding="utf-8")
+        def run(code):
+            (tmp / f"{module_name}.py").write_text(
+                code, encoding="utf-8")
+            result = subprocess.run(
+                ["python", "-m", "pytest", "-q", "-o", "addopts=",
+                 "-p", "no:cacheprovider",
+                 str(tmp / f"test_{module_name}.py")],
+                capture_output=True, text=True, timeout=60)
+            return result.returncode == 0
+        if not run(source):
+            return {"ok": False, "reason": "original_tests_fail",
+                    "proven": []}
+        for operator, mutated in inject_bugs(source):
+            if not run(mutated):
+                proven.append({
+                    "operator": operator,
+                    "before": mutated,
+                    "after": source,
+                    "proof": "FAIL_BEFORE -> PASS_AFTER",
+                    "status": "VERIFIED_REPAIR",
+                })
+    return {"ok": True, "proven": proven}
