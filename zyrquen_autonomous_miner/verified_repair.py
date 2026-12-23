@@ -897,3 +897,46 @@ def synthetic_mine(repo, output_dir, limit_files=20):
     write_manifest(output_dir)
     print("[SYNTH] done", summary, flush=True)
     return summary
+
+def _run_tests_inprocess(source, test_source, module_name="subject"):
+    import sys
+    import types
+    module = types.ModuleType(module_name)
+    try:
+        exec(compile(source, module_name + ".py", "exec"),
+             module.__dict__)
+    except Exception:
+        return False
+    sys.modules[module_name] = module
+    namespace = {}
+    try:
+        exec(compile(test_source, "test_" + module_name + ".py",
+                     "exec"), namespace)
+        for name, fn in namespace.items():
+            if name.startswith("test_") and callable(fn):
+                fn()
+    except Exception:
+        return False
+    finally:
+        sys.modules.pop(module_name, None)
+    return True
+
+def prove_synthetic_fast(source, test_source,
+                         module_name="subject"):
+    from .repair_pairs import inject_bugs_per_function
+    if not _run_tests_inprocess(source, test_source, module_name):
+        return {"ok": False, "reason": "original_tests_fail",
+                "proven": []}
+    proven = []
+    for item in inject_bugs_per_function(source):
+        if not _run_tests_inprocess(item["mutated_source"],
+                                    test_source, module_name):
+            proven.append({
+                "operator": item["operator"],
+                "function": item["function"],
+                "before": item["mutated_source"],
+                "after": source,
+                "proof": "FAIL_BEFORE -> PASS_AFTER",
+                "status": "VERIFIED_REPAIR",
+            })
+    return {"ok": True, "proven": proven}

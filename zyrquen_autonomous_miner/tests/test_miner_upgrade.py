@@ -976,3 +976,14 @@ def test_combine_bugs_hard_pair():
     assert combined
     assert "+" in combined[0][0]
     assert combined[0][1] != source
+
+def test_prove_synthetic_fast_matches():
+    from zyrquen_autonomous_miner.verified_repair import (
+        prove_synthetic_fast)
+    source = ("def a(x):\n    return x + 1\n\n"
+              "def b(x):\n    return x - 1\n")
+    test = ("from subject import a, b\n\n"
+            "def test_ab():\n    assert a(1) == 2\n"
+            "    assert b(1) == 0\n")
+    result = prove_synthetic_fast(source, test)
+    assert result["ok"] and len(result["proven"]) == 4
