@@ -359,3 +359,20 @@ def mutation_variants(before, after):
                 del variant[i]
             variants.append("\n".join(variant) + "\n")
     return variants
+
+def dataset_card(rows, source_repo):
+    import collections
+    difficulty = collections.Counter(
+        r.get("difficulty", "unknown") for r in rows)
+    flagged = sum(1 for r in rows if r.get("security_flags"))
+    lines = [
+        "# Verified Repair Dataset",
+        "",
+        f"- Source repo: `{source_repo}`",
+        f"- Pairs: {len(rows)}",
+        f"- Difficulty: {dict(difficulty)}",
+        f"- Security flagged: {flagged}",
+        "- Proof: FAIL_BEFORE -> PASS_AFTER per pair",
+        "- Miner: ZYRQUEN Autonomous Miner V2",
+    ]
+    return "\n".join(lines) + "\n"

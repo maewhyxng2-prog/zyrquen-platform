@@ -379,3 +379,41 @@ def test_write_report_from_evidence(tmp_path):
     text = (tmp_path / "REPORT.md").read_text(encoding="utf-8")
     assert "VERIFIED_REPAIR: 20" in text
     assert "FAIL_BEFORE" in text
+
+def test_candidate_priority_test_first():
+    from zyrquen_autonomous_miner.verified_repair import (
+        sort_candidates)
+    low = {"score": 3, "paths": ["src/a.py"]}
+    high = {"score": 3, "paths": ["src/a.py", "tests/test_a.py"]}
+    assert sort_candidates([low, high])[0] is high
+
+def test_adaptive_timeout_bounds():
+    from zyrquen_autonomous_miner.verified_repair import (
+        adaptive_timeout)
+    assert adaptive_timeout(0) == 30
+    assert adaptive_timeout(10) == 80
+    assert adaptive_timeout(1000) == 180
+
+def test_validate_checkpoint(tmp_path):
+    import json
+    from zyrquen_autonomous_miner.verified_repair import (
+        validate_checkpoint)
+    assert not validate_checkpoint(
+        tmp_path / "none.json", "/x/click")["ok"]
+    bad = tmp_path / "bad.json"
+    bad.write_text("{broken", encoding="utf-8")
+    assert validate_checkpoint(bad, "/x/click")["reason"] == \
+        "corrupt_checkpoint"
+    good = tmp_path / "state.json"
+    good.write_text(json.dumps({"repo": "/x/click"}),
+                    encoding="utf-8")
+    assert validate_checkpoint(good, "/x/click")["ok"]
+
+def test_dataset_card_contents():
+    from zyrquen_autonomous_miner.repair_pairs import dataset_card
+    rows = [{"difficulty": "easy", "security_flags": []},
+            {"difficulty": "hard", "security_flags": ["eval"]}]
+    card = dataset_card(rows, "click")
+    assert "Pairs: 2" in card
+    assert "Security flagged: 1" in card
+    assert "FAIL_BEFORE" in card

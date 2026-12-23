@@ -720,3 +720,34 @@ def write_report(evidence_dir, output_path):
     Path(output_path).write_text("\n".join(lines) + "\n",
                                  encoding="utf-8")
     return output_path
+
+def candidate_priority(candidate):
+    score = candidate.get("score", 0) * 10
+    paths = candidate.get("paths", [])
+    if any("test" in p for p in paths):
+        score += 30
+    if len(paths) <= 3:
+        score += 10
+    if len(paths) > 8:
+        score -= 20
+    return score
+
+def sort_candidates(candidates):
+    return sorted(candidates, key=candidate_priority, reverse=True)
+
+def adaptive_timeout(test_count, base=30, cap=180):
+    return min(cap, base + 5 * max(0, test_count))
+
+def validate_checkpoint(state_path, repo):
+    import json
+    path = Path(state_path)
+    if not path.exists():
+        return {"ok": False, "reason": "no_checkpoint"}
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {"ok": False, "reason": "corrupt_checkpoint"}
+    if state.get("repo") and str(repo) not in state["repo"] \
+            and Path(state["repo"]).name != Path(repo).name:
+        return {"ok": False, "reason": "repo_mismatch"}
+    return {"ok": True, "state": state}
