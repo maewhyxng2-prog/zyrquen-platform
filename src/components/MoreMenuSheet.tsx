@@ -86,10 +86,11 @@ export function MoreMenuSheet({
   const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null);
   const [adapter800m, setAdapter800m] = useState<Adapter800MSnapshot | null>(null);
   const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
-  const [loadingStatus, setLoadingStatus] = useState(false);
+  const loadingStatus = open && health === null;
 
   const closeSheet = () => {
     setSubPanel('menu');
+    setHealth(null);
     onClose();
   };
 
@@ -97,8 +98,6 @@ export function MoreMenuSheet({
     if (!open) return undefined;
     const controller = new AbortController();
     let active = true;
-    setLoadingStatus(true);
-
     const reqs: Array<Promise<void>> = [
       apiRequest<HealthSnapshot>('/api/health', { signal: controller.signal })
         .then((res) => {
@@ -144,9 +143,7 @@ export function MoreMenuSheet({
       );
     }
 
-    void Promise.allSettled(reqs).finally(() => {
-      if (active) setLoadingStatus(false);
-    });
+    void Promise.allSettled(reqs);
 
     return () => {
       active = false;
