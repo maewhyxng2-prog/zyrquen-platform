@@ -22,28 +22,23 @@ interface Model800MStatusResponse {
 
 export function Model800MStatusCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<Model800MStatusResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadedToken, setLoadedToken] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<{ token: string; message: string } | null>(null);
 
   useEffect(() => {
-    if (!token) {
-      setLoading(false);
-      setError('Not Connected');
-      return undefined;
-    }
+    if (!token) return undefined;
     const controller = new AbortController();
     let active = true;
-    setLoading(true);
-    setError(null);
+    const requestToken = token;
     apiRequest<Model800MStatusResponse>('/api/models/800m/status', { token, signal: controller.signal })
       .then((res) => {
         if (active) setStatus(res);
       })
       .catch(() => {
-        if (active) setError('ไม่สามารถดึงสถานะ 800M Adapter ได้');
+        if (active) setRequestError({ token: requestToken, message: 'ไม่สามารถดึงสถานะ 800M Adapter ได้' });
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedToken(requestToken);
       });
     return () => {
       active = false;
@@ -51,6 +46,12 @@ export function Model800MStatusCard({ token }: { token: string | null }) {
     };
   }, [token]);
 
+  const isLoading = Boolean(token) && loadedToken !== token;
+  const visibleError = !token
+    ? 'Not Connected'
+    : requestError?.token === token
+      ? requestError.message
+      : null;
   const blockers = status?.blockers || [];
   const connected = status?.connected_to_orchestrator === true;
 
@@ -87,12 +88,12 @@ export function Model800MStatusCard({ token }: { token: string | null }) {
           ) : (
             <AlertTriangle className="h-3 w-3" aria-hidden="true" />
           )}
-          {loading ? 'CHECKING' : status?.adapter_status || 'UNKNOWN'}
+          {isLoading ? 'CHECKING' : status?.adapter_status || 'UNKNOWN'}
         </span>
       </div>
 
-      {error ? (
-        <p className="pt-3 text-[var(--color-text-secondary)]">{error}</p>
+      {visibleError ? (
+        <p className="pt-3 text-[var(--color-text-secondary)]">{visibleError}</p>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)]/70 p-2.5">
