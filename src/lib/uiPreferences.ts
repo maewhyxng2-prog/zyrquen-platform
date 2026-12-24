@@ -21,7 +21,7 @@ export interface UiPreferences {
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
-  accentPreset: 'purple-blue',
+  accentPreset: 'indigo-cyan',
   density: 'comfortable',
   sidebarCollapsed: false,
   showWorkspaceSidebar: true,
@@ -131,7 +131,8 @@ export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   },
 };
 
-const STORAGE_KEY = 'zyrquen_ui_prefs_v5';
+const STORAGE_KEY = 'zyrquen_ui_prefs_v6';
+const V5_STORAGE_KEY = 'zyrquen_ui_prefs_v5';
 const V4_STORAGE_KEY = 'zyrquen_ui_prefs_v4';
 const V3_STORAGE_KEY = 'zyrquen_ui_prefs_v3';
 const V2_STORAGE_KEY = 'zyrquen_ui_prefs_v2';
@@ -194,6 +195,7 @@ export function getStoredUiPreferences(): UiPreferences {
     }
 
     const priorRaw =
+      window.localStorage.getItem(V5_STORAGE_KEY) ||
       window.localStorage.getItem(V4_STORAGE_KEY) ||
       window.localStorage.getItem(V3_STORAGE_KEY) ||
       window.localStorage.getItem(V2_STORAGE_KEY) ||
