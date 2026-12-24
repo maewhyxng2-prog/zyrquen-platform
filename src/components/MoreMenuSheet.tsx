@@ -182,7 +182,7 @@ export function MoreMenuSheet({
       iconTone: 'text-violet-400 bg-violet-500/15 border-violet-400/25',
       badge: 'Registry',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('models');
       },
     },
@@ -193,7 +193,7 @@ export function MoreMenuSheet({
       icon: Activity,
       iconTone: 'text-blue-400 bg-blue-500/15 border-blue-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('training');
       },
     },
@@ -204,7 +204,7 @@ export function MoreMenuSheet({
       icon: ShieldCheck,
       iconTone: 'text-emerald-400 bg-emerald-500/15 border-emerald-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('evidence');
       },
     },
@@ -226,7 +226,7 @@ export function MoreMenuSheet({
             ? 'Not Connected'
             : 'Unknown',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('settings', 'account');
       },
     },
@@ -248,7 +248,7 @@ export function MoreMenuSheet({
       icon: Settings,
       iconTone: 'text-sky-300 bg-blue-500/15 border-blue-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('settings', 'account');
       },
     },
