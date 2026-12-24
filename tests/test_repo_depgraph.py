@@ -215,11 +215,11 @@ def test_all_supported_js_ts_extensions_are_inventoried_but_protected_dirs_are_i
     graph = build_dependency_graph(tmp_path)
     assert graph["unsupported_files"] == [
         "src/module.cjs",
+        "src/module.cts",
         "src/module.js",
         "src/module.jsx",
         "src/module.mjs",
         "src/module.mts",
-        "src/module.cts",
         "src/module.ts",
         "src/module.tsx",
     ]
