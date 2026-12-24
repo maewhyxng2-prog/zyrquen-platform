@@ -245,6 +245,59 @@ def select_test_targets(test_rows):
 
 
 def ensure_repo_dependencies(repo):
+    # Gated: opt-in via ZYRQUEN_ALLOW_DEP_INSTALL=1; names must be in ZYRQUEN_DEP_ALLOWLIST;
+    # URL/path/extras/marker specs are rejected; wheels only; no transitive deps.
+    import importlib.metadata as _md
+    import os as _os
+    import re as _re
+    import subprocess as _sp
+    import sys as _sys
+    if _os.environ.get("ZYRQUEN_ALLOW_DEP_INSTALL") != "1":
+        print("[MINE] dependency install disabled (opt-in: ZYRQUEN_ALLOW_DEP_INSTALL=1)", flush=True)
+        return []
+    norm = lambda s: _re.sub(r"[-_.]+", "-", s.strip().lower())
+    allow = {norm(x) for x in _os.environ.get("ZYRQUEN_DEP_ALLOWLIST", "").split(",") if x.strip()}
+    if not allow:
+        print("[MINE] dependency allowlist is empty; nothing installed", flush=True)
+        return []
+    repo = Path(repo)
+    specs = []
+    pyproject = repo / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            import tomllib
+            data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+            specs += list(data.get("project", {}).get("dependencies", []))
+        except Exception:
+            pass
+    req = repo / "requirements.txt"
+    if req.is_file():
+        for line in req.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith(("#", "-")):
+                specs.append(line)
+    pat = _re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*((==|>=|<=|~=|!=|<|>)\s*[A-Za-z0-9.*+!_-]+\s*,?\s*)*$")
+    missing = []
+    rejected = []
+    for spec in specs:
+        spec = spec.strip()
+        m = pat.match(spec)
+        if not m or norm(m.group(1)) not in allow:
+            rejected.append(spec)
+            continue
+        try:
+            _md.version(m.group(1))
+        except _md.PackageNotFoundError:
+            missing.append(spec)
+    if rejected:
+        print("[MINE] rejected dependency specs (not installed):", rejected, flush=True)
+    if missing:
+        print("[MINE] installing allowlisted dependencies:", missing, flush=True)
+        _sp.run([_sys.executable, "-m", "pip", "install", "-q", "--only-binary=:all:", "--no-deps", "--disable-pip-version-check", *missing], check=False, timeout=600)
+    return missing
+
+
+def _ensure_repo_dependencies_unsafe(repo):
     """Install the target repo's declared dependencies if missing.
 
     Reads [project] dependencies from pyproject.toml and plain
