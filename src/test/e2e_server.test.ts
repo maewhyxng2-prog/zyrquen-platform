@@ -922,8 +922,9 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
 
     // 1. GET /api/tool-center returns all 8 toolkits, dependency env, resource snapshot, external_models_used=false
     const overviewRes = await fetch(`${gateBaseUrl}/api/tool-center`, { headers: adminHeaders });
-    expect(overviewRes.status).toBe(200);
-    const overviewJson = (await overviewRes.json()) as {
+    const overviewBody = await overviewRes.text();
+    expect(overviewRes.status, `GET /api/tool-center failed: ${overviewBody}`).toBe(200);
+    const overviewJson = JSON.parse(overviewBody) as {
       ok: boolean;
       toolkits: Array<{ id: string }>;
       dependency_environment: { ok: boolean; capabilities_checked: number };
@@ -1417,7 +1418,8 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
         password: 'RegularPassword123!',
       }),
     });
-    expect(userLoginRes.status).toBe(200);
+    const userLoginBody = await userLoginRes.text();
+    expect(userLoginRes.status, `Regular user login failed: ${userLoginBody}`).toBe(200);
     const { token: userToken } = (await userLoginRes.json()) as { token: string };
     const userHeaders = {
       'Content-Type': 'application/json',
