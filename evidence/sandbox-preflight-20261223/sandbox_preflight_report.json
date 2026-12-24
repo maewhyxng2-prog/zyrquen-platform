@@ -1,0 +1,40 @@
+{
+  "format": "zyrquen.miner.sandbox_preflight_evidence.v1",
+  "evidence_date": "2026-12-23",
+  "branch": "feature/miner-v2-test-execution-sandbox",
+  "source_commit": "4af0a65ce15395fafab26acc5318ed5cc3f3df4e",
+  "regression_tests": {
+    "status": "VERIFIED",
+    "passed": 16,
+    "failed": 0,
+    "duration_seconds": 1.55
+  },
+  "sandbox_preflight": {
+    "status": "BLOCKED",
+    "expected_exit_code": 2,
+    "actual_exit_code": 2,
+    "execution_allowed": false,
+    "tests_executed": false,
+    "repair_correctness_verified": false,
+    "secure_runtime_candidates": {},
+    "unsupported_runtime_candidates": {
+      "proot": "/data/data/com.termux/files/usr/bin/proot"
+    },
+    "reason": "No supported isolation runtime found"
+  },
+  "recovery": {
+    "status": "VERIFIED",
+    "local_backup_directory": "sandbox_preflight_verified_20261223_050131",
+    "manifest_verification": "9 entries passed sha256sum -c",
+    "archive": "sandbox_preflight_verified_20261223_050131.tar.gz",
+    "archive_size_bytes": 3481,
+    "archive_sha256": "dc94dcf54573cf95e9eae20a6c898776e1520f357b6d9df15df3ebaa6819c27f",
+    "local_backup_path": "/data/data/com.termux/files/home/ZYRQUEN_MINER_V2_RECOVERY/sandbox_preflight_verified_20261223_050131"
+  },
+  "limitations": [
+    "This evidence records a sandbox preflight only; no project tests were executed inside a sandbox.",
+    "The local archive remains in Termux; this GitHub evidence commit contains the text report, not the binary archive.",
+    "The source changes remain uncommitted locally unless separately committed and pushed."
+  ],
+  "provenance": "Based on execution output supplied by the user in this conversation."
+}

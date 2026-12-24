@@ -1,0 +1,64 @@
+{
+  "format": "zyrquen.miner.v2.mine_summary.v1",
+  "miner": "ZYRQUEN Autonomous Miner V2",
+  "repo": "/data/data/com.termux/files/home/miner-repos/click",
+  "max_commits": 500,
+  "extract_counts": {
+    "candidates_seen": 38,
+    "pairs_extracted": 72,
+    "skipped_unsupported_extension": 0,
+    "skipped_missing_version": 1,
+    "skipped_binary_or_non_utf8": 0,
+    "skipped_too_large": 0,
+    "skipped_unchanged": 0
+  },
+  "filter_counts": {
+    "input": 72,
+    "kept": 37,
+    "dropped_duplicate": 1,
+    "dropped_test_file": 34,
+    "dropped_noise_file": 0,
+    "dropped_whitespace_only": 0,
+    "dropped_too_large_diff": 0,
+    "dropped_empty_diff": 0
+  },
+  "quality_dropped": 3,
+  "enrich_dropped": {
+    "semantic_duplicate": 0,
+    "eval_leakage": 0
+  },
+  "candidates": 30,
+  "verification_counts": {
+    "VERIFIED_REPAIR": 20,
+    "ENVIRONMENT_BLOCKED": 1,
+    "UNVERIFIED": 8,
+    "FLAKY_TIMEOUT": 1
+  },
+  "verified_pair_count": 22,
+  "verified_pair_ids": [
+    "1e88ea03158f324d78714da3893c929033a014e6f562dddeff97a9fd257beed6",
+    "be86ed06d52a234acaf15c2b223efb8c1db20eb3ab10bb36184ab58607c6417a",
+    "d28d408a093941651c1b90ec4ae4eb635925c26cffed35eeab2297d9950a9479",
+    "2a1bba7cef019aeb379668937dae49d23a63f0deab7f863531519539d3d170ab",
+    "c970a71c9ca0e653cd82b4d2d1db2237b404c738e1680d87c704bca6b50dd08b",
+    "ae999209efac4debfecb64f7a202d337d5a257d292aed9c43b86bddf26fe751c",
+    "1a5b919c47f67335dcc0d89fa915301b5ef923bfa4696ed0b2384dcd77b93a34",
+    "21475360d0e174cae1738bdacf363d25604425bef3f5e6207014a99a8fb5b20e",
+    "07a458ecfa19d66c94893df0acba52f9d884e4ab644f05d9e1d0725114a58180",
+    "9afa5ef28fa25cd2b31dc869603a621313fab1aa8cf4ddac4ef6d41b62719c23",
+    "f05427c91a246398ca1e27f4405eb8d42902c148209a65af94b4c75a957f0c59",
+    "992605df7ad75ceda9422b444f27a6294d990dc8750c3dea574198a2741133b1",
+    "01d6a494c828c5d29ee3e2184e90a399a5357db9c02b639eba726c59edf209b3",
+    "3fdc888c0478c904141cf856622e9770a4feffe41773b5f771da32858ba3bc5f",
+    "30ebe167ef02dad4ff156f69cd62ca4d5ca27a627a9422015d017e15a5c7855a",
+    "1d6a939fb84c7ed70bb817749d91adf94c2aaad42fc89f7c6df9bfef528af700",
+    "7ffa8563991518364e42b3b697b2af307b29614f9ccf6521c6b28d075c818b49",
+    "8a63b9d1dfeb03cbf73d2bf59583989b54a8277a1b86c2540f43040a6c857a22",
+    "78200242eade9b4b6a4a67905bf534e8dc6b8c402407ff8df73af7d5e43bcde2",
+    "21649cf250d647cb320fa0b030b34ff6e89029ff09bab9251ad8c8bcbd313e87",
+    "a79289ffabeb409e87d23c39335423e19f5465211ddc3466af74fa094fb5390d",
+    "5f35897a83bdd74a6b4a6c7a46b4884bd6962d1264ea4d450c8b5ca205cbc0f1"
+  ],
+  "elapsed_sec": 269.2,
+  "last_mined_head": "656c391b60c93f2cb052967f7e9c66a8d678900d"
+}
