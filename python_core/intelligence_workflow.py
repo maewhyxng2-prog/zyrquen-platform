@@ -3109,7 +3109,11 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             "output": orchestration_out.get("plan") or {},
         })
 
-    orchestration_failed = orchestration_out.get("delivery_verdict") not in {"SUCCESS", "PARTIAL_SUCCESS"} and bool(orchestration_out.get("steps"))
+    orchestration_no_match = not bool(orchestration_out.get("steps"))
+    orchestration_failed = (
+        orchestration_out.get("delivery_verdict") not in {"SUCCESS", "PARTIAL_SUCCESS"}
+        and not orchestration_no_match
+    )
 
     has_mutating_act = bool(proposed_edits) or bool(repo_plan) or (
         apply_repair and not repo_verify_tests_raw and bool(ws_dir and any(ws_dir.rglob("*.py")))
@@ -3375,11 +3379,17 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             run_unittest_flag=True,
             repo_verify_tests=clean_verify_tests or None,
         )
-    if orchestration_failed:
+    if not skip_verify and orchestration_failed:
         verification_out["overall_status"] = "FAIL"
         verification_out["can_claim_success"] = False
         verification_out.setdefault("blockers", []).append(
             "CHAT_TOOL_ORCHESTRATION_NOT_VERIFIED"
+        )
+    elif not skip_verify and orchestration_no_match:
+        verification_out["overall_status"] = "UNVERIFIED"
+        verification_out["can_claim_success"] = False
+        verification_out.setdefault("blockers", []).append(
+            "CHAT_TOOL_ORCHESTRATION_NO_READY_MATCH"
         )
     t4_end = _now_iso()
 
