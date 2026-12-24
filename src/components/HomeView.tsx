@@ -30,6 +30,7 @@ import { CopyButton } from './CopyButton';
 import { EngineeringExecutionCard } from './EngineeringExecutionCard';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { ZyrquenEmblem } from './ZyrquenEmblem';
+import { ZyrquenHomeHero } from './ZyrquenHomeHero';
 
 const IntelligenceCommandCenter = lazy(() =>
   import('./IntelligenceCommandCenter').then((m) => ({ default: m.IntelligenceCommandCenter }))
@@ -465,6 +466,8 @@ export function HomeView({
               {nativeReady ? 'Workspace · Ready' : 'Workspace · Offline'}
             </span>
           </div>
+
+          <ZyrquenHomeHero nativeReady={nativeReady} onNavigate={onNavigate} />
 
           {/* Email Verification Notice (functional only when unverified) */}
           {user.email_verified === false && (
