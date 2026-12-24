@@ -1014,8 +1014,8 @@ export default function App() {
         setNativeReady(true);
         setMessages((prev) => [
           ...prev,
-          { id: `cmd-${Date.now()}-user`, conversation_id: targetCid, role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
-          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid, role: 'assistant', content: formatCommandReport(result), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [] }), status: result.ok ? 'completed' : 'blocked', created_at: now },
+          { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [] }), status: result.ok ? 'completed' : 'blocked', created_at: now },
         ]);
         return;
       }
