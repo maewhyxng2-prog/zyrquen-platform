@@ -155,3 +155,55 @@ sec 417.7 ok True status TRAINED
 - To resume the rejected Verified Repair push: fetch, inspect the diff, and reconcile with a safe rebase (no force push) before running Verified Repair CI.
 - Before this publication, Drive backup/upload of this document was **NOT DONE**. GitHub publication is recorded in the commit containing this file; this does not imply Drive backup.
 - No training, checkpoint mutation, approval-gate bypass, or Verified Repair CI execution is authorized or performed by this evidence update.
+
+
+## Appendix A — split_v3 manifest and on-disk SHA-256 verification (2026-12-24 19:18 Thailand time)
+
+**Append-only addendum.** The preceding sections are retained unchanged. Source: user-pasted Termux output from `~/zyrquen-platform`, including `cat manifest.json && sha256sum …`; the assistant did not execute these commands.
+
+### Original manifest output
+
+```json
+{
+  "train":  {"rows": 120, "tools": 30, "sha256": "a13e09d068730b513114519f601bdbb78edca0cb7279aea33d3b9d825e327af7"},
+  "val":    {"rows": 72,  "tools": 18, "sha256": "49521679aed172229002c5f3b0b9ecaa70ca10fa0b61ff175b48b36a3c4ff14e"},
+  "unseen": {"rows": 28,  "tools": 7,  "sha256": "95458be44bfb31258a329252e000886838402f8d976b435dd84b2620393f20ba"},
+  "obs_overlap": {"train_val": 1, "train_unseen": 0},
+  "label": "tool-assisted, real tool outputs, group-held-out by tool"
+}
+```
+
+Formatting was expanded for readability; values are as pasted. The manifest does not report val–unseen observation overlap.
+
+### SHA-256 values reported by `sha256sum`
+
+| File | SHA-256 |
+|---|---|
+| `data/split_v3/train.jsonl` | `a13e09d068730b513114519f601bdbb78edca0cb7279aea33d3b9d825e327af7` |
+| `data/split_v3/val.jsonl` | `49521679aed172229002c5f3b0b9ecaa70ca10fa0b61ff175b48b36a3c4ff14e` |
+| `data/split_v3/unseen.jsonl` | `95458be44bfb31258a329252e000886838402f8d976b435dd84b2620393f20ba` |
+| `data/split_v3/train.txt` | `467bbfba7d6136edd0a3e436492af98998d3a2027b9f8264d9f32b003a61491e` |
+| `data/split_v3/val.txt` | `bc9994190c78acd5ebde9467d86db49dbd2617965afdea25701cc40c51a7e288` |
+| `data/split_v3/unseen.txt` | `603c6de6885df51367530b05082a20ea33a7df7cbf727f4dc2e0f06d570aa1f1` |
+| `data/tool_trajectories_v2.jsonl` | `f9e443d2ad89eb6604e505cf4539c77006ed70150237b879174e56b9ebdc0de7` |
+
+### Verification interpretation
+
+- The three on-disk `.jsonl` SHA-256 values match the corresponding hashes printed in the manifest: **PASS — HASH CONSISTENCY**, based on the pasted terminal output.
+- The source `tool_trajectories_v2.jsonl` hash begins `f9e443d2ad89eb66`, matching the prefix reported at creation time. This is a prefix comparison only, not a full historical hash comparison.
+- The three `.txt` hashes are first recorded values in this evidence; there is no earlier value for comparison.
+- `git status --short` showed only `?? scripts/collect_tool_trajectories.py`; it showed no `data/` files and no modified tracked files. The reason split data does not appear (possibly an ignore rule) was not inspected: **UNVERIFIED**. No commit was made for those local files in the pasted session.
+- The repeated smoke-test output (`sec 417.7`, `final_val_loss 4.8545`, `test_loss 4.3723`, `test_accuracy 0.3069`) matches the previously recorded output. This is a repeated paste, not a second training run.
+- The terminal also shows the initial invocation from `~` failing because `data/tool_trajectories_v2.jsonl` was not found there; rerunning from `~/zyrquen-platform` succeeded. This is a working-directory issue, not evidence that the repository data was missing.
+- Pasting the JSON manifest as shell commands produced `/bin/sh: … not found` messages. Those messages do not indicate a split-generation failure and do not establish that the files were modified.
+
+### Status after this addendum
+
+- Split JSONL hash consistency: **PASS — BASED ON USER-PASTED SHA256SUM OUTPUT**.
+- Observation overlap: train–val = 1; train–unseen = 0; val–unseen = **NOT MEASURED**.
+- Smoke test: **PASS — EXECUTION ONLY**; no new run occurred in this addendum.
+- Model capability: **UNVERIFIED**.
+- 800M training: **NOT RUN**.
+- Epoch 3 checkpoint: **UNVERIFIED**.
+- Drive backup of this document and split_v3 files: **NOT DONE / NOT VERIFIED**.
+- GitHub publication: this addendum is being appended to the existing evidence file in a new commit; this does not imply Drive backup or commit of the user's local split files.
