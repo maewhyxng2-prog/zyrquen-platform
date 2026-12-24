@@ -2763,14 +2763,14 @@ def _build_chat_orchestration_steps(
         properties = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
         required = schema.get("required") if isinstance(schema.get("required"), list) else []
         for key in properties:
-            if key in step_input:
-                continue
             if key in {"target_path", "path", "file_path", "root_path"}:
                 step_input[key] = target_path
             elif key in {"workspace", "workspace_name"}:
                 step_input[key] = workspace_name
             elif key in {"goal", "command", "query", "prompt", "text"}:
                 step_input[key] = command
+            elif key in step_input:
+                continue
         missing = [str(key) for key in required if key not in step_input]
         if missing:
             skipped.append({"capability_id": cap_id, "reason": "REQUIRED_INPUT_UNAVAILABLE:" + ",".join(missing)})
