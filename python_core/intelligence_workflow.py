@@ -76,7 +76,11 @@ from native_patch_generator import (
 from repo_depgraph import build_dependency_graph, prepare_candidates_for_verification
 import repo_multifile_repair
 import repo_repair
-from tool_center import get_tool_center_registry
+from tool_center import (
+    ToolDependencyManager,
+    execute_orchestrated_plan,
+    get_tool_center_registry,
+)
 from tool_center.sandbox import inspect_sandbox_code_policy, run_workspace_unittest
 from tool_center.software_engineering import (
     WorkspaceTransaction,
@@ -2723,6 +2727,128 @@ def submit_repo_repair_workflow(conn: sqlite3.Connection, payload: dict[str, Any
     }
 
 
+def _build_chat_orchestration_steps(
+    registry: Any,
+    *,
+    command: str,
+    target_path: str,
+    workspace_name: str,
+    user_role: str,
+    conn: sqlite3.Connection,
+    max_steps: int = 6,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Select only READY, local-read-only capabilities for automatic Chat execution."""
+    composition = registry.compose_for_goal(command, user_role=user_role, conn=conn)
+    candidates = composition.get("selected_capabilities") if isinstance(composition, dict) else []
+    steps: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+
+    for candidate in candidates or []:
+        if len(steps) >= max(1, min(int(max_steps), 8)):
+            break
+        cap_id = str(candidate.get("capability_id") or "").strip()
+        spec = registry.get_spec(cap_id) if cap_id else None
+        if spec is None:
+            skipped.append({"capability_id": cap_id or "unknown", "reason": "CAPABILITY_NOT_REGISTERED"})
+            continue
+        if spec.lifecycle_status != "READY":
+            skipped.append({"capability_id": cap_id, "reason": "CAPABILITY_NOT_READY"})
+            continue
+        if spec.risk_tier != "local_readonly" or spec.permission_mode not in {"auto", "read_only"}:
+            skipped.append({"capability_id": cap_id, "reason": "AUTOMATIC_EXECUTION_REQUIRES_LOCAL_READ_ONLY"})
+            continue
+
+        step_input = dict(spec.example_input or {})
+        schema = spec.input_schema if isinstance(spec.input_schema, dict) else {}
+        properties = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+        required = schema.get("required") if isinstance(schema.get("required"), list) else []
+        for key in properties:
+            if key in step_input:
+                continue
+            if key in {"target_path", "path", "file_path", "root_path"}:
+                step_input[key] = target_path
+            elif key in {"workspace", "workspace_name"}:
+                step_input[key] = workspace_name
+            elif key in {"goal", "command", "query", "prompt", "text"}:
+                step_input[key] = command
+        missing = [str(key) for key in required if key not in step_input]
+        if missing:
+            skipped.append({"capability_id": cap_id, "reason": "REQUIRED_INPUT_UNAVAILABLE:" + ",".join(missing)})
+            continue
+
+        step_id = f"chat_tool_{len(steps) + 1}"
+        steps.append({
+            "step_id": step_id,
+            "capability_id": cap_id,
+            "input": step_input,
+            "depends_on": [],
+            "max_retries": 1,
+        })
+
+    plan = {
+        "goal": command,
+        "selected_capabilities": [step["capability_id"] for step in steps],
+        "skipped_candidates": skipped,
+        "candidate_count": len(candidates or []),
+        "step_count": len(steps),
+        "execution_policy": "READY_LOCAL_READ_ONLY_ONLY",
+    }
+    return steps, plan
+
+
+def _run_chat_orchestrated_tools(
+    registry: Any,
+    *,
+    conn: sqlite3.Connection,
+    command: str,
+    target_path: str,
+    workspace_name: str,
+    user_id: str,
+    user_role: str,
+    data_dir: Path,
+    idempotency_scope: str,
+) -> dict[str, Any]:
+    steps, plan = _build_chat_orchestration_steps(
+        registry,
+        command=command,
+        target_path=target_path,
+        workspace_name=workspace_name,
+        user_role=user_role,
+        conn=conn,
+    )
+    if not steps:
+        return {
+            "ok": True,
+            "status": "NO_MATCH",
+            "delivery_verdict": "NO_MATCH",
+            "goal": command,
+            "steps": [],
+            "plan": plan,
+            "error": "No READY local-read-only Tool Center capability matched this command.",
+        }
+
+    result = execute_orchestrated_plan(
+        registry,
+        command,
+        steps,
+        conn=conn,
+        data_dir=data_dir,
+        user_id=user_id,
+        user_role=user_role,
+        shared_context={
+            "goal": command,
+            "target_path": target_path,
+            "workspace": workspace_name,
+            "workspace_name": workspace_name,
+        },
+        idempotency_scope=idempotency_scope,
+        enable_parallel=False,
+        max_retries=1,
+    )
+    result["plan"] = plan
+    return result
+
+
 def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any]) -> dict[str, Any]:
     init_workflow_intelligence_schema(conn)
     if payload.get("repo_path") or payload.get("repoPath"):
@@ -2904,33 +3030,86 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     tool_activity: list[dict[str, Any]] = []
     reg = get_tool_center_registry()
 
-    # Stage 3: ACT (Read-only tools run first; mutations enforce fail-closed permission gate)
+    # Stage 3: ACT — Chat selects and executes a governed multi-tool DAG.
+    # Automatic execution is deliberately restricted to READY local-read-only capabilities.
     t3_start = _now_iso()
-    for cap_id, cap_input in (
-        ("development.code_analysis", {"target_path": target_rel}),
-        ("development.test_discovery", {"target_path": target_rel}),
-        ("development.diff_inspect", {"target_path": target_rel}),
-    ):
-        res = reg.execute(
-            cap_id,
-            cap_input,
-            user_id=user_id,
-            user_role=user_role,
-            conn=conn,
-            data_dir=data_dir,
+    orchestration_out = _run_chat_orchestrated_tools(
+        reg,
+        conn=conn,
+        command=command,
+        target_path=target_rel,
+        workspace_name=ws_name,
+        user_id=user_id,
+        user_role=user_role,
+        data_dir=data_dir,
+        idempotency_scope=f"intelligence-workflow:{run_id}",
+    )
+    plan_out["tool_orchestration"] = orchestration_out.get("plan") or {}
+    orchestration_ev = _make_evidence(
+        "tool_orchestration_plan",
+        "Chat Tool Orchestration Plan",
+        "Tool Center Orchestrator",
+        {
+            "plan": orchestration_out.get("plan") or {},
+            "run_id": orchestration_out.get("run_id"),
+            "delivery_verdict": orchestration_out.get("delivery_verdict") or orchestration_out.get("status"),
+            "wave_summaries": orchestration_out.get("wave_summaries") or [],
+        },
+    )
+    evidence_items.append(orchestration_ev)
+
+    for step_result in orchestration_out.get("steps") or []:
+        cap_id = str(step_result.get("capability_id") or "unknown")
+        step_status = str(step_result.get("status") or "FAILED")
+        output = step_result.get("output") if isinstance(step_result.get("output"), dict) else {}
+        act_ev = _make_evidence(
+            "tool_output",
+            f"Orchestrated Tool: {cap_id}",
+            "Tool Center Orchestrator",
+            {
+                "step_id": step_result.get("step_id"),
+                "capability_id": cap_id,
+                "status": step_status,
+                "output": output,
+                "qa": step_result.get("qa") or {},
+                "error": step_result.get("error"),
+            },
         )
-        act_ev = _make_evidence("tool_output", f"Tool: {cap_id}", "Workflow Engine", res.get("output") or res)
         evidence_items.append(act_ev)
         tool_activity.append({
             "tool_id": cap_id,
-            "status": str(res.get("status") or ("COMPLETED" if res.get("ok") else "FAILED")),
+            "step_id": step_result.get("step_id"),
+            "orchestration_run_id": orchestration_out.get("run_id"),
+            "status": "COMPLETED" if step_status in {"SUCCESS", "PARTIAL_SUCCESS"} else step_status,
             "permission_required": False,
             "approved_by": None,
-            "latency_ms": float(res.get("latency_ms") or 0.0),
-            "summary": res.get("summary") or res.get("error") or cap_id,
+            "latency_ms": float(step_result.get("latency_ms") or 0.0),
+            "summary": step_result.get("error") or f"{cap_id}: {step_status}",
             "evidence_sha256": act_ev["sha256"],
-            "output": res.get("output") or {},
+            "output": output,
+            "qa": step_result.get("qa") or {},
         })
+
+    if not orchestration_out.get("steps"):
+        no_match_ev = _make_evidence(
+            "tool_orchestration_no_match",
+            "No Automatic Tool Match",
+            "Tool Center Orchestrator",
+            orchestration_out.get("plan") or orchestration_out,
+        )
+        evidence_items.append(no_match_ev)
+        tool_activity.append({
+            "tool_id": "orchestrator.no_match",
+            "status": "NO_MATCH",
+            "permission_required": False,
+            "approved_by": None,
+            "latency_ms": 0.0,
+            "summary": orchestration_out.get("error") or "No eligible local-read-only capability matched.",
+            "evidence_sha256": no_match_ev["sha256"],
+            "output": orchestration_out.get("plan") or {},
+        })
+
+    orchestration_failed = orchestration_out.get("delivery_verdict") not in {"SUCCESS", "PARTIAL_SUCCESS"} and bool(orchestration_out.get("steps"))
 
     has_mutating_act = bool(proposed_edits) or bool(repo_plan) or (
         apply_repair and not repo_verify_tests_raw and bool(ws_dir and any(ws_dir.rglob("*.py")))
@@ -3196,6 +3375,12 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
             run_unittest_flag=True,
             repo_verify_tests=clean_verify_tests or None,
         )
+    if orchestration_failed:
+        verification_out["overall_status"] = "FAIL"
+        verification_out["can_claim_success"] = False
+        verification_out.setdefault("blockers", []).append(
+            "CHAT_TOOL_ORCHESTRATION_NOT_VERIFIED"
+        )
     t4_end = _now_iso()
 
     # Stage 5: LEARN (strictly verified observations only)
@@ -3270,7 +3455,7 @@ def submit_intelligence_command(conn: sqlite3.Connection, payload: dict[str, Any
     cycle = [
         {"stage": "UNDERSTAND", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Parsed intent '{understand_out['intent']}' ({len(matched_memory)} verified memory hits)", "started_at": t1_start, "finished_at": t1_end, "evidence_hash": ev_understand["sha256"]},
         {"stage": "REASON", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Generated {len(plan_out['decomposition'])}-step plan; {len(plan_out['root_cause_analysis'])} root-cause finding(s)", "started_at": t2_start, "finished_at": t2_end, "evidence_hash": ev_reason["sha256"]},
-        {"stage": "ACT", "status": "PASS", "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": f"Executed {len(tool_activity)} governed tool call(s)", "started_at": t3_start, "finished_at": t3_end, "evidence_hash": tool_activity[-1]["evidence_sha256"] if tool_activity else None},
+        {"stage": "ACT", "status": "FAIL" if orchestration_failed else ("PASS" if orchestration_out.get("steps") else "NO_MATCH"), "intelligence_source": "Tool Center Orchestrator", "intelligence_class": "Governed Multi-Tool Execution", "summary": f"Orchestrator {orchestration_out.get('delivery_verdict') or orchestration_out.get('status')}: {len(orchestration_out.get('steps') or [])} selected tool step(s)", "started_at": t3_start, "finished_at": t3_end, "evidence_hash": orchestration_ev["sha256"]},
         {"stage": "VERIFY", "status": verification_out["overall_status"], "intelligence_source": "Workflow Engine", "intelligence_class": "Orchestration and Execution", "summary": ", ".join(verification_out.get("blockers") or []) or "All syntax, AST, unit/integration, regression, runtime, and SHA-256 integrity checks passed.", "started_at": t4_start, "finished_at": t4_end, "evidence_hash": evidence_items[-1]["sha256"] if evidence_items else None},
         {"stage": "LEARN", "status": learn_status, "intelligence_source": "Verified Memory", "intelligence_class": "Validated Context and Knowledge", "summary": learn_summary, "started_at": t5_start, "finished_at": t5_end, "evidence_hash": learn_ev_hash},
     ]
