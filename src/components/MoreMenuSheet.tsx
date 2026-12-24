@@ -88,11 +88,13 @@ export function MoreMenuSheet({
   const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
 
+  const closeSheet = () => {
+    setSubPanel('menu');
+    onClose();
+  };
+
   useEffect(() => {
-    if (!open) {
-      setSubPanel('menu');
-      return undefined;
-    }
+    if (!open) return undefined;
     const controller = new AbortController();
     let active = true;
     setLoadingStatus(true);
@@ -168,7 +170,7 @@ export function MoreMenuSheet({
       icon: Bot,
       iconTone: 'text-sky-400 bg-sky-500/15 border-sky-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('activity');
       },
     },
@@ -281,7 +283,7 @@ export function MoreMenuSheet({
       }
       ariaLabel="เมนูเพิ่มเติม ZYRQUEN"
       closeLabel="ปิดเมนูเพิ่มเติม"
-      onClose={onClose}
+      onClose={closeSheet}
     >
       {subPanel === 'menu' && (
         <div className="space-y-1.5 pb-2">
@@ -418,7 +420,7 @@ export function MoreMenuSheet({
             <button
               type="button"
               onClick={() => {
-                onClose();
+                closeSheet();
                 onNavigate('settings', user.role === 'admin' ? 'admin' : 'developer');
               }}
               className="zyrq-btn-gradient flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold"
