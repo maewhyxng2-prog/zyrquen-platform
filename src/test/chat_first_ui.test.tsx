@@ -637,8 +637,8 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(terminalAgentToggle).toHaveTextContent('Terminal Agent');
     fireEvent.click(terminalAgentToggle);
     expect(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent')).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Terminal Agent · Inspect (Read-Only)' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Terminal Agent · Repair (Approval Required)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · ตรวจงาน (Read-only)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · ซ่อมงาน (ต้องอนุมัติ)' })).toBeInTheDocument();
     const inputBox = screen.getByLabelText('ช่องพิมพ์คำสั่งงาน');
     fireEvent.change(inputBox, { target: { value: 'ตรวจสอบ regression ใน python_core' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
