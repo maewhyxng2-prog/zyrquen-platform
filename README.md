@@ -49,6 +49,7 @@
 - Chat ปกติส่งข้อความผ่าน `onSendMessage` ไปยังเส้นทางสนทนาปกติ
 - เมื่อเปิด Terminal Agent โหมด Inspect จะส่งคำสั่งไปยัง `POST /api/intelligence-workflow/commands` ด้วย `permissionPolicy: read_only`; โหมด Repair ใช้ Workflow/Repo Repair และกำหนด `approval_required`
 - Terminal Workbench แยกต่างหากยังแสดง Capability ให้เลือก (Git, Analyze, Files, Read, Write, Build) และเรียก `POST /api/tool-center/execute` ต่อหนึ่ง invocation
+- Terminal Workbench จัดเป็น Advanced Tool Console สำหรับผู้ใช้ที่ต้องการเรียก Capability ทีละรายการ ไม่ใช่เส้นทางหลักสำหรับงานหลายขั้นตอน; งานภาษาธรรมชาติควรเริ่มจาก Chat Agent
 - ดังนั้น baseline ยัง **ไม่ได้พิสูจน์** ว่า Chat สามารถวางแผน เลือก Tool หลายตัว และดำเนินงานหลายขั้นตอนโดยอัตโนมัติครบวงจร และไม่มีสิทธิ์เรียก unrestricted host shell
 - UI ต้องไม่แสดงคำว่า Auto-selected, Autonomous, Completed หรือ Verified หากไม่มี run record และหลักฐานจาก Backend รองรับ
 
