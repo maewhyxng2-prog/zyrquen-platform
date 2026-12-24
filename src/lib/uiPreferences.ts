@@ -62,7 +62,7 @@ export interface AccentPresetConfig {
 export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   'purple-blue': {
     id: 'purple-blue',
-    label: 'Electric Blue · Cyan (Default)',
+    label: 'Electric Blue · Cyan',
     swatch: '#1D6BFF',
     dark: {
       primary: '#1D6BFF',
