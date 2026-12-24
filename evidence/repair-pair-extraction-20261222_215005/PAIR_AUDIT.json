@@ -1,0 +1,9 @@
+{
+  "audit_status": "VERIFIED",
+  "pair_count": 45,
+  "all_status_unverified": true,
+  "all_before_after_hashes_valid": true,
+  "all_patches_present": true,
+  "tests_executed_for_pairs": false,
+  "source_output": "/data/data/com.termux/files/home/ZYRQUEN_MINER_V2_RECOVERY/repair_pairs_smoke.jsonl"
+}

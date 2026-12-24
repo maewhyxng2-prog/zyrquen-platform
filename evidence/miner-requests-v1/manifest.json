@@ -1,0 +1,29 @@
+{
+  "format": "zyrquen.miner.v2.manifest.v1",
+  "files": {
+    "repair_pairs_filtered.jsonl": {
+      "sha256": "c7e6d2421a2fb27ac2c368e2ee4bc30fd5f864a3b05d4b0213e246dd66f344f4",
+      "bytes": 6753365
+    },
+    "state.json": {
+      "sha256": "f64798009f75975cf92e138343bb1752f617ae5957582d7a5c17a217999c2564",
+      "bytes": 90
+    },
+    "summary.json": {
+      "sha256": "7c038fdadd486bdd580cc43d08fc58f0965a2a6783e7b50f4216e03b629ae5bd",
+      "bytes": 1265
+    },
+    "verification.jsonl": {
+      "sha256": "257a16ec859cbb103ef46641b59b76e0aeb60c05458183f6708d2bf5dbf43069",
+      "bytes": 227686
+    },
+    "verification_cache.json": {
+      "sha256": "20e2ff60f97d9f000aff8d9f5a1de9350aeabf72cd1f2bac984d3f5488d2367e",
+      "bytes": 236104
+    },
+    "verified_dataset.jsonl": {
+      "sha256": "52be6ab0e6997a7abd261fc2e75e5d57409dd52b8bbbcfb7f5d907753c95dab6",
+      "bytes": 151372
+    }
+  }
+}
