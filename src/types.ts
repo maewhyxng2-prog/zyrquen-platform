@@ -1372,6 +1372,14 @@ export interface IntelligencePlanStep {
 
 export interface IntelligenceWorkflowPlan {
   goal: string;
+  tool_orchestration?: {
+    goal?: string;
+    selected_capabilities?: string[];
+    skipped_candidates?: Array<{ capability_id: string; reason: string }>;
+    candidate_count?: number;
+    step_count?: number;
+    execution_policy?: string;
+  };
   intent: string;
   decomposition: IntelligencePlanStep[];
   dependency_analysis: {
@@ -1402,6 +1410,9 @@ export interface IntelligenceWorkflowPlan {
 export interface IntelligenceToolActivityItem {
   tool_id: string;
   status: string;
+  step_id?: string;
+  orchestration_run_id?: string;
+  qa?: Record<string, unknown>;
   permission_required: boolean;
   approved_by: string | null;
   latency_ms: number;
