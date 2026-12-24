@@ -114,6 +114,19 @@ def _iter_py_files(scope_root: Path, repo_root: Path, max_files: int):
         kept = kept[:max_files]
     return kept, excluded, truncated, len(files)
 
+def _iter_unsupported_js_ts_files(scope_root: Path, repo_root: Path) -> list[str]:
+    """List JS/TS source files that this Python-AST-only graph cannot analyze."""
+    suffixes = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts"}
+    unsupported: list[str] = []
+    for p in scope_root.rglob("*"):
+        if not p.is_file() or p.is_symlink() or p.suffix.lower() not in suffixes:
+            continue
+        rel = p.relative_to(repo_root).as_posix()
+        if not _is_protected(rel):
+            unsupported.append(rel)
+    return sorted(unsupported)
+
+
 def build_dependency_graph(repo_root: str | Path, scope_rel: str = ".", max_files: int = DEFAULT_MAX_FILES, max_bytes: int = DEFAULT_MAX_BYTES) -> dict[str, Any]:
     root = Path(repo_root).resolve()
     scope_root, scope_err = _resolve_scope_root(root, scope_rel)
@@ -122,6 +135,9 @@ def build_dependency_graph(repo_root: str | Path, scope_rel: str = ".", max_file
     if not root.is_dir():
         return {"ok": False, "error": f"Repository root not found: {root}", "nodes": [], "edges": {}, "unresolved_imports": [], "truncated": False, "complete": False, "scope": scope_rel}
     files, excluded, truncated, scanned_total = _iter_py_files(scope_root, root, max_files)
+    # This implementation parses Python only. Explicitly surface JS/TS files and
+    # fail closed rather than describing a mixed-language repository graph as complete.
+    unsupported_files = _iter_unsupported_js_ts_files(scope_root, root)
     nodes: list[str] = []
     edges: dict[str, list[str]] = {}
     unresolved: list[dict[str, Any]] = []
@@ -207,7 +223,8 @@ def build_dependency_graph(repo_root: str | Path, scope_rel: str = ".", max_file
         if k not in seen:
             seen.add(k)
             uniq_unresolved.append(u)
-    complete = (not truncated) and (not parse_errors) and (not truncated_files)
+    complete = (not truncated) and (not parse_errors) and (not truncated_files) and (not unsupported_files)
+    # JS/TS files are currently inventoried but not parsed; graph completeness is false.
     # If excluded due to max_bytes, not complete
     if any(e.get("reason") == "exceeds_max_bytes" for e in excluded):
         complete = False
@@ -221,6 +238,8 @@ def build_dependency_graph(repo_root: str | Path, scope_rel: str = ".", max_file
         "unresolved_imports": uniq_unresolved,
         "excluded": sorted(excluded, key=lambda x: x["path"]),
         "parse_errors": sorted(parse_errors, key=lambda x: x["path"]),
+        "unsupported_files": unsupported_files,
+        "unsupported_languages": sorted({Path(p).suffix.lower().lstrip(".") for p in unsupported_files}),
         "truncated": truncated,
         "truncated_files": sorted(truncated_files),
         "complete": complete,
