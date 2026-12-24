@@ -21,7 +21,7 @@ export interface UiPreferences {
 }
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
-  accentPreset: 'purple-blue',
+  accentPreset: 'indigo-cyan',
   density: 'comfortable',
   sidebarCollapsed: false,
   showWorkspaceSidebar: true,
@@ -62,7 +62,7 @@ export interface AccentPresetConfig {
 export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   'purple-blue': {
     id: 'purple-blue',
-    label: 'Electric Blue · Cyan (Default)',
+    label: 'Electric Blue · Cyan',
     swatch: '#1D6BFF',
     dark: {
       primary: '#1D6BFF',
@@ -131,7 +131,8 @@ export const ACCENT_PRESETS: Record<AccentPresetId, AccentPresetConfig> = {
   },
 };
 
-const STORAGE_KEY = 'zyrquen_ui_prefs_v5';
+const STORAGE_KEY = 'zyrquen_ui_prefs_v6';
+const V5_STORAGE_KEY = 'zyrquen_ui_prefs_v5';
 const V4_STORAGE_KEY = 'zyrquen_ui_prefs_v4';
 const V3_STORAGE_KEY = 'zyrquen_ui_prefs_v3';
 const V2_STORAGE_KEY = 'zyrquen_ui_prefs_v2';
@@ -193,7 +194,9 @@ export function getStoredUiPreferences(): UiPreferences {
       return sanitizePrefs(JSON.parse(currentRaw) as Partial<UiPreferences>);
     }
 
+    const v5Raw = window.localStorage.getItem(V5_STORAGE_KEY);
     const priorRaw =
+      v5Raw ||
       window.localStorage.getItem(V4_STORAGE_KEY) ||
       window.localStorage.getItem(V3_STORAGE_KEY) ||
       window.localStorage.getItem(V2_STORAGE_KEY) ||
@@ -204,12 +207,16 @@ export function getStoredUiPreferences(): UiPreferences {
     const migrated = sanitizePrefs({
       ...priorPrefs,
       accentPreset: DEFAULT_UI_PREFERENCES.accentPreset,
-      sidebarCollapsed: false,
-      showWorkspaceSidebar: true,
-      ambientGlow: false,
-      showHeroEmblem: false,
-      heroSubtitle: '',
-      composerPlaceholder: DEFAULT_UI_PREFERENCES.composerPlaceholder,
+      ...(v5Raw
+        ? {}
+        : {
+            sidebarCollapsed: false,
+            showWorkspaceSidebar: true,
+            ambientGlow: false,
+            showHeroEmblem: false,
+            heroSubtitle: '',
+            composerPlaceholder: DEFAULT_UI_PREFERENCES.composerPlaceholder,
+          }),
     });
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
     return migrated;
