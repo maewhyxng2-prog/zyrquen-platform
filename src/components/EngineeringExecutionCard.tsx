@@ -417,6 +417,57 @@ export function EngineeringExecutionCard({
                   </div>
                 ))}
               </div>
+              {run.plan?.tool_orchestration && (
+                <div className="rounded-xl border border-[var(--color-border)]/80 bg-[var(--color-surface)]/80 px-3 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-semibold text-[11px] text-[var(--color-text)]">
+                      Chat Orchestrator · {run.plan.tool_orchestration.step_count || 0} Tool step(s)
+                    </p>
+                    <span className="font-mono text-[9px] text-[var(--color-text-muted)]">
+                      {run.plan.tool_orchestration.execution_policy || 'Governed execution'}
+                    </span>
+                  </div>
+                  {(run.plan.tool_orchestration.selected_capabilities || []).length > 0 ? (
+                    <ul className="mt-2 space-y-1.5">
+                      {run.tool_activity
+                        .filter((item) => Boolean(item.orchestration_run_id))
+                        .map((item) => (
+                          <li
+                            key={item.step_id || item.tool_id}
+                            className="flex min-w-0 items-start justify-between gap-2 rounded-lg border border-[var(--color-border)]/60 bg-[var(--color-background)]/50 px-2.5 py-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="break-all font-mono text-[10px] font-semibold text-[var(--color-text)]">
+                                {item.tool_id}
+                              </p>
+                              <p className="mt-0.5 text-[10px] leading-4 text-[var(--color-text-secondary)]">
+                                {item.summary}
+                              </p>
+                              {item.evidence_sha256 && (
+                                <p className="mt-1 break-all font-mono text-[9px] text-[var(--color-text-muted)]">
+                                  SHA-256 {item.evidence_sha256.slice(0, 16)}…
+                                </p>
+                              )}
+                            </div>
+                            <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[9px]">
+                              <StatusGlyph status={item.status} />
+                              {normalizeStatus(item.status)}
+                            </span>
+                          </li>
+                        ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-1 text-[10px] text-[var(--color-text-secondary)]">
+                      ยังไม่มี Tool invocation ที่บันทึกได้ในรอบนี้
+                    </p>
+                  )}
+                  {(run.plan.tool_orchestration.skipped_candidates || []).length > 0 && (
+                    <p className="mt-2 text-[10px] text-[var(--color-text-muted)]">
+                      ข้าม Capability ที่ไม่ผ่านเงื่อนไขความปลอดภัย {run.plan.tool_orchestration.skipped_candidates.length} รายการ
+                    </p>
+                  )}
+                </div>
+              )}
               {run.plan?.root_cause_analysis?.length > 0 && (
                 <div className="rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] px-3 py-2 text-[11px]">
                   <p className="font-semibold text-[var(--color-danger)]">Root Cause Findings</p>
