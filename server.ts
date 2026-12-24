@@ -56,6 +56,20 @@ const codeTrainingExecutionRateLimit = rateLimit({
   },
 });
 
+const toolCenterCommandRateLimit = rateLimit({
+  windowMs: Number(process.env.ZYRQUEN_TOOL_CENTER_COMMAND_WINDOW_MS) || 15 * 60 * 1000,
+  limit: Number(process.env.ZYRQUEN_TOOL_CENTER_COMMAND_RATE_LIMIT) || 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({
+      ok: false,
+      error: 'Too many tool-center command requests. Please try again later.',
+      code: 'TOOL_CENTER_COMMAND_RATE_LIMITED',
+    });
+  },
+});
+
 export class PythonBackendUnavailableError extends Error {
   readonly statusCode = 503;
   readonly code = 'PYTHON_BACKEND_UNAVAILABLE';
@@ -4260,7 +4274,7 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   // Chat is the commander: one natural-language goal -> plan -> real
   // Tool Center execution -> evidence. Approval-required steps are held
   // back unless the user explicitly approved in chat.
-  app.post('/api/tool-center/command', requireAuth, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/tool-center/command', toolCenterCommandRateLimit, requireAuth, async (req: AuthedRequest, res: Response) => {
     const goal = String(req.body?.goal || '').trim().slice(0, 600);
     if (!goal) {
       res.status(400).json({ error: 'goal is required.' });
