@@ -52,6 +52,7 @@ from tool_center import (
     ToolDependencyManager,
     analyze_failure_patterns,
     decide_improvement_proposal,
+    execute_goal_command,
     execute_orchestrated_plan,
     get_resource_manager,
     get_tool_center_registry,
@@ -2576,6 +2577,24 @@ def handle_action(action: str, payload: dict) -> dict:
                     latency_ms=float(res.get("latency_ms") or 0.0),
                     verified=(verdict == "SUCCESS"),
                 )
+        conn.close()
+        return res
+
+    if action == "tool_center_command":
+        init_tool_center_schema(conn)
+        reg = get_tool_center_registry()
+        approved = bool(payload.get("approved"))
+        res = execute_goal_command(
+            reg,
+            str(payload.get("goal", "")),
+            conn=conn,
+            data_dir=DATA_DIR,
+            user_id=str(payload.get("user_id", "system")),
+            user_role=str(payload.get("user_role", "user")),
+            shared_input=payload.get("shared_input") if isinstance(payload.get("shared_input"), dict) else None,
+            approved=approved,
+            approved_by=str(payload.get("user_id", "")) if approved else None,
+        )
         conn.close()
         return res
 

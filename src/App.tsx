@@ -120,6 +120,7 @@ const EvaluationWorkbenchView = lazyWithRetry(() =>
 );
 import type { CreatePresetKind } from './components/IntelligenceWorkspaceViews';
 import { apiRequest, ApiError, streamConversationMessage } from './lib/api';
+import { formatCommandReport, isApprovalReply, isCommandIntent, runChatCommand } from './lib/chatCommand';
 import { useZyrquenTheme } from './lib/theme';
 import { useUiPreferences } from './lib/uiPreferences';
 import type {
@@ -515,6 +516,7 @@ export default function App() {
   const activeThreadRequestsRef = useRef<Map<number, ThreadLoadEntry>>(new Map());
   const threadRequestSeqRef = useRef(0);
   const activeStreamControllerRef = useRef<AbortController | null>(null);
+  const pendingCommandGoalRef = useRef<string | null>(null);
   const lastCleanupVerificationRef = useRef<ThreadCleanupVerification | null>(null);
   const baselineHeapRef = useRef<number | null>(null);
   const isPublicWebsite = window.location.pathname === '/site';
@@ -999,6 +1001,23 @@ export default function App() {
       let targetCid = cid;
       if (!targetCid) {
         targetCid = await createFreshConversation();
+      }
+
+      // Chat commands, Terminal executes: real-work requests go to the
+      // Tool Center and the reply is the execution evidence.
+      const approvalGoal = isApprovalReply(content) ? pendingCommandGoalRef.current : null;
+      if (!attachment && (approvalGoal || isCommandIntent(content))) {
+        const goal = approvalGoal || content;
+        const result = await runChatCommand(token, goal, Boolean(approvalGoal), streamController.signal);
+        pendingCommandGoalRef.current = result.plan?.pending_approval?.length ? goal : null;
+        const now = new Date().toISOString();
+        setNativeReady(true);
+        setMessages((prev) => [
+          ...prev,
+          { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [] }), status: result.ok ? 'completed' : 'blocked', created_at: now },
+        ]);
+        return;
       }
 
       const requestStart = typeof performance !== 'undefined' ? performance.now() : Date.now();
