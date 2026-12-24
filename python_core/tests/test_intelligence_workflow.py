@@ -84,6 +84,15 @@ class IntelligenceWorkflowTests(unittest.TestCase):
         self.assertTrue(res["ok"])
         run = res["run"]
         self.assertEqual(run["status"], "PASS")
+        orchestration = run["plan"].get("tool_orchestration") or {}
+        self.assertGreater(orchestration.get("step_count", 0), 0)
+        self.assertEqual(orchestration.get("execution_policy"), "READY_LOCAL_READ_ONLY_ONLY")
+        orchestrated_calls = [
+            item for item in run["tool_activity"]
+            if item.get("orchestration_run_id")
+        ]
+        self.assertEqual(len(orchestrated_calls), orchestration["step_count"])
+        self.assertTrue(all(item["status"] in {"COMPLETED", "PARTIAL_SUCCESS"} for item in orchestrated_calls))
         stages = [s["stage"] for s in run["cycle"]]
         self.assertEqual(stages, ["UNDERSTAND", "REASON", "ACT", "VERIFY", "LEARN"])
         self.assertTrue(all(s["status"] == "PASS" for s in run["cycle"]))
