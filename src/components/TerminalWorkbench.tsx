@@ -383,7 +383,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
               <span>Terminal</span>
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-[var(--color-text-secondary)]">
-              เรียกใช้เครื่องมือพัฒนาที่ลงทะเบียนไว้ผ่าน Backend, Permission Control และ Sandbox โดยไม่จำลองผลลัพธ์
+              Advanced Tool Console สำหรับเรียก Capability ที่ลงทะเบียนทีละรายการผ่าน Backend, Permission Control และ Sandbox; หากต้องการสั่งงานหลายขั้นตอนด้วยภาษาธรรมชาติ ให้ใช้ Chat Agent
             </p>
           </div>
 
@@ -625,7 +625,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 ) : (
                   <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
-                <span>{running ? 'กำลังเรียก Tool…' : 'Run through Tool Center'}</span>
+                <span>{running ? 'กำลังเรียก Tool…' : 'Run selected capability'}</span>
               </button>
 
               <button
