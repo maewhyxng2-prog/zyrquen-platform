@@ -4257,6 +4257,28 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.status(200).json(result);
   });
 
+  // Chat is the commander: one natural-language goal -> plan -> real
+  // Tool Center execution -> evidence. Approval-required steps are held
+  // back unless the user explicitly approved in chat.
+  app.post('/api/tool-center/command', requireAuth, async (req: AuthedRequest, res: Response) => {
+    const goal = String(req.body?.goal || '').trim().slice(0, 600);
+    if (!goal) {
+      res.status(400).json({ error: 'goal is required.' });
+      return;
+    }
+    const result = await runPythonScript<{ ok: boolean; status?: string }>('db_bridge.py', {
+      action: 'tool_center_command',
+      payload: {
+        goal,
+        user_id: req.user!.id,
+        user_role: req.user!.role,
+        approved: req.body?.approved === true,
+        shared_input: req.body?.sharedInput && typeof req.body.sharedInput === 'object' ? req.body.sharedInput : null,
+      },
+    });
+    res.status(result.ok || result.status === 'NEEDS_APPROVAL' ? 200 : 400).json(result);
+  });
+
   app.post('/api/tool-center/verify', requireAuth, async (req: AuthedRequest, res: Response) => {
     const toolkitId = req.body?.toolkitId ? String(req.body.toolkitId).trim().slice(0, 64) : '';
     const result = await runPythonScript<{ ok: boolean; error?: string }>('db_bridge.py', {

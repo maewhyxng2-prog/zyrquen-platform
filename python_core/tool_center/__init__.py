@@ -30,6 +30,7 @@ from .contracts import (  # noqa: E402
     ToolContractError,
 )
 from .dependency_manager import ToolDependencyManager  # noqa: E402
+from .command import execute_goal_command  # noqa: E402
 from .orchestrator import execute_orchestrated_plan, select_tools_for_goal  # noqa: E402
 from .quality_assurance import aggregate_plan_verdict, verify_capability_delivery  # noqa: E402
 from .recovery import ERROR_TAXONOMY, classify_error, init_orchestration_schema  # noqa: E402
@@ -83,6 +84,7 @@ __all__ = [
     "classify_error",
     "compute_unified_diff",
     "decide_improvement_proposal",
+    "execute_goal_command",
     "execute_orchestrated_plan",
     "get_resource_manager",
     "get_tool_center_registry",
