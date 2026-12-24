@@ -192,3 +192,39 @@ hr {
     transform: none;
   }
 }
+
+.mobile-bottom-nav {
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+  box-shadow: 0 -12px 30px -28px rgb(34 211 238 / 80%);
+  padding-top: 6px;
+}
+
+.mobile-bottom-nav button[aria-current="page"] {
+  color: var(--color-accent) !important;
+  background: linear-gradient(180deg, var(--zyrq-cyan-soft), transparent 82%);
+}
+
+.mobile-bottom-nav button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  width: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 12px var(--color-accent);
+}
+
+[role="dialog"][aria-label="เมนูนำทาง ZYRQUEN"] {
+  background:
+    radial-gradient(ellipse at 0 0, rgb(34 211 238 / 8%), transparent 42%),
+    var(--color-surface) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+  box-shadow: 24px 0 64px -36px rgb(0 0 0 / 88%);
+}
+
+.app-header button:hover,
+.mobile-bottom-nav button:hover {
+  background-color: var(--zyrq-cyan-soft);
+}
