@@ -42,7 +42,8 @@ from tool_center import (  # noqa: E402
     select_tools_for_goal,
     verify_capability_delivery,
 )
-from tool_center.contracts import CapabilitySpec  # noqa: E402
+from tool_center.contracts import CapabilitySpec, evaluate_capability_permission  # noqa: E402
+from tool_center.command import execute_goal_command  # noqa: E402
 from tool_center.dependency_manager import satisfies_semver  # noqa: E402
 
 
@@ -217,6 +218,53 @@ class ToolCenterAndSupportSystemsTests(unittest.TestCase):
         ).fetchall()
         self.assertGreaterEqual(len(audits), 2)
 
+    def test_chat_command_persists_pending_invocation_and_decides_once(self) -> None:
+        capability_id = 'api_integration.webhook_dispatch'
+        spec = self.registry.get_spec(capability_id)
+        self.assertIsNotNone(spec)
+
+        class FixedPlanRegistry:
+            def __init__(self, registry):
+                self.registry = registry
+            def compose_for_goal(self, goal, *, user_role, conn):
+                return {'selected_capabilities': [{
+                    'capability_id': capability_id, 'name': capability_id,
+                    'toolkit_id': spec.toolkit_id,
+                    'permission': evaluate_capability_permission(spec, user_role),
+                }]}
+            def execute(self, *args, **kwargs):
+                return self.registry.execute(*args, **kwargs)
+
+        result = execute_goal_command(
+            FixedPlanRegistry(self.registry), 'dispatch the approved webhook',
+            conn=self.conn, data_dir=self.data_dir, user_id='user-approval-flow',
+            user_role='user', shared_input={
+                'url': 'https://example.com/hook',
+                'body': {'event': 'approval-flow-test'}, 'dry_run': True,
+            },
+        )
+        self.assertEqual(result['status'], 'NEEDS_APPROVAL')
+        pending = result['plan']['pending_approval']
+        self.assertEqual(len(pending), 1)
+        invocation_id = pending[0]['invocation_id']
+        row = self.conn.execute(
+            'SELECT id, status FROM tool_center_invocations WHERE id=?', (invocation_id,),
+        ).fetchone()
+        self.assertIsNotNone(row)
+        self.assertEqual(row['status'], 'PENDING_APPROVAL')
+
+        approved = self.registry.decide_invocation(
+            self.conn, invocation_id=invocation_id, decision='approve',
+            admin_email='admin@zyrquen.local', data_dir=self.data_dir,
+        )
+        self.assertTrue(approved['ok'])
+        self.assertEqual(approved['invocation']['id'], invocation_id)
+        self.assertEqual(approved['invocation']['status'], 'COMPLETED')
+        replay = self.registry.decide_invocation(
+            self.conn, invocation_id=invocation_id, decision='approve',
+            admin_email='admin@zyrquen.local', data_dir=self.data_dir,
+        )
+        self.assertFalse(replay['ok'])
     def test_dependency_manager_semver_waves_and_cycles(self) -> None:
         self.assertTrue(satisfies_semver("1.2.0", ">=", "1.0.0"))
         self.assertFalse(satisfies_semver("0.9.0", ">=", "1.0.0"))

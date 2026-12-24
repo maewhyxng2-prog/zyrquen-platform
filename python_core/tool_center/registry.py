@@ -400,6 +400,7 @@ class ToolCenterRegistry:
         project_id: str | None = None,
         conversation_id: str | None = None,
         existing_invocation_id: str | None = None,
+        force_pending_approval: bool = False,
     ) -> dict[str, Any]:
         started = time.perf_counter()
         if capability_id not in self._capabilities:
@@ -475,7 +476,7 @@ class ToolCenterRegistry:
         now = _now_iso()
 
         # Note: research.web_search / research.doc_fetch delegate P5 gate to tools_engine OR Tool Center P5 gate
-        if perm["requires_approval"] and spec.id not in {"research.web_search", "research.doc_fetch"}:
+        if perm["requires_approval"] and (force_pending_approval or spec.id not in {"research.web_search", "research.doc_fetch"}):
             if conn is not None:
                 init_tool_center_schema(conn)
                 with conn:
@@ -632,68 +633,29 @@ class ToolCenterRegistry:
         out_payload["qa"] = verify_capability_delivery(spec, out_payload, data_dir=resolved_data_dir)
         return out_payload
 
-    def decide_invocation(
-        self,
-        conn: sqlite3.Connection,
-        *,
-        invocation_id: str,
-        decision: str,
-        admin_email: str,
-        data_dir: Path | None = None,
-    ) -> dict[str, Any]:
-        """Admin P5 Approval Gate decision handler for pending tool_center_invocations."""
+    def decide_invocation(self, conn: sqlite3.Connection, *, invocation_id: str, decision: str, admin_email: str, data_dir: Path | None = None) -> dict[str, Any]:
+        """Atomically decide and execute one pending Tool Center invocation."""
         init_tool_center_schema(conn)
-        row = conn.execute(
-            "SELECT * FROM tool_center_invocations WHERE id=?",
-            (invocation_id,),
-        ).fetchone()
-        if not row:
-            return {"ok": False, "error": "Tool Center invocation not found"}
-        if row["status"] != "PENDING_APPROVAL":
-            return {"ok": False, "error": "Tool Center invocation is not pending approval"}
-        if decision not in {"approve", "reject"}:
-            return {"ok": False, "status": "BLOCKED", "error": "Decision must be 'approve' or 'reject'."}
-
+        row = conn.execute("SELECT * FROM tool_center_invocations WHERE id=?", (invocation_id,)).fetchone()
+        if not row: return {"ok": False, "error": "Tool Center invocation not found"}
+        if row["status"] != "PENDING_APPROVAL": return {"ok": False, "error": "Tool Center invocation is not pending approval"}
+        if decision not in {"approve", "reject"}: return {"ok": False, "status": "BLOCKED", "error": "Decision must be approve or reject."}
+        # Atomic compare-and-set prevents concurrent/replayed decisions.
         if decision == "reject":
             with conn:
-                conn.execute(
-                    """
-                    UPDATE tool_center_invocations
-                    SET status='REJECTED', approved_by=?, summary=?, updated_at=?
-                    WHERE id=?
-                    """,
-                    (admin_email, f"Rejected by admin ({admin_email})", _now_iso(), invocation_id),
-                )
-                _log_center_audit(
-                    conn,
-                    user_id=row["user_id"],
-                    action="TOOL_CENTER_GATE_REJECT",
-                    target=f"{row['capability_id']}@{row['capability_version']}",
-                    outcome="REJECTED",
-                    details={"invocation_id": invocation_id, "admin_email": admin_email},
-                )
+                cur = conn.execute("UPDATE tool_center_invocations SET status='REJECTED', approved_by=?, summary=?, updated_at=? WHERE id=? AND status='PENDING_APPROVAL' AND approved_by IS NULL", (admin_email, f"Rejected by admin ({admin_email})", _now_iso(), invocation_id))
+                if cur.rowcount != 1: return {"ok": False, "error": "Tool Center invocation was already decided or is being processed"}
+                _log_center_audit(conn, user_id=row["user_id"], action="TOOL_CENTER_GATE_REJECT", target=f"{row['capability_id']}@{row['capability_version']}", outcome="REJECTED", details={"invocation_id": invocation_id, "admin_email": admin_email})
             updated = dict(conn.execute("SELECT * FROM tool_center_invocations WHERE id=?", (invocation_id,)).fetchone())
             return {"ok": True, "status": "REJECTED", "invocation": updated}
-
-        try:
-            payload = json.loads(row["input_json"] or "{}")
-        except Exception:
-            payload = {}
-        exec_res = self.execute(
-            row["capability_id"],
-            payload,
-            user_id=row["user_id"],
-            user_role="admin",
-            conn=conn,
-            data_dir=data_dir,
-            approved_by=admin_email,
-            project_id=row["project_id"],
-            conversation_id=row["conversation_id"],
-            existing_invocation_id=invocation_id,
-        )
+        with conn:
+            cur = conn.execute("UPDATE tool_center_invocations SET approved_by=?, summary=?, updated_at=? WHERE id=? AND status='PENDING_APPROVAL' AND approved_by IS NULL", (admin_email, f"Approved by admin ({admin_email}); execution claimed", _now_iso(), invocation_id))
+            if cur.rowcount != 1: return {"ok": False, "error": "Tool Center invocation was already decided or is being processed"}
+        try: payload = json.loads(row["input_json"] or "{}")
+        except Exception: payload = {}
+        exec_res = self.execute(row["capability_id"], payload, user_id=row["user_id"], user_role="admin", conn=conn, data_dir=data_dir, approved_by=admin_email, project_id=row["project_id"], conversation_id=row["conversation_id"], existing_invocation_id=invocation_id)
         updated = dict(conn.execute("SELECT * FROM tool_center_invocations WHERE id=?", (invocation_id,)).fetchone())
         return {**exec_res, "invocation": updated}
-
     def verify_toolkit(
         self,
         toolkit_id: str | None = None,

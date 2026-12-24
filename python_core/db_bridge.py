@@ -2583,7 +2583,6 @@ def handle_action(action: str, payload: dict) -> dict:
     if action == "tool_center_command":
         init_tool_center_schema(conn)
         reg = get_tool_center_registry()
-        approved = bool(payload.get("approved"))
         res = execute_goal_command(
             reg,
             str(payload.get("goal", "")),
@@ -2592,8 +2591,6 @@ def handle_action(action: str, payload: dict) -> dict:
             user_id=str(payload.get("user_id", "system")),
             user_role=str(payload.get("user_role", "user")),
             shared_input=payload.get("shared_input") if isinstance(payload.get("shared_input"), dict) else None,
-            approved=approved,
-            approved_by=str(payload.get("user_id", "")) if approved else None,
         )
         conn.close()
         return res

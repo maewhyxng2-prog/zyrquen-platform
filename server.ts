@@ -4281,8 +4281,8 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
   });
 
   // Chat is the commander: one natural-language goal -> plan -> real
-  // Tool Center execution -> evidence. Approval-required steps are held
-  // back unless the user explicitly approved in chat.
+  // Tool Center execution -> evidence. Approval-required steps are persisted
+  // as invocations and decided only through the Admin endpoint.
   app.post('/api/tool-center/command', toolCenterCommandRateLimit, requireAuth, async (req: AuthedRequest, res: Response) => {
     const goal = String(req.body?.goal || '').trim().slice(0, 600);
     if (!goal) {
@@ -4295,7 +4295,6 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
         goal,
         user_id: req.user!.id,
         user_role: req.user!.role,
-        approved: req.body?.approved === true,
         shared_input: req.body?.sharedInput && typeof req.body.sharedInput === 'object' ? req.body.sharedInput : null,
       },
     });

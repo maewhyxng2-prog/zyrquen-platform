@@ -1,72 +1,57 @@
 import { apiRequest } from './api';
 
-// Chat is the commander. When the user asks for real work, Chat sends the
-// goal to the Tool Center (Terminal executor) instead of only replying
-// with text. Evidence comes back from actual execution, never invented.
 const COMMAND_INTENT =
   /(ตรวจ|เช็ก|เช็ค|แก้บั๊ก|ซ่อม|รันทดสอบ|รันเทสต์|รัน test|build|บิลด์|git|สร้างไฟล์|เขียนไฟล์|lint|typecheck|วิเคราะห์โค้ด|ดู diff|สถานะโปรเจกต์|ทดสอบโปรเจกต์)/i;
 const APPROVAL = /^(อนุมัติ|approve|ยืนยัน|ทำเลย|ดำเนินการเลย)[.! ]*$/i;
+const REJECTION = /^(ปฏิเสธ|ไม่อนุมัติ|reject|deny)[.! ]*$/i;
 
-export function isCommandIntent(text: string): boolean {
-  return COMMAND_INTENT.test(text.trim());
+export function isCommandIntent(text: string): boolean { return COMMAND_INTENT.test(text.trim()); }
+export function getApprovalDecision(text: string): 'approve' | 'reject' | null {
+  const value = text.trim();
+  if (APPROVAL.test(value)) return 'approve';
+  if (REJECTION.test(value)) return 'reject';
+  return null;
 }
-export function isApprovalReply(text: string): boolean {
-  return APPROVAL.test(text.trim());
-}
+export function isApprovalReply(text: string): boolean { return getApprovalDecision(text) !== null; }
 
+export interface PendingToolCenterApproval { capability_id: string; name?: string; invocation_id: string; }
 export interface ChatCommandResult {
-  ok: boolean;
-  status?: string;
-  delivery_verdict?: string;
-  goal?: string;
-  plan?: {
-    selected?: string[];
-    pending_approval?: Array<{ capability_id: string; name?: string }>;
-    blocked?: Array<{ capability_id: string; reason?: string }>;
-  };
+  ok: boolean; status?: string; delivery_verdict?: string; goal?: string;
+  plan?: { selected?: string[]; pending_approval?: PendingToolCenterApproval[]; blocked?: Array<{ capability_id: string; reason?: string }>; };
   steps?: Array<{ step_id: string; capability_id: string }>;
-  execution?: {
-    steps?: Array<{ capability_id: string; status: string; error?: string | null }>;
-  } | null;
+  execution?: { steps?: Array<{ capability_id: string; status: string; error?: string | null }> } | null;
 }
 
-export async function runChatCommand(
-  token: string,
-  goal: string,
-  approved = false,
-  signal?: AbortSignal
-): Promise<ChatCommandResult> {
-  return apiRequest<ChatCommandResult>('/api/tool-center/command', {
-    method: 'POST',
-    token,
-    signal,
-    body: { goal, approved },
-  });
+export async function runChatCommand(token: string, goal: string, signal?: AbortSignal): Promise<ChatCommandResult> {
+  return apiRequest<ChatCommandResult>('/api/tool-center/command', { method: 'POST', token, signal, body: { goal } });
 }
 
-export function formatCommandReport(result: ChatCommandResult): string {
+export async function decideToolCenterInvocation(token: string, invocationId: string, decision: 'approve' | 'reject', signal?: AbortSignal): Promise<{ ok: boolean; status?: string; error?: string; invocation?: { status?: string } }> {
+  return apiRequest(`/api/admin/tool-center-invocations/${encodeURIComponent(invocationId)}/decide`, { method: 'POST', token, signal, body: { decision } });
+}
+
+export function formatCommandReport(result: ChatCommandResult, canApprove = false): string {
   const lines: string[] = [];
+  const pending = result.plan?.pending_approval ?? [];
   const executed = result.execution?.steps ?? [];
-  if (executed.length) {
-    lines.push(`ลงมือทำแล้วครับ ผลรวม: ${result.delivery_verdict || result.status || '-'}`);
-    for (const step of executed) {
-      lines.push(`• ${step.capability_id}: ${step.status}${step.error ? ` (${step.error})` : ''}`);
+  if (pending.length) {
+    lines.push('มีขั้นตอนที่ต้องรออนุมัติก่อนดำเนินการ:');
+    if (executed.length) {
+      lines.push('ขั้นตอนที่ไม่ต้องอนุมัติได้ทำงานแล้ว:');
+      for (const step of executed) lines.push(`• ${step.capability_id}: ${step.status}${step.error ? ` (${step.error})` : ''}`);
     }
-  } else if (result.status === 'NEEDS_APPROVAL') {
-    lines.push('งานนี้ต้องขออนุมัติก่อนลงมือครับ');
+    for (const item of pending) lines.push(`• ${item.name || item.capability_id} (Invocation: ${item.invocation_id})`);
+    lines.push(canApprove ? 'Admin สามารถพิมพ์ "อนุมัติ" หรือ "ปฏิเสธ" เพื่อจัดการคำขอเหล่านี้ได้' : 'การอนุมัติหรือปฏิเสธต้องดำเนินการโดยบัญชี Admin เท่านั้น');
+  } else if (executed.length) {
+    lines.push(`ลงมือทำแล้วครับ ผลรวม: ${result.delivery_verdict || result.status || '-'}`);
+    for (const step of executed) lines.push(`• ${step.capability_id}: ${step.status}${step.error ? ` (${step.error})` : ''}`);
   } else {
     lines.push(`ยังลงมือไม่ได้ครับ สถานะ: ${result.status || 'ไม่ทราบ'}`);
   }
-  const pending = result.plan?.pending_approval ?? [];
-  if (pending.length) {
-    lines.push('', 'รอการอนุมัติจากคุณ:');
-    for (const p of pending) lines.push(`• ${p.name || p.capability_id}`);
-    lines.push('พิมพ์ "อนุมัติ" เพื่อให้ทำต่อได้เลยครับ');
-  }
   const blocked = result.plan?.blocked ?? [];
   if (blocked.length) {
-    lines.push('', 'ถูกบล็อกตามสิทธิ์:');
-    for (const b of blocked) lines.push(`• ${b.capability_id}${b.reason ? `: ${b.reason}` : ''}`);
+    lines.push('', 'ถูกบล็อกตามสิทธิ์หรือไม่สามารถสร้างคำขออนุมัติได้:');
+    for (const item of blocked) lines.push(`• ${item.capability_id}${item.reason ? `: ${item.reason}` : ''}`);
   }
   return lines.join('\n');
 }
