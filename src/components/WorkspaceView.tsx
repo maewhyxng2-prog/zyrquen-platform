@@ -1483,15 +1483,15 @@ export function WorkspaceView({
                   }}
                   className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                 >
-                  <option value="chat">Chat & Native Reasoning</option>
-                  <option value="inspect">Terminal Agent · Inspect (Read-Only)</option>
-                  <option value="repair">Terminal Agent · Repair (Approval Required)</option>
+                  <option value="chat">Chat ปกติ · สนทนา</option>
+                  <option value="inspect">Terminal Agent · ตรวจงาน (Read-only)</option>
+                  <option value="repair">Terminal Agent · ซ่อมงาน (ต้องอนุมัติ)</option>
                 </select>
                 {engineeringAction !== 'chat' && (
                   <p className="w-full text-[11px] leading-5 text-[var(--color-text-muted)]">
                     {engineeringAction === 'inspect'
-                      ? 'Chat ส่งคำสั่งให้ Workflow Engine ตรวจ Repository แบบ Read-only และส่งผลกลับมาในแชท'
-                      : 'Chat ส่งงานซ่อมให้ Workflow Engine ทำใน isolated workspace; การเปลี่ยน Repository จริงต้องผ่าน ApprovalGate'}
+                      ? 'ส่งคำสั่งภาษาธรรมชาติหนึ่งครั้งไปยัง Workflow command endpoint แบบ Read-only โดยไม่ต้องเลือก Capability/Tool รายตัวใน Chat; การเลือกและการทำงานหลายขั้นตอนจะเกิดขึ้นได้เท่าที่ Backend รองรับและต้องมี run evidence จริง'
+                      : 'ส่งงานซ่อมผ่าน Workflow ใน isolated workspace โดยใช้ approval_required; การเปลี่ยน Repository จริงต้องผ่าน ApprovalGate และไม่ข้ามนโยบายเดิม'}
                   </p>
                 )}
                 {engineeringAction !== 'chat' && (
@@ -1619,7 +1619,7 @@ export function WorkspaceView({
                     }}
                     aria-label="ตั้งค่า Terminal Agent"
                     aria-expanded={engineeringOpen}
-                    title="ส่งคำสั่งจาก Chat ให้ Terminal Agent ปฏิบัติงานผ่าน Workflow Engine"
+                    title="ส่งคำสั่งภาษาธรรมชาติหนึ่งครั้งไปยัง Workflow ที่มีอยู่ โดยคง Permission และ Approval เดิม"
                     className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                       engineeringOpen || engineeringAction !== 'chat'
                         ? 'bg-[var(--color-primary)]/15 text-[var(--color-accent)]'
