@@ -417,6 +417,7 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',

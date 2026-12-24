@@ -3089,6 +3089,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const coreNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3104,6 +3105,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'false');
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3129,6 +3131,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const drawerCore = screen.getByRole('navigation', { name: 'เมนูหลักมือถือ' });
     expect(Array.from(drawerCore.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3138,7 +3141,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       'Settings',
     ]);
 
-    fireEvent.click(drawerCore.querySelectorAll('button')[1]); // Research
+    fireEvent.click(drawerCore.querySelectorAll('button')[2]); // Research
     expect(onNavigate).toHaveBeenCalledWith('research');
     expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe('');
