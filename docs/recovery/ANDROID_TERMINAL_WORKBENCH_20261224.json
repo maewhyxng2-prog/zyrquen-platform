@@ -1,0 +1,118 @@
+{
+  "title": "ZYRQUEN Android Terminal Workbench Recovery Manifest",
+  "date": "2026-12-24",
+  "repository": "maewhyxng2-prog/zyrquen-platform",
+  "branch": "feat/android-terminal-workbench-20261224",
+  "base_commit": "cff7298a0caa4834230ba91745d7305988667842",
+  "head_commit_before_manifest": "bd8e28c157c7ff333c6eab92e41f165810e148ce",
+  "scope": [
+    "Android five-item bottom navigation",
+    "Terminal Workbench screen",
+    "Registered Tool Center capability execution",
+    "Terminal and navigation regression tests",
+    "Chat-driven Terminal Agent mode using existing Intelligence Workflow and Tool Center",
+    "Repair mode now defaults to repository root and rejects ambiguous non-repository paths before submission",
+    "Branch-scoped GitHub Actions CI workflow configured for npm ci, typecheck, lint, unit tests, and production build"
+  ],
+  "files": [
+    {
+      "path": "src/App.tsx",
+      "git_blob_sha": "41d463f02a52c13026e4efc9b5abf3b69cc86d4a",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 63983
+    },
+    {
+      "path": "src/components/AppShell.tsx",
+      "git_blob_sha": "d7cc66f415cdebf789f8deb61540be3d70095e5f",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 23197
+    },
+    {
+      "path": "src/components/TerminalWorkbench.tsx",
+      "git_blob_sha": "7766034c47ed8454b6c64c82f44ba795fdf94e3f",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 13416
+    },
+    {
+      "path": "src/types.ts",
+      "git_blob_sha": "928e238efa22746e40b98fe23b2f98675e742efa",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 44775
+    },
+    {
+      "path": "src/test/terminal_workbench.test.tsx",
+      "git_blob_sha": "0a31712e6bf82ce91ebf92dbada1261fe00c6122",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 2490
+    },
+    {
+      "path": "src/test/mobile_ui.test.tsx",
+      "git_blob_sha": "13ecea80e518ebc6592730d3586c5589b200ed1b",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 19888
+    },
+    {
+      "path": "src/test/app.test.tsx",
+      "git_blob_sha": "d26c8f246389a3155762007e87dc4106c60bfebc",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 162563
+    },
+    {
+      "path": "src/components/WorkspaceView.tsx",
+      "git_blob_sha": "fdd934c20e6bf9494605ecdc466a7e8fd43a882e",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 91509
+    },
+    {
+      "path": "src/test/chat_first_ui.test.tsx",
+      "git_blob_sha": "99d9f2a5f7619f6146ab5a58df1c5fdb05137c5d",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 25348
+    },
+    {
+      "path": ".github/workflows/terminal-agent-ci.yml",
+      "git_blob_sha": "ea8260ebd2d83de287958174d5c54dc73c18845c",
+      "sha256": "NOT_COMPUTED",
+      "bytes_utf8_estimate": 830
+    }
+  ],
+  "verification": {
+    "github_readback": "PASS",
+    "branch_compare": "PASS",
+    "unit_tests": "PENDING_CI",
+    "typecheck": "PENDING_CI",
+    "lint": "PENDING_CI",
+    "build": "PENDING_CI",
+    "reason": "GitHub Actions branch workflow has been triggered. Earlier run for code/test commit 348a396b is still in progress without reported job steps; newer run is pending. Do not claim tests/typecheck/lint/build passed until a completed run is read back.",
+    "ci_workflow": "TRIGGERED_PENDING",
+    "ci_run_observed": {
+      "run_id": 51466374259,
+      "head_commit": "27c68d0cd21b643836ac78d21e2f892b86fce7a3",
+      "status": "pending",
+      "note": "A later test-only commit bd8e28c and this manifest refresh also trigger branch CI; no passing result observed yet."
+    }
+  },
+  "safety": {
+    "arbitrary_shell": false,
+    "endpoint": "POST /api/tool-center/execute",
+    "registered_capabilities": [
+      "development.git_inspect",
+      "development.code_analysis",
+      "development.workspace_file",
+      "development.real_build_runner"
+    ],
+    "sandbox_file_write_confirmation": true,
+    "backend_permissions_preserved": true,
+    "main_modified_by_this_milestone": false,
+    "merged": false,
+    "deployed": false,
+    "chat_routes_to_existing_workflow_engine": true,
+    "workflow_uses_registered_tool_center": true,
+    "mutating_actions_require_approval": true,
+    "backend_core_modified": false,
+    "repo_repair_uses_isolated_workspace": true,
+    "repo_mutation_requires_approval_gate": true,
+    "training_or_checkpoint_modified": false
+  },
+  "recovery": "Use base_commit as the exact baseline. Re-read branch files and compare Git blob SHAs before restoring. SHA-256 values were not computed in this session; Git blob SHA values above are not SHA-256."
+}

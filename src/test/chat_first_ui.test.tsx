@@ -633,7 +633,12 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     expect(screen.queryByText('TEST NOT RUN')).toBeNull();
 
     // Enable Engineering command mode in composer and run
-    fireEvent.click(screen.getByRole('button', { name: 'ตั้งค่าคำสั่งวิศวกรรม Repository' }));
+    const terminalAgentToggle = screen.getByRole('button', { name: 'ตั้งค่า Terminal Agent' });
+    expect(terminalAgentToggle).toHaveTextContent('Terminal Agent');
+    fireEvent.click(terminalAgentToggle);
+    expect(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · Inspect (Read-Only)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Terminal Agent · Repair (Approval Required)' })).toBeInTheDocument();
     const inputBox = screen.getByLabelText('ช่องพิมพ์คำสั่งงาน');
     fireEvent.change(inputBox, { target: { value: 'ตรวจสอบ regression ใน python_core' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
@@ -650,5 +655,30 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
 
     expect(onSendMessage).not.toHaveBeenCalled();
     expect(await screen.findByText('FAIL')).toBeInTheDocument();
+
+    // Repair mode must target a repository root and must route through the approval-gated repo workflow.
+    fireEvent.change(screen.getByLabelText('รูปแบบการทำงานของ Terminal Agent'), {
+      target: { value: 'repair' },
+    });
+    const repoPathInput = screen.getByLabelText('Repository path สำหรับซ่อม');
+    expect(repoPathInput).toHaveValue('.');
+    fireEvent.change(repoPathInput, { target: { value: 'python_core' } });
+    fireEvent.change(inputBox, { target: { value: 'แก้บั๊กและทดสอบใน repository' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
+    expect(await screen.findByText(/Repair ต้องระบุ Repository path/)).toBeInTheDocument();
+    expect(onRunEngineeringCommand).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(repoPathInput, { target: { value: '.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
+    await waitFor(() => {
+      expect(onRunEngineeringCommand).toHaveBeenCalledTimes(2);
+    });
+    expect(onRunEngineeringCommand).toHaveBeenLastCalledWith({
+      command: 'แก้บั๊กและทดสอบใน repository',
+      targetPath: '.',
+      permissionPolicy: 'approval_required',
+      mode: 'auto',
+      useRepoRepair: true,
+    });
   });
 });

@@ -453,10 +453,12 @@ export function WorkspaceView({
       const trimmedTarget = engineeringTarget.trim() || 'python_core';
       const isGitRepoPath =
         engineeringAction === 'repair' &&
-        (trimmedTarget.startsWith('/') ||
-          trimmedTarget.startsWith('./') ||
-          trimmedTarget === '.' ||
-          trimmedTarget.includes('\\'));
+        (trimmedTarget.startsWith('/') || trimmedTarget.startsWith('./') || trimmedTarget === '.');
+      if (engineeringAction === 'repair' && !isGitRepoPath) {
+        setEngineeringError('Repair ต้องระบุ Repository path เป็น . หรือ ./path หรือ absolute path เพื่อให้ Workflow Engine ตรวจและซ่อมใน isolated workspace ได้');
+        setEngineeringBusy(false);
+        return;
+      }
       const permissionPolicy = engineeringAction === 'inspect' ? 'read_only' : 'approval_required';
 
       try {
@@ -1471,24 +1473,34 @@ export function WorkspaceView({
             {engineeringOpen && (
               <div className="flex flex-wrap items-center gap-2 border-b border-[var(--color-border)]/70 bg-[var(--color-surface)]/75 px-3 py-2 text-xs">
                 <select
-                  aria-label="รูปแบบคำสั่งวิศวกรรม"
+                  aria-label="รูปแบบการทำงานของ Terminal Agent"
                   value={engineeringAction}
-                  onChange={(e) =>
-                    setEngineeringAction(e.target.value as 'chat' | 'inspect' | 'repair')
-                  }
+                  onChange={(e) => {
+                    const nextAction = e.target.value as 'chat' | 'inspect' | 'repair';
+                    setEngineeringAction(nextAction);
+                    if (nextAction === 'repair') setEngineeringTarget('.');
+                    if (nextAction === 'inspect') setEngineeringTarget('python_core');
+                  }}
                   className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 text-[11px] font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                 >
                   <option value="chat">Chat & Native Reasoning</option>
-                  <option value="inspect">Inspect Repo (Read-Only)</option>
-                  <option value="repair">Repair + Diff + Verify (Isolated)</option>
+                  <option value="inspect">Terminal Agent · Inspect (Read-Only)</option>
+                  <option value="repair">Terminal Agent · Repair (Approval Required)</option>
                 </select>
+                {engineeringAction !== 'chat' && (
+                  <p className="w-full text-[11px] leading-5 text-[var(--color-text-muted)]">
+                    {engineeringAction === 'inspect'
+                      ? 'Chat ส่งคำสั่งให้ Workflow Engine ตรวจ Repository แบบ Read-only และส่งผลกลับมาในแชท'
+                      : 'Chat ส่งงานซ่อมให้ Workflow Engine ทำใน isolated workspace; การเปลี่ยน Repository จริงต้องผ่าน ApprovalGate'}
+                  </p>
+                )}
                 {engineeringAction !== 'chat' && (
                   <input
                     type="text"
-                    aria-label="Target path หรือ Repo path"
+                    aria-label={engineeringAction === 'repair' ? 'Repository path สำหรับซ่อม' : 'Target path สำหรับตรวจสอบ'}
                     value={engineeringTarget}
                     onChange={(e) => setEngineeringTarget(e.target.value)}
-                    placeholder="python_core หรือ /path/to/repo"
+                    placeholder={engineeringAction === 'repair' ? '. หรือ /path/to/repository' : 'python_core หรือ .'}
                     className="min-h-[34px] min-w-[140px] flex-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-2.5 font-mono text-[11px] text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                   />
                 )}
@@ -1598,15 +1610,16 @@ export function WorkspaceView({
                         const next = !prev;
                         if (next && engineeringAction === 'chat') {
                           setEngineeringAction('inspect');
+                          setEngineeringTarget('python_core');
                         } else if (!next) {
                           setEngineeringAction('chat');
                         }
                         return next;
                       });
                     }}
-                    aria-label="ตั้งค่าคำสั่งวิศวกรรม Repository"
+                    aria-label="ตั้งค่า Terminal Agent"
                     aria-expanded={engineeringOpen}
-                    title="สั่งการ Engineering Workflow จริง"
+                    title="ส่งคำสั่งจาก Chat ให้ Terminal Agent ปฏิบัติงานผ่าน Workflow Engine"
                     className={`flex min-h-[44px] min-w-[38px] min-[360px]:min-w-[44px] sm:min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
                       engineeringOpen || engineeringAction !== 'chat'
                         ? 'bg-[var(--color-primary)]/15 text-[var(--color-accent)]'
@@ -1614,12 +1627,9 @@ export function WorkspaceView({
                     }`}
                   >
                     <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span className="hidden md:inline">
-                      {engineeringAction === 'chat'
-                        ? 'Engineering'
-                        : engineeringAction === 'inspect'
-                          ? 'Inspect'
-                          : 'Repair'}
+                    <span className="inline whitespace-nowrap text-[10px] min-[390px]:text-[11px]">
+                      <span className="min-[390px]:hidden">Terminal</span>
+                      <span className="hidden min-[390px]:inline">Terminal Agent</span>
                     </span>
                   </button>
                 )}

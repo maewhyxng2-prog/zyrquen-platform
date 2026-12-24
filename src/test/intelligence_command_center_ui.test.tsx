@@ -399,7 +399,7 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     expect(step10056Calls).toHaveLength(1);
     govView.unmount();
 
-    // 4. AppShell exposes unified minimal 8-item Workbench navigation
+    // 4. AppShell exposes unified minimal 9-item Workbench navigation
     render(
       <AppShell
         activeScreen="overview"
@@ -417,6 +417,7 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',

@@ -86,17 +86,18 @@ export function MoreMenuSheet({
   const [sandbox, setSandbox] = useState<SandboxSnapshot | null>(null);
   const [adapter800m, setAdapter800m] = useState<Adapter800MSnapshot | null>(null);
   const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
-  const [loadingStatus, setLoadingStatus] = useState(false);
+  const loadingStatus = open && health === null;
+
+  const closeSheet = () => {
+    setSubPanel('menu');
+    setHealth(null);
+    onClose();
+  };
 
   useEffect(() => {
-    if (!open) {
-      setSubPanel('menu');
-      return undefined;
-    }
+    if (!open) return undefined;
     const controller = new AbortController();
     let active = true;
-    setLoadingStatus(true);
-
     const reqs: Array<Promise<void>> = [
       apiRequest<HealthSnapshot>('/api/health', { signal: controller.signal })
         .then((res) => {
@@ -142,9 +143,7 @@ export function MoreMenuSheet({
       );
     }
 
-    void Promise.allSettled(reqs).finally(() => {
-      if (active) setLoadingStatus(false);
-    });
+    void Promise.allSettled(reqs);
 
     return () => {
       active = false;
@@ -168,7 +167,7 @@ export function MoreMenuSheet({
       icon: Bot,
       iconTone: 'text-sky-400 bg-sky-500/15 border-sky-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('activity');
       },
     },
@@ -180,7 +179,7 @@ export function MoreMenuSheet({
       iconTone: 'text-violet-400 bg-violet-500/15 border-violet-400/25',
       badge: 'Registry',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('models');
       },
     },
@@ -191,7 +190,7 @@ export function MoreMenuSheet({
       icon: Activity,
       iconTone: 'text-blue-400 bg-blue-500/15 border-blue-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('training');
       },
     },
@@ -202,7 +201,7 @@ export function MoreMenuSheet({
       icon: ShieldCheck,
       iconTone: 'text-emerald-400 bg-emerald-500/15 border-emerald-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('evidence');
       },
     },
@@ -224,7 +223,7 @@ export function MoreMenuSheet({
             ? 'Not Connected'
             : 'Unknown',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('settings', 'account');
       },
     },
@@ -246,7 +245,7 @@ export function MoreMenuSheet({
       icon: Settings,
       iconTone: 'text-sky-300 bg-blue-500/15 border-blue-400/25',
       onSelect: () => {
-        onClose();
+        closeSheet();
         onNavigate('settings', 'account');
       },
     },
@@ -281,7 +280,7 @@ export function MoreMenuSheet({
       }
       ariaLabel="เมนูเพิ่มเติม ZYRQUEN"
       closeLabel="ปิดเมนูเพิ่มเติม"
-      onClose={onClose}
+      onClose={closeSheet}
     >
       {subPanel === 'menu' && (
         <div className="space-y-1.5 pb-2">
@@ -418,7 +417,7 @@ export function MoreMenuSheet({
             <button
               type="button"
               onClick={() => {
-                onClose();
+                closeSheet();
                 onNavigate('settings', user.role === 'admin' ? 'admin' : 'developer');
               }}
               className="zyrq-btn-gradient flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold"

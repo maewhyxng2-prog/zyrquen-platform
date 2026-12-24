@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Home,
+  ListTodo,
+  MessageSquare,
+  FolderKanban,
+  MoreHorizontal,
   CheckSquare,
   ChevronRight,
   Cpu,
@@ -60,6 +65,12 @@ const WORKBENCH_NAV_ITEMS: NavItemConfig[] = [
     screen: 'overview',
     matchScreens: ['overview', 'workspace'],
     label: 'Workspace',
+    icon: Terminal,
+  },
+  {
+    id: 'nav-terminal',
+    screen: 'terminal',
+    label: 'Terminal',
     icon: Terminal,
   },
   {
@@ -145,6 +156,7 @@ export function AppShell({
   isProcessing = false,
   sidebarCollapsed: controlledCollapsed,
   hideSidebarByDefault = false,
+  hideBottomBarOnMobile = false,
   density = 'comfortable',
   onToggleSidebar,
   onNavigate,
@@ -414,6 +426,25 @@ export function AppShell({
         >
           {children}
         </main>
+        {!hideBottomBarOnMobile && (
+          <nav aria-label="แถบนำทางมือถือ" className="mobile-bottom-nav z-40 grid shrink-0 grid-cols-5 border-t border-[var(--color-border)] bg-[var(--color-surface)] px-1 pt-1 pb-safe md:hidden">
+            <button type="button" onClick={() => onNavigate('overview')} aria-current={activeScreen === 'overview' ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[10px] ${activeScreen === 'overview' ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-muted)]'}`}>
+              <Home className="h-5 w-5" /><span>Home</span>
+            </button>
+            <button type="button" onClick={() => onNavigate('tasks')} aria-current={activeScreen === 'tasks' || activeScreen === 'activity' ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[10px] ${activeScreen === 'tasks' || activeScreen === 'activity' ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-muted)]'}`}>
+              <ListTodo className="h-5 w-5" /><span>Tasks</span>
+            </button>
+            <button type="button" onClick={() => onNavigate('workspace')} aria-current={activeScreen === 'workspace' ? 'page' : undefined} aria-label="เปิด Chat" className="flex min-h-14 flex-col items-center justify-center gap-1 text-[10px] text-[var(--color-accent)]">
+              <span className="flex h-9 w-11 items-center justify-center rounded-2xl bg-[var(--color-accent)] text-white shadow-lg shadow-blue-500/20"><MessageSquare className="h-5 w-5" /></span><span>Chat</span>
+            </button>
+            <button type="button" onClick={() => onNavigate('terminal')} aria-current={activeScreen === 'terminal' ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[10px] ${activeScreen === 'terminal' ? 'text-[var(--color-accent)]' : 'text-[var(--color-text-muted)]'}`}>
+              <FolderKanban className="h-5 w-5" /><span>Workspace</span>
+            </button>
+            <button type="button" onClick={() => setDrawerOpenAt(routeKey)} aria-expanded={drawerOpen} aria-label="เปิดเมนูเพิ่มเติม" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg text-[10px] text-[var(--color-text-muted)]">
+              <MoreHorizontal className="h-5 w-5" /><span>More</span>
+            </button>
+          </nav>
+        )}
       </div>
 
       {/* Mobile Navigation Drawer */}

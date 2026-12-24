@@ -82,6 +82,9 @@ const SettingsView = lazyWithRetry(() =>
 const WorkspaceView = lazyWithRetry(() =>
   import('./components/WorkspaceView').then((m) => ({ default: m.WorkspaceView }))
 );
+const TerminalWorkbench = lazyWithRetry(() =>
+  import('./components/TerminalWorkbench').then((m) => ({ default: m.TerminalWorkbench }))
+);
 const ProjectsView = lazyWithRetry(() =>
   import('./components/IntelligenceWorkspaceViews').then((m) => ({ default: m.ProjectsView }))
 );
@@ -172,6 +175,7 @@ function readRouteFromUrl(): {
     view === 'analysis' ||
     view === 'artifacts' ||
     view === 'workspace' ||
+    view === 'terminal' ||
     view === 'inspect' ||
     view === 'diff' ||
     view === 'test' ||
@@ -1331,7 +1335,9 @@ export default function App() {
                           ? 'คลังผลงาน'
                           : screen === 'workspace'
                             ? 'Workspace Chat'
-                            : screen === 'inspect'
+                            : screen === 'terminal'
+                              ? 'Terminal Workbench'
+                              : screen === 'inspect'
                               ? 'Repository Workspace'
                               : screen === 'diff'
                                 ? 'Code Diff Viewer'
@@ -1363,7 +1369,7 @@ export default function App() {
         screen === 'memory' ||
         (screen === 'settings' && settingsTab !== 'account')
       }
-      hideBottomBarOnMobile={screen === 'workspace'}
+      hideBottomBarOnMobile={false}
       isProcessing={isCoreProcessing}
       sidebarCollapsed={uiPreferences.sidebarCollapsed}
       hideSidebarByDefault={screen === 'workspace' && !uiPreferences.showWorkspaceSidebar}
@@ -1611,6 +1617,8 @@ export default function App() {
                 onNavigate={(next) => pushRoute(next, null, settingsTab)}
               />
             )}
+
+            {screen === 'terminal' && <TerminalWorkbench token={token} />}
 
             {screen === 'workspace' && (
               <WorkspaceView

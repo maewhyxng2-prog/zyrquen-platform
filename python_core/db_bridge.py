@@ -2875,7 +2875,6 @@ def handle_action(action: str, payload: dict) -> dict:
         conn.close()
         import platform
         import shutil
-        from tool_center import get_tool_center_registry
 
         bwrap_path = shutil.which("bwrap")
         tc_reg = get_tool_center_registry()
