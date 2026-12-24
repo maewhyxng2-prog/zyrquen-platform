@@ -22,24 +22,23 @@ interface Model800MStatusResponse {
 
 export function Model800MStatusCard({ token }: { token: string | null }) {
   const [status, setStatus] = useState<Model800MStatusResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadedToken, setLoadedToken] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<{ token: string; message: string } | null>(null);
 
   useEffect(() => {
     if (!token) return undefined;
     const controller = new AbortController();
     let active = true;
-    setLoading(true);
-    setError(null);
+    const requestToken = token;
     apiRequest<Model800MStatusResponse>('/api/models/800m/status', { token, signal: controller.signal })
       .then((res) => {
         if (active) setStatus(res);
       })
       .catch(() => {
-        if (active) setError('ไม่สามารถดึงสถานะ 800M Adapter ได้');
+        if (active) setRequestError({ token: requestToken, message: 'ไม่สามารถดึงสถานะ 800M Adapter ได้' });
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active) setLoadedToken(requestToken);
       });
     return () => {
       active = false;
@@ -47,8 +46,12 @@ export function Model800MStatusCard({ token }: { token: string | null }) {
     };
   }, [token]);
 
-  const isLoading = Boolean(token) && loading;
-  const visibleError = token ? error : 'Not Connected';
+  const isLoading = Boolean(token) && loadedToken !== token;
+  const visibleError = !token
+    ? 'Not Connected'
+    : requestError?.token === token
+      ? requestError.message
+      : null;
   const blockers = status?.blockers || [];
   const connected = status?.connected_to_orchestrator === true;
 
