@@ -36,11 +36,12 @@ By contrast, `apps/core/workflow/` currently contains workflow data contracts, T
 
 ## Repository dependency graph
 
-- `python_core/repo_depgraph.py` currently parses Python with the standard-library AST.
-- The current source tree does not contain a Tree-sitter adapter or an installed Tree-sitter dependency.
-- JavaScript/TypeScript dependency extraction, module resolution, alias handling, and completeness reporting remain an implementation gap.
+- `python_core/repo_depgraph.py` parses Python with the standard-library AST.
+- No JavaScript/TypeScript parser adapter or Tree-sitter dependency is installed yet.
+- A fail-closed interim safeguard now inventories `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`, `.cjs`, `.mts`, and `.cts` files and marks mixed-language graphs `complete=false`. The existing candidate preparation path consequently returns `FALLBACK_INCOMPLETE_GRAPH` rather than treating Python-only edges as a complete mixed-language graph.
+- This safeguard is not JavaScript/TypeScript dependency extraction. Import/export parsing, relative and package module resolution, aliases, and cross-language edges remain outstanding.
 
-**Next technical work:** design a separate parser adapter for JavaScript/TypeScript while retaining the existing Python AST path. Report unsupported languages and unresolved references explicitly; never label a partial graph complete.
+**Next technical work:** add and validate a Tree-sitter JavaScript/TypeScript adapter while retaining the Python AST path. Keep unresolved references and unsupported syntax explicit; do not claim graph completeness until every in-scope source language is parsed or deliberately excluded with a documented policy.
 
 ## CI failures identified and corrected on the working branch
 
