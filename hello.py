@@ -1,0 +1,1 @@
+print("ZYRQUEN_WORKS")
