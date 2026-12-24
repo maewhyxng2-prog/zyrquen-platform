@@ -391,7 +391,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
                 return result
             before = retry
             result["before"] = before
-        if before["returncode"] in (2, 3, 4, 5):
+        if before["returncode"] in (2, 3, 4, 5) and "cannot import name" not in before["tail"]:
             result["status"] = "ENVIRONMENT_BLOCKED"
             import re as _re
             missing = _re.search(
