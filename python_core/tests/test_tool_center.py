@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import os
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
@@ -337,6 +339,24 @@ class ToolCenterAndSupportSystemsTests(unittest.TestCase):
         self.assertEqual(ok_res["stdout"], "60")
         self.assertTrue(ok_res["sandbox_isolated"])
         self.assertFalse(ok_res["external_models_used"])
+
+        # Android/PRoot may reject preexec_fn. Restricted mode must retry without
+        # optional OS rlimits while retaining AST checks, -I, clean env, and timeout.
+        real_run = subprocess.run
+        calls = {"count": 0}
+
+        def reject_preexec_once(*args, **kwargs):
+            if kwargs.get("preexec_fn") is not None and calls["count"] == 0:
+                calls["count"] += 1
+                raise subprocess.SubprocessError("preexec_fn unsupported by runtime")
+            return real_run(*args, **kwargs)
+
+        with mock.patch("tool_center.sandbox.subprocess.run", side_effect=reject_preexec_once):
+            compat_res = run_python_sandbox("print(42)")
+        self.assertTrue(compat_res["ok"], compat_res)
+        self.assertEqual(compat_res["stdout"], "42")
+        self.assertFalse(compat_res["resource_limits_enforced"])
+        self.assertIn("resource limits unavailable", compat_res["resource_limit_note"])
 
         # Timeout guard
         timeout_res = run_python_sandbox("while True:\n    pass\n", timeout_s=0.3)
