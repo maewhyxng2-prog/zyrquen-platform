@@ -190,6 +190,46 @@ def _execution_command(command: list[str], workspace: Path, isolation_mode: str)
     return build_bubblewrap_argv(command, workspace)
 
 
+def _run_sandbox_process(
+    command: list[str],
+    *,
+    cwd: str,
+    env: dict[str, str],
+    timeout: float,
+    preexec_fn: Any,
+    isolation_mode: str,
+) -> tuple[subprocess.CompletedProcess[str], bool, str | None]:
+    """Run a sandbox child, degrading only the optional POSIX limiter in restricted mode.
+
+    Some Android/PRoot runtimes reject Python's preexec_fn before exec. Restricted
+    mode still retains AST policy checks, isolated Python (-I), a clean environment,
+    a temporary workspace, and the parent-enforced wall-clock timeout. In that
+    compatibility case, retry without the best-effort OS limits and report that
+    limitation. Hardened mode never falls back.
+    """
+    kwargs = {
+        "cwd": cwd,
+        "env": env,
+        "capture_output": True,
+        "text": True,
+        "timeout": timeout,
+    }
+    try:
+        proc = subprocess.run(
+            command,
+            **kwargs,
+            preexec_fn=preexec_fn if os.name == "posix" else None,
+        )
+        return proc, bool(os.name == "posix"), None
+    except subprocess.TimeoutExpired:
+        raise
+    except subprocess.SubprocessError as exc:
+        if isolation_mode != "restricted" or os.name != "posix":
+            raise
+        proc = subprocess.run(command, **kwargs, preexec_fn=None)
+        return proc, False, f"POSIX pre-exec resource limits unavailable: {type(exc).__name__}"
+
+
 def run_python_sandbox(
     source: str,
     *,
@@ -274,14 +314,13 @@ def run_python_sandbox(
             command = _execution_command(
                 [sys.executable, "-I", harness_arg], tmp_path, isolation_mode
             )
-            proc = subprocess.run(
+            proc, resource_limits_enforced, resource_limit_note = _run_sandbox_process(
                 command,
                 cwd=str(tmp_path),
                 env=clean_env,
-                capture_output=True,
-                text=True,
                 timeout=clamped_timeout,
-                preexec_fn=preexec if os.name == "posix" else None,
+                preexec_fn=preexec,
+                isolation_mode=isolation_mode,
             )
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
             stdout = (proc.stdout or "")[:max_output_chars]
@@ -294,6 +333,8 @@ def run_python_sandbox(
                 "sandbox_isolated": not isolation_failed,
                 "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
                 "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
+                "resource_limits_enforced": resource_limits_enforced,
+                "resource_limit_note": resource_limit_note,
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "stdout": stdout.strip(),
@@ -441,14 +482,13 @@ def run_workspace_unittest(
                 tmp_ws,
                 isolation_mode,
             )
-            proc = subprocess.run(
+            proc, resource_limits_enforced, resource_limit_note = _run_sandbox_process(
                 command,
                 cwd=str(tmp_ws),
                 env=clean_env,
-                capture_output=True,
-                text=True,
                 timeout=clamped_timeout,
-                preexec_fn=preexec if os.name == "posix" else None,
+                preexec_fn=preexec,
+                isolation_mode=isolation_mode,
             )
             duration_ms = round((time.perf_counter() - started) * 1000, 2)
             stdout = (proc.stdout or "")[:max_output_chars]
@@ -466,6 +506,8 @@ def run_workspace_unittest(
                 "sandbox_isolated": not isolation_failed,
                 "os_sandboxed": isolation_mode == "hardened" and not isolation_failed,
                 "isolation_level": "isolation_failed" if isolation_failed else ("os_namespace_bubblewrap" if isolation_mode == "hardened" else "restricted_python"),
+                "resource_limits_enforced": resource_limits_enforced,
+                "resource_limit_note": resource_limit_note,
                 "timed_out": False,
                 "returncode": int(proc.returncode),
                 "tests_run": tests_run,
