@@ -79,3 +79,28 @@ The separate Repository Repair Regression workflow includes root-level dependenc
 - `main` was not changed.
 - No production deployment occurred.
 - Production release remains NOT APPROVED pending the repository's required external sign-off, governance approval, and verified model artifacts.
+
+
+## Legacy V10/V10-D workflow reconciliation
+
+A deeper reference search found legacy scripts and root-level tests that still import removed modules such as:
+- `apps.core.workflow.orchestrator.CentralWorkflowOrchestrator`
+- `apps.core.workflow.resource_guard.WorkflowResourceGuard`
+- `apps.core.workflow.autonomous_training_loop`
+- `apps.core.workflow.param_budget`
+
+Examples include `tools/train_nagi_v10.py`, `tools/close_v10d.py`, `tools/preflight_v10d.py`, `tests/test_v10d_cross_process_resume.py`, and `tests/test_workflow_param_budget.py`.
+
+These files do not prove that the active Python Tool Center orchestrator is missing; they prove that a separate legacy V10 execution/test path is no longer reconciled with the current `apps/core/workflow/` package. The old path must not be restored as a second controller or used to start training without its own approved recovery plan and gates.
+
+### Legacy approval helper disabled
+
+`tools/training/approve_v10.py` previously embedded a development HMAC secret and attempted to approve a pending Tier-2 record directly from a local script. It has now been replaced with an explicit fail-closed stub:
+- exits with code 3 and a `BLOCKED` message;
+- contains no embedded approval secret;
+- does not import an orchestrator or call `decide_approval`;
+- creates no workflow database or approval side effect.
+
+A regression test was added at `python_core/tests/test_legacy_v10_approval_helper.py`. Its CI result is pending on the latest branch head.
+
+**Decision:** retain V10/V10-D execution as BLOCKED/UNVERIFIED until the legacy contracts are reconciled under a separate approved scope. Do not use this workstream to unlock V10-D or v11/v12 training.
