@@ -45,15 +45,16 @@
 
 เป้าหมาย UX คือให้ผู้ใช้พิมพ์คำสั่งภาษาธรรมชาติใน Chat เพียงครั้งเดียว แล้วส่งงานผ่าน Workflow ที่ระบบรองรับ โดยไม่ต้องเปิด Terminal แล้วเลือก Tool ทีละรายการด้วยตนเอง ทั้งนี้ UI ต้องแสดงสถานะ ผลลัพธ์ หลักฐาน และข้อจำกัดจาก Backend ตามจริง
 
-**พฤติกรรมที่ตรวจพบใน baseline นี้ (ยังไม่ใช่การรับรอง Autonomous Tool Orchestration):**
-- Chat ปกติส่งข้อความผ่าน `onSendMessage` ไปยังเส้นทางสนทนาปกติ
+**พฤติกรรมที่เชื่อมต่อใน Feature Branch นี้ (ต้องผ่านการทดสอบก่อนรับรอง):**
+- Chat ปกติยังส่งข้อความผ่าน `onSendMessage` ไปยังเส้นทางสนทนาปกติ
 - เมื่อเปิด Terminal Agent โหมด Inspect จะส่งคำสั่งไปยัง `POST /api/intelligence-workflow/commands` ด้วย `permissionPolicy: read_only`; โหมด Repair ใช้ Workflow/Repo Repair และกำหนด `approval_required`
-- Terminal Workbench แยกต่างหากยังแสดง Capability ให้เลือก (Git, Analyze, Files, Read, Write, Build) และเรียก `POST /api/tool-center/execute` ต่อหนึ่ง invocation
-- Terminal Workbench จัดเป็น Advanced Tool Console สำหรับผู้ใช้ที่ต้องการเรียก Capability ทีละรายการ ไม่ใช่เส้นทางหลักสำหรับงานหลายขั้นตอน; งานภาษาธรรมชาติควรเริ่มจาก Chat Agent
-- ดังนั้น baseline ยัง **ไม่ได้พิสูจน์** ว่า Chat สามารถวางแผน เลือก Tool หลายตัว และดำเนินงานหลายขั้นตอนโดยอัตโนมัติครบวงจร และไม่มีสิทธิ์เรียก unrestricted host shell
-- UI ต้องไม่แสดงคำว่า Auto-selected, Autonomous, Completed หรือ Verified หากไม่มี run record และหลักฐานจาก Backend รองรับ
+- Intelligence Workflow Stage ACT ถูกเชื่อมให้เรียก `ToolCenterRegistry.compose_for_goal()` เพื่อเลือก Capability ที่ READY และเป็น `local_readonly` จากนั้นส่ง DAG ไปยัง `execute_orchestrated_plan()` โดยมี execution trace และ QA ต่อ step
+- การทำงานอัตโนมัติในเส้นทางนี้จำกัดเฉพาะ local-read-only capabilities เท่านั้น; capability ที่เขียนไฟล์/แก้ Repository หรือมีความเสี่ยงสูงไม่ถูกเปิดให้ auto-run และยังต้องผ่าน Permission/ApprovalGate/Sandbox เดิม
+- หากไม่มี Capability ที่เข้าเงื่อนไข ระบบบันทึก `NO_MATCH` และไม่อ้างว่างานสำเร็จ; หาก DAG ไม่ผ่าน QA จะไม่สามารถ claim success
+- Terminal Workbench ยังคงเป็น Advanced Tool Console สำหรับผู้ใช้ที่ต้องการเรียก Capability ทีละรายการ; งานหลายขั้นตอนให้เริ่มจาก Chat Agent
+- ไม่มี unrestricted host shell และ Gemini External Runtime ยังคงเป็น External Advisory ไม่ใช่ผู้ควบคุม Tool Execution
 
-**เกณฑ์ตรวจรับทิศทางใหม่:** ส่งคำสั่งจาก Chat หนึ่งครั้ง → ได้ Workflow run จริง → เห็นขั้นตอน/Tool invocation ที่ Backend บันทึก → เห็นผลและ error จริง → การเขียนไฟล์หรือการแก้ Repository ยังคงผ่าน Permission/Approval/Sandbox เดิม หาก Backend ยังไม่มี contract สำหรับ orchestration ให้ระบุ `BLOCKED — backend contract required` แทนการจำลองความสามารถ
+**เกณฑ์ตรวจรับทิศทางใหม่:** ส่งคำสั่งจาก Chat หนึ่งครั้ง → ได้ Workflow run จริง → Orchestrator เลือก Tool หลายตัว → DAG Executor เรียก Tool และบันทึกผล/QA ต่อ step → เห็น execution trace และ errors จริง → การเขียนไฟล์หรือการแก้ Repository ยังคงผ่าน Permission/Approval/Sandbox เดิม สถานะการเชื่อมต่อใน branch นี้ยังเป็น `IMPLEMENTED — TESTS NOT RUN` จนกว่าจะมีผลทดสอบจริง
 
 
 ### ขอบเขตที่ต้องส่งมอบ
