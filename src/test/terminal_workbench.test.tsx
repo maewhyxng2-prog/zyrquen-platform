@@ -27,7 +27,7 @@ describe('TerminalWorkbench', () => {
     // Empty state before execution
     expect(screen.getByText('No command has been executed yet.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
 
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith(
@@ -72,7 +72,7 @@ describe('TerminalWorkbench', () => {
     fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'write' } });
     fireEvent.change(screen.getByLabelText('ชื่อไฟล์ใน Sandbox'), { target: { value: 'notes.txt' } });
     fireEvent.change(screen.getByLabelText('เนื้อหาไฟล์'), { target: { value: 'safe workspace content' } });
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
 
     expect(screen.getByText('ยืนยันการเขียนไฟล์ใน Sandbox')).toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('TerminalWorkbench', () => {
 
     render(<TerminalWorkbench token="user-token" />);
     fireEvent.click(screen.getByRole('button', { name: 'Files' }));
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
 
     expect(await screen.findByText('Execution blocked by backend policy')).toBeInTheDocument();
     expect(screen.getByText('Permission denied by sandbox policy')).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('TerminalWorkbench', () => {
     });
 
     render(<TerminalWorkbench token="user-token" />);
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
 
     expect(await screen.findByText('Approval required before execution')).toBeInTheDocument();
     expect(screen.getAllByText('PENDING_APPROVAL').length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe('TerminalWorkbench', () => {
     render(<TerminalWorkbench token="session-token" />);
 
     // Execute git inspection and verify session history captures it
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
     expect(await screen.findByText(/"main"/)).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'This session (1)' })).toBeInTheDocument();
 
@@ -173,7 +173,7 @@ describe('TerminalWorkbench', () => {
     render(<TerminalWorkbench token="session-token" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Read' }));
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
     expect(await screen.findByText('กรุณาระบุชื่อไฟล์ก่อนดำเนินการ')).toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalled();
 
@@ -216,7 +216,7 @@ describe('TerminalWorkbench', () => {
       const metricsBar = screen.getByLabelText('Terminal real-time metrics');
       expect(metricsBar.className).toContain('min-[340px]:grid-cols-2');
 
-      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
       await waitFor(() => expect(screen.getByTestId('metric-command-duration')).toHaveTextContent('42 ms'));
       expect(screen.getByText('Last run completed')).toBeInTheDocument();
 
@@ -226,7 +226,7 @@ describe('TerminalWorkbench', () => {
         now = 3540;
         throw new ApiError('Backend unavailable', 503);
       });
-      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
       await waitFor(() => expect(screen.getByTestId('metric-command-duration')).toHaveTextContent('1.54 s'));
       expect(screen.getByText('Last run failed')).toBeInTheDocument();
     } finally {
