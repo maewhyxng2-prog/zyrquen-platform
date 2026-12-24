@@ -41,6 +41,20 @@
 
 พัฒนา ZYRQUEN ให้เป็น AI Agent Platform ที่ใช้งานจาก Android ได้จริง ตั้งแต่รับคำสั่ง วางแผน เรียกใช้ Tools ที่ได้รับอนุญาต จัดการไฟล์/โค้ด รัน Build และ Tests ตรวจสอบผล ซ่อมข้อผิดพลาด และรายงานหลักฐานหรือข้อขัดข้อง โดยไม่สร้าง Mock Capability
 
+### ทิศทางใหม่: Chat-first Terminal Agent
+
+เป้าหมาย UX คือให้ผู้ใช้พิมพ์คำสั่งภาษาธรรมชาติใน Chat เพียงครั้งเดียว แล้วส่งงานผ่าน Workflow ที่ระบบรองรับ โดยไม่ต้องเปิด Terminal แล้วเลือก Tool ทีละรายการด้วยตนเอง ทั้งนี้ UI ต้องแสดงสถานะ ผลลัพธ์ หลักฐาน และข้อจำกัดจาก Backend ตามจริง
+
+**พฤติกรรมที่ตรวจพบใน baseline นี้ (ยังไม่ใช่การรับรอง Autonomous Tool Orchestration):**
+- Chat ปกติส่งข้อความผ่าน `onSendMessage` ไปยังเส้นทางสนทนาปกติ
+- เมื่อเปิด Terminal Agent โหมด Inspect จะส่งคำสั่งไปยัง `POST /api/intelligence-workflow/commands` ด้วย `permissionPolicy: read_only`; โหมด Repair ใช้ Workflow/Repo Repair และกำหนด `approval_required`
+- Terminal Workbench แยกต่างหากยังแสดง Capability ให้เลือก (Git, Analyze, Files, Read, Write, Build) และเรียก `POST /api/tool-center/execute` ต่อหนึ่ง invocation
+- ดังนั้น baseline ยัง **ไม่ได้พิสูจน์** ว่า Chat สามารถวางแผน เลือก Tool หลายตัว และดำเนินงานหลายขั้นตอนโดยอัตโนมัติครบวงจร และไม่มีสิทธิ์เรียก unrestricted host shell
+- UI ต้องไม่แสดงคำว่า Auto-selected, Autonomous, Completed หรือ Verified หากไม่มี run record และหลักฐานจาก Backend รองรับ
+
+**เกณฑ์ตรวจรับทิศทางใหม่:** ส่งคำสั่งจาก Chat หนึ่งครั้ง → ได้ Workflow run จริง → เห็นขั้นตอน/Tool invocation ที่ Backend บันทึก → เห็นผลและ error จริง → การเขียนไฟล์หรือการแก้ Repository ยังคงผ่าน Permission/Approval/Sandbox เดิม หาก Backend ยังไม่มี contract สำหรับ orchestration ให้ระบุ `BLOCKED — backend contract required` แทนการจำลองความสามารถ
+
+
 ### ขอบเขตที่ต้องส่งมอบ
 
 1. **Android-first UI:** Dark Premium interface, Bottom Navigation (Home, Tasks, Chat, Workspace, More), Dashboard, Full-screen Chat, Agent Activity, File Explorer, Code/Diff Viewer, Model/Training Monitor, Sandbox/Security และ Settings
