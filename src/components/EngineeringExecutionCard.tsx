@@ -207,7 +207,7 @@ export function EngineeringExecutionCard({
 
   return (
     <section
-      aria-label="Autonomous Engineering Execution Status"
+      aria-label="Chat Tool Orchestration Status"
       className="zyrq-glass-card min-w-0 w-full overflow-hidden rounded-2xl px-3.5 py-3 text-xs text-[var(--color-text)]"
     >
       {/* Compact Header Strip */}
