@@ -1410,17 +1410,18 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
       Authorization: `Bearer ${adminToken}`,
     };
 
-    const userLoginRes = await fetch(`${gateBaseUrl}/api/auth/login`, {
+    const userRegisterRes = await fetch(`${gateBaseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: 'regular-user@zyrquen.local',
-        password: 'RegularPassword123!',
+        email: 'workflow-logs-user@zyrquen.local',
+        displayName: 'Workflow Logs User',
+        password: 'WorkflowLogsUser123!',
       }),
     });
-    const userLoginBody = await userLoginRes.text();
-    expect(userLoginRes.status, `Regular user login failed: ${userLoginBody}`).toBe(200);
-    const { token: userToken } = JSON.parse(userLoginBody) as { token: string };
+    const userRegisterBody = await userRegisterRes.text();
+    expect(userRegisterRes.status, `Regular user registration failed: ${userRegisterBody}`).toBe(201);
+    const { token: userToken } = JSON.parse(userRegisterBody) as { token: string };
     const userHeaders = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${userToken}`,
