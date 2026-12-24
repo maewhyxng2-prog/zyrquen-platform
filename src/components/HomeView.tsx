@@ -195,7 +195,7 @@ export function HomeView({
 
   const heroTitle = uiPreferences?.heroTitle?.trim() || 'ZYRQUEN Ω∞';
   const composerPlaceholder =
-    uiPreferences?.composerPlaceholder?.trim() || 'สั่งงาน ZYRQUEN หรือพิมพ์ /training, /monitor, /security, /env...';
+    uiPreferences?.composerPlaceholder?.trim() || 'พิมพ์สิ่งที่ต้องการให้ ZYRQUEN ทำ หรือ /training, /monitor, /security, /env...';
 
   const candidateRun = activeWorkflowRun ?? fetchedRun;
   const displayedRun =
@@ -941,9 +941,9 @@ export function HomeView({
                     }
                     className="min-h-[34px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                   >
-                    <option value="chat">Repository: Chat</option>
-                    <option value="inspect">Repository: Inspect</option>
-                    <option value="repair">Repository: Repair</option>
+                    <option value="chat">Chat · สนทนาปกติ</option>
+                    <option value="inspect">Agent · ตรวจ/วิเคราะห์ (Auto tools · Read-only)</option>
+                    <option value="repair">Agent · ซ่อม Repository (ต้องอนุมัติ)</option>
                   </select>
                 </div>
               )}
@@ -958,6 +958,18 @@ export function HomeView({
                 <span className="sr-only">เริ่มดำเนินงาน</span>
               </button>
             </div>
+
+            {engineeringAction !== 'chat' && (
+              <div
+                role="status"
+                aria-label="คำอธิบายการทำงานของ Agent"
+                className="border-t border-[var(--color-border)] px-3 py-2 text-[11px] leading-5 text-[var(--color-text-muted)]"
+              >
+                {engineeringAction === 'inspect'
+                  ? 'Agent จะส่งคำสั่งหนึ่งครั้งไปยัง Intelligence Workflow ในโหมด Auto และ Read-only ให้ Workflow จัดการตามความสามารถที่ Backend เปิดไว้ โดยไม่ต้องเลือก Tool/Capability รายตัว ผลลัพธ์จะแสดงเมื่อได้รับ Run จริง'
+                  : 'Agent จะส่งงานด้วย Approval Required; การซ่อม Repository จะใช้เส้นทาง Repo Repair เมื่อระบุ Repository root และต้องผ่าน ApprovalGate ก่อนเปลี่ยนแปลงจริง'}
+              </div>
+            )}
 
             {/* Quiet Utility Row */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] px-3 py-1.5">
@@ -1035,8 +1047,8 @@ export function HomeView({
                     className="min-h-[32px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2 text-xs font-medium text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none sm:hidden"
                   >
                     <option value="chat">Chat</option>
-                    <option value="inspect">Inspect</option>
-                    <option value="repair">Repair</option>
+                    <option value="inspect">Agent · ตรวจ (Read-only)</option>
+                    <option value="repair">Agent · ซ่อม (อนุมัติ)</option>
                   </select>
                 )}
               </div>
