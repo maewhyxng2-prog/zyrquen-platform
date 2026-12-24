@@ -276,7 +276,7 @@ def ensure_repo_dependencies(repo):
             line = line.strip()
             if line and not line.startswith(("#", "-")):
                 specs.append(line)
-    pat = _re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*((==|>=|<=|~=|!=|<|>)\s*[A-Za-z0-9.*+!_-]+\s*,?\s*)*$")
+    pat = _re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(?:[<>=!~][A-Za-z0-9.*+!_,<>~=\s-]*)?$")
     missing = []
     rejected = []
     for spec in specs:
