@@ -183,23 +183,44 @@ def test_prepare_fallback_on_incomplete_graph(tmp_path):
 
 
 def test_mixed_language_graph_reports_unsupported_js_ts_and_is_incomplete(tmp_path):
-    write(tmp_path, "app.py", "import helper\\n")
-    write(tmp_path, "helper.py", "value = 1\\n")
-    write(tmp_path, "src/main.ts", 'import { value } from "./value";\\n')
-    write(tmp_path, "src/value.ts", "export const value = 1;\\n")
-    write(tmp_path, "src/view.jsx", "export default function View() { return null; }\\n")
+    write(tmp_path, "app.py", "import helper\n")
+    write(tmp_path, "helper.py", "value = 1\n")
+    write(tmp_path, "src/main.ts", 'import { value } from "./value";\n')
+    write(tmp_path, "src/value.ts", "export const value = 1;\n")
+    write(tmp_path, "src/view.jsx", "export default function View() { return null; }\n")
     g = build_dependency_graph(tmp_path)
     assert g["ok"] is True
+    assert g["parse_errors"] == []
     assert g["unsupported_files"] == ["src/main.ts", "src/value.ts", "src/view.jsx"]
     assert g["unsupported_languages"] == ["jsx", "ts"]
     assert g["complete"] is False
 
 
 def test_incomplete_mixed_language_graph_forces_safe_candidate_fallback(tmp_path):
-    write(tmp_path, "app.py", "value = 1\\n")
-    write(tmp_path, "src/app.tsx", "export const App = () => null;\\n")
+    write(tmp_path, "app.py", "value = 1\n")
+    write(tmp_path, "src/app.tsx", "export const App = () => null;\n")
     g = build_dependency_graph(tmp_path)
-    candidates = [{"origin": "candidate-1", "edits": {"app.py": "value = 2\\n"}}]
+    candidates = [{"origin": "candidate-1", "edits": {"app.py": "value = 2\n"}}]
     prep = prepare_candidates_for_verification(candidates, g)
     assert prep["status"] == "FALLBACK_INCOMPLETE_GRAPH"
     assert prep["ordered_candidates"] == candidates
+
+
+def test_all_supported_js_ts_extensions_are_inventoried_but_protected_dirs_are_ignored(tmp_path):
+    extensions = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".mts", ".cts")
+    for extension in extensions:
+        write(tmp_path, "src/module" + extension, "export {};\n")
+    write(tmp_path, "node_modules/vendor/index.js", "ignored();\n")
+    write(tmp_path, ".venv/vendor/index.ts", "ignored();\n")
+    graph = build_dependency_graph(tmp_path)
+    assert graph["unsupported_files"] == [
+        "src/module.cjs",
+        "src/module.js",
+        "src/module.jsx",
+        "src/module.mjs",
+        "src/module.mts",
+        "src/module.cts",
+        "src/module.ts",
+        "src/module.tsx",
+    ]
+    assert graph["complete"] is False
