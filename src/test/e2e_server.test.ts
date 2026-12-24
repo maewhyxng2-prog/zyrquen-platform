@@ -1420,7 +1420,7 @@ describe('Isolated 6-Step Non-Skippable Native Training Pipeline Gate E2E', () =
     });
     const userLoginBody = await userLoginRes.text();
     expect(userLoginRes.status, `Regular user login failed: ${userLoginBody}`).toBe(200);
-    const { token: userToken } = (await userLoginRes.json()) as { token: string };
+    const { token: userToken } = JSON.parse(userLoginBody) as { token: string };
     const userHeaders = {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${userToken}`,
