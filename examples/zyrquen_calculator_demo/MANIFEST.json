@@ -1,0 +1,22 @@
+{
+  "project": "zyrquen_calculator_demo",
+  "test_status": "PASS",
+  "test_command": "python3 -m unittest -v",
+  "tests_passed": 5,
+  "tests_failed": 0,
+  "test_environment": "ChatGPT Python execution environment; not the ZYRQUEN runtime",
+  "files": {
+    "calculator.py": {
+      "size_bytes": 268,
+      "sha256": "2ccd2944f6fdadbd9ea75617545fa99e6741dc68704af3fea548dd9b3c9f20df"
+    },
+    "test_calculator.py": {
+      "size_bytes": 556,
+      "sha256": "8738335f72733fd7726068e6995324db8a749ea5530054c21fe078986104af6f"
+    },
+    "README.md": {
+      "size_bytes": 350,
+      "sha256": "529feccdb7dd287de16301d6078321678ae8a0b4efc112336e79609babec21da"
+    }
+  }
+}
