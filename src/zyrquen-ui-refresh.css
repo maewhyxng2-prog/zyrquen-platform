@@ -1,0 +1,230 @@
+/* ZYRQUEN UI refresh — shared presentation layer for all authenticated screens.
+   Presentation only: no route, data, permission, API, or workflow behavior changes. */
+
+:root {
+  color-scheme: dark;
+  --zyrq-space-0: #030914;
+  --zyrq-space-1: #071426;
+  --zyrq-space-2: #0b1c30;
+  --zyrq-space-3: #10263d;
+  --zyrq-cyan-soft: rgb(34 211 238 / 9%);
+  --zyrq-cyan-line: rgb(34 211 238 / 22%);
+  --zyrq-panel-shadow: 0 18px 48px -32px rgb(0 0 0 / 78%);
+}
+
+:root.light,
+[data-theme="light"] {
+  color-scheme: light;
+  --zyrq-space-0: #f1f8fb;
+  --zyrq-space-1: #f7fbfd;
+  --zyrq-space-2: #ffffff;
+  --zyrq-space-3: #eaf4f8;
+  --zyrq-cyan-soft: rgb(8 145 178 / 7%);
+  --zyrq-cyan-line: rgb(8 145 178 / 19%);
+  --zyrq-panel-shadow: 0 14px 36px -30px rgb(15 57 73 / 28%);
+}
+
+html, body, #root {
+  min-height: 100%;
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 12% -12%, rgb(8 145 178 / 11%), transparent 38%),
+    radial-gradient(ellipse at 92% 8%, rgb(34 211 238 / 6%), transparent 30%);
+  background-attachment: fixed;
+}
+
+.app-header {
+  background: color-mix(in srgb, var(--color-bg) 88%, transparent) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+  box-shadow: 0 8px 28px -24px rgb(34 211 238 / 50%);
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--color-surface) 92%, #0e7490 8%), var(--color-surface)) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] nav button {
+  min-height: 44px;
+  border-radius: 14px !important;
+  letter-spacing: .005em;
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] nav button[aria-current="page"],
+.zyrq-nav-active {
+  background: linear-gradient(105deg, rgb(8 145 178 / 20%), rgb(34 211 238 / 7%)) !important;
+  border-color: rgb(34 211 238 / 32%) !important;
+  box-shadow: inset 3px 0 0 #22d3ee, 0 8px 22px -18px rgb(34 211 238 / 80%);
+}
+
+main {
+  scrollbar-gutter: stable;
+}
+
+main h1 {
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+main h2, main h3 {
+  letter-spacing: -.02em;
+}
+
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-xl"][class*="border"] {
+  border-color: color-mix(in srgb, var(--color-border) 78%, var(--color-accent) 22%);
+  box-shadow: var(--zyrq-panel-shadow);
+}
+
+main [class*="bg-[var(--color-surface)]"],
+main [class*="bg-[var(--color-surface-raised)]"] {
+  background-image: linear-gradient(145deg, rgb(34 211 238 / 2%), transparent 52%);
+}
+
+button, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+input, textarea, select {
+  border-color: var(--color-border);
+  border-radius: 12px;
+}
+
+input:focus, textarea:focus, select:focus {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 0 0 3px var(--zyrq-cyan-soft);
+}
+
+.zyrq-composer-glow {
+  border-color: var(--zyrq-cyan-line);
+  background:
+    linear-gradient(135deg, rgb(34 211 238 / 4%), transparent 42%),
+    var(--color-surface-raised);
+  box-shadow: 0 16px 44px -34px rgb(34 211 238 / 65%);
+}
+
+.zyrq-composer-glow:focus-within {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px rgb(34 211 238 / 24%), 0 16px 38px -26px rgb(34 211 238 / 62%);
+}
+
+pre, .zyrq-code-scroll, .zyrq-log-scroll {
+  border-radius: 14px;
+  border-color: var(--zyrq-cyan-line);
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table thead th {
+  color: var(--color-text-secondary);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+table tbody tr:hover td {
+  background: var(--zyrq-cyan-soft);
+}
+
+hr {
+  border-color: var(--zyrq-cyan-line);
+}
+
+::selection {
+  color: #ecfeff;
+  background: rgb(8 145 178 / 48%);
+}
+
+* {
+  scrollbar-color: color-mix(in srgb, var(--color-accent) 38%, var(--color-border)) transparent;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 767px) {
+  body {
+    background-image:
+      radial-gradient(ellipse at 50% -12%, rgb(8 145 178 / 10%), transparent 46%);
+  }
+
+  main {
+    overscroll-behavior-y: contain;
+  }
+
+  main [class*="rounded-2xl"][class*="border"] {
+    border-radius: 18px !important;
+  }
+
+  button, input, textarea, select {
+    scroll-margin-block: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, .zyrq-composer-glow {
+    transition: none !important;
+  }
+  button:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+.mobile-bottom-nav {
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+  box-shadow: 0 -12px 30px -28px rgb(34 211 238 / 80%);
+  padding-top: 6px;
+}
+
+.mobile-bottom-nav button[aria-current="page"] {
+  color: var(--color-accent) !important;
+  background: linear-gradient(180deg, var(--zyrq-cyan-soft), transparent 82%);
+}
+
+.mobile-bottom-nav button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  width: 22px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 12px var(--color-accent);
+}
+
+[role="dialog"][aria-label="เมนูนำทาง ZYRQUEN"] {
+  background:
+    radial-gradient(ellipse at 0 0, rgb(34 211 238 / 8%), transparent 42%),
+    var(--color-surface) !important;
+  border-color: var(--zyrq-cyan-line) !important;
+  box-shadow: 24px 0 64px -36px rgb(0 0 0 / 88%);
+}
+
+.app-header button:hover,
+.mobile-bottom-nav button:hover {
+  background-color: var(--zyrq-cyan-soft);
+}

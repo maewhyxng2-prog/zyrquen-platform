@@ -1,0 +1,116 @@
+/* Deep Space / Neon Cyan presentation layer.
+ * Loaded after index.css so the existing component and application behavior stays unchanged.
+ */
+:root,
+:root.dark,
+[data-theme="dark"] {
+  --zyrquen-navy: #050B16;
+  --zyrquen-indigo: #0B1424;
+  --zyrquen-blue: #0EA5C6;
+  --zyrquen-cyan: #22D3EE;
+  --zyrquen-silver-blue: #D8F5FA;
+
+  --color-bg: #050B16;
+  --color-surface: #0B1424;
+  --color-surface-raised: #101D30;
+  --color-surface-hover: #172840;
+  --color-border: #20364B;
+  --color-border-strong: rgb(34 211 238 / 48%);
+
+  --color-text: #EAFBFF;
+  --color-text-secondary: #A9C5D2;
+  --color-text-muted: #7896A8;
+
+  --color-primary: #0891B2;
+  --color-primary-hover: #06B6D4;
+  --color-accent: #22D3EE;
+  --color-accent-hover: #67E8F9;
+  --color-focus: #67E8F9;
+
+  --color-success: #34D399;
+  --color-warning: #FBBF24;
+  --color-danger: #FB7185;
+  --color-info: #22D3EE;
+
+  --color-success-bg: rgb(52 211 153 / 10%);
+  --color-warning-bg: rgb(251 191 36 / 10%);
+  --color-danger-bg: rgb(251 113 133 / 10%);
+  --color-violet-bg: rgb(34 211 238 / 10%);
+
+  --gradient-brand: linear-gradient(135deg, #0891B2 0%, #22D3EE 100%);
+  --gradient-aurora: linear-gradient(90deg, #0B1424 0%, #0E7490 52%, #22D3EE 100%);
+
+  --shadow-glow: 0 0 0 1px rgb(34 211 238 / 20%), 0 8px 28px -16px rgb(34 211 238 / 42%);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 32%);
+  --aurora-core-bg: #0B1424;
+}
+
+:root.light,
+[data-theme="light"] {
+  --zyrquen-navy: #F2FAFC;
+  --zyrquen-indigo: #E7F4F8;
+  --zyrquen-blue: #0E7490;
+  --zyrquen-cyan: #0E7490;
+  --zyrquen-silver-blue: #164E63;
+
+  --color-bg: #F2FAFC;
+  --color-surface: #FFFFFF;
+  --color-surface-raised: #F7FCFD;
+  --color-surface-hover: #E7F4F8;
+  --color-border: #C8DDE5;
+  --color-border-strong: rgb(14 116 144 / 42%);
+
+  --color-text: #102A36;
+  --color-text-secondary: #365563;
+  --color-text-muted: #587583;
+
+  --color-primary: #0E7490;
+  --color-primary-hover: #155E75;
+  --color-accent: #0E7490;
+  --color-accent-hover: #155E75;
+  --color-focus: #0E7490;
+
+  --color-success: #047857;
+  --color-warning: #A16207;
+  --color-danger: #BE123C;
+  --color-info: #0E7490;
+
+  --color-success-bg: rgb(4 120 87 / 8%);
+  --color-warning-bg: rgb(161 98 7 / 8%);
+  --color-danger-bg: rgb(190 18 60 / 8%);
+  --color-violet-bg: rgb(14 116 144 / 8%);
+
+  --gradient-brand: linear-gradient(135deg, #0E7490 0%, #0891B2 100%);
+  --gradient-aurora: linear-gradient(90deg, #E7F4F8 0%, #67C5D8 52%, #0E7490 100%);
+
+  --shadow-glow: 0 0 0 1px rgb(14 116 144 / 12%), 0 4px 16px -12px rgb(14 116 144 / 24%);
+  --shadow-card: 0 1px 2px rgb(16 42 54 / 7%);
+  --aurora-core-bg: #FFFFFF;
+}
+
+.zyrq-nav-active {
+  background-color: rgb(34 211 238 / 12%);
+  border-color: rgb(34 211 238 / 34%);
+  color: var(--color-text);
+}
+
+.zyrq-composer-glow:focus-within {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 0 0 1px rgb(34 211 238 / 28%), 0 8px 24px -12px rgb(34 211 238 / 32%);
+}
+
+.zyrq-orbital-shell {
+  background-color: var(--color-bg);
+  background-image: radial-gradient(ellipse at 50% 0%, rgb(34 211 238 / 5%), transparent 58%);
+}
+
+:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zyrq-composer-glow,
+  .zyrq-nav-active {
+    transition: none;
+  }
+}
