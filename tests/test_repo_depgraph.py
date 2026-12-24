@@ -180,3 +180,26 @@ def test_prepare_fallback_on_incomplete_graph(tmp_path):
         prep2 = prepare_candidates_for_verification(cands, g)
         assert prep2["status"] in ("FALLBACK_INCOMPLETE_GRAPH","DEPGRAPH_OK","FALLBACK_NO_GRAPH")
         assert prep2["ordered_candidates"] == cands or len(prep2["ordered_candidates"])==1
+
+
+def test_mixed_language_graph_reports_unsupported_js_ts_and_is_incomplete(tmp_path):
+    write(tmp_path, "app.py", "import helper\\n")
+    write(tmp_path, "helper.py", "value = 1\\n")
+    write(tmp_path, "src/main.ts", 'import { value } from "./value";\\n')
+    write(tmp_path, "src/value.ts", "export const value = 1;\\n")
+    write(tmp_path, "src/view.jsx", "export default function View() { return null; }\\n")
+    g = build_dependency_graph(tmp_path)
+    assert g["ok"] is True
+    assert g["unsupported_files"] == ["src/main.ts", "src/value.ts", "src/view.jsx"]
+    assert g["unsupported_languages"] == ["jsx", "ts"]
+    assert g["complete"] is False
+
+
+def test_incomplete_mixed_language_graph_forces_safe_candidate_fallback(tmp_path):
+    write(tmp_path, "app.py", "value = 1\\n")
+    write(tmp_path, "src/app.tsx", "export const App = () => null;\\n")
+    g = build_dependency_graph(tmp_path)
+    candidates = [{"origin": "candidate-1", "edits": {"app.py": "value = 2\\n"}}]
+    prep = prepare_candidates_for_verification(candidates, g)
+    assert prep["status"] == "FALLBACK_INCOMPLETE_GRAPH"
+    assert prep["ordered_candidates"] == candidates
