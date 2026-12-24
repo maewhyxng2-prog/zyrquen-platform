@@ -44,13 +44,27 @@ from apps.core.workflow.governance import (  # noqa: E402
 from apps.core.workflow.store import WorkflowStore  # noqa: E402
 import coding_objective as co  # noqa: E402
 import r6_unseen_eval as r6  # noqa: E402
-from tools.resume_v2_lab import (  # noqa: E402
-    load_texts_from_file,
-    resolve_expected_sha256,
-    validate_resume_training_budget,
-    validate_split_text_isolation,
-    verify_and_reload,
-)
+try:
+    from tools.resume_v2_lab import (  # noqa: E402
+        load_texts_from_file,
+        resolve_expected_sha256,
+        validate_resume_training_budget,
+        validate_split_text_isolation,
+        verify_and_reload,
+    )
+except ImportError as _resume_lab_import_err:  # pragma: no cover - optional training module
+    _RESUME_LAB_ERR = _resume_lab_import_err
+
+    def _missing_resume_v2_lab(*_args: Any, **_kwargs: Any) -> Any:
+        raise RuntimeError(
+            f"Resume V2 lab module is unavailable in this environment: {_RESUME_LAB_ERR}"
+        )
+
+    load_texts_from_file = _missing_resume_v2_lab
+    resolve_expected_sha256 = _missing_resume_v2_lab
+    validate_resume_training_budget = _missing_resume_v2_lab
+    validate_split_text_isolation = _missing_resume_v2_lab
+    verify_and_reload = _missing_resume_v2_lab
 import v2.run_zyrquen_v2_experiment as exp_mod  # noqa: E402
 from v2.zyrquen_v2_trainer import detect_task_leakage  # noqa: E402
 

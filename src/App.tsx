@@ -1,9 +1,11 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ComponentType, type ErrorInfo, type ReactNode } from 'react';
 import { WifiOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
+import { AgentHubBar } from './components/AgentHubBar';
 import { AppShell } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { HomeView, type HomeEngineeringExecuteParams } from './components/HomeView';
+import { PersistentComposer } from './components/PersistentComposer';
 import { PublicWebsite } from './components/PublicWebsite';
 import { RepositoryRepairView } from './components/RepositoryRepairViews';
 import { UiCustomizerDrawer } from './components/UiCustomizerDrawer';
@@ -1331,70 +1333,106 @@ export default function App() {
 
   const screenTitle =
     screen === 'overview'
-      ? 'Workspace'
+      ? 'Home'
       : screen === 'research'
-        ? 'Research'
+        ? 'Agent · Research'
         : screen === 'models'
-          ? 'Models'
+          ? 'Agent · Models'
           : screen === 'datasets'
-            ? 'Datasets'
+            ? 'Agent · Datasets'
             : screen === 'training'
-              ? 'Training'
+              ? 'Agent · Training'
               : screen === 'evaluation'
-                ? 'Evaluation'
+                ? 'Agent · Evaluation'
                 : screen === 'projects'
-                  ? 'โปรเจกต์'
+                  ? 'Workspace · Projects'
                   : screen === 'tasks' || screen === 'activity'
-                    ? 'กิจกรรม'
+                    ? 'My Tasks'
                     : screen === 'create'
-                      ? 'สร้างงาน'
+                      ? 'Workspace · Create'
                       : screen === 'analysis'
-                        ? 'วิเคราะห์'
+                        ? 'Workspace · Analysis'
                         : screen === 'artifacts'
-                          ? 'คลังผลงาน'
+                          ? 'Workspace · Artifacts'
                           : screen === 'workspace'
-                            ? 'Workspace Chat'
+                            ? 'Agent · Chat'
                             : screen === 'terminal'
-                              ? 'Terminal Workbench'
+                              ? 'Workspace · Files & Tools'
                               : screen === 'inspect'
-                              ? 'Repository Workspace'
-                              : screen === 'diff'
-                                ? 'Code Diff Viewer'
-                                : screen === 'test'
-                                  ? 'Workflow Orchestrator'
-                                  : screen === 'evidence'
-                                    ? 'Evidence'
-                                    : screen === 'approval'
-                                      ? 'Governance Console'
-                                      : screen === 'memory'
-                                        ? 'Verified Memory'
-                                        : screen === 'drive'
-                                          ? 'Google Drive'
-                                          : settingsTab === 'developer'
-                                            ? 'Developer Settings'
-                                            : settingsTab === 'admin'
-                                              ? 'Admin Governance'
-                                              : 'Settings';
+                                ? 'Workspace · Inspect'
+                                : screen === 'diff'
+                                  ? 'Workspace · Diff'
+                                  : screen === 'test'
+                                    ? 'Workspace · Tests'
+                                    : screen === 'evidence'
+                                      ? 'Workspace · Evidence'
+                                      : screen === 'approval'
+                                        ? 'Agent · Approvals'
+                                        : screen === 'memory'
+                                          ? 'Agent · Memory'
+                                          : screen === 'drive'
+                                            ? 'Workspace · Drive'
+                                            : settingsTab === 'developer'
+                                              ? 'Account · Developer'
+                                              : settingsTab === 'admin'
+                                                ? 'Account · Admin'
+                                                : 'Account';
+
+  const showGlobalComposer =
+    screen === 'tasks' ||
+    screen === 'activity' ||
+    screen === 'terminal' ||
+    screen === 'projects' ||
+    screen === 'inspect' ||
+    screen === 'diff' ||
+    screen === 'test' ||
+    screen === 'evidence' ||
+    screen === 'artifacts' ||
+    screen === 'drive';
 
   return (
     <AppShell
       activeScreen={screen}
       activeSettingsTab={user.role !== 'admin' && settingsTab === 'admin' ? 'account' : settingsTab}
-        screenTitle={screenTitle}
-        user={user}
-        nativeReady={nativeReady}
+      screenTitle={screenTitle}
+      user={user}
+      nativeReady={nativeReady}
       showBackOnMobile={
-        screen === 'workspace' ||
         screen === 'memory' ||
         (screen === 'settings' && settingsTab !== 'account')
       }
       hideBottomBarOnMobile={false}
       isProcessing={isCoreProcessing}
       sidebarCollapsed={uiPreferences.sidebarCollapsed}
-      hideSidebarByDefault={screen === 'workspace' && !uiPreferences.showWorkspaceSidebar}
+      hideSidebarByDefault={false}
       language={uiPreferences.language}
       ambientGlow={uiPreferences.ambientGlow}
       density={uiPreferences.density}
+      subHeaderSlot={
+        <AgentHubBar
+          activeScreen={screen}
+          onNavigate={(next) => {
+            if (next === 'workspace') {
+              pushRoute('workspace', activeConversationId, settingsTab);
+            } else {
+              pushRoute(next, null, settingsTab);
+            }
+          }}
+        />
+      }
+      footerSlot={
+        showGlobalComposer ? (
+          <PersistentComposer
+            placeholder={uiPreferences.composerPlaceholder || 'สั่งงาน ZYRQUEN Agent...'}
+            sending={sending}
+            disabled={!nativeReady && !sending}
+            mode={defaultMode}
+            onSend={(prompt, mode, attachment) =>
+              void handleStartPrompt(prompt, mode, attachment)
+            }
+          />
+        ) : undefined
+      }
       onToggleSidebar={() =>
         updateUiPreferences({ sidebarCollapsed: !uiPreferences.sidebarCollapsed })
       }

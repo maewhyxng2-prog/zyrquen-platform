@@ -26,11 +26,12 @@ import {
   type ReasoningMode,
   type User,
 } from '../types';
+import { AgentLifecycleBar, deriveLifecycleStage } from './AgentLifecycleBar';
 import { CopyButton } from './CopyButton';
 import { EngineeringExecutionCard } from './EngineeringExecutionCard';
 import { MobileBottomSheet } from './MobileBottomSheet';
 import { ZyrquenEmblem } from './ZyrquenEmblem';
-import { ZyrquenHomeHero } from './ZyrquenHomeHero';
+import { ZyrquenHomeHero, type HomeSystemSnapshot } from './ZyrquenHomeHero';
 
 const IntelligenceCommandCenter = lazy(() =>
   import('./IntelligenceCommandCenter').then((m) => ({ default: m.IntelligenceCommandCenter }))
@@ -176,6 +177,11 @@ export function HomeView({
   const [contextualPanel, setContextualPanel] = useState<ContextualPanelId | null>(null);
   const [fetchedRun, setFetchedRun] = useState<IntelligenceWorkflowRun | null>(null);
   const [dismissedRunId, setDismissedRunId] = useState<string | null>(null);
+  const [gpuSnapshot, setGpuSnapshot] = useState<{ label: string | null; available: boolean | null }>({
+    label: null,
+    available: null,
+  });
+  const [activeModelLabel, setActiveModelLabel] = useState<string | null>(null);
 
   // Repository / Execution target inside the main command input
   const [engineeringAction, setEngineeringAction] = useState<'chat' | 'inspect' | 'repair'>('chat');
@@ -201,6 +207,16 @@ export function HomeView({
     apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', { token })
       .then((res) => {
         if (!active || !res || !res.ok) return;
+        const activeCkpt = res.native_model_status?.active_checkpoint;
+        if (activeCkpt) {
+          setActiveModelLabel(
+            typeof activeCkpt === 'string'
+              ? activeCkpt
+              : String((activeCkpt as { name?: string; version?: string; id?: string }).name || (activeCkpt as { version?: string }).version || (activeCkpt as { id?: string }).id || 'Active checkpoint')
+          );
+        } else {
+          setActiveModelLabel(null);
+        }
         const chosen =
           (selectedRunId && res.runs.find((r) => r.id === selectedRunId)) ||
           res.latest_run ||
@@ -221,6 +237,33 @@ export function HomeView({
       active = false;
     };
   }, [activeWorkflowRun, selectedRunId, token]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+    let active = true;
+    apiRequest<{
+      ok?: boolean;
+      available?: boolean;
+      devices?: Array<{ name?: string; temperature_c?: number | null }>;
+    }>('/api/developer/gpu-thermal', { token })
+      .then((res) => {
+        if (!active || !res) return;
+        if (res.available && Array.isArray(res.devices) && res.devices.length > 0) {
+          const first = res.devices[0];
+          const temp =
+            typeof first.temperature_c === 'number' ? ` · ${first.temperature_c}°C` : '';
+          setGpuSnapshot({ label: `${first.name || 'GPU'}${temp}`, available: true });
+        } else if (res.available === false) {
+          setGpuSnapshot({ label: 'Unavailable', available: false });
+        }
+      })
+      .catch(() => {
+        // Keep honest "Not reported" state when endpoint is unavailable
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
 
   function selectMode(nextMode: ReasoningMode) {
     setLocalMode(nextMode);
@@ -444,30 +487,52 @@ export function HomeView({
 
   const recentConversations: ConversationSummary[] = (homeSummary?.recent_conversations || []).slice(0, 6);
   const speechAvailable = Boolean(getSpeechRecognitionCtor());
+  const lifecycleStage = deriveLifecycleStage(displayedRun, engineeringBusy);
+  const systemSnapshot: HomeSystemSnapshot = {
+    gpuLabel: gpuSnapshot.label,
+    gpuAvailable: gpuSnapshot.available,
+    modelLabel: activeModelLabel,
+    agentStatusLabel: engineeringBusy
+      ? 'Working'
+      : lifecycleStage === 'waiting_for_approval'
+        ? 'Waiting for approval'
+        : lifecycleStage === 'completed'
+          ? 'Completed'
+          : lifecycleStage === 'failed'
+            ? 'Failed'
+            : lifecycleStage === 'working'
+              ? 'Working'
+              : 'Idle',
+  };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* Main Spacious Central Working Area */}
       <div
-        className={`flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 sm:px-6 ${
-          viewport.keyboardOpen ? 'py-2' : 'py-4 sm:py-6'
+        className={`flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden px-4 sm:px-6 ${
+          viewport.keyboardOpen ? 'py-2' : 'py-5 sm:py-7'
         }`}
       >
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col">
-          {/* Small Top Workbench Header & Status */}
-          <div className="flex items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+          {/* Compact Home Brand Heading (kept accessible for tests & hierarchy) */}
+          <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ZyrquenEmblem size={18} animated={false} active={false} />
-              <h1 className="font-display text-sm font-semibold tracking-wider text-[var(--color-text)]">
+              <ZyrquenEmblem size={18} animated={false} active={engineeringBusy} />
+              <h1 className="font-display text-xs font-semibold tracking-wider text-[var(--color-text-secondary)]">
                 {heroTitle}
               </h1>
             </div>
             <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-              {nativeReady ? 'Workspace · Ready' : 'Workspace · Offline'}
+              {nativeReady ? 'Ready' : 'Offline'}
             </span>
           </div>
 
-          <ZyrquenHomeHero nativeReady={nativeReady} onNavigate={onNavigate} />
+          <ZyrquenHomeHero
+            nativeReady={nativeReady}
+            displayName={user.display_name}
+            systemSnapshot={systemSnapshot}
+            onNavigate={onNavigate}
+          />
 
           {/* Email Verification Notice (functional only when unverified) */}
           {user.email_verified === false && (
@@ -529,57 +594,29 @@ export function HomeView({
             </div>
           )}
 
-          {/* Spacious Quiet Workspace Canvas (active execution / requested context renders cleanly here) */}
-          <div className="flex flex-1 flex-col justify-start py-6 space-y-5">
-            {!displayedRun && !contextualPanel && (
-              <div className="my-auto flex flex-col items-center justify-center space-y-5 text-center">
-                <ZyrquenEmblem size={36} animated={false} active={engineeringBusy} />
-                <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-[var(--color-text-muted)]">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('evidence')}
-                    className="hover:text-[var(--color-accent)] hover:underline transition-colors"
-                  >
-                    Evidence Registry
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('models')}
-                    className="hover:text-[var(--color-accent)] hover:underline transition-colors"
-                  >
-                    Model Lineage
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('datasets')}
-                    className="hover:text-[var(--color-accent)] hover:underline transition-colors"
-                  >
-                    Datasets
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('training')}
-                    className="hover:text-[var(--color-accent)] hover:underline transition-colors"
-                  >
-                    Training Gate
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Contextual Workflow Output: Rendered ONLY when an active job/run exists */}
+          {/* Calm Workspace Activity Area */}
+          <div className="flex flex-1 flex-col justify-start py-5 space-y-5">
+            {/* Active Agent Lifecycle & Real Execution Card (only when a real run exists) */}
             {displayedRun && (
-              <div className="w-full space-y-2">
-                <div className="flex items-center justify-end">
+              <div className="w-full space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                    Agent execution
+                  </span>
                   <button
                     type="button"
                     onClick={() => setDismissedRunId(displayedRun.id)}
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-md px-2.5 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-lg px-2.5 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
                   >
                     <X className="h-3.5 w-3.5" />
-                    <span>ซ่อนงานนี้</span>
+                    <span>Hide</span>
                   </button>
                 </div>
+                <AgentLifecycleBar
+                  run={displayedRun}
+                  isStreaming={engineeringBusy}
+                  onOpenApprovals={() => onNavigate('approval')}
+                />
                 <EngineeringExecutionCard
                   token={token}
                   userRole={user.role}
@@ -591,6 +628,82 @@ export function HomeView({
                   }}
                   onNavigate={(next) => onNavigate(next)}
                 />
+              </div>
+            )}
+
+            {/* Recent Tasks & Activity (real conversations only) */}
+            {!contextualPanel && recentConversations.length > 0 && (
+              <section aria-label="Recent tasks and activity" className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-medium text-[var(--color-text-muted)]">
+                    Recent activity
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('tasks')}
+                    className="text-xs font-medium text-[var(--color-accent)] hover:underline"
+                  >
+                    View tasks
+                  </button>
+                </div>
+                <div className="divide-y divide-[var(--color-border)] overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)]">
+                  {recentConversations.slice(0, 4).map((conv) => (
+                    <button
+                      key={conv.id}
+                      type="button"
+                      onClick={() => onOpenConversation(conv.id)}
+                      className="flex min-h-[54px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--color-surface-hover)]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-[var(--color-text)]">
+                          {conv.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
+                          {conv.project_status || 'ACTIVE'} · {conv.message_count} messages
+                        </p>
+                      </div>
+                      {conv.updated_at && (
+                        <span className="shrink-0 font-mono text-[11px] text-[var(--color-text-muted)] tabular-nums">
+                          {new Date(conv.updated_at).toLocaleDateString()}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Quiet shortcuts to preserved specialized tools */}
+            {!displayedRun && !contextualPanel && (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-[var(--color-text-muted)]">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('evidence')}
+                  className="hover:text-[var(--color-accent)] hover:underline transition-colors"
+                >
+                  Evidence Registry
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('models')}
+                  className="hover:text-[var(--color-accent)] hover:underline transition-colors"
+                >
+                  Models
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('datasets')}
+                  className="hover:text-[var(--color-accent)] hover:underline transition-colors"
+                >
+                  Datasets
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('training')}
+                  className="hover:text-[var(--color-accent)] hover:underline transition-colors"
+                >
+                  Training
+                </button>
               </div>
             )}
 

@@ -162,7 +162,6 @@ class PythonWorkerClient {
           PYTHONPATH: path.resolve(__dirname, 'python_core'),
         },
       });
-      child.unref();
       this.child = child;
       this.stderrTail = '';
 
@@ -184,6 +183,9 @@ class PythonWorkerClient {
         }
         if (msg.ready && !settledReady) {
           settledReady = true;
+          if (this.pending.size === 0) {
+            child.unref();
+          }
           resolve();
           return;
         }
@@ -192,6 +194,9 @@ class PythonWorkerClient {
         if (!entry) return;
         this.pending.delete(msg.id);
         clearTimeout(entry.timer);
+        if (this.pending.size === 0) {
+          child.unref();
+        }
         if (msg.ok) {
           entry.resolve(msg.result);
         } else {
@@ -242,6 +247,7 @@ class PythonWorkerClient {
         reject,
         timer,
       });
+      child.ref();
       const frame = JSON.stringify({ id, script: scriptName, input }) + '\n';
       child.stdin.write(frame, (err) => {
         if (err) {
@@ -249,6 +255,9 @@ class PythonWorkerClient {
           if (entry) {
             clearTimeout(entry.timer);
             this.pending.delete(id);
+            if (this.pending.size === 0) {
+              child.unref();
+            }
             entry.reject(err);
           }
         }
