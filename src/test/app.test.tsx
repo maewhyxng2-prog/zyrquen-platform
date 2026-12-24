@@ -3082,13 +3082,14 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       </AppShell>
     );
 
-    // Desktop Left Sidebar: exact 8 workbench sections + collapse toggle
+    // Desktop Left Sidebar: exact 9 workbench sections + collapse toggle
     const sidebar = screen.getByRole('complementary', { name: 'แถบนำทางด้านข้าง' });
     expect(sidebar).toBeInTheDocument();
 
     const coreNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3104,6 +3105,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'false');
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3119,7 +3121,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     // Mobile Bottom Tab Bar is omitted so Command Input stays 100% unobstructed
     expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).not.toBeInTheDocument();
 
-    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify 8 items, body scroll lock & Escape close
+    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify 9 items, body scroll lock & Escape close
     const menuBtn = screen.getByRole('button', { name: 'เปิดเมนูนำทาง' });
     fireEvent.click(menuBtn);
 
@@ -3129,6 +3131,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const drawerCore = screen.getByRole('navigation', { name: 'เมนูหลักมือถือ' });
     expect(Array.from(drawerCore.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
       'Workspace',
+      'Terminal',
       'Research',
       'Evidence',
       'Models',
@@ -3138,7 +3141,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
       'Settings',
     ]);
 
-    fireEvent.click(drawerCore.querySelectorAll('button')[1]); // Research
+    fireEvent.click(drawerCore.querySelectorAll('button')[2]); // Research
     expect(onNavigate).toHaveBeenCalledWith('research');
     expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).not.toBeInTheDocument();
     expect(document.body.style.overflow).toBe('');
