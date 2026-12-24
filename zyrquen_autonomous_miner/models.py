@@ -18,9 +18,10 @@ class Candidate:
     subject: str
     changed_files: tuple[str, ...]
     status: str = Status.UNVERIFIED.value
+    refs: tuple[str, ...] = ()
 
     @classmethod
-    def create(cls, commit, parent, subject, changed_files):
+    def create(cls, commit, parent, subject, changed_files, refs=()):
         files = tuple(sorted(set(changed_files)))
         raw = json.dumps(
             [commit, parent, subject, files],
@@ -28,9 +29,10 @@ class Candidate:
             separators=(",", ":"),
         )
         candidate_id = hashlib.sha256(raw.encode()).hexdigest()
-        return cls(candidate_id, commit, parent, subject, files)
+        return cls(candidate_id, commit, parent, subject, files, refs=tuple(sorted(set(refs))))
 
     def to_dict(self):
         result = asdict(self)
         result["changed_files"] = list(self.changed_files)
+        result["refs"] = list(self.refs)
         return result

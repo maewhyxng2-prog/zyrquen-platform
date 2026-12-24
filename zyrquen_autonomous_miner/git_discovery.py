@@ -58,47 +58,51 @@ def discover(repo, max_commits=100, fix_only=False):
         raise GitError(f"Not a Git working tree: {repo}")
     if max_commits < 1:
         raise ValueError("max_commits must be positive")
-
-    raw = git(
-        repo, "log", "--all", f"--max-count={max_commits}",
-        "--name-only", "--format=%x00%H%x09%P%x09%s",
-    )
-    seen = set()
-    candidates = []
-    commit = parent = subject = None
-    files = []
-
-    def flush():
-        if not commit or commit in seen or not parent:
-            return
-        seen.add(commit)
-        src = [f for f in files
-               if Path(f).suffix.lower() in SOURCE_EXTENSIONS]
-        if not src:
-            return
-        score = score_subject(subject, src)
-        print(f"[SCAN] score={score:+d}", commit[:8],
-              subject[:70], flush=True)
-        if fix_only and score < 3:
-            return
-        candidates.append(
-            Candidate.create(commit, parent, subject, src))
-
-    for line in raw.splitlines():
-        if line.startswith("\x00"):
-            flush()
-            parts = line[1:].split("\t", 2)
-            if len(parts) != 3:
-                commit = parent = subject = None
+    seen_tip, refs = set(), []
+    for line in git(repo, "for-each-ref", "--format=%(refname) %(objectname)",
+                    "refs/heads", "refs/remotes").splitlines():
+        name, _, tip = line.partition(" ")
+        if name and tip not in seen_tip and not name.endswith("/HEAD"):
+            seen_tip.add(tip); refs.append(name)
+    if not refs:
+        refs = ["HEAD"]
+    by_commit = {}
+    for ref in refs:
+        raw = git(repo, "log", ref, f"--max-count={max_commits}",
+                  "--name-only", "--format=%x00%H%x09%P%x09%s")
+        commit = parent = subject = None; files = []
+        def flush():
+            if not commit or not parent:
+                return
+            if commit in by_commit:
+                old = by_commit[commit]
+                if old is not None and ref not in old.refs:
+                    by_commit[commit] = Candidate.create(
+                        old.commit, old.parent, old.subject,
+                        old.changed_files, refs=old.refs + (ref,))
+                return
+            src = [f for f in files if Path(f).suffix.lower() in SOURCE_EXTENSIONS]
+            if not src:
+                return
+            score = score_subject(subject, src)
+            print(f"[SCAN] score={score:+d}", commit[:8], subject[:70], flush=True)
+            if fix_only and score < 3:
+                by_commit[commit] = None
+                return
+            by_commit[commit] = Candidate.create(commit, parent, subject, src, refs=(ref,))
+        for line in raw.splitlines():
+            if line.startswith("\x00"):
+                flush()
+                parts = line[1:].split("\t", 2)
+                if len(parts) != 3:
+                    commit = parent = subject = None; files = []; continue
+                commit, parents, subject = parts
+                parent = parents.split()[0] if parents.split() else None
                 files = []
-                continue
-            commit, parents, subject = parts
-            parent = parents.split()[0] if parents.split() else None
-            files = []
-        elif line.strip():
-            files.append(line.strip())
-    flush()
-    return candidates
+            elif line.strip():
+                files.append(line.strip())
+        flush()
+    return [c for c in by_commit.values() if c is not None]
 
 def write_jsonl(candidates, output):
     output = Path(output)

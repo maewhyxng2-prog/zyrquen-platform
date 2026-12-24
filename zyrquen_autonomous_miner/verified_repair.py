@@ -348,6 +348,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
                   if r["path"].endswith(".py")]
     result = {"commit": source_rows[0]["commit"],
               "subject": source_rows[0]["subject"],
+              "refs": source_rows[0].get("refs", []),
               "source_paths": [r["path"] for r in source_rows],
               "test_paths": test_paths,
               "status": "UNVERIFIED", "reason": ""}
@@ -390,7 +391,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
                 return result
             before = retry
             result["before"] = before
-        if before["returncode"] in (2, 3, 4, 5):
+        if before["returncode"] in (2, 3, 4, 5) and "cannot import name" not in before["tail"]:
             result["status"] = "ENVIRONMENT_BLOCKED"
             import re as _re
             missing = _re.search(
@@ -575,6 +576,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
                 handle.write(json.dumps({
                     "pair_id": row["pair_id"],
                     "commit": row["commit"],
+                    "refs": row.get("refs", []),
                     "path": row["path"],
                     "before": row["before"],
                     "after": row["after"],
