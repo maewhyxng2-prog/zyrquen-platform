@@ -348,6 +348,7 @@ def verify_candidate(repo, source_rows, test_rows, timeout=180):
                   if r["path"].endswith(".py")]
     result = {"commit": source_rows[0]["commit"],
               "subject": source_rows[0]["subject"],
+              "refs": source_rows[0].get("refs", []),
               "source_paths": [r["path"] for r in source_rows],
               "test_paths": test_paths,
               "status": "UNVERIFIED", "reason": ""}
@@ -575,6 +576,7 @@ def mine_repo(repo, output_dir, max_commits=500, timeout=60,
                 handle.write(json.dumps({
                     "pair_id": row["pair_id"],
                     "commit": row["commit"],
+                    "refs": row.get("refs", []),
                     "path": row["path"],
                     "before": row["before"],
                     "after": row["after"],
