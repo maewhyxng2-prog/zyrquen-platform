@@ -22,7 +22,7 @@ import {
   type ToolExecutionEntry,
 } from './TerminalOutputViewer';
 
-type TerminalAction = 'git' | 'analyze' | 'files' | 'read' | 'write' | 'build';
+type TerminalAction = 'git' | 'analyze' | 'symbol_search' | 'dependencies' | 'tests' | 'config' | 'diff' | 'files' | 'read' | 'write' | 'build';
 
 type HistoryTab = 'session' | 'server';
 
@@ -88,6 +88,46 @@ const ACTIONS: Array<{
     risk: 'READ ONLY',
   },
   {
+    id: 'symbol_search',
+    label: 'Search source symbols',
+    shortLabel: 'Search',
+    description: 'ค้นหาชื่อฟังก์ชัน คลาส หรือข้อความใน Source โดยไม่รันโค้ด',
+    capability: 'development.symbol_search',
+    risk: 'READ ONLY',
+  },
+  {
+    id: 'dependencies',
+    label: 'Dependency inventory',
+    shortLabel: 'Deps',
+    description: 'อ่านไฟล์ประกาศ Dependencies โดยไม่ติดตั้งแพ็กเกจ',
+    capability: 'development.dependency_inventory',
+    risk: 'READ ONLY',
+  },
+  {
+    id: 'tests',
+    label: 'Discover test files',
+    shortLabel: 'Tests',
+    description: 'ค้นหาไฟล์ทดสอบโดยไม่เรียกใช้ Test Runner',
+    capability: 'development.test_discovery',
+    risk: 'READ ONLY',
+  },
+  {
+    id: 'config',
+    label: 'Audit project config',
+    shortLabel: 'Config',
+    description: 'ตรวจไฟล์ตั้งค่า Build, Test และ Quality แบบอ่านอย่างเดียว',
+    capability: 'development.config_audit',
+    risk: 'READ ONLY',
+  },
+  {
+    id: 'diff',
+    label: 'Inspect Git diff',
+    shortLabel: 'Diff',
+    description: 'อ่านความแตกต่างของไฟล์ใน Git โดยไม่แก้ไข Repository',
+    capability: 'development.diff_inspect',
+    risk: 'READ ONLY',
+  },
+  {
     id: 'files',
     label: 'List sandbox files',
     shortLabel: 'Files',
@@ -125,10 +165,16 @@ function buildPayloadInput(
   action: TerminalAction,
   workspace: string,
   filename: string,
-  content: string
+  content: string,
+  query: string,
+  targetPath: string
 ): Record<string, unknown> {
   if (action === 'git') return { limit: 8 };
   if (action === 'analyze') return { repository: 'current_project', task: 'inspect_architecture' };
+  if (action === 'symbol_search') return { query: query.trim(), target_path: targetPath.trim() || '.' };
+  if (action === 'dependencies' || action === 'tests' || action === 'config' || action === 'diff') {
+    return { target_path: targetPath.trim() || '.' };
+  }
   if (action === 'files') return { action: 'list' };
   if (action === 'read') return { action: 'read', filename: filename.trim() };
   if (action === 'write') return { action: 'write', filename: filename.trim(), content };
@@ -141,6 +187,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   const [availableWorkspaces, setAvailableWorkspaces] = useState<string[]>([]);
   const [filename, setFilename] = useState('');
   const [content, setContent] = useState('');
+  const [query, setQuery] = useState('');
+  const [targetPath, setTargetPath] = useState('.');
   const [running, setRunning] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ToolExecutionEntry | null>(null);
@@ -276,7 +324,12 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       return;
     }
 
-    const requestInput = buildPayloadInput(action, workspace, filename, content);
+    if (action === 'symbol_search' && !query.trim()) {
+      setError('กรุณาระบุคำค้นหาก่อนดำเนินการ');
+      setErrorStatus(null);
+      return;
+    }
+    const requestInput = buildPayloadInput(action, workspace, filename, content, query, targetPath);
     const startedPerf = performance.now();
     startTimeRef.current = startedPerf;
     const atLabel = new Date().toLocaleTimeString();
@@ -479,6 +532,40 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             </div>
 
             {/* Conditional Action Parameters */}
+            {(action === 'symbol_search' || action === 'dependencies' || action === 'tests' || action === 'config' || action === 'diff') && (
+              <div className="mt-4 space-y-3">
+                {action === 'symbol_search' && (
+                  <div>
+                    <label htmlFor="terminal-query" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">คำค้นหา</label>
+                    <input
+                      id="terminal-query"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      onKeyDown={(event) => {
+                        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void execute(); }
+                      }}
+                      maxLength={160}
+                      className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                      placeholder="เช่น register_development_toolkit"
+                    />
+                  </div>
+                )}
+                <div>
+                  <label htmlFor="terminal-target-path" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Repository path</label>
+                  <input
+                    id="terminal-target-path"
+                    value={targetPath}
+                    onChange={(event) => setTargetPath(event.target.value)}
+                    onKeyDown={(event) => {
+                      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); void execute(); }
+                    }}
+                    className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                    placeholder=". หรือ python_core/"
+                  />
+                </div>
+                <p className="text-[11px] text-[var(--color-text-muted)]">การตรวจเหล่านี้อ่าน Source เท่านั้น ไม่แก้ไฟล์ ไม่ติดตั้งแพ็กเกจ และไม่รันโค้ด</p>
+              </div>
+            )}
             {action === 'build' && (
               <div className="mt-4 space-y-2">
                 <label
