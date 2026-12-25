@@ -36,9 +36,9 @@ The existing direct sandbox file-write action remains behind its prior confirmat
 ## Files read back from GitHub
 
 - `src/components/TerminalWorkbench.tsx`
-  - Git blob SHA: `26d30d37a310f8e7a54851ca6c2c7079fe6842f4`
+  - Previous Git blob SHA: `26d30d37a310f8e7a54851ca6c2c7079fe6842f4`\n  - Latest apply-verification guard is in commit `f84a23c6acff533d8afc2c2abd8fcc11440a21c5`.
 - `src/test/terminal_workbench.test.tsx`
-  - Git blob SHA: `cf1241455f5f56b8ba86b4bd131f6bb5ca91b978`
+  - Previous Git blob SHA: `cf1241455f5f56b8ba86b4bd131f6bb5ca91b978`\n  - Latest regression coverage commit: `841ddc987dd5fc9373d6fbb94e9f59422ff6e9ee`.
   - Added tests for preview-before-apply, refusing Apply without backend dry-run confirmation, and explicit Build confirmation.
 - This evidence document was updated after source changes and read back.
 
@@ -84,3 +84,11 @@ Test source updated in `src/test/terminal_workbench.test.tsx`; commit:
 `841ddc987dd5fc9373d6fbb94e9f59422ff6e9ee`.
 
 These tests are authored only. They have not been executed in this session; Vitest, TypeScript, ESLint, and production build remain **UNVERIFIED**.
+
+## CI trigger repair
+
+Source inspection found the dedicated Terminal Agent CI workflow still targeted the retired branch `feat/android-terminal-workbench-20261224`, so pushes to the active feature branch could not trigger it. The workflow was updated to target `feat/chat-first-terminal-agent-ui-20261225` for push and pull_request events and to use Node.js 24.12.0, matching the repository's `.nvmrc` and package engine requirement.
+
+Workflow change commit: `b0966ac3dad942de7626ff449c23052fef211e88`.
+
+This changes CI workflow configuration only; no application backend/runtime code or security policy changed. A run is not yet confirmed and test/build outcomes remain **UNVERIFIED** until GitHub Actions reports them.
