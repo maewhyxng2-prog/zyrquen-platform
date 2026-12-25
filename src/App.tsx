@@ -1010,7 +1010,7 @@ export default function App() {
       const pendingInvocations = pendingCommandInvocationsRef.current;
       if (!attachment && approvalDecision && pendingInvocations.length) {
         let report = '';
-        if (user.role !== 'admin') {
+        if (user?.role !== 'admin') {
           report = 'คำขอนี้ยังรออนุมัติอยู่ การอนุมัติหรือปฏิเสธต้องใช้บัญชี Admin เท่านั้น';
         } else {
           const remaining: typeof pendingInvocations = [];
@@ -1033,7 +1033,7 @@ export default function App() {
         setNativeReady(true);
         setMessages((prev) => [...prev,
           { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
-          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: report, mode, trace_json: JSON.stringify({ approval_decision: approvalDecision, pending_invocations: pendingInvocations.map((item) => item.invocation_id) }), status: user.role === 'admin' && pendingCommandInvocationsRef.current.length === 0 ? 'completed' : 'blocked', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: report, mode, trace_json: JSON.stringify({ approval_decision: approvalDecision, pending_invocations: pendingInvocations.map((item) => item.invocation_id) }), status: user?.role === 'admin' && pendingCommandInvocationsRef.current.length === 0 ? 'completed' : 'blocked', created_at: now },
         ]);
         return;
       }
@@ -1045,7 +1045,7 @@ export default function App() {
         setNativeReady(true);
         setMessages((prev) => [...prev,
           { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
-          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result, user.role === 'admin'), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [], pending_invocations: pendingCommandInvocationsRef.current.map((item) => item.invocation_id) }), status: result.ok ? 'completed' : 'blocked', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result, user?.role === 'admin'), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [], pending_invocations: pendingCommandInvocationsRef.current.map((item) => item.invocation_id) }), status: result.ok ? 'completed' : 'blocked', created_at: now },
         ]);
         return;
       }
