@@ -134,3 +134,21 @@ Commit: `366f4fa7fe10091944723dcc33bb1a29b905e8fc`.
 - Production build: PASS (Vite production build completed in 3.24s). Build warnings remain for a >500 kB JS chunk and an ineffective dynamic import; no build error occurred.
 
 The production build now runs even when unit tests fail. A diagnostic-only assertion message was added to expose the verification/cycle/source-attribution payload on the next E2E failure. No backend runtime or approval policy changes were made.
+
+
+## CI run 51761612755 — diagnostic root cause
+
+Commit under test: `2b09cf77585f3c82856412d9e789f6977a843610`.
+- Typecheck: PASS.
+- Lint: PASS.
+- Unit tests: FAIL — 1 failed, 145 passed (25 files / 146 tests).
+- Production build: PASS.
+
+The diagnostic assertion exposed the exact remaining backend verification failure:
+- Evidence integrity: FAIL, 12 of 13 evidence items verified.
+- Mismatched item: `Multi-Step Plan & Root Cause Analysis`.
+- Blocker: `evidence_integrity: FAIL`.
+- Workflow VERIFY stage correctly reports FAIL; the run must not be labeled PASS.
+- Syntax, AST policy, Python type annotation coverage (51/51), isolated unit probe, integration contract (3/3), regression baseline, and runtime checks all reported PASS in the same run.
+
+This is an evidence SHA-256 consistency defect in the existing Intelligence Workflow backend. It is outside the current UI-only change authorization and remains intentionally unmodified. The test assertion now prints the verification payload so the exact failing evidence is visible instead of only showing a generic status mismatch.
