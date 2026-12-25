@@ -18,7 +18,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 # Copy active application sources and compile frontend + Python bytecode
-COPY index.html metadata.json tsconfig.json vite.config.ts server.ts ./
+COPY index.html metadata.json tsconfig.json vite.config.ts server.ts firebase-applet-config.json ./
 COPY src ./src
 COPY public ./public
 COPY python_core ./python_core
