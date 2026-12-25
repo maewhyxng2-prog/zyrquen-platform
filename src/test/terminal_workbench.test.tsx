@@ -66,6 +66,41 @@ describe('TerminalWorkbench', () => {
     expect(screen.getByText('14.2 ms')).toBeInTheDocument();
   });
 
+  it('exposes read-only development capabilities through the existing Tool Center API', async () => {
+    apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { count: 3 } });
+    render(<TerminalWorkbench token="session-token" />);
+
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'symbol_search' } });
+    fireEvent.change(screen.getByLabelText('คำค้นหา'), { target: { value: 'register_development_toolkit' } });
+    fireEvent.change(screen.getByLabelText('Repository path'), { target: { value: 'python_core/tool_center' } });
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
+
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          method: 'POST',
+          token: 'session-token',
+          body: {
+            capabilityId: 'development.symbol_search',
+            input: {
+              query: 'register_development_toolkit',
+              target_path: 'python_core/tool_center',
+            },
+          },
+        })
+      )
+    );
+    expect(screen.getByText('development.symbol_search')).toBeInTheDocument();
+  });
+
+  it('does not call the API when symbol search has an empty query', () => {
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'symbol_search' } });
+    expect(screen.getByRole('button', { name: /Run selected capability/i })).toBeDisabled();
+    expect(apiRequestMock).not.toHaveBeenCalled();
+  });
+
   it('requires a separate confirmation before writing a sandbox file', async () => {
     apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED' });
     render(<TerminalWorkbench token={null} />);
