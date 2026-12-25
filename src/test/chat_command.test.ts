@@ -22,7 +22,7 @@ describe('chat command intent', () => {
       plan: { pending_approval: [{ capability_id: 'development.code_patch_apply', name: 'แก้โค้ด', invocation_id: 'inv-test-1' }] },
       execution: null,
     });
-    expect(text).toContain('รอการอนุมัติ');
+    expect(text).toContain('รออนุมัติก่อนดำเนินการ');
     expect(text).toContain('แก้โค้ด');
     expect(text).not.toContain('SUCCESS');
   });
