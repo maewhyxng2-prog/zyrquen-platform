@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCommandReport, isApprovalReply, isCommandIntent } from '../lib/chatCommand';
+import { formatCommandReport, isApprovalReply, isCommandIntent, readPendingToolCenterApprovals, writePendingToolCenterApprovals } from '../lib/chatCommand';
 
 describe('chat command intent', () => {
   it('routes real work to the terminal executor', () => {
@@ -25,5 +25,50 @@ describe('chat command intent', () => {
     expect(text).toContain('รออนุมัติก่อนดำเนินการ');
     expect(text).toContain('แก้โค้ด');
     expect(text).not.toContain('SUCCESS');
+  });
+});
+
+
+describe('conversation-scoped pending approval recovery', () => {
+  const createStorage = () => {
+    const values = new Map<string, string>();
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+    };
+  };
+
+  it('restores pending invocation references after a same-tab reload without crossing conversations', () => {
+    const storage = createStorage();
+    const pending = [{ invocation_id: 'inv-a1', capability_id: 'development.code_patch_apply', name: 'Patch A' }];
+    writePendingToolCenterApprovals(storage, 'conversation-a', pending);
+
+    expect(readPendingToolCenterApprovals(storage, 'conversation-a')).toEqual(pending);
+    expect(readPendingToolCenterApprovals(storage, 'conversation-b')).toEqual([]);
+  });
+
+  it('removes storage after all invocations are decided', () => {
+    const storage = createStorage();
+    writePendingToolCenterApprovals(storage, 'conversation-a', [
+      { invocation_id: 'inv-a1', capability_id: 'development.code_patch_apply' },
+    ]);
+    writePendingToolCenterApprovals(storage, 'conversation-a', []);
+    expect(readPendingToolCenterApprovals(storage, 'conversation-a')).toEqual([]);
+  });
+
+  it('fails closed on malformed storage and ignores invalid invocation entries', () => {
+    const storage = createStorage();
+    storage.setItem('zyrquen:pending-tool-center-approvals:conversation-a', JSON.stringify([
+      { invocation_id: 'inv-valid', capability_id: 'development.code_patch_apply' },
+      { invocation_id: '', capability_id: 'development.code_patch_apply' },
+      { invocation_id: 'inv-no-capability' },
+      null,
+    ]));
+    expect(readPendingToolCenterApprovals(storage, 'conversation-a')).toEqual([
+      { invocation_id: 'inv-valid', capability_id: 'development.code_patch_apply' },
+    ]);
+    storage.setItem('zyrquen:pending-tool-center-approvals:conversation-b', '{invalid');
+    expect(readPendingToolCenterApprovals(storage, 'conversation-b')).toEqual([]);
   });
 });
