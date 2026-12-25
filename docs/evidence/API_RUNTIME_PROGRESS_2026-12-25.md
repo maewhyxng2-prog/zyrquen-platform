@@ -67,3 +67,26 @@ Colab runtime probe:
 - Probe timestamp: `2026-12-25T08:28:58.168Z`.
 
 This verifies Express-to-Python health over HTTP in the isolated Colab runtime. It does not verify authenticated Tool Center execution, `data.calc_ast`, or the expected result `14`. No authentication or approval controls were bypassed; no merge or deployment was performed.
+
+## Authenticated Tool Center execution — VERIFIED
+
+- Date: 2026-12-25
+- Environment: Colab-hosted local Express server, Node 24.12.0; isolated runtime data directory.
+- Authentication: registration-created user session; Bearer token supplied from Colab memory only (not logged or committed).
+- Request: `POST /api/tool-center/execute`
+- Capability: `data.calc_ast` version `1.0.0`
+- Input expression: `2 + 3 * 4`
+- HTTP status: `201`
+- Execution status: `COMPLETED`
+- Engine: `math_ast`
+- Result: `14`
+- Evaluation steps: `3 Mult 4 = 12`; `2 Add 12 = 14`
+- Invocation ID: `2ffddf54-a431-4718-af43-9f42dc507534`
+- Latency: `6.09 ms`
+- Dependency check: PASS; `python_core.zyrquen_core` available; no missing dependencies or conflicts.
+- QA verdict: `SUCCESS`; `native_only_policy`, `output_schema_contract`, and `output_secret_hygiene` all PASS.
+- External models used: `false`
+- QA warnings/blockers: none.
+- Security boundary: normal authenticated endpoint used; no auth, permission, sandbox, or approval control bypassed. The request completed without a pending-approval response.
+- Scope: verifies this capability invocation in the isolated local runtime only; does not establish deployment, production readiness, other capabilities, or email verification.
+
