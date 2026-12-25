@@ -146,6 +146,83 @@ describe('TerminalWorkbench', () => {
     );
   });
 
+  it('requires a successful dry-run preview before applying a sandbox code patch', async () => {
+    apiRequestMock
+      .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { dry_run: true, applied: false, changed_files: ['example.py'], diffs: { 'example.py': '--- before\\n+++ after' }, syntax_verified: true } })
+      .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { dry_run: false, applied: true, changed_files: ['example.py'] } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'patch' } });
+    fireEvent.change(screen.getByLabelText('Sandbox workspace'), { target: { value: 'safe-demo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview changes (Dry-run)' }));
+
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenNthCalledWith(
+        1,
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          body: {
+            capabilityId: 'development.code_patch_apply',
+            input: {
+              workspace: 'safe-demo',
+              edits: { 'example.py': 'def answer():\\n    return 42\\n' },
+              dry_run: true,
+            },
+          },
+        })
+      )
+    );
+    expect(await screen.findByText('Preview ผ่าน — ยังไม่มีไฟล์ถูกเปลี่ยน')).toBeInTheDocument();
+    expect(apiRequestMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'ยืนยัน Apply ลง Sandbox' }));
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenNthCalledWith(
+        2,
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          body: {
+            capabilityId: 'development.code_patch_apply',
+            input: {
+              workspace: 'safe-demo',
+              edits: { 'example.py': 'def answer():\\n    return 42\\n' },
+              dry_run: false,
+            },
+          },
+        })
+      )
+    );
+  });
+
+  it('does not offer Apply when a scaffold response does not confirm dry_run', async () => {
+    apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { files: ['new_module.py'], created: false } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'scaffold' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview changes (Dry-run)' }));
+    await waitFor(() => expect(apiRequestMock).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: 'ยืนยัน Apply ลง Sandbox' })).not.toBeInTheDocument();
+  });
+
+  it('requires explicit confirmation before running the real sandbox build', async () => {
+    apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { verified: true } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'build' } });
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
+    expect(screen.getByText('ยืนยันการรัน Build / Lint / Tests')).toBeInTheDocument();
+    expect(apiRequestMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'ยืนยันรัน Build' }));
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          body: {
+            capabilityId: 'development.real_build_runner',
+            input: { workspace: 'zyrquen-workspace', run_lint: true, run_tests: true, timeout_s: 180 },
+          },
+        })
+      )
+    );
+  });
+
   it('requires a separate confirmation before writing a sandbox file', async () => {
     apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED' });
     render(<TerminalWorkbench token={null} />);
