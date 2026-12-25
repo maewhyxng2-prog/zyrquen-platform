@@ -152,3 +152,25 @@ The diagnostic assertion exposed the exact remaining backend verification failur
 - Syntax, AST policy, Python type annotation coverage (51/51), isolated unit probe, integration contract (3/3), regression baseline, and runtime checks all reported PASS in the same run.
 
 This is an evidence SHA-256 consistency defect in the existing Intelligence Workflow backend. It is outside the current UI-only change authorization and remains intentionally unmodified. The test assertion now prints the verification payload so the exact failing evidence is visible instead of only showing a generic status mismatch.
+
+
+## Conversation-scoped pending approval recovery
+
+The volatile single-list approval reference was replaced with per-conversation `sessionStorage` persistence:
+- Pending invocation IDs are stored under a conversation-specific key and survive same-tab page reloads.
+- Approvals in one conversation cannot consume another conversation's pending invocation list.
+- Multiple pending invocations in the same conversation are retained and de-duplicated.
+- Empty or malformed storage fails closed; a standalone approve/reject phrase with no linked pending invocation is reported as unlinked and is not sent to the normal chat model or approval endpoint.
+- Backend Admin role checks and the existing decision endpoint remain authoritative. Storage contains invocation references only, not credentials or approval secrets.
+
+Added helper tests for same-tab recovery, conversation isolation, clearing completed requests, malformed data, and invalid entries.
+
+## CI run 51761960122 — approval recovery regression
+
+Commit under test: `47edfc61e0fb228c3dfc349204806824c8f02b61`.
+- Typecheck: PASS.
+- Lint: PASS.
+- Unit tests: FAIL — 1 failed, 148 passed (25 files / 149 tests). All UI, command, and approval-recovery tests passed; the sole failure remains the backend Intelligence Workflow E2E evidence-integrity mismatch documented above.
+- Production build: PASS.
+
+No backend handler, approval policy, role policy, or API contract was changed.
