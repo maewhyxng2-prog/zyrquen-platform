@@ -463,7 +463,7 @@ export function EngineeringExecutionCard({
                   )}
                   {(run.plan.tool_orchestration.skipped_candidates || []).length > 0 && (
                     <p className="mt-2 text-[10px] text-[var(--color-text-muted)]">
-                      ข้าม Capability ที่ไม่ผ่านเงื่อนไขความปลอดภัย {run.plan.tool_orchestration.skipped_candidates.length} รายการ
+                      ข้าม Capability ที่ไม่ผ่านเงื่อนไขความปลอดภัย {run.plan.tool_orchestration.skipped_candidates?.length ?? 0} รายการ
                     </p>
                   )}
                 </div>
