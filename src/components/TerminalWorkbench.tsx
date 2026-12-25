@@ -194,7 +194,7 @@ function buildPayloadInput(
   if (action === 'dependencies' || action === 'dependency_compatibility' || action === 'tests' || action === 'config' || action === 'diff' || action === 'a11y') {
     return { target_path: targetPath.trim() || '.' };
   }
-  if (action === 'migration') return { migrations_path: targetPath.trim() || 'apps/api/migrations/versions' };
+  if (action === 'migration') return { migrations_path: !targetPath.trim() || targetPath.trim() === '.' ? 'apps/api/migrations/versions' : targetPath.trim() };
   if (action === 'files') return { action: 'list' };
   if (action === 'read') return { action: 'read', filename: filename.trim() };
   if (action === 'write') return { action: 'write', filename: filename.trim(), content };
