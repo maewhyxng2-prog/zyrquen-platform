@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowRight,
+  Bot,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -8,10 +10,12 @@ import {
   Play,
   RefreshCw,
   ShieldCheck,
+  Square,
   TerminalSquare,
   Trash2,
 } from 'lucide-react';
 import { apiRequest, ApiError } from '../lib/api';
+import type { AppScreen } from '../types';
 import {
   TerminalMetricsBar,
   type ServerMemoryMetrics,
@@ -23,8 +27,23 @@ import {
 } from './TerminalOutputViewer';
 
 type TerminalAction = 'git' | 'analyze' | 'files' | 'read' | 'write' | 'build';
+type TerminalMode = 'tool' | 'agent';
 
 type HistoryTab = 'session' | 'server';
+
+interface AgentOverviewSnapshot {
+  ok?: boolean;
+  latest_run?: {
+    id?: string;
+    command?: string;
+    status?: string;
+    active_stage?: string;
+    target_path?: string;
+  } | null;
+  native_model_status?: {
+    active_checkpoint?: string | { name?: string; version?: string; id?: string } | null;
+  } | null;
+}
 
 type ToolResult = {
   ok?: boolean;
@@ -135,13 +154,26 @@ function buildPayloadInput(
   return { workspace: workspace.trim(), run_lint: true, run_tests: true, timeout_s: 180 };
 }
 
-export function TerminalWorkbench({ token }: { token: string | null }) {
+export function TerminalWorkbench({
+  token,
+  onNavigate,
+}: {
+  token: string | null;
+  onNavigate?: (screen: AppScreen) => void;
+}) {
+  const [mode, setMode] = useState<TerminalMode>('tool');
   const [action, setAction] = useState<TerminalAction>('git');
+  const [agentGoal, setAgentGoal] = useState('');
+  const [agentOverview, setAgentOverview] = useState<AgentOverviewSnapshot | null>(null);
+  const [agentOverviewLoading, setAgentOverviewLoading] = useState(false);
+  const [agentOverviewError, setAgentOverviewError] = useState<string | null>(null);
   const [workspace, setWorkspace] = useState('zyrquen-workspace');
   const [availableWorkspaces, setAvailableWorkspaces] = useState<string[]>([]);
   const [filename, setFilename] = useState('');
   const [content, setContent] = useState('');
   const [running, setRunning] = useState(false);
+  const [runningLabel, setRunningLabel] = useState<string | undefined>(undefined);
+  const [lastEndpoint, setLastEndpoint] = useState<string>('POST /api/tool-center/execute');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ToolExecutionEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -158,8 +190,34 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   const [confirmWrite, setConfirmWrite] = useState(false);
   const [showBoundary, setShowBoundary] = useState(false);
   const startTimeRef = useRef<number>(0);
+  const activeAbortRef = useRef<AbortController | null>(null);
 
   const selected = useMemo(() => ACTIONS.find((item) => item.id === action)!, [action]);
+
+  async function refreshAgentOverview() {
+    if (!token || agentOverviewLoading) return;
+    setAgentOverviewLoading(true);
+    setAgentOverviewError(null);
+    try {
+      const res = await apiRequest<AgentOverviewSnapshot>('/api/intelligence-workflow/overview', {
+        token,
+      });
+      setAgentOverview(res);
+    } catch (err) {
+      setAgentOverview(null);
+      setAgentOverviewError(
+        err instanceof ApiError ? err.message : 'ไม่สามารถอ่านสถานะ Agent จากเซิร์ฟเวอร์ได้'
+      );
+    } finally {
+      setAgentOverviewLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      activeAbortRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!running) return undefined;
@@ -281,8 +339,13 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
     startTimeRef.current = startedPerf;
     const atLabel = new Date().toLocaleTimeString();
 
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+
     setElapsedMs(0);
     setRunning(true);
+    setRunningLabel(selected.label);
+    setLastEndpoint('POST /api/tool-center/execute');
     setError(null);
     setErrorStatus(null);
     setActiveEntry(null);
@@ -291,6 +354,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       const response = await apiRequest<ToolResult>('/api/tool-center/execute', {
         method: 'POST',
         token,
+        signal: controller.signal,
         body: { capabilityId: selected.capability, input: requestInput },
       });
       const durationMs = Math.max(0, performance.now() - startedPerf);
@@ -323,6 +387,11 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       setLastDurationMs(durationMs);
       setLastOutcome('failed');
       setElapsedMs(durationMs);
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError('ยกเลิกการรอผลลัพธ์จากฝั่ง Client แล้ว (หาก Backend เริ่มทำงานแล้วจะหยุดตาม Timeout ของระบบ)');
+        setErrorStatus(null);
+        return;
+      }
       const statusCode = err instanceof ApiError ? err.status : null;
       const message =
         err instanceof ApiError
@@ -350,8 +419,97 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       setErrorStatus(statusCode);
       setHistory((items) => [entry, ...items].slice(0, 12));
     } finally {
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+      }
       setRunning(false);
+      setRunningLabel(undefined);
     }
+  }
+
+  async function executeAgentCommand() {
+    if (running) return;
+    const goal = agentGoal.trim();
+    if (!goal) {
+      setError('กรุณาพิมพ์คำสั่งหรือเป้าหมายสำหรับ Agent ก่อนดำเนินการ');
+      setErrorStatus(null);
+      return;
+    }
+
+    const startedPerf = performance.now();
+    startTimeRef.current = startedPerf;
+    const atLabel = new Date().toLocaleTimeString();
+    const controller = new AbortController();
+    activeAbortRef.current = controller;
+
+    setElapsedMs(0);
+    setRunning(true);
+    setRunningLabel('คำสั่ง Agent (Tool Center Command)');
+    setLastEndpoint('POST /api/tool-center/command');
+    setError(null);
+    setErrorStatus(null);
+    setActiveEntry(null);
+
+    try {
+      const response = await apiRequest<ToolResult>('/api/tool-center/command', {
+        method: 'POST',
+        token,
+        signal: controller.signal,
+        body: { goal, approved: false },
+      });
+      const durationMs = Math.max(0, performance.now() - startedPerf);
+      const roundedMs = Math.round(durationMs);
+      const status = String(response?.status || (response?.ok ? 'COMPLETED' : 'UNKNOWN'));
+      setLastDurationMs(durationMs);
+      setLastOutcome(response?.ok || status === 'NEEDS_APPROVAL' ? 'ok' : 'failed');
+      setElapsedMs(durationMs);
+      const entry: ToolExecutionEntry = {
+        id: response?.invocation_id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        actionId: 'agent',
+        label: `Agent: ${goal.slice(0, 42)}${goal.length > 42 ? '…' : ''}`,
+        capability: 'tool_center.command',
+        risk: 'APPROVAL GATED',
+        requestInput: { goal, approved: false },
+        status,
+        ok: Boolean(response?.ok),
+        durationMs: roundedMs,
+        backendLatencyMs: typeof response?.latency_ms === 'number' ? response.latency_ms : null,
+        at: atLabel,
+        result: response,
+        error: null,
+      };
+      setActiveEntry(entry);
+      setHistory((items) => [entry, ...items].slice(0, 12));
+    } catch (err) {
+      const durationMs = Math.max(0, performance.now() - startedPerf);
+      setLastDurationMs(durationMs);
+      setLastOutcome('failed');
+      setElapsedMs(durationMs);
+      if (err instanceof Error && err.name === 'AbortError') {
+        setError('ยกเลิกการรอผลลัพธ์จาก Agent ฝั่ง Client แล้ว');
+        setErrorStatus(null);
+        return;
+      }
+      const statusCode = err instanceof ApiError ? err.status : null;
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'ส่งคำสั่งให้ Agent ไม่สำเร็จ';
+      setError(message);
+      setErrorStatus(statusCode);
+    } finally {
+      if (activeAbortRef.current === controller) {
+        activeAbortRef.current = null;
+      }
+      setRunning(false);
+      setRunningLabel(undefined);
+    }
+  }
+
+  function cancelExecution() {
+    activeAbortRef.current?.abort();
   }
 
   function clearOutput() {
@@ -363,6 +521,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   const contentLineCount = content ? content.split('\n').length : 0;
   const contentByteCount = content ? content.length : 0;
   const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'write' && confirmWrite);
+  const agentRunDisabled = running || !agentGoal.trim();
 
   return (
     <section
@@ -409,6 +568,120 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
         {/* Primary Terminal Column */}
         <div className="flex min-w-0 flex-col gap-4">
           <div className="zyrq-surface-card min-w-0 rounded-2xl border p-3.5 sm:p-4">
+            {/* Terminal Execution Mode Switcher */}
+            <div
+              role="tablist"
+              aria-label="โหมดการทำงานของ Terminal"
+              className="mb-3 inline-flex w-full max-w-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1 text-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'tool'}
+                onClick={() => setMode('tool')}
+                className={`flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap transition-colors ${
+                  mode === 'tool'
+                    ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                }`}
+              >
+                <TerminalSquare className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Tool Center</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'agent'}
+                onClick={() => setMode('agent')}
+                className={`flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 font-medium whitespace-nowrap transition-colors ${
+                  mode === 'agent'
+                    ? 'bg-[var(--color-surface-raised)] text-[var(--color-text)]'
+                    : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+                }`}
+              >
+                <Bot className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>คำสั่ง Agent</span>
+              </button>
+            </div>
+
+            {mode === 'agent' ? (
+              <div className="space-y-3">
+                <div>
+                  <label
+                    htmlFor="terminal-agent-goal"
+                    className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]"
+                  >
+                    คำสั่งหรือเป้าหมายสำหรับ ZYRQUEN Agent (รองรับหลายบรรทัด)
+                  </label>
+                  <textarea
+                    id="terminal-agent-goal"
+                    rows={4}
+                    value={agentGoal}
+                    onChange={(event) => setAgentGoal(event.target.value)}
+                    onKeyDown={(event) => {
+                      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+                        event.preventDefault();
+                        void executeAgentCommand();
+                      }
+                    }}
+                    placeholder="เช่น ตรวจสอบสถานะ Git และวิเคราะห์โครงสร้าง Repository โดยไม่แก้ไขไฟล์"
+                    className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs leading-5 text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]"
+                  />
+                  <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)]">
+                    ส่งผ่าน <code className="font-mono">POST /api/tool-center/command</code> (ตั้งค่า <code className="font-mono">approved: false</code> เสมอเพื่อไม่ข้าม Approval Gate)
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void executeAgentCommand()}
+                    disabled={agentRunDisabled}
+                    className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+                  >
+                    {running ? (
+                      <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Bot className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{running ? 'กำลังส่งคำสั่ง…' : 'ส่งคำสั่งให้ Agent'}</span>
+                  </button>
+
+                  {running && (
+                    <button
+                      type="button"
+                      onClick={cancelExecution}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-3.5 text-xs font-medium text-[var(--color-danger)] whitespace-nowrap"
+                    >
+                      <Square className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>หยุดรอผล</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={clearOutput}
+                    disabled={running || (!activeEntry && !error)}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] whitespace-nowrap transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>ล้างผลลัพธ์</span>
+                  </button>
+
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('approval')}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] whitespace-nowrap transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>เปิดคิวอนุมัติ</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+            <>
             {/* Quick Action Switcher (Touch-Friendly Scrollable Strip) */}
             <div
               role="group"
@@ -646,22 +919,106 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             <p className="mt-3 text-[11px] text-[var(--color-text-muted)]">
               ใช้ Session ที่ลงชื่อเข้าใช้แล้วเพื่อยืนยันตัวตน API Token จะไม่ถูกขอหรือเก็บในหน้า Terminal
             </p>
+            </>
+            )}
           </div>
 
           {/* Upgraded Output Console */}
           <TerminalOutputViewer
             running={running}
-            runningLabel={selected.label}
+            runningLabel={runningLabel || selected.label}
             elapsedMs={elapsedMs}
             activeEntry={activeEntry}
             error={error}
             errorStatus={errorStatus}
-            onRetry={error && !confirmWrite ? () => void execute() : undefined}
+            endpointLabel={lastEndpoint}
+            onRetry={
+              error && !confirmWrite
+                ? () => void (mode === 'agent' ? executeAgentCommand() : execute())
+                : undefined
+            }
+            onCancel={running ? cancelExecution : undefined}
           />
         </div>
 
-        {/* Right Support Column: History & Collapsible Execution Boundary */}
+        {/* Right Support Column: Agent Status, History & Collapsible Execution Boundary */}
         <aside className="min-w-0 space-y-4">
+          <div className="zyrq-surface-card rounded-2xl border p-4">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text)]">
+                <Bot className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
+                <h2>สถานะ Agent จริง</h2>
+              </div>
+              {token && (
+                <button
+                  type="button"
+                  onClick={() => void refreshAgentOverview()}
+                  disabled={agentOverviewLoading}
+                  aria-label="ตรวจสอบสถานะ Agent ล่าสุด"
+                  className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-40"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${agentOverviewLoading ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+            </div>
+
+            <div className="mt-3 space-y-2 text-xs">
+              {agentOverviewError ? (
+                <p className="rounded-lg border border-[var(--color-danger)]/35 bg-[var(--color-danger-bg)] px-2.5 py-2 text-[var(--color-danger)]">
+                  {agentOverviewError}
+                </p>
+              ) : agentOverview?.latest_run ? (
+                <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-3 py-2.5 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-semibold text-[var(--color-text)]">
+                      {String(agentOverview.latest_run.status || 'UNKNOWN')}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
+                      {agentOverview.latest_run.active_stage || '—'}
+                    </span>
+                  </div>
+                  <p className="truncate text-[11px] text-[var(--color-text-secondary)]">
+                    {agentOverview.latest_run.command || 'ไม่มีคำสั่งล่าสุด'}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-[11px] leading-5 text-[var(--color-text-muted)]">
+                  {agentOverviewLoading
+                    ? 'กำลังอ่านข้อมูลจาก /api/intelligence-workflow/overview…'
+                    : agentOverview
+                      ? 'ยังไม่มี Workflow Run จาก Agent ในระบบ'
+                      : 'กดรีเฟรชเพื่ออ่านสถานะ Agent ล่าสุดจากเซิร์ฟเวอร์'}
+                </p>
+              )}
+
+              {onNavigate && (
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  {(
+                    [
+                      ['workspace', 'แชต Agent'],
+                      ['inspect', 'ตรวจสอบโค้ด'],
+                      ['diff', 'เปรียบเทียบ Diff'],
+                      ['test', 'ชุดทดสอบ'],
+                    ] as Array<[AppScreen, string]>
+                  ).map(([target, label]) => (
+                    <button
+                      key={target}
+                      type="button"
+                      onClick={() => onNavigate(target)}
+                      className="flex min-h-[34px] items-center justify-between rounded-lg border border-[var(--color-border)] bg-[var(--color-bg)] px-2.5 text-[11px] font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
+                    >
+                      <span className="truncate">{label}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
           <div className="zyrq-surface-card rounded-2xl border p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text)]">

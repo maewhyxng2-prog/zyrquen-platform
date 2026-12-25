@@ -170,7 +170,9 @@ interface TerminalOutputViewerProps {
   activeEntry: ToolExecutionEntry | null;
   error: string | null;
   errorStatus?: number | null;
+  endpointLabel?: string;
   onRetry?: () => void;
+  onCancel?: () => void;
 }
 
 export function TerminalOutputViewer({
@@ -180,7 +182,9 @@ export function TerminalOutputViewer({
   activeEntry,
   error,
   errorStatus,
+  endpointLabel = 'POST /api/tool-center/execute',
   onRetry,
+  onCancel,
 }: TerminalOutputViewerProps) {
   const [viewMode, setViewMode] = useState<OutputViewMode>('formatted');
   const [wrapLines, setWrapLines] = useState(true);
@@ -236,6 +240,22 @@ export function TerminalOutputViewer({
     }
   }
 
+  const realExitCode = useMemo(() => {
+    const res = activeEntry?.result;
+    if (!res) return null;
+    if (typeof res.exit_code === 'number' && Number.isFinite(res.exit_code)) {
+      return res.exit_code;
+    }
+    const out = res.output;
+    if (out && typeof out === 'object' && !Array.isArray(out)) {
+      const code = (out as Record<string, unknown>).exit_code;
+      if (typeof code === 'number' && Number.isFinite(code)) {
+        return code;
+      }
+    }
+    return null;
+  }, [activeEntry]);
+
   const effectiveStatus = running
     ? 'RUNNING'
     : error
@@ -252,7 +272,7 @@ export function TerminalOutputViewer({
       : null;
 
   const isBlocked = effectiveStatus === 'BLOCKED' || errorStatus === 403;
-  const isPendingApproval = effectiveStatus === 'PENDING_APPROVAL';
+  const isPendingApproval = effectiveStatus === 'PENDING_APPROVAL' || effectiveStatus === 'NEEDS_APPROVAL';
 
   return (
     <div
@@ -287,6 +307,20 @@ export function TerminalOutputViewer({
               <span className="hidden text-slate-600 sm:inline" aria-hidden="true">·</span>
               <span className="hidden font-mono text-[11px] tabular-nums text-slate-400 sm:inline">
                 {effectiveDuration}
+              </span>
+            </>
+          )}
+          {!running && realExitCode !== null && (
+            <>
+              <span className="text-slate-600" aria-hidden="true">·</span>
+              <span
+                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                  realExitCode === 0
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-300'
+                }`}
+              >
+                exit {realExitCode}
               </span>
             </>
           )}
@@ -465,17 +499,26 @@ export function TerminalOutputViewer({
       {/* Main Console Viewport */}
       <div
         className={`zyrq-log-scroll font-mono text-[12px] leading-5 ${
-          expanded ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[460px] min-h-[180px] overflow-y-auto'
+          expanded ? 'min-h-0 flex-1 overflow-y-auto' : 'max-h-[680px] min-h-[200px] resize-y overflow-y-auto'
         } p-3`}
       >
         {running ? (
-          <div className="flex flex-col gap-2 py-2" aria-live="polite">
+          <div className="flex flex-col items-start gap-2.5 py-2" aria-live="polite">
             <p className="text-sky-300">
               Executing registered capability{runningLabel ? `: ${runningLabel}` : ''}…
             </p>
             <p className="text-[11px] tabular-nums text-slate-400">
-              Client-side transient state — waiting for authenticated backend response ({(elapsedMs / 1000).toFixed(1)}s elapsed)
+              รอผลตอบกลับจริงจาก Backend ({(elapsedMs / 1000).toFixed(1)}s)
             </p>
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="min-h-[34px] rounded-lg border border-rose-400/35 bg-rose-500/10 px-3 text-xs font-medium text-rose-200 transition-colors hover:bg-rose-500/20"
+              >
+                หยุดรอผลลัพธ์ (Cancel)
+              </button>
+            )}
           </div>
         ) : error ? (
           <div role="alert" className="space-y-3">
@@ -499,26 +542,42 @@ export function TerminalOutputViewer({
         ) : hasResult ? (
           viewMode === 'structured' && readableBlocks.length > 0 ? (
             <div className="space-y-4">
-              {readableBlocks.map((block) => (
-                <div key={block.label} className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-slate-400">
-                    {block.label}
+              {readableBlocks.map((block) => {
+                const isStderr = block.label === 'stderr' || block.label === 'Error';
+                const isStdout = block.label === 'stdout';
+                return (
+                  <div key={block.label} className="space-y-1.5">
+                    <div
+                      className={`flex items-center justify-between text-[11px] font-medium ${
+                        isStderr ? 'text-rose-300' : isStdout ? 'text-emerald-300' : 'text-slate-400'
+                      }`}
+                    >
+                      <span>{block.label}</span>
+                      {isStderr && <span className="font-mono text-[10px] opacity-80">STDERR</span>}
+                      {isStdout && <span className="font-mono text-[10px] opacity-80">STDOUT</span>}
+                    </div>
+                    <pre
+                      className={`rounded-lg border p-3 font-mono text-[12px] leading-5 ${
+                        isStderr
+                          ? 'border-rose-500/30 bg-rose-950/20'
+                          : isStdout
+                            ? 'border-emerald-500/20 bg-black/35'
+                            : 'border-white/10 bg-black/30'
+                      } ${
+                        wrapLines ? 'whitespace-pre-wrap break-words' : 'overflow-x-auto whitespace-pre'
+                      }`}
+                    >
+                      {block.value.split('\n').map((line, i) => (
+                        <div key={i}>
+                          {block.kind === 'json'
+                            ? renderJsonLine(line, searchQuery.trim())
+                            : renderPlainLine(line, searchQuery.trim())}
+                        </div>
+                      ))}
+                    </pre>
                   </div>
-                  <pre
-                    className={`rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[12px] leading-5 ${
-                      wrapLines ? 'whitespace-pre-wrap break-words' : 'overflow-x-auto whitespace-pre'
-                    }`}
-                  >
-                    {block.value.split('\n').map((line, i) => (
-                      <div key={i}>
-                        {block.kind === 'json'
-                          ? renderJsonLine(line, searchQuery.trim())
-                          : renderPlainLine(line, searchQuery.trim())}
-                      </div>
-                    ))}
-                  </pre>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : viewMode === 'raw' ? (
             <pre
@@ -591,7 +650,7 @@ export function TerminalOutputViewer({
               <div className="grid gap-1.5 sm:grid-cols-2">
                 <div>
                   <span className="text-slate-500">Endpoint: </span>
-                  <span>POST /api/tool-center/execute</span>
+                  <span>{endpointLabel}</span>
                 </div>
                 {activeEntry && (
                   <>

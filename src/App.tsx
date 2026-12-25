@@ -1726,7 +1726,12 @@ export default function App() {
               />
             )}
 
-            {screen === 'terminal' && <TerminalWorkbench token={token} />}
+            {screen === 'terminal' && (
+              <TerminalWorkbench
+                token={token}
+                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+              />
+            )}
 
             {screen === 'workspace' && (
               <WorkspaceView
