@@ -1,0 +1,36 @@
+{
+ "source_ref": "origin/data/repo-tasks-v3",
+ "source_commit": "6f5653c3fbbfc90622a4617b9f43770b4727af77",
+ "input_tasks_v4_sha256": "09bcab20ea86df3e1f5f6f1a0f5eb08f32f2f3e0fa01ae71eb26128e523da47f",
+ "label": "mutation-based (injected single-line bugs on real code); tests executed on host (Termux pytest), self-reported evidence; not real historical fixes; not merged with Miner V2 pairs",
+ "files": {
+  "clean_train": {
+   "rows": 314,
+   "sha256": "d8f6439acd2657144492e5b88efdee785a2c60a375f2f791eff75c4e6661ca6d"
+  },
+  "clean_val": {
+   "rows": 26,
+   "sha256": "931a545ba6fbea71591d8af159b161b9f32f2fe9bba9199c171cb98a5a034781"
+  },
+  "clean_unseen": {
+   "rows": 36,
+   "sha256": "c65aa4ecae46ecf714c2a2011a54511a9830633e33138892511beffa77989026"
+  },
+  "excluded_unverified_v3": {
+   "rows": 105,
+   "sha256": "2e2abffffc84cfd9136754bae879ec2f9e271939b2a57479acacece6d64ca3d8"
+  },
+  "excluded_conflict": {
+   "rows": 14,
+   "sha256": "16e26db2612de3004954174316f493e426787a6f137b4b5750474988b1fd669c"
+  },
+  "excluded_timeout": {
+   "rows": 1,
+   "sha256": "4d5f9d806519180049c96488ec56167e4252e717d9479027959de9184c03c8ac"
+  },
+  "excluded_near_duplicate": {
+   "rows": 11,
+   "sha256": "0d11ba9562b8ee44e433c718a5e4c38c9f938cc68dc73439f31812defbd1766c"
+  }
+ }
+}
