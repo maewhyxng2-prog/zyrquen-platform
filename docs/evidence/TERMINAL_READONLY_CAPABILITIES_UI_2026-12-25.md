@@ -92,3 +92,13 @@ Source inspection found the dedicated Terminal Agent CI workflow still targeted 
 Workflow change commit: `b0966ac3dad942de7626ff449c23052fef211e88`.
 
 This changes CI workflow configuration only; no application backend/runtime code or security policy changed. A run is not yet confirmed and test/build outcomes remain **UNVERIFIED** until GitHub Actions reports them.
+
+
+## First CI execution and strict typecheck repair
+
+GitHub Actions run `51760465218` executed on commit `cff002ae2aba4780807f3e60b2186d752b39a46e`. Checkout, Node setup, and `npm ci` succeeded. TypeScript then reported five strict-null/type errors:
+- Three nullable `user` role accesses in the Chat command approval/report UI.
+- One optional `skipped_candidates` length access in the Engineering execution card.
+- One chat-command test fixture missing required `invocation_id`.
+
+UI/test-only fixes were committed on the feature branch. Dependency install also reported that the resolved jsdom toolchain requires Node 24.15.0 or newer in the Node 24 line; `.nvmrc` and the dedicated CI workflow are being aligned to 24.15.0. The failed run did not execute Lint, Unit tests, or Production build. A fresh CI run is required before any PASS claim.
