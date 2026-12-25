@@ -3,10 +3,10 @@ name: Terminal Agent CI
 on:
   push:
     branches:
-      - feat/android-terminal-workbench-20261224
+      - feat/chat-first-terminal-agent-ui-20261225
   pull_request:
     branches:
-      - feat/android-terminal-workbench-20261224
+      - feat/chat-first-terminal-agent-ui-20261225
 
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.18.0
+          node-version: 24.12.0
           cache: npm
       - name: Install locked dependencies
         run: npm ci
