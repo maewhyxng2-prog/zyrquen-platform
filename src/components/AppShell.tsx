@@ -92,7 +92,7 @@ const WORKER_STATUS_META: Record<
   running: {
     label: 'กำลังทำงาน',
     code: 'RUNNING',
-    dotClass: 'bg-[var(--color-accent)] animate-pulse',
+    dotClass: 'bg-[var(--color-accent)]',
     textClass: 'text-[var(--color-accent)]',
     borderClass: 'border-[var(--color-accent)]/30 bg-[var(--color-violet-bg)]',
   },
@@ -590,9 +590,14 @@ export function AppShell({
 
             <div className="border-t border-[var(--color-border)] p-3 text-xs">
               <div className="flex items-center justify-between gap-2 pb-2.5 text-[11px]">
-                <span className={`inline-flex items-center gap-1.5 font-mono ${statusMeta.textClass}`}>
+                <span
+                  aria-label={statusAriaLabel}
+                  title={workerStatusDetail || statusAriaLabel}
+                  className={`inline-flex items-center gap-1.5 font-mono ${statusMeta.textClass}`}
+                >
                   <span className={`h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
-                  <span>{statusMeta.label}</span>
+                  <span className="font-sans">{statusMeta.label}</span>
+                  <span className="opacity-75">{statusMeta.code}</span>
                 </span>
                 <button
                   type="button"

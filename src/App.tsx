@@ -474,6 +474,7 @@ export default function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [nativeReady, setNativeReady] = useState(false);
+  const [healthChecked, setHealthChecked] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
 
@@ -620,12 +621,14 @@ export default function App() {
       ]);
       setAuthStatus(status);
       setNativeReady(health.ok && health.nativeCore === 'ready');
+      setHealthChecked(true);
       if (meRes?.user) {
         setUser(meRes.user);
         setToken((prev) => prev || '__cookie__');
       }
     } catch (err) {
       setNativeReady(false);
+      setHealthChecked(true);
       setConnectionError(
         err instanceof ApiError
           ? err.message
@@ -1338,31 +1341,39 @@ export default function App() {
   }
 
   const activeRunStatus = String(activeWorkflowRun?.status || '').toUpperCase();
-  const workerStatus: WorkerStatus = !isOnline || connectionError || homeError || !nativeReady
-    ? 'error'
-    : isCoreProcessing || activeRunStatus === 'RUNNING' || activeRunStatus === 'QUEUED'
-      ? 'running'
-      : activeRunStatus === 'BLOCKED' || activeRunStatus === 'PENDING_APPROVAL'
-        ? 'blocked'
-        : activeRunStatus === 'FAILED' || activeRunStatus === 'ERROR'
-          ? 'error'
-          : 'idle';
+  const isRealJobExecuting =
+    sending ||
+    streamingContent !== null ||
+    activeRunStatus === 'RUNNING' ||
+    activeRunStatus === 'QUEUED';
+  const workerStatus: WorkerStatus =
+    !isOnline || connectionError || homeError || !healthChecked || !nativeReady
+      ? 'error'
+      : isRealJobExecuting
+        ? 'running'
+        : activeRunStatus === 'BLOCKED' || activeRunStatus === 'PENDING_APPROVAL'
+          ? 'blocked'
+          : activeRunStatus === 'FAILED' || activeRunStatus === 'ERROR'
+            ? 'error'
+            : 'idle';
 
   const workerStatusDetail = !isOnline
     ? 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต'
     : connectionError || homeError
       ? connectionError || homeError || 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'
-      : !nativeReady
-        ? 'แกนประมวลผล Python Native Worker ออฟไลน์'
-        : workerStatus === 'running'
-          ? 'กำลังประมวลผลคำสั่งหรืองานเบื้องหลัง'
-          : workerStatus === 'blocked'
-            ? activeRunStatus === 'PENDING_APPROVAL'
-              ? 'รอการอนุมัติจากผู้ใช้งาน'
-              : 'เวิร์กโฟลว์ถูกบล็อก กรุณาตรวจสอบรายละเอียด'
-            : workerStatus === 'error'
-              ? 'งานล่าสุดพบข้อผิดพลาด'
-              : 'ระบบเชื่อมต่อพร้อมรับคำสั่ง';
+      : !healthChecked
+        ? 'ยังไม่สามารถยืนยันผลตรวจสอบ /api/health ได้'
+        : !nativeReady
+          ? 'แกนประมวลผล Python Native Worker ออฟไลน์'
+          : workerStatus === 'running'
+            ? 'กำลังประมวลผลคำสั่งหรือเวิร์กโฟลว์จริง'
+            : workerStatus === 'blocked'
+              ? activeRunStatus === 'PENDING_APPROVAL'
+                ? 'รอการอนุมัติจากผู้ใช้งาน'
+                : 'เวิร์กโฟลว์ถูกระงับหรือมีเงื่อนไขขัดขวาง'
+              : workerStatus === 'error'
+                ? 'งานล่าสุดพบข้อผิดพลาด'
+                : 'ตรวจสอบ /api/health ผ่านและพร้อมรับคำสั่ง';
 
   const screenTitle =
     screen === 'overview'
@@ -1511,6 +1522,8 @@ export default function App() {
               user={user}
               homeSummary={homeSummary}
               nativeReady={nativeReady}
+              workerStatus={workerStatus}
+              workerStatusDetail={workerStatusDetail}
               loading={homeLoading}
               error={homeError}
               selectedRunId={selectedRunId}

@@ -1,0 +1,120 @@
+/* Clean Minimal Dark Workspace presentation layer (70% Clean Dark, 20% Functional Dashboard, 10% Compact IDE).
+ * Presentation only: loaded after index.css so core/API/behavior stays unchanged.
+ */
+:root,
+:root.dark,
+[data-theme="dark"] {
+  --zyrquen-navy: #0b0d11;
+  --zyrquen-indigo: #111419;
+  --zyrquen-blue: #2563eb;
+  --zyrquen-cyan: #3b82f6;
+  --zyrquen-silver-blue: #d4dce8;
+
+  /* Neutral Charcoal Surfaces */
+  --color-bg: #0b0d11;
+  --color-surface: #111419;
+  --color-surface-raised: #161a22;
+  --color-surface-hover: #1c222c;
+  --color-border: #232934;
+  --color-border-strong: rgb(59 130 246 / 45%);
+
+  /* High-legibility Neutral Text */
+  --color-text: #eef2f6;
+  --color-text-secondary: #9aa5b4;
+  --color-text-muted: #6e7a8c;
+
+  /* Restrained Blue Accent (active states, focus, primary actions only) */
+  --color-primary: #2563eb;
+  --color-primary-hover: #3b82f6;
+  --color-accent: #60a5fa;
+  --color-accent-hover: #93c5fd;
+  --color-focus: #60a5fa;
+
+  /* Honest Semantic Status Tokens */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #60a5fa;
+
+  --color-success-bg: rgb(34 197 94 / 10%);
+  --color-warning-bg: rgb(245 158 11 / 10%);
+  --color-danger-bg: rgb(239 68 68 / 10%);
+  --color-violet-bg: rgb(59 130 246 / 10%);
+
+  --gradient-brand: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  --gradient-aurora: linear-gradient(90deg, #1c222c 0%, #2563eb 52%, #60a5fa 100%);
+
+  --shadow-glow: 0 0 0 1px rgb(59 130 246 / 20%);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 28%);
+  --aurora-core-bg: #111419;
+}
+
+:root.light,
+[data-theme="light"] {
+  --zyrquen-navy: #f6f7f9;
+  --zyrquen-indigo: #eef0f4;
+  --zyrquen-blue: #2563eb;
+  --zyrquen-cyan: #1d4ed8;
+  --zyrquen-silver-blue: #334155;
+
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f9fafb;
+  --color-surface-hover: #eef1f5;
+  --color-border: #e2e6ec;
+  --color-border-strong: rgb(37 99 235 / 40%);
+
+  --color-text: #0f172a;
+  --color-text-secondary: #475569;
+  --color-text-muted: #64748b;
+
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-focus: #2563eb;
+
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+  --color-info: #2563eb;
+
+  --color-success-bg: rgb(21 128 61 / 8%);
+  --color-warning-bg: rgb(180 83 9 / 8%);
+  --color-danger-bg: rgb(185 28 28 / 8%);
+  --color-violet-bg: rgb(37 99 235 / 8%);
+
+  --gradient-brand: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  --gradient-aurora: linear-gradient(90deg, #e2e6ec 0%, #2563eb 52%, #3b82f6 100%);
+
+  --shadow-glow: 0 0 0 1px rgb(37 99 235 / 16%);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 6%);
+  --aurora-core-bg: #ffffff;
+}
+
+.zyrq-nav-active {
+  background-color: rgb(59 130 246 / 10%);
+  border-color: rgb(59 130 246 / 28%);
+  color: var(--color-text);
+}
+
+.zyrq-composer-glow:focus-within {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 25%), 0 6px 20px -12px rgb(0 0 0 / 50%);
+}
+
+.zyrq-orbital-shell {
+  background-color: var(--color-bg);
+  background-image: none;
+}
+
+:focus-visible {
+  outline-color: var(--color-focus);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zyrq-composer-glow,
+  .zyrq-nav-active {
+    transition: none;
+  }
+}

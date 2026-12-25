@@ -54,6 +54,8 @@ interface HomeViewProps {
   user: User;
   homeSummary: HomeSummary | null;
   nativeReady: boolean;
+  workerStatus?: 'running' | 'idle' | 'blocked' | 'error';
+  workerStatusDetail?: string;
   loading: boolean;
   error: string | null;
   selectedRunId?: string | null;
@@ -142,6 +144,8 @@ export function HomeView({
   user,
   homeSummary,
   nativeReady,
+  workerStatus,
+  workerStatusDetail,
   loading: _loading,
   error,
   selectedRunId = null,
@@ -254,7 +258,7 @@ export function HomeView({
             typeof first.temperature_c === 'number' ? ` · ${first.temperature_c}°C` : '';
           setGpuSnapshot({ label: `${first.name || 'GPU'}${temp}`, available: true });
         } else if (res.available === false) {
-          setGpuSnapshot({ label: 'Unavailable', available: false });
+          setGpuSnapshot({ label: 'ไม่พร้อมใช้งาน', available: false });
         }
       })
       .catch(() => {
@@ -507,6 +511,25 @@ export function HomeView({
                 : 'ว่าง',
   };
 
+  const resolvedStatus =
+    workerStatus ??
+    (!nativeReady
+      ? 'error'
+      : engineeringBusy
+        ? 'running'
+        : String(displayedRun?.status || '').toUpperCase() === 'BLOCKED' ||
+            String(displayedRun?.status || '').toUpperCase() === 'PENDING_APPROVAL'
+          ? 'blocked'
+          : 'idle');
+  const statusDisplay =
+    resolvedStatus === 'running'
+      ? 'กำลังทำงาน · RUNNING'
+      : resolvedStatus === 'blocked'
+        ? 'ถูกบล็อก · BLOCKED'
+        : resolvedStatus === 'error'
+          ? 'ผิดพลาด · ERROR'
+          : 'พร้อมทำงาน · IDLE';
+
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* Main Spacious Central Working Area */}
@@ -519,13 +542,16 @@ export function HomeView({
           {/* Compact Home Brand Heading (kept accessible for tests & hierarchy) */}
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <ZyrquenEmblem size={18} animated={false} active={engineeringBusy} />
+              <ZyrquenEmblem size={18} animated={false} active={resolvedStatus === 'running'} />
               <h1 className="font-display text-xs font-semibold tracking-wider text-[var(--color-text-secondary)]">
                 {heroTitle}
               </h1>
             </div>
-            <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-              {nativeReady ? 'พร้อมทำงาน · IDLE' : 'ออฟไลน์ · ERROR'}
+            <span
+              title={workerStatusDetail || statusDisplay}
+              className="font-mono text-[11px] text-[var(--color-text-muted)]"
+            >
+              {statusDisplay}
             </span>
           </div>
 

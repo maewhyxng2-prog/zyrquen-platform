@@ -416,11 +416,11 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
     );
     const primaryNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(primaryNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
-      'Home',
-      'My Tasks',
-      'Workspace',
-      'Agent',
-      'Account',
+      'หน้าหลัก',
+      'งานของฉัน',
+      'พื้นที่ทำงาน',
+      'เอเจนต์',
+      'บัญชี',
     ]);
   });
 

@@ -1,0 +1,222 @@
+/* ZYRQUEN UI presentation refinement — Clean Dark Workspace (70%) + Functional Dashboard (20%) + Compact IDE (10%).
+   Presentation only: no core, backend, API, permission, or workflow behavior changes. */
+
+:root {
+  color-scheme: dark;
+  --zyrq-space-0: #0b0d11;
+  --zyrq-space-1: #111419;
+  --zyrq-space-2: #161a22;
+  --zyrq-space-3: #1c222c;
+  --zyrq-accent-soft: rgb(59 130 246 / 10%);
+  --zyrq-hairline: #232934;
+  --zyrq-panel-shadow: 0 1px 2px rgb(0 0 0 / 24%);
+}
+
+:root.light,
+[data-theme="light"] {
+  color-scheme: light;
+  --zyrq-space-0: #f6f7f9;
+  --zyrq-space-1: #ffffff;
+  --zyrq-space-2: #f9fafb;
+  --zyrq-space-3: #eef1f5;
+  --zyrq-accent-soft: rgb(37 99 235 / 8%);
+  --zyrq-hairline: #e2e6ec;
+  --zyrq-panel-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  background-image: none;
+}
+
+.app-header {
+  background-color: color-mix(in srgb, var(--color-bg) 96%, transparent);
+  border-color: var(--color-border);
+  box-shadow: none;
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] {
+  background-color: var(--color-surface);
+  background-image: none;
+  border-color: var(--color-border);
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] nav button {
+  min-height: 38px;
+  border-radius: 8px;
+  letter-spacing: 0;
+}
+
+aside[aria-label="แถบนำทางด้านข้าง"] nav button[aria-current="page"],
+.zyrq-nav-active {
+  background-color: var(--zyrq-accent-soft);
+  border-color: rgb(59 130 246 / 26%);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+  color: var(--color-text);
+}
+
+main {
+  scrollbar-gutter: stable;
+}
+
+main h1 {
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+main h2,
+main h3 {
+  letter-spacing: -0.015em;
+}
+
+main [class*="rounded-2xl"][class*="border"],
+main [class*="rounded-xl"][class*="border"] {
+  box-shadow: var(--zyrq-panel-shadow);
+}
+
+button,
+input,
+textarea,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+input,
+textarea,
+select {
+  border-color: var(--color-border);
+  border-radius: 8px;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 0 0 2px var(--zyrq-accent-soft);
+}
+
+.zyrq-composer-glow {
+  border-color: var(--color-border);
+  background-color: var(--color-surface-raised);
+  background-image: none;
+  box-shadow: 0 2px 10px -6px rgb(0 0 0 / 45%);
+}
+
+.zyrq-composer-glow:focus-within {
+  border-color: var(--color-border-strong);
+  box-shadow: 0 0 0 1px rgb(59 130 246 / 24%), 0 6px 18px -12px rgb(0 0 0 / 50%);
+}
+
+pre,
+.zyrq-code-scroll,
+.zyrq-log-scroll {
+  border-radius: 8px;
+  border-color: var(--color-border);
+  font-variant-numeric: tabular-nums;
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+table thead th {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+table tbody tr:hover td {
+  background: var(--color-surface-hover);
+}
+
+hr {
+  border-color: var(--color-border);
+}
+
+::selection {
+  color: #eff6ff;
+  background: rgb(37 99 235 / 42%);
+}
+
+* {
+  scrollbar-color: #2f3746 transparent;
+  scrollbar-width: thin;
+}
+
+@media (max-width: 767px) {
+  main {
+    overscroll-behavior-y: contain;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    scroll-margin-block: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .zyrq-composer-glow {
+    transition: none;
+  }
+}
+
+.mobile-bottom-nav {
+  background-color: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  border-color: var(--color-border);
+  box-shadow: none;
+  padding-top: 4px;
+}
+
+.mobile-bottom-nav button[aria-current="page"] {
+  color: var(--color-accent);
+}
+
+.mobile-bottom-nav button[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--color-accent);
+}
+
+[role="dialog"][aria-label="เมนูนำทาง ZYRQUEN"] {
+  background-color: var(--color-surface);
+  background-image: none;
+  border-color: var(--color-border);
+  box-shadow: 18px 0 40px -24px rgb(0 0 0 / 70%);
+}
+
+.app-header button:hover,
+.mobile-bottom-nav button:hover {
+  background-color: var(--color-surface-hover);
+}
