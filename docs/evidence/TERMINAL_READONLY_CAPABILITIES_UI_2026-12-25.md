@@ -191,3 +191,10 @@ The UI approval recovery work is therefore typechecked, linted, unit-tested, and
 ## Branch scope audit against main
 
 At the current audit, the feature branch is 73 commits ahead of `main` and the compare view lists 34 changed files. In addition to the UI/test/CI/evidence files touched in this UI-only work stream, the branch already contains pre-existing differences outside the current UI-only authorization, including `python_core/intelligence_workflow.py`, `python_core/tool_center/*`, `server.ts`, `python_core/db_bridge.py`, `src/types.ts`, package manifests, and other workflows/examples. These differences were not introduced or modified by the current UI-only changes. Because the branch as a whole is not a UI-only diff, it must not be merged or deployed under the current scope. No PR, merge, or deployment was created.
+
+
+## Isolated UI-scope CI gate
+
+Added a dedicated `ui-scope` GitHub Actions job while preserving the existing full-suite `verify` job unchanged. The new job runs locked dependency installation, TypeScript typecheck, lint, the three UI/command regression test files (`chat_command.test.ts`, `chat_first_ui.test.tsx`, `terminal_workbench.test.tsx`), and production build. This gives the authorized UI-only work an independently visible verification result without suppressing or weakening the full-suite backend E2E failure. The full suite remains required and its known evidence-integrity failure remains visible.
+
+Workflow change commit: `c795bf207265985919e2896e31beb0efba9f7410`. UI-scope run result is pending at the time of this record; do not treat it as passed until Actions reports completion.
