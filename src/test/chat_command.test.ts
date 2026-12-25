@@ -19,7 +19,7 @@ describe('chat command intent', () => {
   it('reports evidence and pending approval, never invents success', () => {
     const text = formatCommandReport({
       ok: false, status: 'NEEDS_APPROVAL',
-      plan: { pending_approval: [{ capability_id: 'development.code_patch_apply', name: 'แก้โค้ด' }] },
+      plan: { pending_approval: [{ capability_id: 'development.code_patch_apply', name: 'แก้โค้ด', invocation_id: 'inv-test-1' }] },
       execution: null,
     });
     expect(text).toContain('รอการอนุมัติ');
