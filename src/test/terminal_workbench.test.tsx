@@ -101,6 +101,51 @@ describe('TerminalWorkbench', () => {
     expect(apiRequestMock).not.toHaveBeenCalled();
   });
 
+  it('sends a parsed JSON task to the read-only contract validator', async () => {
+    apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { valid: true } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'contract' } });
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          body: {
+            capabilityId: 'development.contract_validate',
+            input: {
+              kind: 'task',
+              payload: {
+                task_id: 'task-1',
+                objective: 'Validate input strictly',
+                language: 'python',
+                requirements: ['Validate input strictly'],
+              },
+            },
+          },
+        })
+      )
+    );
+  });
+
+  it('sends traceback text to read-only error diagnosis', async () => {
+    apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { exception_type: 'ValueError' } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'diagnosis' } });
+    fireEvent.change(screen.getByLabelText('Error / Traceback'), { target: { value: 'ValueError: bad input' } });
+    fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
+    await waitFor(() =>
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        '/api/tool-center/execute',
+        expect.objectContaining({
+          body: {
+            capabilityId: 'development.error_diagnosis',
+            input: { stderr: 'ValueError: bad input' },
+          },
+        })
+      )
+    );
+  });
+
   it('requires a separate confirmation before writing a sandbox file', async () => {
     apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED' });
     render(<TerminalWorkbench token={null} />);
