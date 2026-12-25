@@ -198,3 +198,16 @@ At the current audit, the feature branch is 73 commits ahead of `main` and the c
 Added a dedicated `ui-scope` GitHub Actions job while preserving the existing full-suite `verify` job unchanged. The new job runs locked dependency installation, TypeScript typecheck, lint, the three UI/command regression test files (`chat_command.test.ts`, `chat_first_ui.test.tsx`, `terminal_workbench.test.tsx`), and production build. This gives the authorized UI-only work an independently visible verification result without suppressing or weakening the full-suite backend E2E failure. The full suite remains required and its known evidence-integrity failure remains visible.
 
 Workflow change commit: `c795bf207265985919e2896e31beb0efba9f7410`. UI-scope run result is pending at the time of this record; do not treat it as passed until Actions reports completion.
+
+
+## Live verification evidence interval refresh
+
+Added an opt-in interval control to the Evidence Center UI:
+- Intervals: Off (default), 15 seconds, 30 seconds, 1 minute, or 5 minutes.
+- Each refresh reads the existing Intelligence Workflow overview, Developer Dataset Registry, and Tool Registry endpoints.
+- For the first 20 datasets returned by the live registry, it also calls the existing dataset verification endpoint to refresh the server-reported content/manifest SHA-256 and disk-verification result. If more than 20 datasets exist, the UI reports that the verification pass was capped rather than implying every dataset was checked.
+- Polling pauses while the browser document is hidden, stops when the Evidence Center unmounts or the interval is set to Off, and prevents overlapping refresh cycles.
+- A manual Refresh now action remains available. Partial/all-source errors are surfaced without replacing prior evidence with fabricated PASS values.
+- This is read-only polling; it does not launch a workflow, change evidence files, claim a verification outcome, or modify backend/API/security behavior. The backend remains the authority for verification results.
+
+Regression coverage added in `src/test/repository_repair_evidence_polling.test.tsx` and included in the isolated `ui-scope` CI test command. Tests are authored; execution status remains **PENDING CI** until the workflow reports completion.
