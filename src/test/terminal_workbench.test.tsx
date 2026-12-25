@@ -164,7 +164,7 @@ describe('TerminalWorkbench', () => {
             capabilityId: 'development.code_patch_apply',
             input: {
               workspace: 'safe-demo',
-              edits: { 'example.py': 'def answer():\\n    return 42\\n' },
+              edits: { 'example.py': 'def answer():\n    return 42\n' },
               dry_run: true,
             },
           },
@@ -184,7 +184,7 @@ describe('TerminalWorkbench', () => {
             capabilityId: 'development.code_patch_apply',
             input: {
               workspace: 'safe-demo',
-              edits: { 'example.py': 'def answer():\\n    return 42\\n' },
+              edits: { 'example.py': 'def answer():\n    return 42\n' },
               dry_run: false,
             },
           },
