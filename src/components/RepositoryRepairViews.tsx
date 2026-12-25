@@ -453,11 +453,30 @@ export function RepositoryRepairView({
       const nextVerified: Record<string, DatasetVerifyResult> = {};
       verificationResults.forEach((result, index) => {
         const dataset = datasets[index];
-        if (result.status === 'fulfilled') nextVerified[dataset.id] = result.value;
-        else failures.push(`dataset verification: ${dataset.name || dataset.id}`);
+        if (result.status === 'fulfilled') {
+          nextVerified[dataset.id] = result.value;
+        } else {
+          nextVerified[dataset.id] = {
+            ok: false,
+            dataset_id: dataset.id,
+            verified: false,
+            error: 'Automatic evidence refresh failed; status is UNVERIFIED until a fresh check succeeds.',
+          };
+          failures.push(`dataset verification: ${dataset.name || dataset.id}`);
+        }
       });
+      if (datasets.length > 20) {
+        datasets.slice(20).forEach((dataset) => {
+          nextVerified[dataset.id] = {
+            ok: false,
+            dataset_id: dataset.id,
+            verified: false,
+            error: 'Not checked: automatic refresh is capped at 20 datasets per cycle.',
+          };
+        });
+        failures.push(`dataset verification capped at 20 of ${datasets.length}`);
+      }
       setVerifiedDsMap((previous) => ({ ...previous, ...nextVerified }));
-      if (datasets.length > 20) failures.push(`dataset verification capped at 20 of ${datasets.length}`);
     } else {
       failures.push('dataset registry');
     }
