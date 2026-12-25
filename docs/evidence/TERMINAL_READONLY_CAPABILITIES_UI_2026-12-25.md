@@ -1,15 +1,14 @@
-# Terminal Read-Only Development Capability UI Evidence
+# Terminal UI and Sandbox Preview/Apply Evidence
 
 Date: 2026-12-25
 Repository: `maewhyxng2-prog/zyrquen-platform`
 Branch: `feat/chat-first-terminal-agent-ui-20261225`
 
-## Scope
+## UI-only scope
 
-UI-only integration in `src/components/TerminalWorkbench.tsx`. No backend handlers, API routes, worker, model, checkpoint, training, approval policy, or permission policy were modified.
+Changes are confined to the Terminal presentation layer and its UI tests. No backend handlers, API routes, Worker, model/checkpoint, training, approval policy, or permission policy were modified.
 
-The Terminal UI now exposes these existing read-only Development capabilities through the existing authenticated `POST /api/tool-center/execute` endpoint:
-
+The Terminal exposes the existing read-only Development capabilities:
 - `development.symbol_search`
 - `development.contract_validate`
 - `development.dependency_inventory`
@@ -21,28 +20,38 @@ The Terminal UI now exposes these existing read-only Development capabilities th
 - `development.error_diagnosis`
 - `development.frontend_a11y_audit`
 
-The existing Git status, architecture inspection, and sandbox file/build actions remain available. Read-only capabilities are labelled READ ONLY. Contract JSON is parsed before submission; symbol search requires a non-empty query; error diagnosis requires input text.
+## Sandbox preview and apply flow
 
-## Changed files and readback
+The UI now exposes three existing sandbox capabilities:
+- `development.code_patch_apply`: JSON file edits -> dry-run syntax validation and unified diff -> explicit Apply.
+- `development.project_scaffold`: choose module name/template/overwrite policy -> dry-run preview -> explicit Apply.
+- `development.refactor_engine`: choose Python file and old/new symbol -> AST dry-run and diff -> explicit Apply.
+
+Apply is only offered when the backend response confirms `dry_run=true` and either `applied=false` or `created=false`. Apply reuses the exact preview input and changes only `dry_run` to false. Pending Apply is invalidated when the workspace, action, or relevant edit inputs change, or when output is cleared.
+
+The real Build/Lint/Test runner has no dry-run mode in its existing input contract. The UI therefore shows a separate explicit confirmation before running it; it is not represented as a dry-run.
+
+The existing direct sandbox file-write action remains behind its prior confirmation and was not changed to claim dry-run support, because its backend handler does not implement a dry-run parameter.
+
+## Files read back from GitHub
 
 - `src/components/TerminalWorkbench.tsx`
-  - Git blob SHA: `41ba6dafe7854490638c048e1128ed66f7cf1a72`
-  - Read back from the target branch after the update.
+  - Git blob SHA: `26d30d37a310f8e7a54851ca6c2c7079fe6842f4`
 - `src/test/terminal_workbench.test.tsx`
-  - Git blob SHA: `db997e616bb3156f86658b74ee900407bb776ad8`
-  - Added UI tests for symbol search, empty-query blocking, contract validation, and error diagnosis.
-  - Read back from the target branch after the update.
+  - Git blob SHA: `cf1241455f5f56b8ba86b4bd131f6bb5ca91b978`
+  - Added tests for preview-before-apply, refusing Apply without backend dry-run confirmation, and explicit Build confirmation.
+- This evidence document was updated after source changes and read back.
 
 ## Verification status
 
-- Source readback: PASS
-- Existing API route contract inspected: PASS (the UI continues to call the existing endpoint and request shape)
+- Source readback from the target branch: PASS
+- Capability IDs and request shapes checked against the existing backend registration/handlers: PASS (source inspection)
 - UI tests authored: YES
 - Vitest / TypeScript / ESLint / production build executed in this session: NO
 - GitHub Actions run for this feature branch commit: NOT FOUND
 
-The repository CI workflow currently triggers on pushes to `main` and pull requests; this feature-branch commit did not produce a matching CI run. Therefore runtime/UI test status remains **UNVERIFIED**, not PASS.
+Runtime and UI test status therefore remains **UNVERIFIED**, not PASS.
 
 ## Boundary
 
-No merge to `main`, deployment, backend change, or policy change was performed.
+No backend source changes, push to `main`, merge, pull request, or deployment was performed.
