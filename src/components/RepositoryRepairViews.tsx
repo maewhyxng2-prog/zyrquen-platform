@@ -413,7 +413,7 @@ export function RepositoryRepairView({
   }, [token]);
 
   useEffect(() => {
-    if (!token) return undefined;
+    if (!token || screen === 'evidence') return undefined;
     let active = true;
     apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', { token })
       .then((data) => {
@@ -423,22 +423,6 @@ export function RepositoryRepairView({
       .catch(() => {
         // Fail closed when offline or endpoint unavailable
       });
-    return () => {
-      active = false;
-    };
-  }, [token]);
-
-  useEffect(() => {
-    if (!token || screen !== 'evidence') return undefined;
-    let active = true;
-    Promise.all([
-      apiRequest<DeveloperOverview>('/api/developer/overview', { token }).catch(() => null),
-      apiRequest<ToolsOverview>('/api/developer/tools', { token }).catch(() => null),
-    ]).then(([devRes, toolsRes]) => {
-      if (!active) return;
-      if (devRes?.datasets) setDevDatasets(devRes.datasets);
-      if (toolsRes) setToolsOverview(toolsRes);
-    });
     return () => {
       active = false;
     };
