@@ -431,20 +431,33 @@ export function RepositoryRepairView({
   const refreshLiveEvidence = useCallback(async () => {
     if (!token || screen !== 'evidence' || evidenceRefreshInFlight.current) return;
     evidenceRefreshInFlight.current = true;
-    const results = await Promise.allSettled([
+    const [workflowResult, datasetsResult, toolsResult] = await Promise.allSettled([
       apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', { token }),
       apiRequest<DeveloperOverview>('/api/developer/overview', { token }),
       apiRequest<ToolsOverview>('/api/developer/tools', { token }),
     ]);
     const failures: string[] = [];
-    const [workflowResult, datasetsResult, toolsResult] = results;
     if (workflowResult.status === 'fulfilled' && workflowResult.value?.ok) {
       setOverview(workflowResult.value);
     } else {
       failures.push('workflow overview');
     }
     if (datasetsResult.status === 'fulfilled' && Array.isArray(datasetsResult.value?.datasets)) {
-      setDevDatasets(datasetsResult.value.datasets);
+      const datasets = datasetsResult.value.datasets;
+      setDevDatasets(datasets);
+      const verificationResults = await Promise.allSettled(
+        datasets.slice(0, 20).map((dataset) =>
+          apiRequest<DatasetVerifyResult>(`/api/developer/datasets/${encodeURIComponent(dataset.id)}/verify`, { token })
+        )
+      );
+      const nextVerified: Record<string, DatasetVerifyResult> = {};
+      verificationResults.forEach((result, index) => {
+        const dataset = datasets[index];
+        if (result.status === 'fulfilled') nextVerified[dataset.id] = result.value;
+        else failures.push(`dataset verification: ${dataset.name || dataset.id}`);
+      });
+      setVerifiedDsMap((previous) => ({ ...previous, ...nextVerified }));
+      if (datasets.length > 20) failures.push(`dataset verification capped at 20 of ${datasets.length}`);
     } else {
       failures.push('dataset registry');
     }
