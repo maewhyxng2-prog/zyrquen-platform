@@ -122,7 +122,7 @@ const EvaluationWorkbenchView = lazyWithRetry(() =>
 );
 import type { CreatePresetKind } from './components/IntelligenceWorkspaceViews';
 import { apiRequest, ApiError, streamConversationMessage } from './lib/api';
-import { decideToolCenterInvocation, formatCommandReport, getApprovalDecision, isCommandIntent, runChatCommand } from './lib/chatCommand';
+import { decideToolCenterInvocation, formatCommandReport, getApprovalDecision, isCommandIntent, readPendingToolCenterApprovals, runChatCommand, writePendingToolCenterApprovals } from './lib/chatCommand';
 import { useZyrquenTheme } from './lib/theme';
 import { useUiPreferences } from './lib/uiPreferences';
 import type {
@@ -518,7 +518,6 @@ export default function App() {
   const activeThreadRequestsRef = useRef<Map<number, ThreadLoadEntry>>(new Map());
   const threadRequestSeqRef = useRef(0);
   const activeStreamControllerRef = useRef<AbortController | null>(null);
-  const pendingCommandInvocationsRef = useRef<Array<{ invocation_id: string; capability_id: string; name?: string }>>([]);
   const lastCleanupVerificationRef = useRef<ThreadCleanupVerification | null>(null);
   const baselineHeapRef = useRef<number | null>(null);
   const isPublicWebsite = window.location.pathname === '/site';
@@ -1005,16 +1004,21 @@ export default function App() {
         targetCid = await createFreshConversation();
       }
 
-      // Goals are submitted once. Approval replies decide persisted invocation IDs only.
+      // Pending approval references are scoped to this conversation and survive same-tab reloads.
       const approvalDecision = getApprovalDecision(content);
-      const pendingInvocations = pendingCommandInvocationsRef.current;
-      if (!attachment && approvalDecision && pendingInvocations.length) {
+      let pendingStorage: Storage | null = null;
+      try { pendingStorage = window.sessionStorage; } catch { pendingStorage = null; }
+      const pendingInvocations = readPendingToolCenterApprovals(pendingStorage, targetCid);
+      if (!attachment && approvalDecision) {
+        let remaining = pendingInvocations;
         let report = '';
-        if (user?.role !== 'admin') {
+        if (!pendingInvocations.length) {
+          report = 'ไม่พบ Invocation ที่รออนุมัติซึ่งเชื่อมโยงกับบทสนทนานี้ในแท็บปัจจุบัน จึงไม่มีการส่งคำสั่งอนุมัติ';
+        } else if (user?.role !== 'admin') {
           report = 'คำขอนี้ยังรออนุมัติอยู่ การอนุมัติหรือปฏิเสธต้องใช้บัญชี Admin เท่านั้น';
         } else {
-          const remaining: typeof pendingInvocations = [];
           const outcomes: string[] = [];
+          remaining = [];
           for (const item of pendingInvocations) {
             try {
               const decided = await decideToolCenterInvocation(token, item.invocation_id, approvalDecision, streamController.signal);
@@ -1025,27 +1029,32 @@ export default function App() {
               outcomes.push(`${item.capability_id}: ${error instanceof Error ? error.message : 'เกิดข้อผิดพลาด'}`);
             }
           }
-          pendingCommandInvocationsRef.current = remaining;
+          writePendingToolCenterApprovals(pendingStorage, targetCid, remaining);
           report = outcomes.join('\n');
           if (remaining.length) report += '\nยังมี Invocation ที่รอการจัดการ';
         }
+        const approvalCompleted = pendingInvocations.length > 0 && user?.role === 'admin' && remaining.length === 0;
         const now = new Date().toISOString();
         setNativeReady(true);
         setMessages((prev) => [...prev,
           { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
-          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: report, mode, trace_json: JSON.stringify({ approval_decision: approvalDecision, pending_invocations: pendingInvocations.map((item) => item.invocation_id) }), status: user?.role === 'admin' && pendingCommandInvocationsRef.current.length === 0 ? 'completed' : 'blocked', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: report, mode, trace_json: JSON.stringify({ approval_decision: approvalDecision, pending_invocations: pendingInvocations.map((item) => item.invocation_id), remaining_invocations: remaining.map((item) => item.invocation_id) }), status: approvalCompleted ? 'completed' : 'blocked', created_at: now },
         ]);
         return;
       }
 
       if (!attachment && isCommandIntent(content)) {
         const result = await runChatCommand(token, content, streamController.signal);
-        pendingCommandInvocationsRef.current = (result.plan?.pending_approval ?? []).filter((item) => Boolean(item.invocation_id)).map((item) => ({ invocation_id: item.invocation_id, capability_id: item.capability_id, name: item.name }));
+        const newPending = (result.plan?.pending_approval ?? []).filter((item) => Boolean(item.invocation_id));
+        const combinedPending = [...pendingInvocations, ...newPending].filter((item, index, all) =>
+          all.findIndex((candidate) => candidate.invocation_id === item.invocation_id) === index
+        );
+        writePendingToolCenterApprovals(pendingStorage, targetCid, combinedPending);
         const now = new Date().toISOString();
         setNativeReady(true);
         setMessages((prev) => [...prev,
           { id: `cmd-${Date.now()}-user`, conversation_id: targetCid ?? '', role: 'user', content, mode, trace_json: null, status: 'completed', created_at: now },
-          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result, user?.role === 'admin'), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [], pending_invocations: pendingCommandInvocationsRef.current.map((item) => item.invocation_id) }), status: result.ok ? 'completed' : 'blocked', created_at: now },
+          { id: `cmd-${Date.now()}-assistant`, conversation_id: targetCid ?? '', role: 'assistant', content: formatCommandReport(result, user?.role === 'admin'), mode, trace_json: JSON.stringify({ command: result.status, steps: result.steps ?? [], pending_invocations: combinedPending.map((item) => item.invocation_id) }), status: result.ok ? 'completed' : 'blocked', created_at: now },
         ]);
         return;
       }
