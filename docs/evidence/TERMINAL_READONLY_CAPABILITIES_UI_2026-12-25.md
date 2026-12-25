@@ -122,3 +122,15 @@ UI/test-only fixes were committed on the feature branch. Dependency install also
   - The chat-command report assertion, Sandbox Build confirmation assertion, and Terminal Apply response regression now pass.
   - Remaining failures: HomeView test was still using a stale accessible label (corrected to the current `Chat Tool Orchestration Status` label); the same backend Intelligence Workflow E2E remains `FAIL` at `src/test/intelligence_workflow_e2e.test.ts:97`.
 - Production build was skipped in this run because the workflow was still fail-fast. The next workflow revision uses `if: always()` on the build step so build evidence can be collected independently.
+
+
+## CI run 51761334613 — latest verified status
+
+Commit: `366f4fa7fe10091944723dcc33bb1a29b905e8fc`.
+- Node.js 24.15.0 + locked dependency install: PASS.
+- Typecheck: PASS.
+- Lint: PASS.
+- Unit tests: FAIL — 1 failed, 145 passed (25 files / 146 tests). The only remaining failure is the full-stack Intelligence Workflow E2E at `src/test/intelligence_workflow_e2e.test.ts:97`, where the backend returned `run.status=FAIL` instead of the expected `PASS`.
+- Production build: PASS (Vite production build completed in 3.24s). Build warnings remain for a >500 kB JS chunk and an ineffective dynamic import; no build error occurred.
+
+The production build now runs even when unit tests fail. A diagnostic-only assertion message was added to expose the verification/cycle/source-attribution payload on the next E2E failure. No backend runtime or approval policy changes were made.
