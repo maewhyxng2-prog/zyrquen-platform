@@ -186,3 +186,8 @@ Commit under test: `e2c8141d9c0ec128dda5e60d9997cd694f0f2d5d`.
 - Diagnostic confirms the same backend evidence-integrity blocker: 12/13 items verified; mismatch `Multi-Step Plan & Root Cause Analysis`; VERIFY stage `FAIL`; blocker `evidence_integrity: FAIL`.
 
 The UI approval recovery work is therefore typechecked, linted, unit-tested, and build-verified; the overall CI remains red only because the backend E2E requires a verified evidence hash that the backend currently does not produce consistently.
+
+
+## Branch scope audit against main
+
+At the current audit, the feature branch is 73 commits ahead of `main` and the compare view lists 34 changed files. In addition to the UI/test/CI/evidence files touched in this UI-only work stream, the branch already contains pre-existing differences outside the current UI-only authorization, including `python_core/intelligence_workflow.py`, `python_core/tool_center/*`, `server.ts`, `python_core/db_bridge.py`, `src/types.ts`, package manifests, and other workflows/examples. These differences were not introduced or modified by the current UI-only changes. Because the branch as a whole is not a UI-only diff, it must not be merged or deployed under the current scope. No PR, merge, or deployment was created.
