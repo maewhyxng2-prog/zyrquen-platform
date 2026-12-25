@@ -1,0 +1,47 @@
+name: Calculator Demo Tests
+
+on:
+  push:
+    branches:
+      - feat/chat-first-terminal-agent-ui-20261225
+    paths:
+      - "examples/zyrquen_calculator_demo/**"
+      - ".github/workflows/calculator-demo.yml"
+  pull_request:
+    paths:
+      - "examples/zyrquen_calculator_demo/**"
+      - ".github/workflows/calculator-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calculator-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        working-directory: examples/zyrquen_calculator_demo
+        run: python -m unittest -v
+      - name: Verify SHA-256 manifest
+        working-directory: examples/zyrquen_calculator_demo
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          manifest = json.loads(Path("MANIFEST.json").read_text())
+          for name, expected in manifest["files"].items():
+              data = Path(name).read_bytes()
+              actual = hashlib.sha256(data).hexdigest()
+              if len(data) != expected["size_bytes"] or actual != expected["sha256"]:
+                  raise SystemExit(f"FAIL: {name}: size/hash mismatch")
+              print(f"PASS: {name} size={len(data)} sha256={actual}")
+          PY
