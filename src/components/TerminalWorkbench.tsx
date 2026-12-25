@@ -338,6 +338,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   function restoreFromHistory(entry: ToolExecutionEntry) {
     const matched = ACTIONS.find((item) => item.id === entry.actionId);
     if (matched) setAction(matched.id);
+    setPendingApply(null);
+    setConfirmBuild(false);
     if (typeof entry.requestInput.filename === 'string') {
       setFilename(entry.requestInput.filename);
     }
@@ -493,6 +495,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   }
 
   function clearOutput() {
+    setPendingApply(null);
     setActiveEntry(null);
     setError(null);
     setErrorStatus(null);
@@ -692,7 +695,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                       <button
                         key={ws}
                         type="button"
-                        onClick={() => setWorkspace(ws)}
+                        onClick={() => { setWorkspace(ws); setPendingApply(null); setConfirmBuild(false); }}
                         className="rounded-md px-2 py-1 font-mono text-[11px] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
                       >
                         {ws}
