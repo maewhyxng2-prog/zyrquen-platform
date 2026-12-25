@@ -16,6 +16,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ui-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: UI and command regression tests
+        run: npx vitest run src/test/chat_command.test.ts src/test/chat_first_ui.test.tsx src/test/terminal_workbench.test.tsx
+      - name: Production build
+        run: npm run build
+
   verify:
     runs-on: ubuntu-latest
     timeout-minutes: 20
