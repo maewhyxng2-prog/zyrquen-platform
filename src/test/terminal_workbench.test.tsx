@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TerminalWorkbench } from '../components/TerminalWorkbench';
+import { formatCommandReport, getApprovalDecision, isApprovalReply, isCommandIntent } from '../lib/chatCommand';
 import { ApiError, apiRequest } from '../lib/api';
 
 vi.mock('../lib/api', async (importOriginal) => {
@@ -448,5 +449,51 @@ describe('TerminalWorkbench', () => {
         delete (performance as unknown as { memory?: unknown }).memory;
       }
     }
+  });
+});
+
+
+describe('Chat command routing and approval language', () => {
+  it.each(['ตรวจสอบโค้ด', 'เช็กสถานะโปรเจกต์', 'แก้บั๊กในไฟล์', 'รันทดสอบ', 'build', 'lint', 'typecheck'])(
+    'routes engineering intent through Tool Center: %s',
+    (message) => expect(isCommandIntent(message)).toBe(true),
+  );
+
+  it.each(['สวัสดี', 'ช่วยอธิบายแนวคิดนี้', 'ขอบคุณครับ'])(
+    'keeps ordinary conversation out of engineering command routing: %s',
+    (message) => expect(isCommandIntent(message)).toBe(false),
+  );
+
+  it.each([
+    ['อนุมัติ', 'approve'],
+    ['อนุมัติ!', 'approve'],
+    ['approve', 'approve'],
+    ['ยืนยัน', 'approve'],
+    ['ปฏิเสธ', 'reject'],
+    ['reject', 'reject'],
+    ['deny', 'reject'],
+  ] as const)('recognizes explicit approval reply %s', (message, expected) => {
+    expect(getApprovalDecision(message)).toBe(expected);
+    expect(isApprovalReply(message)).toBe(true);
+  });
+
+  it.each(['อนุมัติทั้งหมด', 'ไม่ต้องอนุมัติ', 'ช่วยอนุมัติคำขอ'])(
+    'does not treat embedded approval wording as a decision: %s',
+    (message) => {
+      expect(getApprovalDecision(message)).toBeNull();
+      expect(isApprovalReply(message)).toBe(false);
+    },
+  );
+
+  it('reports executed steps separately from pending approvals', () => {
+    const report = formatCommandReport({
+      ok: true,
+      status: 'COMPLETED',
+      plan: { pending_approval: [{ capability_id: 'development.code_patch_apply', invocation_id: 'inv-1' }] },
+      execution: { steps: [{ capability_id: 'development.symbol_search', status: 'COMPLETED' }] },
+    }, true);
+    expect(report).toContain('development.symbol_search: COMPLETED');
+    expect(report).toContain('development.code_patch_apply (Invocation: inv-1)');
+    expect(report).toContain('Admin สามารถพิมพ์');
   });
 });
