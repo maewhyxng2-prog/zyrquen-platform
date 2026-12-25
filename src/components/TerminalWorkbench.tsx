@@ -674,7 +674,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                   <input
                     id="terminal-workspace"
                     value={workspace}
-                    onChange={(event) => setWorkspace(event.target.value)}
+                    onChange={(event) => { setWorkspace(event.target.value); setPendingApply(null); setConfirmBuild(false); }}
                     onKeyDown={(event) => {
                       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                         event.preventDefault();
