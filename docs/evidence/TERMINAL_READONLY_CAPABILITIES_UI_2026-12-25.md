@@ -174,3 +174,15 @@ Commit under test: `47edfc61e0fb228c3dfc349204806824c8f02b61`.
 - Production build: PASS.
 
 No backend handler, approval policy, role policy, or API contract was changed.
+
+
+## CI run 51762247011 — pending-approval persistence verification
+
+Commit under test: `e2c8141d9c0ec128dda5e60d9997cd694f0f2d5d`.
+- Typecheck: PASS.
+- Lint: PASS.
+- Unit tests: FAIL — 1 failed, 148 passed (25 files / 149 tests). The added conversation-scoped approval storage tests passed. The only failure remains the existing backend E2E assertion.
+- Production build: PASS.
+- Diagnostic confirms the same backend evidence-integrity blocker: 12/13 items verified; mismatch `Multi-Step Plan & Root Cause Analysis`; VERIFY stage `FAIL`; blocker `evidence_integrity: FAIL`.
+
+The UI approval recovery work is therefore typechecked, linted, unit-tested, and build-verified; the overall CI remains red only because the backend E2E requires a verified evidence hash that the backend currently does not produce consistently.
