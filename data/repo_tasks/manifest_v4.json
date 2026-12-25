@@ -1,0 +1,17 @@
+{
+ "rows": 507,
+ "repos": {
+  "flask": 130,
+  "click": 245,
+  "requests": 132
+ },
+ "bug_families": {
+  "compare": 86,
+  "return": 193,
+  "operator": 27,
+  "constant": 38,
+  "logic": 90,
+  "offby": 73
+ },
+ "sha256": "09bcab20ea86df3e1f5f6f1a0f5eb08f32f2f3e0fa01ae71eb26128e523da47f"
+}
