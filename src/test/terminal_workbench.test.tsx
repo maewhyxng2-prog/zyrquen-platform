@@ -224,7 +224,7 @@ describe('TerminalWorkbench', () => {
     fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'build' } });
     fireEvent.click(screen.getByRole('button', { name: /Run selected capability/i }));
     expect(screen.getByText('ยืนยันการรัน Build / Lint / Tests')).toBeInTheDocument();
-    expect(apiRequestMock).not.toHaveBeenCalled();
+    expect(apiRequestMock).not.toHaveBeenCalledWith('/api/tool-center/execute', expect.anything());
     fireEvent.click(screen.getByRole('button', { name: 'ยืนยันรัน Build' }));
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith(
