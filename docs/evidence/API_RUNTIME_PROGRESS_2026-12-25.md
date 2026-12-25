@@ -51,3 +51,19 @@ The health response reported 2 CPUs, approximately 12.98 GB total memory, approx
 - Express server startup and health endpoint are still unverified.
 - Authenticated `POST /api/tool-center/execute` is still unverified.
 - `data.calc_ast` expression `2 + 3 * 4` has not yet been executed through HTTP; expected result remains `14`.
+
+
+## Express HTTP health endpoint — VERIFIED
+
+Colab runtime probe:
+- Express server PID: `11239`; server remained running after probe.
+- Listener: `http://0.0.0.0:3000`.
+- Request: `GET http://127.0.0.1:3000/api/health`.
+- HTTP status: `200`.
+- Response: `ok: true`, `nativeCore: "ready"`, `nativeTrainingReady: true`.
+- Python runtime reported by API: `3.13.18`.
+- Runtime data directory: `/tmp/zyrquen_api_probe_wvz59l2i`, outside the repository.
+- Server log confirmed startup: `ZYRQUEN server listening on http://0.0.0.0:3000`.
+- Probe timestamp: `2026-12-25T08:28:58.168Z`.
+
+This verifies Express-to-Python health over HTTP in the isolated Colab runtime. It does not verify authenticated Tool Center execution, `data.calc_ast`, or the expected result `14`. No authentication or approval controls were bypassed; no merge or deployment was performed.
