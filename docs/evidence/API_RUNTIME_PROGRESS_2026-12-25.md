@@ -33,3 +33,21 @@ Branch: `feat/chat-first-terminal-agent-ui-20261225`
 ## Next step
 
 Run the isolated Python Worker handshake/health probe, then inspect server startup and exercise the API only through its existing authentication and approval controls.
+
+## Persistent Python Worker handshake — VERIFIED
+
+Colab probe result:
+- Worker process exit code: `0`.
+- NDJSON startup frame: `{"ready": true}`.
+- Health request ID: `health-probe-001`; response `ok: true`.
+- Python runtime reported: `3.13.18` on Linux.
+- Isolated SQLite database file was created at the temporary runtime data directory.
+- Probe assertion result: `WORKER_HEALTH_PROBE: PASS`.
+
+The health response reported 2 CPUs, approximately 12.98 GB total memory, approximately 11.01 GB available memory, and approximately 105.59 GB free disk space at probe time. These are environment observations, not API performance guarantees.
+
+## Remaining validation
+
+- Express server startup and health endpoint are still unverified.
+- Authenticated `POST /api/tool-center/execute` is still unverified.
+- `data.calc_ast` expression `2 + 3 * 4` has not yet been executed through HTTP; expected result remains `14`.
