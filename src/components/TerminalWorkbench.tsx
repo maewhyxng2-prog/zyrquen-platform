@@ -22,7 +22,7 @@ import {
   type ToolExecutionEntry,
 } from './TerminalOutputViewer';
 
-type TerminalAction = 'git' | 'analyze' | 'symbol_search' | 'dependencies' | 'tests' | 'config' | 'diff' | 'files' | 'read' | 'write' | 'build';
+type TerminalAction = 'git' | 'analyze' | 'symbol_search' | 'contract' | 'dependencies' | 'dependency_compatibility' | 'tests' | 'config' | 'diff' | 'migration' | 'diagnosis' | 'a11y' | 'files' | 'read' | 'write' | 'build';
 
 type HistoryTab = 'session' | 'server';
 
@@ -96,12 +96,18 @@ const ACTIONS: Array<{
     risk: 'READ ONLY',
   },
   {
+    id: 'contract', label: 'Validate code contract', shortLabel: 'Contract', description: 'ตรวจรูปแบบ Code Task หรือ Output ตาม Contract โดยไม่รันโค้ด', capability: 'development.contract_validate', risk: 'READ ONLY',
+  },
+  {
     id: 'dependencies',
     label: 'Dependency inventory',
     shortLabel: 'Deps',
     description: 'อ่านไฟล์ประกาศ Dependencies โดยไม่ติดตั้งแพ็กเกจ',
     capability: 'development.dependency_inventory',
     risk: 'READ ONLY',
+  },
+  {
+    id: 'dependency_compatibility', label: 'Dependency compatibility', shortLabel: 'Compat', description: 'ตรวจข้อขัดแย้งและความเข้ากันได้ของเวอร์ชันแพ็กเกจ', capability: 'development.dependency_compatibility', risk: 'READ ONLY',
   },
   {
     id: 'tests',
@@ -118,6 +124,15 @@ const ACTIONS: Array<{
     description: 'ตรวจไฟล์ตั้งค่า Build, Test และ Quality แบบอ่านอย่างเดียว',
     capability: 'development.config_audit',
     risk: 'READ ONLY',
+  },
+  {
+    id: 'migration', label: 'Analyze migrations', shortLabel: 'Migrate', description: 'ตรวจสาย Database Migration แบบอ่านอย่างเดียว', capability: 'development.migration_analyzer', risk: 'READ ONLY',
+  },
+  {
+    id: 'diagnosis', label: 'Diagnose error', shortLabel: 'Diagnose', description: 'วิเคราะห์ Error/Traceback เพื่อหาสาเหตุและแนวทางแก้', capability: 'development.error_diagnosis', risk: 'READ ONLY',
+  },
+  {
+    id: 'a11y', label: 'Frontend accessibility audit', shortLabel: 'A11y', description: 'ตรวจ Accessibility ของ Frontend แบบ Static', capability: 'development.frontend_a11y_audit', risk: 'READ ONLY',
   },
   {
     id: 'diff',
@@ -167,14 +182,19 @@ function buildPayloadInput(
   filename: string,
   content: string,
   query: string,
-  targetPath: string
+  targetPath: string,
+  contractPayload: string,
+  diagnosticText: string
 ): Record<string, unknown> {
   if (action === 'git') return { limit: 8 };
   if (action === 'analyze') return { repository: 'current_project', task: 'inspect_architecture' };
   if (action === 'symbol_search') return { query: query.trim(), target_path: targetPath.trim() || '.' };
-  if (action === 'dependencies' || action === 'tests' || action === 'config' || action === 'diff') {
+  if (action === 'contract') return { kind: 'task', payload: JSON.parse(contractPayload) as Record<string, unknown> };
+  if (action === 'diagnosis') return { stderr: diagnosticText.trim() };
+  if (action === 'dependencies' || action === 'dependency_compatibility' || action === 'tests' || action === 'config' || action === 'diff' || action === 'a11y') {
     return { target_path: targetPath.trim() || '.' };
   }
+  if (action === 'migration') return { migrations_path: targetPath.trim() || 'apps/api/migrations/versions' };
   if (action === 'files') return { action: 'list' };
   if (action === 'read') return { action: 'read', filename: filename.trim() };
   if (action === 'write') return { action: 'write', filename: filename.trim(), content };
@@ -189,6 +209,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   const [content, setContent] = useState('');
   const [query, setQuery] = useState('');
   const [targetPath, setTargetPath] = useState('.');
+  const [contractPayload, setContractPayload] = useState('{\n  "task_id": "task-1",\n  "objective": "Validate input strictly",\n  "language": "python",\n  "requirements": ["Validate input strictly"]\n}');
+  const [diagnosticText, setDiagnosticText] = useState('');
   const [running, setRunning] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ToolExecutionEntry | null>(null);
@@ -324,12 +346,20 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       return;
     }
 
+    if (action === 'contract') {
+      try { JSON.parse(contractPayload); } catch {
+        setError('Code Contract payload ต้องเป็น JSON ที่ถูกต้อง'); setErrorStatus(null); return;
+      }
+    }
+    if (action === 'diagnosis' && !diagnosticText.trim()) {
+      setError('กรุณาวาง Error หรือ Traceback ก่อนดำเนินการ'); setErrorStatus(null); return;
+    }
     if (action === 'symbol_search' && !query.trim()) {
       setError('กรุณาระบุคำค้นหาก่อนดำเนินการ');
       setErrorStatus(null);
       return;
     }
-    const requestInput = buildPayloadInput(action, workspace, filename, content, query, targetPath);
+    const requestInput = buildPayloadInput(action, workspace, filename, content, query, targetPath, contractPayload, diagnosticText);
     const startedPerf = performance.now();
     startTimeRef.current = startedPerf;
     const atLabel = new Date().toLocaleTimeString();
@@ -415,7 +445,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
 
   const contentLineCount = content ? content.split('\n').length : 0;
   const contentByteCount = content ? content.length : 0;
-  const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'symbol_search' && !query.trim()) || (action === 'write' && confirmWrite);
+  const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'symbol_search' && !query.trim()) || (action === 'diagnosis' && !diagnosticText.trim()) || (action === 'contract' && !contractPayload.trim()) || (action === 'write' && confirmWrite);
 
   return (
     <section
@@ -532,8 +562,14 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             </div>
 
             {/* Conditional Action Parameters */}
-            {(action === 'symbol_search' || action === 'dependencies' || action === 'tests' || action === 'config' || action === 'diff') && (
+            {(action === 'symbol_search' || action === 'contract' || action === 'diagnosis' || action === 'dependencies' || action === 'dependency_compatibility' || action === 'tests' || action === 'config' || action === 'diff' || action === 'migration' || action === 'a11y') && (
               <div className="mt-4 space-y-3">
+                {action === 'contract' && (
+                  <div><label htmlFor="terminal-contract-payload" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Code Task JSON</label><textarea id="terminal-contract-payload" value={contractPayload} onChange={(event) => setContractPayload(event.target.value)} rows={6} className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs leading-5 text-[var(--color-text)]" /></div>
+                )}
+                {action === 'diagnosis' && (
+                  <div><label htmlFor="terminal-diagnostic-text" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Error / Traceback</label><textarea id="terminal-diagnostic-text" value={diagnosticText} onChange={(event) => setDiagnosticText(event.target.value)} rows={5} className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs leading-5 text-[var(--color-text)]" placeholder="วาง stderr หรือ traceback ที่ต้องการวิเคราะห์" /></div>
+                )}
                 {action === 'symbol_search' && (
                   <div>
                     <label htmlFor="terminal-query" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">คำค้นหา</label>
@@ -551,7 +587,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                   </div>
                 )}
                 <div>
-                  <label htmlFor="terminal-target-path" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Repository path</label>
+                  <label htmlFor="terminal-target-path" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">{action === 'migration' ? 'Migrations path' : 'Repository path'}</label>
                   <input
                     id="terminal-target-path"
                     value={targetPath}
