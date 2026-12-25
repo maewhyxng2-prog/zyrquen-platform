@@ -475,7 +475,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     });
 
     // Live EngineeringExecutionCard surfaces contextually ONLY after real command runs
-    expect(await screen.findByLabelText('Autonomous Engineering Execution Status')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Execution Details')).toBeInTheDocument();
     expect(screen.getByText('PASS')).toBeInTheDocument();
 
     // Contextual /monitor command reveals Monitoring surface on demand, then closes cleanly back to minimal view
