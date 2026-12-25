@@ -1,0 +1,32 @@
+{
+ "train": {
+  "rows": 403,
+  "groups": 173,
+  "repos": {
+   "flask": 102,
+   "requests": 102,
+   "click": 199
+  },
+  "sha256": "a6f0afc16dbb9e7974613363aa201ffeece076bf072dee4861d860ce1c624882"
+ },
+ "val": {
+  "rows": 50,
+  "groups": 27,
+  "repos": {
+   "flask": 15,
+   "click": 20,
+   "requests": 15
+  },
+  "sha256": "4851c61c7c47bcb4310d12ce83d738615fe2a89fe4fad2a45551478d2c3598e7"
+ },
+ "unseen": {
+  "rows": 54,
+  "groups": 28,
+  "repos": {
+   "flask": 13,
+   "click": 26,
+   "requests": 15
+  },
+  "sha256": "bd2f3bf22338fad8392a19df0c678c78d94ca4741247f15810a5a26d3ab63e8a"
+ }
+}
