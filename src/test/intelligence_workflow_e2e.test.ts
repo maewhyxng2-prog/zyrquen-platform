@@ -94,7 +94,7 @@ describe('Full-Stack HTTP E2E: ZYRQUEN Ω∞ Native Intelligence Workflow', () =
     expect(inspectRes.status).toBe(201);
     const inspectJson = (await inspectRes.json()) as { ok: boolean; run: IntelligenceWorkflowRun };
     expect(inspectJson.ok).toBe(true);
-    expect(inspectJson.run.status).toBe('PASS');
+    expect(inspectJson.run.status, JSON.stringify({ verification: inspectJson.run.verification, cycle: inspectJson.run.cycle, source_attribution: inspectJson.run.source_attribution }, null, 2)).toBe('PASS');
     expect(inspectJson.run.cycle.map((s) => s.stage)).toEqual(['UNDERSTAND', 'REASON', 'ACT', 'VERIFY', 'LEARN']);
     expect(inspectJson.run.source_attribution.native_model.source_name).toBe('ZYRQUEN Native Model');
     expect(inspectJson.run.source_attribution.native_model.is_primary).toBe(true);
