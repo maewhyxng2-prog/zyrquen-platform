@@ -36,4 +36,5 @@ jobs:
       - name: Unit tests
         run: npm test
       - name: Production build
+        if: always()
         run: npm run build
