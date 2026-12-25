@@ -193,6 +193,21 @@ describe('TerminalWorkbench', () => {
     );
   });
 
+  it('does not report Sandbox Apply as successful without backend mutation confirmation', async () => {
+    apiRequestMock
+      .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { dry_run: true, applied: false, changed_files: ['example.py'], diffs: { 'example.py': '--- before\\n+++ after' }, syntax_verified: true } })
+      .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { dry_run: false, applied: false, changed_files: [] } });
+    render(<TerminalWorkbench token="session-token" />);
+    fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'patch' } });
+    fireEvent.change(screen.getByLabelText('Sandbox workspace'), { target: { value: 'safe-demo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Preview changes (Dry-run)' }));
+    expect(await screen.findByText('Preview ผ่าน — ยังไม่มีไฟล์ถูกเปลี่ยน')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ยืนยัน Apply ลง Sandbox' }));
+    expect(await screen.findByText(/Backend did not confirm that the requested Sandbox changes were applied/)).toBeInTheDocument();
+    expect(screen.getAllByText('APPLY_UNVERIFIED').length).toBeGreaterThan(0);
+  });
+
   it('does not offer Apply when a scaffold response does not confirm dry_run', async () => {
     apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { files: ['new_module.py'], created: false } });
     render(<TerminalWorkbench token="session-token" />);
