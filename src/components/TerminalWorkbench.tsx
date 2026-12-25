@@ -415,7 +415,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
 
   const contentLineCount = content ? content.split('\n').length : 0;
   const contentByteCount = content ? content.length : 0;
-  const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'write' && confirmWrite);
+  const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'symbol_search' && !query.trim()) || (action === 'write' && confirmWrite);
 
   return (
     <section
