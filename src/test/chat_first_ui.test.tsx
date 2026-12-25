@@ -361,7 +361,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     );
 
     expect(screen.getAllByText('ZYRQUEN Ω∞').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Ready').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('พร้อมทำงาน').length).toBeGreaterThanOrEqual(1);
 
     // Mobile omits persistent bottom tab bar so Command Input is never obstructed
     expect(screen.queryByRole('navigation', { name: 'เมนูหลักบนมือถือ' })).toBeNull();
@@ -372,7 +372,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
     const drawerDialog = screen.getByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' });
     expect(drawerDialog).toBeInTheDocument();
 
-    fireEvent.click(within(drawerDialog).getByRole('button', { name: 'Models' }));
+    fireEvent.click(within(drawerDialog).getByRole('button', { name: 'โมเดล' }));
     expect(onNavigate).toHaveBeenCalledWith('models');
     expect(screen.queryByRole('dialog', { name: 'เมนูนำทาง ZYRQUEN' })).toBeNull();
 
@@ -399,7 +399,7 @@ describe('ZYRQUEN Ω∞ Chat-First Minimal UI & Real Engineering Execution', () 
         <div>Chat Canvas</div>
       </AppShell>
     );
-    expect(screen.getAllByText('Offline').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('ผิดพลาด').length).toBeGreaterThanOrEqual(1);
   });
 
   it('HomeView renders minimal Zero-Clutter opening workspace and reveals engineering/monitoring panels contextually', async () => {

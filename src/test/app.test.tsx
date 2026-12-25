@@ -427,11 +427,11 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(screen.getAllByText('สมาชิกทดสอบ').length).toBeGreaterThan(0);
 
     // Model Variant selection lives in Account -> System/Account
-    fireEvent.click(screen.getAllByRole('button', { name: 'Account' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'บัญชี' })[0]);
     const variantSelect = await screen.findByLabelText('เลือกรุ่นโมเดล (Model Variant)');
     fireEvent.change(variantSelect, { target: { value: 'zyrquen-ast-pro' } });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Home' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'หน้าหลัก' })[0]);
     const homeGoalInput = await screen.findByLabelText('ช่องป้อนคำสั่งหลัก');
     fireEvent.change(homeGoalInput, { target: { value: 'คำนวณ (2^12 - 96) / 16' } });
     fireEvent.click(screen.getByRole('button', { name: 'ส่งคำสั่งงาน' }));
@@ -494,7 +494,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent(window, new PopStateEvent('popstate'));
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Account' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'บัญชี' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'ออกจากระบบ' }));
     await waitFor(() => {
       expect(screen.getAllByRole('button', { name: 'เข้าสู่ระบบ' }).length).toBeGreaterThan(0);
@@ -640,7 +640,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
 
     // Workspace hides desktop sidebar by default; open on-demand navigation drawer to reach Account
     fireEvent.click(screen.getByRole('button', { name: 'เปิดเมนูนำทาง' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Account' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'บัญชี' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'เปิดหน้าความจำและเวิร์กโฟลว์' }));
     expect(await screen.findByText('ความจำและระบบเวิร์กโฟลว์ภายใน')).toBeInTheDocument();
 
@@ -2833,19 +2833,19 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
 
     // 1. Overview (Home) displays clean ZYRQUEN Ω∞ brand & exact 5-section primary sidebar
     expect(await screen.findByRole('heading', { name: 'ZYRQUEN Ω∞' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Home' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'My Tasks' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Workspace' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Agent' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: 'Account' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'หน้าหลัก' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'งานของฉัน' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'พื้นที่ทำงาน' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'เอเจนต์' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'บัญชี' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'เครื่องมือเพิ่มเติม' })).not.toBeInTheDocument();
 
     // Sidebar starts expanded by default
     expect(screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' })).toBeInTheDocument();
 
     // 2. Agent -> Research -> Projects sub-tab (preserved functionality inside unified ResearchHubView)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Agent' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Research' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'เอเจนต์' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'งานวิจัย' }));
     expect(
       await screen.findByText('โปรเจกต์วิเคราะห์ระบบ', {}, { timeout: 4000 })
     ).toBeInTheDocument();
@@ -2856,7 +2856,7 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     expect(await screen.findByLabelText('ช่องพิมพ์คำสั่งงาน')).toBeInTheDocument();
 
     // 3. Agent -> Research -> Tasks & Activity sub-tab
-    fireEvent.click(await screen.findByRole('button', { name: 'Research' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'งานวิจัย' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Tasks & Activity' }));
     expect((await screen.findAllByText('วิเคราะห์โครงสร้างโมดูลระบบ')).length).toBeGreaterThan(0);
 
@@ -3087,11 +3087,11 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
 
     const coreNav = screen.getByRole('navigation', { name: 'เมนูหลัก' });
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.textContent?.trim())).toEqual([
-      'Home',
-      'My Tasks',
-      'Workspace',
-      'Agent',
-      'Account',
+      'หน้าหลัก',
+      'งานของฉัน',
+      'พื้นที่ทำงาน',
+      'เอเจนต์',
+      'บัญชี',
     ]);
 
     const collapseBtn = screen.getByRole('button', { name: 'ย่อแถบด้านข้าง' });
@@ -3099,11 +3099,11 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     fireEvent.click(collapseBtn);
     expect(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' })).toHaveAttribute('aria-expanded', 'false');
     expect(Array.from(coreNav.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Home',
-      'My Tasks',
-      'Workspace',
-      'Agent',
-      'Account',
+      'หน้าหลัก',
+      'งานของฉัน',
+      'พื้นที่ทำงาน',
+      'เอเจนต์',
+      'บัญชี',
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'ขยายแถบด้านข้าง' }));
@@ -3112,14 +3112,14 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     // Mobile Bottom Navigation renders exact 5 sections
     const mobileBottomNav = screen.getByRole('navigation', { name: 'แถบนำทางมือถือ' });
     expect(Array.from(mobileBottomNav.querySelectorAll('button')).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Home',
-      'My Tasks',
-      'Workspace',
-      'Agent',
-      'Account',
+      'หน้าหลัก',
+      'งานของฉัน',
+      'พื้นที่ทำงาน',
+      'เอเจนต์',
+      'บัญชี',
     ]);
 
-    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify 5 primary + 4 secondary tools, body scroll lock & Escape close
+    // Mobile Navigation Drawer: open via เปิดเมนูนำทาง, verify 5 primary + secondary tools, body scroll lock & Escape close
     const menuBtn = screen.getByRole('button', { name: 'เปิดเมนูนำทาง' });
     fireEvent.click(menuBtn);
 
@@ -3129,17 +3129,19 @@ describe('ZYRQUEN ประสบการณ์แอปพลิเคชั�
     const drawerCore = screen.getByRole('navigation', { name: 'เมนูหลักมือถือ' });
     const drawerButtons = Array.from(drawerCore.querySelectorAll('button'));
     expect(drawerButtons.slice(0, 5).map((b) => b.textContent?.trim())).toEqual([
-      'Home',
-      'My Tasks',
-      'Workspace',
-      'Agent',
-      'Account',
+      'หน้าหลัก',
+      'งานของฉัน',
+      'พื้นที่ทำงาน',
+      'เอเจนต์',
+      'บัญชี',
     ]);
     expect(drawerButtons.slice(5).map((b) => b.getAttribute('aria-label'))).toEqual([
-      'Evidence',
-      'Models',
-      'Datasets',
-      'Training',
+      'หลักฐานและทดสอบ',
+      'RestoreProof',
+      'Google Drive',
+      'โมเดล',
+      'ชุดข้อมูล',
+      'การฝึกโมเดล',
     ]);
 
     fireEvent.click(drawerButtons[2]); // Workspace (terminal)

@@ -493,16 +493,18 @@ export function HomeView({
     gpuAvailable: gpuSnapshot.available,
     modelLabel: activeModelLabel,
     agentStatusLabel: engineeringBusy
-      ? 'Working'
+      ? 'กำลังทำงาน'
       : lifecycleStage === 'waiting_for_approval'
-        ? 'Waiting for approval'
+        ? 'รออนุมัติ'
         : lifecycleStage === 'completed'
-          ? 'Completed'
+          ? 'เสร็จสิ้น'
           : lifecycleStage === 'failed'
-            ? 'Failed'
+            ? 'ผิดพลาด'
             : lifecycleStage === 'working'
-              ? 'Working'
-              : 'Idle',
+              ? 'กำลังทำงาน'
+              : String(displayedRun?.status || '').toUpperCase() === 'BLOCKED'
+                ? 'ถูกบล็อก'
+                : 'ว่าง',
   };
 
   return (
@@ -523,7 +525,7 @@ export function HomeView({
               </h1>
             </div>
             <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-              {nativeReady ? 'Ready' : 'Offline'}
+              {nativeReady ? 'พร้อมทำงาน · IDLE' : 'ออฟไลน์ · ERROR'}
             </span>
           </div>
 

@@ -2,7 +2,7 @@ import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, ty
 import { WifiOff } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { AgentHubBar } from './components/AgentHubBar';
-import { AppShell } from './components/AppShell';
+import { AppShell, type WorkerStatus } from './components/AppShell';
 import { AuthGate } from './components/AuthGate';
 import { HomeView, type HomeEngineeringExecuteParams } from './components/HomeView';
 import { PersistentComposer } from './components/PersistentComposer';
@@ -105,6 +105,11 @@ const ArtifactsView = lazyWithRetry(() =>
 const GoogleDriveView = lazyWithRetry(() =>
   import('./components/GoogleDriveView').then((m) => ({ default: m.GoogleDriveView }))
 );
+const RestoreProofControlCenter = lazyWithRetry(() =>
+  import('./components/RestoreProofControlCenter').then((m) => ({
+    default: m.RestoreProofControlCenter,
+  }))
+);
 const ResearchHubView = lazyWithRetry(() =>
   import('./components/WorkbenchViews').then((m) => ({ default: m.ResearchHubView }))
 );
@@ -190,6 +195,7 @@ function readRouteFromUrl(): {
     view === 'approval' ||
     view === 'memory' ||
     view === 'drive' ||
+    view === 'restoreproof' ||
     view === 'settings'
       ? view
       : 'overview';
@@ -1331,52 +1337,81 @@ export default function App() {
     );
   }
 
+  const activeRunStatus = String(activeWorkflowRun?.status || '').toUpperCase();
+  const workerStatus: WorkerStatus = !isOnline || connectionError || homeError || !nativeReady
+    ? 'error'
+    : isCoreProcessing || activeRunStatus === 'RUNNING' || activeRunStatus === 'QUEUED'
+      ? 'running'
+      : activeRunStatus === 'BLOCKED' || activeRunStatus === 'PENDING_APPROVAL'
+        ? 'blocked'
+        : activeRunStatus === 'FAILED' || activeRunStatus === 'ERROR'
+          ? 'error'
+          : 'idle';
+
+  const workerStatusDetail = !isOnline
+    ? 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต'
+    : connectionError || homeError
+      ? connectionError || homeError || 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้'
+      : !nativeReady
+        ? 'แกนประมวลผล Python Native Worker ออฟไลน์'
+        : workerStatus === 'running'
+          ? 'กำลังประมวลผลคำสั่งหรืองานเบื้องหลัง'
+          : workerStatus === 'blocked'
+            ? activeRunStatus === 'PENDING_APPROVAL'
+              ? 'รอการอนุมัติจากผู้ใช้งาน'
+              : 'เวิร์กโฟลว์ถูกบล็อก กรุณาตรวจสอบรายละเอียด'
+            : workerStatus === 'error'
+              ? 'งานล่าสุดพบข้อผิดพลาด'
+              : 'ระบบเชื่อมต่อพร้อมรับคำสั่ง';
+
   const screenTitle =
     screen === 'overview'
-      ? 'Home'
+      ? 'หน้าหลัก'
       : screen === 'research'
-        ? 'Agent · Research'
+        ? 'เอเจนต์ · งานวิจัย'
         : screen === 'models'
-          ? 'Agent · Models'
+          ? 'เอเจนต์ · โมเดล'
           : screen === 'datasets'
-            ? 'Agent · Datasets'
+            ? 'เอเจนต์ · ชุดข้อมูล'
             : screen === 'training'
-              ? 'Agent · Training'
+              ? 'เอเจนต์ · การฝึกโมเดล'
               : screen === 'evaluation'
-                ? 'Agent · Evaluation'
+                ? 'เอเจนต์ · ประเมินผล'
                 : screen === 'projects'
-                  ? 'Workspace · Projects'
+                  ? 'พื้นที่ทำงาน · โปรเจกต์'
                   : screen === 'tasks' || screen === 'activity'
-                    ? 'My Tasks'
+                    ? 'งานของฉัน'
                     : screen === 'create'
-                      ? 'Workspace · Create'
+                      ? 'พื้นที่ทำงาน · สร้างงาน'
                       : screen === 'analysis'
-                        ? 'Workspace · Analysis'
+                        ? 'พื้นที่ทำงาน · วิเคราะห์'
                         : screen === 'artifacts'
-                          ? 'Workspace · Artifacts'
+                          ? 'พื้นที่ทำงาน · คลังผลงาน'
                           : screen === 'workspace'
-                            ? 'Agent · Chat'
+                            ? 'เอเจนต์ · แชต'
                             : screen === 'terminal'
-                              ? 'Workspace · Files & Tools'
+                              ? 'พื้นที่ทำงาน · ไฟล์และเครื่องมือ'
                               : screen === 'inspect'
-                                ? 'Workspace · Inspect'
+                                ? 'พื้นที่ทำงาน · ตรวจสอบโค้ด'
                                 : screen === 'diff'
-                                  ? 'Workspace · Diff'
+                                  ? 'พื้นที่ทำงาน · เปรียบเทียบ (Diff)'
                                   : screen === 'test'
-                                    ? 'Workspace · Tests'
+                                    ? 'พื้นที่ทำงาน · ทดสอบ'
                                     : screen === 'evidence'
-                                      ? 'Workspace · Evidence'
+                                      ? 'พื้นที่ทำงาน · หลักฐาน'
                                       : screen === 'approval'
-                                        ? 'Agent · Approvals'
+                                        ? 'เอเจนต์ · การอนุมัติ'
                                         : screen === 'memory'
-                                          ? 'Agent · Memory'
-                                          : screen === 'drive'
-                                            ? 'Workspace · Drive'
-                                            : settingsTab === 'developer'
-                                              ? 'Account · Developer'
-                                              : settingsTab === 'admin'
-                                                ? 'Account · Admin'
-                                                : 'Account';
+                                          ? 'เอเจนต์ · ความจำ'
+                                          : screen === 'restoreproof'
+                                            ? 'พื้นที่ทำงาน · RestoreProof'
+                                            : screen === 'drive'
+                                              ? 'พื้นที่ทำงาน · Google Drive'
+                                              : settingsTab === 'developer'
+                                                ? 'บัญชี · นักพัฒนา'
+                                                : settingsTab === 'admin'
+                                                  ? 'บัญชี · ผู้ดูแลระบบ'
+                                                  : 'บัญชี';
 
   const showGlobalComposer =
     screen === 'tasks' ||
@@ -1397,8 +1432,11 @@ export default function App() {
       screenTitle={screenTitle}
       user={user}
       nativeReady={nativeReady}
+      workerStatus={workerStatus}
+      workerStatusDetail={workerStatusDetail}
       showBackOnMobile={
         screen === 'memory' ||
+        screen === 'restoreproof' ||
         (screen === 'settings' && settingsTab !== 'account')
       }
       hideBottomBarOnMobile={false}
@@ -1765,6 +1803,10 @@ export default function App() {
                 selectedRunId={selectedRunId}
                 onNavigate={(next) => pushRoute(next, null, settingsTab)}
               />
+            )}
+
+            {screen === 'restoreproof' && (
+              <RestoreProofControlCenter token={token} user={user} />
             )}
 
             {screen === 'drive' && (
