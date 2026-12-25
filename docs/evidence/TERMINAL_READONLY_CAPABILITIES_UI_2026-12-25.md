@@ -207,7 +207,7 @@ Added an opt-in interval control to the Evidence Center UI:
 - Each refresh reads the existing Intelligence Workflow overview, Developer Dataset Registry, and Tool Registry endpoints.
 - For the first 20 datasets returned by the live registry, it also calls the existing dataset verification endpoint to refresh the server-reported content/manifest SHA-256 and disk-verification result. If more than 20 datasets exist, the UI reports that the verification pass was capped rather than implying every dataset was checked.
 - Polling pauses while the browser document is hidden, stops when the Evidence Center unmounts or the interval is set to Off, and prevents overlapping refresh cycles.
-- A manual Refresh now action remains available. Partial/all-source errors are surfaced without replacing prior evidence with fabricated PASS values.
+- A manual Refresh now action remains available. Partial/all-source errors are surfaced; a dataset whose verification request fails or is outside the per-cycle cap is explicitly marked `verified: false` / UNVERIFIED rather than retaining a stale PASS.
 - This is read-only polling; it does not launch a workflow, change evidence files, claim a verification outcome, or modify backend/API/security behavior. The backend remains the authority for verification results.
 
 Regression coverage added in `src/test/repository_repair_evidence_polling.test.tsx` and included in the isolated `ui-scope` CI test command. Tests are authored; execution status remains **PENDING CI** until the workflow reports completion.
