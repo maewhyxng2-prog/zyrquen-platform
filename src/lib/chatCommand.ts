@@ -55,3 +55,55 @@ export function formatCommandReport(result: ChatCommandResult, canApprove = fals
   }
   return lines.join('\n');
 }
+
+
+export interface PendingApprovalStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function pendingApprovalStorageKey(conversationId: string): string {
+  return `zyrquen:pending-tool-center-approvals:${conversationId}`;
+}
+
+export function readPendingToolCenterApprovals(
+  storage: PendingApprovalStorage | null | undefined,
+  conversationId: string | null | undefined,
+): PendingToolCenterApproval[] {
+  if (!storage || !conversationId) return [];
+  try {
+    const raw = storage.getItem(pendingApprovalStorageKey(conversationId));
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((item): PendingToolCenterApproval[] => {
+      if (!item || typeof item !== 'object') return [];
+      const value = item as Record<string, unknown>;
+      if (typeof value.invocation_id !== 'string' || !value.invocation_id.trim()) return [];
+      if (typeof value.capability_id !== 'string' || !value.capability_id.trim()) return [];
+      return [{
+        invocation_id: value.invocation_id,
+        capability_id: value.capability_id,
+        ...(typeof value.name === 'string' ? { name: value.name } : {}),
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
+export function writePendingToolCenterApprovals(
+  storage: PendingApprovalStorage | null | undefined,
+  conversationId: string | null | undefined,
+  pending: PendingToolCenterApproval[],
+): void {
+  if (!storage || !conversationId) return;
+  try {
+    const key = pendingApprovalStorageKey(conversationId);
+    if (pending.length === 0) storage.removeItem(key);
+    else storage.setItem(key, JSON.stringify(pending));
+  } catch {
+    // Storage is best-effort; backend authorization remains authoritative.
+  }
+}
