@@ -422,9 +422,19 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       });
       const durationMs = Math.max(0, performance.now() - startedPerf);
       const roundedMs = Math.round(durationMs);
-      const status = String(response?.status || (response?.ok ? 'COMPLETED' : 'UNKNOWN'));
+      const appliedOutput = response?.output && typeof response.output === 'object'
+        ? response.output as Record<string, unknown>
+        : {};
+      const applyConfirmed = action === 'scaffold'
+        ? appliedOutput.created === true
+        : appliedOutput.applied === true;
+      const applyUnverified = mode === 'apply' && Boolean(response?.ok) && !applyConfirmed;
+      const applyVerificationMessage = 'Backend did not confirm that the requested Sandbox changes were applied. Check the workspace before retrying.';
+      const status = applyUnverified
+        ? 'APPLY_UNVERIFIED'
+        : String(response?.status || (response?.ok ? 'COMPLETED' : 'UNKNOWN'));
       setLastDurationMs(durationMs);
-      setLastOutcome(response?.ok ? 'ok' : 'failed');
+      setLastOutcome(response?.ok && !applyUnverified ? 'ok' : 'failed');
       setElapsedMs(durationMs);
       const entry: ToolExecutionEntry = {
         id: response?.invocation_id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -434,15 +444,16 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
         risk: selected.risk,
         requestInput,
         status,
-        ok: Boolean(response?.ok),
+        ok: Boolean(response?.ok) && !applyUnverified,
         durationMs: roundedMs,
         backendLatencyMs: typeof response?.latency_ms === 'number' ? response.latency_ms : null,
         at: atLabel,
         result: response,
-        error: null,
+        error: applyUnverified ? applyVerificationMessage : null,
       };
       setActiveEntry(entry);
       setHistory((items) => [entry, ...items].slice(0, 12));
+      if (applyUnverified) setError(applyVerificationMessage);
       setConfirmWrite(false);
       if (mode === 'preview' && response?.ok && response?.output && typeof response.output === 'object') {
         const previewOutput = response.output as Record<string, unknown>;
