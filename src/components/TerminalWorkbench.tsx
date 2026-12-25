@@ -73,7 +73,7 @@ const ACTIONS: Array<{
 }> = [
   {
     id: 'git',
-    label: 'Git status',
+    label: 'ตรวจสถานะ Git (Git status)',
     shortLabel: 'Git',
     description: 'ตรวจ Branch, working tree และ commit ล่าสุดแบบอ่านอย่างเดียว',
     capability: 'development.git_inspect',
@@ -81,32 +81,32 @@ const ACTIONS: Array<{
   },
   {
     id: 'analyze',
-    label: 'Inspect architecture',
-    shortLabel: 'Analyze',
+    label: 'วิเคราะห์สถาปัตยกรรม (Analyze)',
+    shortLabel: 'วิเคราะห์',
     description: 'วิเคราะห์โครงสร้าง Repository ผ่านตัวตรวจของ Tool Center',
     capability: 'development.code_analysis',
     risk: 'READ ONLY',
   },
   {
     id: 'files',
-    label: 'List sandbox files',
-    shortLabel: 'Files',
+    label: 'รายการไฟล์ Sandbox (Files)',
+    shortLabel: 'ไฟล์',
     description: 'แสดงไฟล์ในพื้นที่ Workspace Sandbox',
     capability: 'development.workspace_file',
     risk: 'READ ONLY',
   },
   {
     id: 'read',
-    label: 'Read sandbox file',
-    shortLabel: 'Read',
+    label: 'อ่านไฟล์ Sandbox (Read)',
+    shortLabel: 'อ่าน',
     description: 'อ่านไฟล์จาก Workspace Sandbox ที่กำหนด',
     capability: 'development.workspace_file',
     risk: 'READ ONLY',
   },
   {
     id: 'write',
-    label: 'Write sandbox file',
-    shortLabel: 'Write',
+    label: 'เขียนไฟล์ Sandbox (Write)',
+    shortLabel: 'เขียน',
     description: 'เขียนไฟล์ภายใน Workspace Sandbox เท่านั้น',
     capability: 'development.workspace_file',
     risk: 'SANDBOX WRITE',
@@ -374,7 +374,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span>Workspace</span>
+              <span>พื้นที่ทำงาน</span>
               <span aria-hidden="true">/</span>
               <span>Tool Center</span>
             </div>
@@ -389,7 +389,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
 
           <div className="flex items-center gap-2 text-xs font-mono text-[var(--color-text-secondary)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--color-success)]" aria-hidden="true" />
-            <span className="whitespace-nowrap">Policy enforced</span>
+            <span className="whitespace-nowrap">บังคับใช้นโยบายความปลอดภัย</span>
           </div>
         </div>
 
@@ -625,7 +625,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 ) : (
                   <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
-                <span>{running ? 'กำลังเรียก Tool…' : 'Run through Tool Center'}</span>
+                <span>{running ? 'กำลังเรียก Tool…' : 'รันผ่าน Tool Center'}</span>
               </button>
 
               <button
@@ -635,11 +635,11 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[var(--color-border)] px-3.5 text-xs font-medium text-[var(--color-text-secondary)] whitespace-nowrap transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-40"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Clear output</span>
+                <span>ล้างผลลัพธ์</span>
               </button>
 
               <span className="hidden font-mono text-[11px] text-[var(--color-text-muted)] xl:ml-auto xl:inline">
-                Ctrl+Enter to run
+                กด Ctrl+Enter เพื่อรัน
               </span>
             </div>
 
@@ -666,7 +666,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text)]">
                 <History className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
-                <h2>Command history</h2>
+                <h2>ประวัติคำสั่ง</h2>
               </div>
 
               {historyTab === 'server' && (
@@ -674,7 +674,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                   type="button"
                   onClick={() => void loadServerHistory()}
                   disabled={serverHistoryLoading}
-                  aria-label="Refresh server history"
+                  aria-label="รีเฟรชประวัติเซิร์ฟเวอร์"
                   className="flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-40"
                 >
                   <RefreshCw
@@ -688,7 +688,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             {/* Segmented History Switch: Session vs Server Log */}
             <div
               role="tablist"
-              aria-label="History source"
+              aria-label="แหล่งประวัติคำสั่ง"
               className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-1"
             >
               <button
@@ -702,7 +702,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
                 }`}
               >
-                This session ({history.length})
+                เซสชันนี้ ({history.length})
               </button>
               <button
                 type="button"
@@ -720,7 +720,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                     : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
                 }`}
               >
-                Server log
+                บันทึกเซิร์ฟเวอร์
               </button>
             </div>
 
@@ -772,7 +772,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 )
               ) : serverHistoryLoading ? (
                 <p className="py-2 text-xs text-[var(--color-text-muted)]">
-                  Loading persisted invocations from /api/tool-center…
+                  กำลังโหลดประวัติการเรียกใช้จาก /api/tool-center…
                 </p>
               ) : serverHistoryError ? (
                 <div className="space-y-2 py-1 text-xs">
@@ -782,7 +782,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                     onClick={() => void loadServerHistory()}
                     className="min-h-[36px] rounded-lg border border-[var(--color-border)] px-3 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)]"
                   >
-                    Retry
+                    ลองใหม่
                   </button>
                 </div>
               ) : persistedHistory.length > 0 ? (
@@ -818,7 +818,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 </ul>
               ) : (
                 <p className="py-2 text-xs leading-5 text-[var(--color-text-muted)]">
-                  No persisted Tool Center invocations returned by the backend yet.
+                  ยังไม่มีประวัติการเรียก Tool Center ที่บันทึกไว้จากเซิร์ฟเวอร์
                 </p>
               )}
             </div>
@@ -834,7 +834,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             >
               <span className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[var(--color-success)]" aria-hidden="true" />
-                <span>Execution boundary</span>
+                <span>ขอบเขตการทำงาน (Boundary)</span>
               </span>
               {showBoundary ? (
                 <ChevronDown className="h-4 w-4 text-[var(--color-text-muted)]" aria-hidden="true" />

@@ -29,13 +29,13 @@ export const AGENT_LIFECYCLE_STEPS: Array<{
   label: string;
   description: string;
 }> = [
-  { id: 'thinking', label: 'Thinking', description: 'Understanding request and context' },
-  { id: 'planning', label: 'Planning', description: 'Analyzing dependencies and steps' },
-  { id: 'working', label: 'Working', description: 'Executing actions in workspace sandbox' },
-  { id: 'testing', label: 'Testing', description: 'Running syntax, checks, and tests' },
-  { id: 'waiting_for_approval', label: 'Waiting for approval', description: 'Paused for explicit user approval' },
-  { id: 'completed', label: 'Completed', description: 'Finished with verified status' },
-  { id: 'failed', label: 'Failed', description: 'Stopped due to error or policy block' },
+  { id: 'thinking', label: 'กำลังคิด', description: 'ทำความเข้าใจคำสั่งและบริบท' },
+  { id: 'planning', label: 'กำลังวางแผน', description: 'วิเคราะห์ความเชื่อมโยงและลำดับขั้นตอน' },
+  { id: 'working', label: 'กำลังทำงาน', description: 'ดำเนินการในพื้นที่ Workspace Sandbox' },
+  { id: 'testing', label: 'กำลังทดสอบ', description: 'ตรวจสอบไวยากรณ์ กฎ และการทดสอบ' },
+  { id: 'waiting_for_approval', label: 'รอการอนุมัติ', description: 'หยุดรอการยืนยันจากผู้ใช้งาน' },
+  { id: 'completed', label: 'เสร็จสมบูรณ์', description: 'ทำงานเสร็จและตรวจสอบผ่านแล้ว' },
+  { id: 'failed', label: 'ผิดพลาด / ถูกระงับ', description: 'หยุดทำงานเนื่องจากข้อผิดพลาดหรือนโยบายป้องกัน' },
 ];
 
 export function deriveLifecycleStage(
@@ -118,7 +118,7 @@ export function AgentLifecycleBar({
 
   return (
     <section
-      aria-label="Agent execution lifecycle"
+      aria-label="ลำดับขั้นตอนการทำงานของเอเจนต์"
       className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 py-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -146,7 +146,7 @@ export function AgentLifecycleBar({
               onClick={onOpenApprovals}
               className="min-h-[34px] rounded-lg bg-[var(--color-warning)] px-3 text-xs font-semibold text-neutral-950 transition-opacity hover:opacity-90 whitespace-nowrap"
             >
-              Review approval
+              ตรวจสอบการอนุมัติ
             </button>
           )}
           {run && (
@@ -156,7 +156,7 @@ export function AgentLifecycleBar({
               aria-expanded={detailsOpen}
               className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--color-border)] px-2.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] whitespace-nowrap"
             >
-              <span>Details</span>
+              <span>รายละเอียด</span>
               {detailsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
           )}
@@ -198,9 +198,9 @@ export function AgentLifecycleBar({
           )}
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[var(--color-text-muted)]">
-            <span>Run: {run.id}</span>
-            <span>Status: {run.status}</span>
-            <span>Policy: {run.permission_policy}</span>
+            <span>รอบงาน: {run.id}</span>
+            <span>สถานะ: {run.status}</span>
+            <span>นโยบาย: {run.permission_policy}</span>
           </div>
         </div>
       )}

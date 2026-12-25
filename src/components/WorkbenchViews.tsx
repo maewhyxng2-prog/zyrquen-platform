@@ -140,10 +140,10 @@ export function ResearchHubView({
       <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
-            ZYRQUEN · Research
+            ZYRQUEN · งานวิจัย
           </p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Research &amp; Artifacts Workbench
+            พื้นที่วิจัยและคลังผลงาน
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -152,34 +152,34 @@ export function ResearchHubView({
             onClick={() => onNavigate('inspect')}
             className="min-h-[32px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
-            Repo Inspect
+            ตรวจสอบโค้ด
           </button>
           <button
             type="button"
             onClick={() => onNavigate('diff')}
             className="min-h-[32px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
-            Diff Viewer
+            เปรียบเทียบ Diff
           </button>
           <button
             type="button"
             onClick={() => onNavigate('test')}
             className="min-h-[32px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
-            Workflow DAG
+            ทดสอบ DAG
           </button>
           <button
             type="button"
             onClick={() => onNavigate('approval')}
             className="min-h-[32px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
-            Governance Gate
+            ศูนย์อนุมัติ
           </button>
         </div>
       </header>
 
       <nav
-        aria-label="Research Sections"
+        aria-label="หมวดหมู่งานวิจัย"
         className="flex items-center gap-1 overflow-x-auto border-b border-[var(--color-border)] pb-2"
       >
         {RESEARCH_TABS.map((tab) => {
@@ -559,10 +559,10 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
       <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
-            ZYRQUEN · Models
+            ZYRQUEN · โมเดล
           </p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Model Architectures &amp; Checkpoint Lineage
+            สถาปัตยกรรมโมเดลและลำดับ Checkpoint
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -575,7 +575,7 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]"
           >
             <GitCompare className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Compare Versions</span>
+            <span>เปรียบเทียบเวอร์ชัน</span>
           </button>
           <button
             type="button"
@@ -584,7 +584,7 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>Refresh</span>
+            <span>รีเฟรช</span>
           </button>
         </div>
       </header>
@@ -597,8 +597,8 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter checkpoints by version, SHA-256, path, or dataset..."
-          aria-label="Filter checkpoints"
+          placeholder="ค้นหา Checkpoint ตามเวอร์ชัน, SHA-256, พาธ หรือชุดข้อมูล..."
+          aria-label="กรองรายการ Checkpoint"
           className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pr-3 pl-9 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
         />
       </div>
@@ -616,7 +616,7 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
       )}
 
       {loading && !devData ? (
-        <p className="text-xs text-[var(--color-text-muted)]">Loading model lineage…</p>
+        <p className="text-xs text-[var(--color-text-muted)]">กำลังโหลดข้อมูลลำดับโมเดล…</p>
       ) : (
         <div className="space-y-7">
           {/* Architecture 1: Pure V2 */}
@@ -910,10 +910,10 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
       <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
-            ZYRQUEN · Datasets
+            ZYRQUEN · ชุดข้อมูล
           </p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Dataset Registry &amp; Leakage Inspection
+            ทะเบียนชุดข้อมูลและการตรวจ Data Leakage
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -923,14 +923,14 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
             onClick={() => void handleCurateCodeCorpus()}
             className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-50"
           >
-            {curatingCode ? 'Curating…' : 'Curate AST Code Corpus'}
+            {curatingCode ? 'กำลังจัดเตรียม…' : 'จัดเตรียมคลังโค้ด AST'}
           </button>
           <button
             type="button"
             onClick={() => setShowIngest((v) => !v)}
             className="min-h-[34px] rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white hover:bg-[var(--color-primary-hover)]"
           >
-            {showIngest ? 'Close Ingestion' : 'Ingest Dataset'}
+            {showIngest ? 'ปิดฟอร์มนำเข้า' : 'นำเข้าชุดข้อมูล'}
           </button>
         </div>
       </header>
@@ -951,21 +951,21 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
           onSubmit={handleIngest}
           className="space-y-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-xs"
         >
-          <p className="font-semibold text-[var(--color-text)]">Ingest &amp; Split Dataset (Train / Val / Test)</p>
+          <p className="font-semibold text-[var(--color-text)]">นำเข้าและแบ่งชุดข้อมูล (Train / Val / Test)</p>
           <div className="grid gap-2.5 sm:grid-cols-3">
             <input
               type="text"
               required
               value={dsName}
               onChange={(e) => setDsName(e.target.value)}
-              placeholder="Dataset name (e.g. sympy-verified-v1)"
+              placeholder="ชื่อชุดข้อมูล (เช่น sympy-verified-v1)"
               className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
             />
             <input
               type="text"
               value={dsProvenance}
               onChange={(e) => setDsProvenance(e.target.value)}
-              placeholder="Provenance"
+              placeholder="ที่มาของข้อมูล (Provenance)"
               className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
             />
             <select
@@ -973,7 +973,7 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
               onChange={(e) => setDsFormat(e.target.value as 'auto' | 'text' | 'jsonl' | 'json' | 'csv')}
               className="h-9 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
             >
-              <option value="auto">Auto Format</option>
+              <option value="auto">ตรวจรูปแบบอัตโนมัติ</option>
               <option value="text">Text</option>
               <option value="jsonl">JSONL</option>
               <option value="json">JSON</option>
@@ -985,14 +985,14 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
             required
             value={dsContent}
             onChange={(e) => setDsContent(e.target.value)}
-            placeholder="Paste at least 5 distinct lines or records..."
+            placeholder="วางข้อมูลอย่างน้อย 5 บรรทัดหรือรายการที่ไม่ซ้ำกัน..."
             className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-3 font-mono text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
           />
           <button
             type="submit"
             className="min-h-[34px] rounded-lg bg-[var(--color-primary)] px-4 text-xs font-medium text-white hover:bg-[var(--color-primary-hover)]"
           >
-            Submit &amp; Run Leakage Check
+            บันทึกและตรวจ Leakage
           </button>
         </form>
       )}
@@ -1004,12 +1004,12 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search dataset name, SHA-256, provenance..."
-            aria-label="Search datasets"
+            placeholder="ค้นหาชื่อชุดข้อมูล, SHA-256 หรือที่มา..."
+            aria-label="ค้นหาชุดข้อมูล"
             className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pr-3 pl-9 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
           />
         </div>
-        <div className="flex items-center gap-1" role="group" aria-label="Leakage filter">
+        <div className="flex items-center gap-1" role="group" aria-label="ตัวกรอง Leakage">
           {(['ALL', 'CLEAN', 'LEAKAGE'] as const).map((f) => (
             <button
               key={f}
@@ -1298,10 +1298,10 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
       <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
-            ZYRQUEN · Training
+            ZYRQUEN · การฝึกโมเดล
           </p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Permission-Gated Training Controls
+            การควบคุมการฝึกโมเดลแบบต้องขออนุมัติ
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1311,7 +1311,7 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
             className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Governance Queue</span>
+            <span>คิวอนุมัติ</span>
           </button>
           {user.role === 'admin' && (
             <button
@@ -1319,7 +1319,7 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
               onClick={() => onNavigate('settings', 'admin')}
               className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]"
             >
-              Admin Approval Tab
+              แท็บอนุมัติผู้ดูแลระบบ
             </button>
           )}
         </div>
@@ -1337,28 +1337,28 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
       )}
 
       {loading && !devData ? (
-        <p className="text-xs text-[var(--color-text-muted)]">Loading training governance state…</p>
+        <p className="text-xs text-[var(--color-text-muted)]">กำลังโหลดสถานะการกำกับดูแลการฝึก…</p>
       ) : (
         <div className="space-y-5">
           {/* 1. Canonical Model */}
           <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-              1. Current Canonical Model
+              1. โมเดลหลักปัจจุบัน (Canonical Model)
             </h2>
             <dl className="mt-2 divide-y divide-[var(--color-border)]/70 text-xs">
               <div className="flex flex-wrap justify-between gap-2 py-2">
                 <dt className="text-[var(--color-text-muted)]">Pure V2 Canonical</dt>
                 <dd className="font-mono text-[var(--color-text)]">
                   {v2Info?.model_class || 'PureNativeTransformerLMV2'} ·{' '}
-                  {v2Info?.checkpoint_path || 'Not mounted'}
+                  {v2Info?.checkpoint_path || 'ยังไม่ได้ mount'}
                 </dd>
               </div>
               <div className="flex flex-wrap justify-between gap-2 py-2">
-                <dt className="text-[var(--color-text-muted)]">Latest Registered Checkpoint</dt>
+                <dt className="text-[var(--color-text-muted)]">Checkpoint ล่าสุดที่ลงทะเบียน</dt>
                 <dd className="font-mono text-[var(--color-text)]">
                   {activeCkpt
                     ? `v${activeCkpt.version} (${activeCkpt.ngram_order < 0 ? 'NativeTransformerLM' : `N-Gram order ${activeCkpt.ngram_order}`}) · val_loss ${Number(activeCkpt.val_loss).toFixed(4)}`
-                    : 'None'}
+                    : 'ไม่มี'}
                 </dd>
               </div>
             </dl>
@@ -1368,24 +1368,24 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
           <section className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
-                2. Dataset Selection
+                2. เลือกชุดข้อมูล
               </h2>
               <button
                 type="button"
                 onClick={() => onNavigate('datasets')}
                 className="text-xs text-[var(--color-text-secondary)] underline underline-offset-2 hover:text-[var(--color-text)]"
               >
-                Manage Datasets
+                จัดการชุดข้อมูล
               </button>
             </div>
             {cleanDatasets.length === 0 ? (
               <p className="text-xs text-[var(--color-warning)]">
-                No verified, leakage-free datasets available. Ingest and verify a dataset before requesting training.
+                ยังไม่มีชุดข้อมูลที่ผ่านการตรวจสอบและปลอด Leakage กรุณานำเข้าและตรวจชุดข้อมูลก่อนขอฝึกโมเดล
               </p>
             ) : (
               <>
                 <select
-                  aria-label="Select Clean Dataset"
+                  aria-label="เลือกชุดข้อมูลที่สะอาด"
                   value={selectedDatasetId}
                   onChange={(e) => setSelectedDatasetId(e.target.value)}
                   className="h-9 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
@@ -1503,7 +1503,7 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-4 text-xs font-medium text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-45"
               >
                 <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{submittingGate ? 'Submitting Request…' : 'Submit Training Request (Approval Gate)'}</span>
+                <span>{submittingGate ? 'กำลังส่งคำขอ…' : 'ส่งคำขอฝึกโมเดล (Approval Gate)'}</span>
               </button>
               <button
                 type="button"
@@ -1512,7 +1512,7 @@ export function TrainingWorkbenchView({ token, user, onNavigate }: TrainingWorkb
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] px-3.5 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] disabled:opacity-45"
               >
                 <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{runningExperiment ? 'Running Experiment…' : 'Run Gated Neural Experiment'}</span>
+                <span>{runningExperiment ? 'กำลังรันการทดลอง…' : 'รันการทดลองภายใต้การควบคุม'}</span>
               </button>
               <button
                 type="button"
@@ -1638,15 +1638,15 @@ export function EvaluationWorkbenchView({ token }: EvaluationWorkbenchViewProps)
       <header className="flex flex-col gap-3 border-b border-[var(--color-border)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--color-text-muted)]">
-            ZYRQUEN · Evaluation
+            ZYRQUEN · ประเมินผล
           </p>
           <h1 className="mt-1 text-lg font-semibold tracking-tight text-[var(--color-text)]">
-            Evaluation Provenance &amp; Capability Verification
+            หลักฐานการประเมินและการยืนยันขีดความสามารถ
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label="Benchmark Model Variant"
+            aria-label="เลือกรุ่นโมเดลสำหรับ Benchmark"
             value={benchmarkModel}
             onChange={(e) => setBenchmarkModel(e.target.value as ModelVariantId)}
             className="h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
@@ -1663,7 +1663,7 @@ export function EvaluationWorkbenchView({ token }: EvaluationWorkbenchViewProps)
             onClick={() => void handleRunBenchmark()}
             className="min-h-[34px] rounded-lg bg-[var(--color-primary)] px-3 text-xs font-medium text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
           >
-            {runningBenchmark ? 'Running Benchmark…' : 'Run Capability Benchmark'}
+            {runningBenchmark ? 'กำลังรัน Benchmark…' : 'รัน Capability Benchmark'}
           </button>
           <button
             type="button"
@@ -1671,7 +1671,7 @@ export function EvaluationWorkbenchView({ token }: EvaluationWorkbenchViewProps)
             onClick={() => void handleRunBaseline()}
             className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
           >
-            {runningBaseline ? 'Evaluating…' : 'Run Baseline Suite'}
+            {runningBaseline ? 'กำลังประเมิน…' : 'รัน Baseline Suite'}
           </button>
           <button
             type="button"
@@ -1679,7 +1679,7 @@ export function EvaluationWorkbenchView({ token }: EvaluationWorkbenchViewProps)
             onClick={() => void handleEvaluateCodeModel()}
             className="min-h-[34px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] disabled:opacity-50"
           >
-            {evaluatingCode ? 'Evaluating Code…' : 'Unseen Code Eval'}
+            {evaluatingCode ? 'กำลังประเมินโค้ด…' : 'ประเมินโค้ด (Unseen)'}
           </button>
         </div>
       </header>
@@ -1692,24 +1692,24 @@ export function EvaluationWorkbenchView({ token }: EvaluationWorkbenchViewProps)
 
       {/* Recorded Server Evaluation Provenance Table */}
       <section className="space-y-2.5">
-        <h2 className="text-sm font-semibold text-[var(--color-text)]">Recorded Evaluation Suites</h2>
+        <h2 className="text-sm font-semibold text-[var(--color-text)]">ชุดการประเมินที่บันทึกไว้</h2>
         {loading && !devData ? (
-          <p className="text-xs text-[var(--color-text-muted)]">Loading evaluation history…</p>
+          <p className="text-xs text-[var(--color-text-muted)]">กำลังโหลดประวัติการประเมิน…</p>
         ) : evaluations.length === 0 ? (
           <p className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 text-xs text-[var(--color-text-muted)]">
-            No evaluation suites recorded yet. Run Baseline Suite to generate verified metrics.
+            ยังไม่มีชุดการประเมินที่บันทึกไว้ กรุณากดรัน Baseline Suite เพื่อสร้างตัวชี้วัดจริง
           </p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
             <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[11px] font-medium text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="px-3 py-2.5">Suite</th>
+                  <th className="px-3 py-2.5">ชุดการทดสอบ</th>
                   <th className="px-3 py-2.5">Checkpoint</th>
-                  <th className="px-3 py-2.5">Status</th>
+                  <th className="px-3 py-2.5">สถานะ</th>
                   <th className="px-3 py-2.5">Math / Knowledge / Plan</th>
                   <th className="px-3 py-2.5">Test Acc / PPL</th>
-                  <th className="px-3 py-2.5">Timestamp</th>
+                  <th className="px-3 py-2.5">เวลาที่บันทึก</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--color-border)] font-mono text-[11px] tabular-nums">

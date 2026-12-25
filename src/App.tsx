@@ -1878,7 +1878,9 @@ export default function App() {
             onClose={() => setPaletteOpen(false)}
             onNavigate={(nextScreen, nextTab) => {
               if (nextScreen === 'settings') {
-                pushRoute('settings', null, nextTab || 'account');
+                const safeTab: SettingsTab =
+                  nextTab === 'admin' && user.role !== 'admin' ? 'account' : nextTab || 'account';
+                pushRoute('settings', null, safeTab);
               } else if (nextScreen === 'workspace') {
                 pushRoute('workspace', activeConversationId, settingsTab);
               } else {

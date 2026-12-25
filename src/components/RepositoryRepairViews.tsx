@@ -905,10 +905,10 @@ export function RepositoryRepairView({
           <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-[var(--color-text)]">
               <FolderGit2 className="h-4 w-4 text-[var(--color-accent)]" aria-hidden="true" />
-              <span>Run Real Repository Workflow (Isolated Workspace First)</span>
+              <span>รันเวิร์กโฟลว์ Repository จริง (ทำงานใน Isolated Workspace ก่อน)</span>
             </div>
             <span className="font-mono text-[10px] text-[var(--color-text-muted)]">
-              Original repo preserved until Tier-2 HMAC Approval
+              Repository ต้นฉบับไม่ถูกแก้จนกว่าจะผ่านการอนุมัติ Tier-2 HMAC
             </span>
           </div>
           <div className="grid gap-2.5 lg:grid-cols-[220px_1fr_180px_165px_auto]">
@@ -933,7 +933,7 @@ export function RepositoryRepairView({
               aria-label="Test Paths"
               value={testPathsInput}
               onChange={(e) => setTestPathsInput(e.target.value)}
-              placeholder="tests (auto-discover)"
+              placeholder="tests (ค้นหาอัตโนมัติ)"
               className="min-h-[38px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 font-mono text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
             />
             <select
@@ -942,8 +942,8 @@ export function RepositoryRepairView({
               onChange={(e) => setWorkflowMode(e.target.value as 'auto' | 'inspect')}
               className="min-h-[38px] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
             >
-              <option value="auto">Repair + Diff + Test</option>
-              <option value="inspect">Inspect Only (Read-Only)</option>
+              <option value="auto">ซ่อม + Diff + ทดสอบ</option>
+              <option value="inspect">ตรวจสอบอย่างเดียว (Read-Only)</option>
             </select>
             <button
               type="submit"
@@ -951,7 +951,7 @@ export function RepositoryRepairView({
               className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60 whitespace-nowrap"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              {submittingRepo ? 'กำลังรัน...' : 'Run Workflow'}
+              {submittingRepo ? 'กำลังรัน...' : 'รันเวิร์กโฟลว์'}
             </button>
           </div>
         </form>
@@ -1433,23 +1433,23 @@ export function RepositoryRepairView({
                         type="search"
                         value={registrySearch}
                         onChange={(e) => setRegistrySearch(e.target.value)}
-                        placeholder="Search evidence filename, source, SHA-256, or status..."
-                        aria-label="Search evidence registry"
+                        placeholder="ค้นหาชื่อไฟล์หลักฐาน, แหล่งที่มา, SHA-256 หรือสถานะ..."
+                        aria-label="ค้นหาทะเบียนหลักฐาน"
                         className="h-8 w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] pr-3 pl-8 text-xs text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-focus)] focus:outline-none"
                       />
                     </div>
                     <select
-                      aria-label="Filter evidence category"
+                      aria-label="กรองหมวดหมู่หลักฐาน"
                       value={registryCategory}
                       onChange={(e) => setRegistryCategory(e.target.value)}
                       className="h-8 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 text-xs text-[var(--color-text)] focus:border-[var(--color-focus)] focus:outline-none"
                     >
-                      <option value="ALL">All Categories ({evidenceRegistryRows.length})</option>
+                      <option value="ALL">ทุกหมวดหมู่ ({evidenceRegistryRows.length})</option>
                       <option value="manifest">Manifest</option>
-                      <option value="workflow_evidence">Workflow Evidence</option>
-                      <option value="dataset">Dataset</option>
-                      <option value="workspace_file">Workspace File</option>
-                      <option value="tool_invocation">Tool Invocation</option>
+                      <option value="workflow_evidence">หลักฐานเวิร์กโฟลว์</option>
+                      <option value="dataset">ชุดข้อมูล (Dataset)</option>
+                      <option value="workspace_file">ไฟล์ Workspace</option>
+                      <option value="tool_invocation">การเรียกเครื่องมือ (Tool)</option>
                     </select>
                   </div>
 
@@ -1458,11 +1458,11 @@ export function RepositoryRepairView({
                       <table className="w-full min-w-[600px] text-left text-xs">
                         <thead className="border-b border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[11px] font-medium text-[var(--color-text-muted)]">
                           <tr>
-                            <th className="px-3 py-2">Filename / Artifact</th>
-                            <th className="px-3 py-2">Source</th>
-                            <th className="px-3 py-2">Category</th>
+                            <th className="px-3 py-2">ชื่อไฟล์ / Artifact</th>
+                            <th className="px-3 py-2">แหล่งที่มา</th>
+                            <th className="px-3 py-2">หมวดหมู่</th>
                             <th className="px-3 py-2">SHA-256</th>
-                            <th className="px-3 py-2">Status</th>
+                            <th className="px-3 py-2">สถานะ</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[var(--color-border)]/60">
@@ -1507,7 +1507,7 @@ export function RepositoryRepairView({
                     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 text-xs space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)]/60 pb-2">
                         <span className="font-semibold text-[var(--color-text)]">
-                          Evidence Detail: {selectedEvidenceRow.filename}
+                          รายละเอียดหลักฐาน: {selectedEvidenceRow.filename}
                         </span>
                         <div className="flex items-center gap-2">
                           {selectedEvidenceRow.datasetId && token && (
@@ -1517,7 +1517,7 @@ export function RepositoryRepairView({
                               onClick={() => void handleVerifyEvidenceDataset(selectedEvidenceRow.datasetId!)}
                               className="rounded border border-[var(--color-border)] px-2 py-0.5 text-[11px] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] disabled:opacity-50"
                             >
-                              {verifyingDsId === selectedEvidenceRow.datasetId ? 'Verifying…' : 'Verify Dataset SHA-256'}
+                              {verifyingDsId === selectedEvidenceRow.datasetId ? 'กำลังตรวจ…' : 'ตรวจ SHA-256 ชุดข้อมูล'}
                             </button>
                           )}
                           <button
@@ -1525,7 +1525,7 @@ export function RepositoryRepairView({
                             onClick={() => setSelectedEvidenceId(null)}
                             className="text-[11px] text-[var(--color-text-muted)] hover:text-[var(--color-text)]"
                           >
-                            Close
+                            ปิด
                           </button>
                         </div>
                       </div>
@@ -1698,7 +1698,7 @@ export function RepositoryRepairView({
                             onClick={() => void handleApproval('approve')}
                             className="min-h-[38px] rounded-xl bg-[var(--color-success)] px-4 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60 whitespace-nowrap"
                           >
-                            Approve & Verify
+                            {acting ? 'กำลังอนุมัติ...' : 'อนุมัติและตรวจสอบ'}
                           </button>
                           <button
                             type="button"
@@ -1706,7 +1706,7 @@ export function RepositoryRepairView({
                             onClick={() => void handleApproval('reject')}
                             className="min-h-[38px] rounded-xl border border-[var(--color-danger)]/50 bg-[var(--color-surface)] px-4 text-xs font-semibold text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] disabled:opacity-60 whitespace-nowrap"
                           >
-                            Reject
+                            ปฏิเสธ
                           </button>
                         </div>
                       </div>

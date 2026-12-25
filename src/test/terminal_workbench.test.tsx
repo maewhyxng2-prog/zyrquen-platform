@@ -27,7 +27,7 @@ describe('TerminalWorkbench', () => {
     // Empty state before execution
     expect(screen.getByText('No command has been executed yet.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
 
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith(
@@ -72,7 +72,7 @@ describe('TerminalWorkbench', () => {
     fireEvent.change(screen.getByLabelText('เลือกคำสั่ง'), { target: { value: 'write' } });
     fireEvent.change(screen.getByLabelText('ชื่อไฟล์ใน Sandbox'), { target: { value: 'notes.txt' } });
     fireEvent.change(screen.getByLabelText('เนื้อหาไฟล์'), { target: { value: 'safe workspace content' } });
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
 
     expect(screen.getByText('ยืนยันการเขียนไฟล์ใน Sandbox')).toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalled();
@@ -97,8 +97,8 @@ describe('TerminalWorkbench', () => {
       .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { files: ['app.py'] } });
 
     render(<TerminalWorkbench token="user-token" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Files' }));
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'ไฟล์' }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
 
     expect(await screen.findByText('Execution blocked by backend policy')).toBeInTheDocument();
     expect(screen.getByText('Permission denied by sandbox policy')).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('TerminalWorkbench', () => {
     });
 
     render(<TerminalWorkbench token="user-token" />);
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
 
     expect(await screen.findByText('Approval required before execution')).toBeInTheDocument();
     expect(screen.getAllByText('PENDING_APPROVAL').length).toBeGreaterThan(0);
@@ -147,12 +147,12 @@ describe('TerminalWorkbench', () => {
     render(<TerminalWorkbench token="session-token" />);
 
     // Execute git inspection and verify session history captures it
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
     expect(await screen.findByText(/"main"/)).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'This session (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'เซสชันนี้ (1)' })).toBeInTheDocument();
 
     // Clear output, then restore from session history without firing another API call
-    fireEvent.click(screen.getByRole('button', { name: /Clear output/i }));
+    fireEvent.click(screen.getByRole('button', { name: /ล้างผลลัพธ์/i }));
     expect(screen.getByText('No command has been executed yet.')).toBeInTheDocument();
     expect(apiRequestMock).toHaveBeenCalledTimes(1);
 
@@ -161,7 +161,7 @@ describe('TerminalWorkbench', () => {
     expect(apiRequestMock).toHaveBeenCalledTimes(1);
 
     // Switch to Server log tab to fetch real persisted invocations from GET /api/tool-center
-    fireEvent.click(screen.getByRole('tab', { name: 'Server log' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'บันทึกเซิร์ฟเวอร์' }));
     await waitFor(() =>
       expect(apiRequestMock).toHaveBeenCalledWith('/api/tool-center', { token: 'session-token' })
     );
@@ -172,8 +172,8 @@ describe('TerminalWorkbench', () => {
     apiRequestMock.mockResolvedValue({ ok: true, status: 'COMPLETED', output: { content: 'hello' } });
     render(<TerminalWorkbench token="session-token" />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Read' }));
-    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'อ่าน' }));
+    fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
     expect(await screen.findByText('กรุณาระบุชื่อไฟล์ก่อนดำเนินการ')).toBeInTheDocument();
     expect(apiRequestMock).not.toHaveBeenCalled();
 
@@ -216,7 +216,7 @@ describe('TerminalWorkbench', () => {
       const metricsBar = screen.getByLabelText('Terminal real-time metrics');
       expect(metricsBar.className).toContain('min-[340px]:grid-cols-2');
 
-      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
       await waitFor(() => expect(screen.getByTestId('metric-command-duration')).toHaveTextContent('42 ms'));
       expect(screen.getByText('Last run completed')).toBeInTheDocument();
 
@@ -226,7 +226,7 @@ describe('TerminalWorkbench', () => {
         now = 3540;
         throw new ApiError('Backend unavailable', 503);
       });
-      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
       await waitFor(() => expect(screen.getByTestId('metric-command-duration')).toHaveTextContent('1.54 s'));
       expect(screen.getByText('Last run failed')).toBeInTheDocument();
     } finally {

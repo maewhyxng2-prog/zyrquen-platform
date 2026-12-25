@@ -287,7 +287,7 @@ describe('IntelligenceCommandCenter & RepositoryRepairView UI', () => {
 
     fireEvent.change(screen.getByLabelText('Repository Path'), { target: { value: '/tmp/sample_repo' } });
     fireEvent.change(screen.getByLabelText('Repository Workflow Command'), { target: { value: 'Fix add bug' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Run Workflow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'รันเวิร์กโฟลว์' }));
 
     await waitFor(() => {
       expect(repoRepairPosts).toHaveLength(1);

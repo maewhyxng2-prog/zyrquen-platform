@@ -235,9 +235,9 @@ export function ProjectsView({
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:py-8">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">Repository Center</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-[var(--color-text)]">ศูนย์จัดการคลังโค้ด (Repository)</h2>
           <p className="mt-1 text-sm text-[var(--color-text-secondary)]">
-            จัดการงานที่มีอยู่จริง และตรวจสถานะ repository ก่อนเข้าสู่ workflow การซ่อม
+            จัดการงานที่มีอยู่จริง และตรวจสอบสถานะ Repository ก่อนเข้าสู่เวิร์กโฟลว์การซ่อม
           </p>
         </div>
 
@@ -256,17 +256,17 @@ export function ProjectsView({
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-danger)]" aria-hidden="true" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-semibold text-[var(--color-text)]">GitHub repository connection</h3>
+                <h3 className="text-sm font-semibold text-[var(--color-text)]">การเชื่อมต่อ GitHub Repository</h3>
                 <span className="rounded-full border border-[var(--color-danger)]/30 px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--color-danger)]">BLOCKED</span>
               </div>
-              <p className="mt-2 text-xs leading-5 text-[var(--color-text-secondary)]">Frontend contract ปัจจุบันยังไม่มี endpoint สำหรับ repository, branch หรือ commit จึงยังไม่แสดงชื่อ GitHub หรือสถานะ connection ที่ไม่มีหลักฐาน</p>
+              <p className="mt-2 text-xs leading-5 text-[var(--color-text-secondary)]">Frontend contract ปัจจุบันยังไม่มี endpoint สำหรับอ่าน Repository, Branch หรือ Commit จึงยังไม่แสดงชื่อ GitHub หรือสถานะการเชื่อมต่อที่ไม่มีหลักฐาน</p>
             </div>
           </div>
         </div>
         <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4 sm:p-5">
-          <div className="flex items-center gap-2"><GitBranch className="h-4 w-4 text-[var(--color-accent)]" /><h3 className="text-sm font-semibold text-[var(--color-text)]">Current source of truth</h3></div>
-          <p className="mt-2 text-xs leading-5 text-[var(--color-text-secondary)]">รายการด้านล่างมาจาก `/api/conversations` และ workspace metadata ที่โหลดจริง ไม่ใช่ GitHub repository list</p>
-          <span className="mt-3 inline-flex rounded-full border border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] px-2 py-1 font-mono text-[10px] font-semibold text-[var(--color-warning)]">UNVERIFIED REPOSITORY CONTEXT</span>
+          <div className="flex items-center gap-2"><GitBranch className="h-4 w-4 text-[var(--color-accent)]" /><h3 className="text-sm font-semibold text-[var(--color-text)]">แหล่งข้อมูลอ้างอิงปัจจุบัน</h3></div>
+          <p className="mt-2 text-xs leading-5 text-[var(--color-text-secondary)]">รายการด้านล่างโหลดจริงจาก <code className="font-mono">/api/conversations</code> และข้อมูลเมตาของ Workspace ไม่ใช่รายการ GitHub Repository</p>
+          <span className="mt-3 inline-flex rounded-full border border-[var(--color-warning)]/30 bg-[var(--color-warning-bg)] px-2 py-1 font-mono text-[10px] font-semibold text-[var(--color-warning)]">ยังไม่ยืนยันบริบท REPOSITORY</span>
         </div>
       </section>
 
