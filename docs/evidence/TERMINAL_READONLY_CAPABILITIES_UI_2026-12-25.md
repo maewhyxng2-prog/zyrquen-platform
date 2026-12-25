@@ -102,3 +102,23 @@ GitHub Actions run `51760465218` executed on commit `cff002ae2aba4780807f3e60b21
 - One chat-command test fixture missing required `invocation_id`.
 
 UI/test-only fixes were committed on the feature branch. Dependency install also reported that the resolved jsdom toolchain requires Node 24.15.0 or newer in the Node 24 line; `.nvmrc` and the dedicated CI workflow are being aligned to 24.15.0. The failed run did not execute Lint, Unit tests, or Production build. A fresh CI run is required before any PASS claim.
+
+
+## CI run 51760735522 — executed results
+
+- Node.js 24.15.0 setup and `npm ci`: PASS.
+- TypeScript typecheck: PASS after the strict-null/optional-field/test-fixture fixes.
+- ESLint/typecheck lint job: PASS.
+- Unit tests: FAIL — 4 failing tests, 142 passing (25 files, 146 tests).
+  - Two failures were stale UI assertions and one command-report text assertion; these UI/test assertions were corrected in the next feature-branch commits.
+  - One full-stack `intelligence_workflow_e2e.test.ts` failed because the existing Intelligence Workflow backend returned run status `FAIL` where the test requires `PASS`. This is an observed backend behavior and is not modified under the current UI-only scope.
+- Production build: SKIPPED by the original fail-fast workflow after unit-test failure. The workflow is being adjusted to run the production build even when tests fail, while preserving the failed job result.
+
+## CI rerun 51761051799 — regression recheck
+
+- Typecheck: PASS.
+- Lint: PASS.
+- Unit tests: FAIL — 2 failing tests, 144 passing (25 files, 146 tests).
+  - The chat-command report assertion, Sandbox Build confirmation assertion, and Terminal Apply response regression now pass.
+  - Remaining failures: HomeView test was still using a stale accessible label (corrected to the current `Chat Tool Orchestration Status` label); the same backend Intelligence Workflow E2E remains `FAIL` at `src/test/intelligence_workflow_e2e.test.ts:97`.
+- Production build was skipped in this run because the workflow was still fail-fast. The next workflow revision uses `if: always()` on the build step so build evidence can be collected independently.
