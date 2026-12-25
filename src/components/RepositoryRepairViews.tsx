@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -381,6 +381,10 @@ export function RepositoryRepairView({
   const [toolsOverview, setToolsOverview] = useState<ToolsOverview | null>(null);
   const [verifyingDsId, setVerifyingDsId] = useState<string | null>(null);
   const [verifiedDsMap, setVerifiedDsMap] = useState<Record<string, DatasetVerifyResult>>({});
+  const [evidencePollInterval, setEvidencePollInterval] = useState<number>(0);
+  const [lastEvidenceRefresh, setLastEvidenceRefresh] = useState<string | null>(null);
+  const [evidenceRefreshError, setEvidenceRefreshError] = useState<string | null>(null);
+  const evidenceRefreshInFlight = useRef(false);
 
   const effectiveRunId = onSelectRunId ? selectedRunId : internalRunId;
   const selectRun = useCallback(
@@ -439,6 +443,56 @@ export function RepositoryRepairView({
       active = false;
     };
   }, [screen, token]);
+
+  const refreshLiveEvidence = useCallback(async () => {
+    if (!token || screen !== 'evidence' || evidenceRefreshInFlight.current) return;
+    evidenceRefreshInFlight.current = true;
+    const results = await Promise.allSettled([
+      apiRequest<IntelligenceWorkflowOverview>('/api/intelligence-workflow/overview', { token }),
+      apiRequest<DeveloperOverview>('/api/developer/overview', { token }),
+      apiRequest<ToolsOverview>('/api/developer/tools', { token }),
+    ]);
+    const failures: string[] = [];
+    const [workflowResult, datasetsResult, toolsResult] = results;
+    if (workflowResult.status === 'fulfilled' && workflowResult.value?.ok) {
+      setOverview(workflowResult.value);
+    } else {
+      failures.push('workflow overview');
+    }
+    if (datasetsResult.status === 'fulfilled' && Array.isArray(datasetsResult.value?.datasets)) {
+      setDevDatasets(datasetsResult.value.datasets);
+    } else {
+      failures.push('dataset registry');
+    }
+    if (toolsResult.status === 'fulfilled' && toolsResult.value) {
+      setToolsOverview(toolsResult.value);
+    } else {
+      failures.push('tool registry');
+    }
+    setLastEvidenceRefresh(new Date().toISOString());
+    setEvidenceRefreshError(failures.length === 3
+      ? 'ไม่สามารถดึงหลักฐานล่าสุดจาก API ได้ทุกแหล่ง — คงข้อมูลเดิมและสถานะเดิมไว้'
+      : failures.length > 0
+        ? `รีเฟรชได้บางส่วน; แหล่งข้อมูลที่ยังอ่านไม่ได้: ${failures.join(', ')}`
+        : null);
+    evidenceRefreshInFlight.current = false;
+  }, [screen, token]);
+
+  useEffect(() => {
+    if (!token || screen !== 'evidence') return undefined;
+    let active = true;
+    const refresh = () => {
+      if (!active || document.visibilityState === 'hidden') return;
+      void refreshLiveEvidence();
+    };
+    refresh();
+    if (evidencePollInterval <= 0) return () => { active = false; };
+    const timer = window.setInterval(refresh, evidencePollInterval);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [evidencePollInterval, refreshLiveEvidence, screen, token]);
 
   const activeRun: IntelligenceWorkflowRun | null = useMemo(() => {
     if (!overview) return null;
@@ -893,6 +947,48 @@ export function RepositoryRepairView({
           )}
         </div>
       </header>
+
+      {screen === 'evidence' && token && (
+        <section aria-label="Live evidence refresh controls" className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[var(--color-text)]">Live verification evidence</h2>
+              <p className="mt-1 text-xs text-[var(--color-text-secondary)]">
+                อ่าน Workflow, Dataset Registry และ Tool Registry จาก API จริงเท่านั้น; ไม่รัน Verification ซ้ำและไม่แก้ไขไฟล์/ข้อมูล
+              </p>
+              <p className="mt-1 text-[11px] text-[var(--color-text-muted)]" aria-live="polite">
+                {lastEvidenceRefresh ? `อัปเดตล่าสุด: ${new Date(lastEvidenceRefresh).toLocaleTimeString()}` : 'ยังไม่มีการรีเฟรชสำเร็จ'}
+                {evidenceRefreshError ? ` · ${evidenceRefreshError}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="evidence-poll-interval" className="text-xs text-[var(--color-text-secondary)]">Auto refresh</label>
+              <select
+                id="evidence-poll-interval"
+                aria-label="Evidence refresh interval"
+                value={evidencePollInterval}
+                onChange={(event) => setEvidencePollInterval(Number(event.target.value))}
+                className="min-h-[40px] rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-xs text-[var(--color-text)]"
+              >
+                <option value={0}>ปิด</option>
+                <option value={15000}>ทุก 15 วินาที</option>
+                <option value={30000}>ทุก 30 วินาที</option>
+                <option value={60000}>ทุก 1 นาที</option>
+                <option value={300000}>ทุก 5 นาที</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => void refreshLiveEvidence()}
+                disabled={evidenceRefreshInFlight.current}
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 text-xs font-medium text-[var(--color-text)] disabled:opacity-50"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Refresh now
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <WorkflowStatusRail run={activeRun} onNavigate={onNavigate} />
 
