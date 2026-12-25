@@ -22,7 +22,7 @@ import {
   type ToolExecutionEntry,
 } from './TerminalOutputViewer';
 
-type TerminalAction = 'git' | 'analyze' | 'symbol_search' | 'contract' | 'dependencies' | 'dependency_compatibility' | 'tests' | 'config' | 'diff' | 'migration' | 'diagnosis' | 'a11y' | 'files' | 'read' | 'write' | 'build';
+type TerminalAction = 'git' | 'analyze' | 'symbol_search' | 'contract' | 'dependencies' | 'dependency_compatibility' | 'tests' | 'config' | 'diff' | 'migration' | 'diagnosis' | 'a11y' | 'files' | 'read' | 'write' | 'patch' | 'scaffold' | 'refactor' | 'build';
 
 type HistoryTab = 'session' | 'server';
 
@@ -166,6 +166,9 @@ const ACTIONS: Array<{
     capability: 'development.workspace_file',
     risk: 'SANDBOX WRITE',
   },
+  { id: 'patch', label: 'Preview code patch', shortLabel: 'Patch', description: 'สร้าง Unified Diff และตรวจ Syntax ก่อน Apply ลง Sandbox', capability: 'development.code_patch_apply', risk: 'SANDBOX WRITE', },
+  { id: 'scaffold', label: 'Preview project scaffold', shortLabel: 'Scaffold', description: 'สร้าง Preview โครงสร้างไฟล์และ Unit Test ก่อนยืนยัน Apply', capability: 'development.project_scaffold', risk: 'SANDBOX WRITE', },
+  { id: 'refactor', label: 'Preview Python refactor', shortLabel: 'Refactor', description: 'เปลี่ยนชื่อ Symbol ด้วย AST พร้อม Diff ก่อน Apply', capability: 'development.refactor_engine', risk: 'SANDBOX WRITE', },
   {
     id: 'build',
     label: 'Build · Lint · Tests',
@@ -184,13 +187,23 @@ function buildPayloadInput(
   query: string,
   targetPath: string,
   contractPayload: string,
-  diagnosticText: string
+  diagnosticText: string,
+  patchEdits: string,
+  moduleName: string,
+  scaffoldTemplate: string,
+  overwriteExisting: boolean,
+  oldName: string,
+  newName: string,
+  refactorTarget: string
 ): Record<string, unknown> {
   if (action === 'git') return { limit: 8 };
   if (action === 'analyze') return { repository: 'current_project', task: 'inspect_architecture' };
   if (action === 'symbol_search') return { query: query.trim(), target_path: targetPath.trim() || '.' };
   if (action === 'contract') return { kind: 'task', payload: JSON.parse(contractPayload) as Record<string, unknown> };
   if (action === 'diagnosis') return { stderr: diagnosticText.trim() };
+  if (action === 'patch') return { workspace: workspace.trim(), edits: JSON.parse(patchEdits) as Record<string, string>, dry_run: true };
+  if (action === 'scaffold') return { workspace: workspace.trim(), module_name: moduleName.trim(), template: scaffoldTemplate, overwrite: overwriteExisting, dry_run: true };
+  if (action === 'refactor') return { workspace: workspace.trim(), target_file: refactorTarget.trim(), old_name: oldName.trim(), new_name: newName.trim(), dry_run: true };
   if (action === 'dependencies' || action === 'dependency_compatibility' || action === 'tests' || action === 'config' || action === 'diff' || action === 'a11y') {
     return { target_path: targetPath.trim() || '.' };
   }
@@ -211,6 +224,15 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
   const [targetPath, setTargetPath] = useState('.');
   const [contractPayload, setContractPayload] = useState('{\n  "task_id": "task-1",\n  "objective": "Validate input strictly",\n  "language": "python",\n  "requirements": ["Validate input strictly"]\n}');
   const [diagnosticText, setDiagnosticText] = useState('');
+  const [patchEdits, setPatchEdits] = useState('{\n  "example.py": "def answer():\\n    return 42\\n"\n}');
+  const [moduleName, setModuleName] = useState('example_module');
+  const [scaffoldTemplate, setScaffoldTemplate] = useState('python_module');
+  const [overwriteExisting, setOverwriteExisting] = useState(false);
+  const [oldName, setOldName] = useState('old_name');
+  const [newName, setNewName] = useState('new_name');
+  const [refactorTarget, setRefactorTarget] = useState('example.py');
+  const [pendingApply, setPendingApply] = useState<{ actionId: TerminalAction; input: Record<string, unknown> } | null>(null);
+  const [confirmBuild, setConfirmBuild] = useState(false);
   const [running, setRunning] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ToolExecutionEntry | null>(null);
@@ -309,6 +331,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
     setError(null);
     setErrorStatus(null);
     setConfirmWrite(false);
+    setPendingApply(null);
+    setConfirmBuild(false);
   }
 
   function restoreFromHistory(entry: ToolExecutionEntry) {
@@ -329,14 +353,14 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
     setErrorStatus(entry.httpStatus ?? null);
   }
 
-  async function execute() {
+  async function execute(mode: 'run' | 'preview' | 'apply' = 'run') {
     if (running) return;
     if ((action === 'read' || action === 'write') && !filename.trim()) {
       setError('กรุณาระบุชื่อไฟล์ก่อนดำเนินการ');
       setErrorStatus(null);
       return;
     }
-    if (action === 'build' && !workspace.trim()) {
+    if ((action === 'build' || action === 'patch' || action === 'scaffold' || action === 'refactor') && !workspace.trim()) {
       setError('กรุณาระบุชื่อ Sandbox workspace ก่อนดำเนินการ');
       setErrorStatus(null);
       return;
@@ -344,6 +368,13 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
     if (action === 'write' && !confirmWrite) {
       setConfirmWrite(true);
       return;
+    }
+    if (action === 'build' && !confirmBuild) {
+      setConfirmBuild(true);
+      return;
+    }
+    if (mode === 'apply' && (!pendingApply || pendingApply.actionId !== action)) {
+      setError('Preview นี้ไม่พร้อมใช้แล้ว กรุณาสร้าง Preview ใหม่ก่อน Apply'); setErrorStatus(null); setPendingApply(null); return;
     }
 
     if (action === 'contract') {
@@ -354,12 +385,23 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
     if (action === 'diagnosis' && !diagnosticText.trim()) {
       setError('กรุณาวาง Error หรือ Traceback ก่อนดำเนินการ'); setErrorStatus(null); return;
     }
+    if (action === 'patch') {
+      try {
+        const parsed = JSON.parse(patchEdits) as unknown;
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Object.values(parsed).every((value) => typeof value === 'string')) throw new Error('invalid edits');
+      } catch { setError('Patch edits ต้องเป็น JSON object ที่ map ชื่อไฟล์กับเนื้อหา string'); setErrorStatus(null); return; }
+    }
+    if (action === 'scaffold' && !/^[A-Za-z_][A-Za-z0-9_]{0,48}$/.test(moduleName.trim())) { setError('ชื่อ Module ต้องเป็น Python identifier ที่ถูกต้อง'); setErrorStatus(null); return; }
+    if (action === 'refactor' && (!refactorTarget.trim() || !/^[A-Za-z_][A-Za-z0-9_]{0,64}$/.test(oldName.trim()) || !/^[A-Za-z_][A-Za-z0-9_]{0,64}$/.test(newName.trim()))) { setError('กรุณาระบุไฟล์และชื่อ Symbol ที่เป็น Python identifier'); setErrorStatus(null); return; }
     if (action === 'symbol_search' && !query.trim()) {
       setError('กรุณาระบุคำค้นหาก่อนดำเนินการ');
       setErrorStatus(null);
       return;
     }
-    const requestInput = buildPayloadInput(action, workspace, filename, content, query, targetPath, contractPayload, diagnosticText);
+    const requestInput = mode === 'apply' && pendingApply
+      ? { ...pendingApply.input, dry_run: false }
+      : buildPayloadInput(action, workspace, filename, content, query, targetPath, contractPayload, diagnosticText, patchEdits, moduleName, scaffoldTemplate, overwriteExisting, oldName, newName, refactorTarget);
+    if (mode === 'preview') requestInput.dry_run = true;
     const startedPerf = performance.now();
     startTimeRef.current = startedPerf;
     const atLabel = new Date().toLocaleTimeString();
@@ -400,6 +442,18 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       setActiveEntry(entry);
       setHistory((items) => [entry, ...items].slice(0, 12));
       setConfirmWrite(false);
+      if (mode === 'preview' && response?.ok && response?.output && typeof response.output === 'object') {
+        const previewOutput = response.output as Record<string, unknown>;
+        if (previewOutput.dry_run === true && (previewOutput.applied === false || previewOutput.created === false)) {
+          setPendingApply({ actionId: action, input: { ...requestInput } });
+        } else {
+          setPendingApply(null);
+          setError('Backend did not confirm a non-mutating dry-run; Apply is disabled.');
+        }
+      } else if (mode === 'apply') {
+        setPendingApply(null);
+      }
+      setConfirmBuild(false);
     } catch (err) {
       const durationMs = Math.max(0, performance.now() - startedPerf);
       const roundedMs = Math.round(durationMs);
@@ -431,6 +485,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
       };
       setError(message);
       setErrorStatus(statusCode);
+      if (mode === 'preview' || mode === 'apply') setPendingApply(null);
       setHistory((items) => [entry, ...items].slice(0, 12));
     } finally {
       setRunning(false);
@@ -445,7 +500,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
 
   const contentLineCount = content ? content.split('\n').length : 0;
   const contentByteCount = content ? content.length : 0;
-  const runDisabled = running || (action === 'build' && !workspace.trim()) || (action === 'symbol_search' && !query.trim()) || (action === 'diagnosis' && !diagnosticText.trim()) || (action === 'contract' && !contractPayload.trim()) || (action === 'write' && confirmWrite);
+  const isSandboxPreviewAction = action === 'patch' || action === 'scaffold' || action === 'refactor';
+  const runDisabled = running || ((action === 'build' || isSandboxPreviewAction) && !workspace.trim()) || (action === 'symbol_search' && !query.trim()) || (action === 'diagnosis' && !diagnosticText.trim()) || (action === 'contract' && !contractPayload.trim()) || (action === 'write' && confirmWrite);
 
   return (
     <section
@@ -602,7 +658,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 <p className="text-[11px] text-[var(--color-text-muted)]">การตรวจเหล่านี้อ่าน Source เท่านั้น ไม่แก้ไฟล์ ไม่ติดตั้งแพ็กเกจ และไม่รันโค้ด</p>
               </div>
             )}
-            {action === 'build' && (
+            {(action === 'build' || isSandboxPreviewAction) && (
               <div className="mt-4 space-y-2">
                 <label
                   htmlFor="terminal-workspace"
@@ -647,6 +703,14 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
               </div>
             )}
 
+            {isSandboxPreviewAction && (
+              <div className="mt-4 space-y-3 rounded-xl border border-[var(--color-border)] p-3">
+                {action === 'patch' && <div><label htmlFor="terminal-patch-edits" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Patch edits JSON (relative file path → complete file content)</label><textarea id="terminal-patch-edits" value={patchEdits} onChange={(event) => { setPatchEdits(event.target.value); setPendingApply(null); }} rows={7} className="w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] p-3 font-mono text-xs leading-5 text-[var(--color-text)]" /></div>}
+                {action === 'scaffold' && <div className="space-y-3"><div><label htmlFor="terminal-module-name" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Module name</label><input id="terminal-module-name" value={moduleName} onChange={(event) => { setModuleName(event.target.value); setPendingApply(null); }} className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)]" /></div><div><label htmlFor="terminal-scaffold-template" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Template</label><select id="terminal-scaffold-template" value={scaffoldTemplate} onChange={(event) => { setScaffoldTemplate(event.target.value); setPendingApply(null); }} className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 text-sm text-[var(--color-text)]"><option value="python_module">Python module + unit test</option><option value="express_route">Express route</option><option value="python_cli_package">Python CLI package</option></select></div><label className="flex items-center gap-2 text-xs text-[var(--color-text-secondary)]"><input type="checkbox" checked={overwriteExisting} onChange={(event) => { setOverwriteExisting(event.target.checked); setPendingApply(null); }} />Allow overwriting existing files</label></div>}
+                {action === 'refactor' && <div className="grid gap-3 sm:grid-cols-2"><div className="sm:col-span-2"><label htmlFor="terminal-refactor-target" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Python file in workspace</label><input id="terminal-refactor-target" value={refactorTarget} onChange={(event) => { setRefactorTarget(event.target.value); setPendingApply(null); }} className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)]" /></div><div><label htmlFor="terminal-old-name" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">Old symbol</label><input id="terminal-old-name" value={oldName} onChange={(event) => { setOldName(event.target.value); setPendingApply(null); }} className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)]" /></div><div><label htmlFor="terminal-new-name" className="mb-1.5 block text-xs font-medium text-[var(--color-text-secondary)]">New symbol</label><input id="terminal-new-name" value={newName} onChange={(event) => { setNewName(event.target.value); setPendingApply(null); }} className="min-h-[44px] w-full rounded-xl border border-[var(--color-border)] bg-[var(--color-bg)] px-3 font-mono text-sm text-[var(--color-text)]" /></div></div>}
+                <p className="text-[11px] text-[var(--color-text-muted)]">ขั้นแรกจะส่ง dry_run=true เท่านั้น ระบบต้องยืนยันว่า applied=false / created=false จึงจะแสดงปุ่ม Apply</p>
+              </div>
+            )}
             {(action === 'read' || action === 'write') && (
               <div className="mt-4 space-y-3">
                 <div>
@@ -702,6 +766,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
               </div>
             )}
 
+            {confirmBuild && action === 'build' && <div role="alert" className="mt-4 rounded-xl border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-3.5 text-xs"><p className="font-semibold text-[var(--color-warning)]">ยืนยันการรัน Build / Lint / Tests</p><p className="mt-1 leading-5 text-[var(--color-text-secondary)]">คำสั่งนี้จะรันงานจริงใน Sandbox ไม่ใช่ Dry-run กรุณาตรวจชื่อ Workspace และยืนยันก่อนเริ่ม</p><button type="button" onClick={() => setConfirmBuild(false)} className="mt-3 min-h-[44px] rounded-xl border border-[var(--color-border)] px-4 font-medium">ยกเลิก</button><button type="button" onClick={() => void execute('run')} className="ml-2 mt-3 min-h-[44px] rounded-xl bg-[var(--color-warning)] px-4 font-semibold text-black">ยืนยันรัน Build</button></div>}
+            {pendingApply?.actionId === action && <div role="alert" className="mt-4 rounded-xl border border-[var(--color-warning)]/40 bg-[var(--color-warning-bg)] p-3.5 text-xs"><p className="font-semibold text-[var(--color-warning)]">Preview ผ่าน — ยังไม่มีไฟล์ถูกเปลี่ยน</p><p className="mt-1 leading-5 text-[var(--color-text-secondary)]">ตรวจ Diff / Preview ในผลลัพธ์ด้านล่างแล้ว หากต้องการบันทึกลง Sandbox ให้ยืนยัน Apply แยกต่างหาก</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => setPendingApply(null)} className="min-h-[44px] rounded-xl border border-[var(--color-border)] px-4 font-medium">ยกเลิก Preview</button><button type="button" disabled={running} onClick={() => void execute('apply')} className="min-h-[44px] rounded-xl bg-[var(--color-warning)] px-4 font-semibold text-black disabled:opacity-50">ยืนยัน Apply ลง Sandbox</button></div></div>}
             {/* Two-Step Confirmation Gate for Sandbox Write */}
             {confirmWrite && action === 'write' && (
               <div
@@ -739,8 +805,8 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => void execute()}
-                disabled={runDisabled}
+                onClick={() => void execute(isSandboxPreviewAction ? 'preview' : 'run')}
+                disabled={runDisabled || (isSandboxPreviewAction && pendingApply?.actionId === action) || (action === 'build' && confirmBuild)}
                 className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--color-primary)] px-4 text-sm font-medium text-white whitespace-nowrap transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               >
                 {running ? (
@@ -748,7 +814,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
                 ) : (
                   <Play className="h-4 w-4 shrink-0" aria-hidden="true" />
                 )}
-                <span>{running ? 'กำลังเรียก Tool…' : 'Run selected capability'}</span>
+                <span>{running ? 'กำลังเรียก Tool…' : isSandboxPreviewAction ? 'Preview changes (Dry-run)' : 'Run selected capability'}</span>
               </button>
 
               <button
@@ -779,7 +845,7 @@ export function TerminalWorkbench({ token }: { token: string | null }) {
             activeEntry={activeEntry}
             error={error}
             errorStatus={errorStatus}
-            onRetry={error && !confirmWrite ? () => void execute() : undefined}
+            onRetry={error && !confirmWrite && !confirmBuild && !isSandboxPreviewAction ? () => void execute() : undefined}
           />
         </div>
 
