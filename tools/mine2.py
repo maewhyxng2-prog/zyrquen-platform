@@ -48,7 +48,7 @@ def mutations(code):
    except SyntaxError: pass
  return sorted(out,key=lambda x:{'return':0,'constant':1,'compare':2,'logic':3,'operator':4,'offby':5}.get(x[1],99))
 def worker(repo,limit,w,nw):
- base=os.path.join(PAR,'%s_w%d'%(repo,w));env=dict(ENV,PYTHONPATH=base+':'+os.path.join(base,'src'))
+ base=os.path.join(PAR,'%s_w%d'%(repo,w));deps=':'.join(os.path.join(BASE,r,'src') for r in ('click','flask','requests'));env=dict(ENV,PYTHONPATH=base+':'+os.path.join(base,'src')+':'+deps)
  try: commit=subprocess.check_output(['git','-C',os.path.join(BASE,repo),'rev-parse','HEAD'],text=True).strip()
  except Exception: commit='unknown'
  tests={}
