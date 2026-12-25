@@ -70,3 +70,17 @@ Latest source/test changes:
 - `src/test/terminal_workbench.test.tsx`: commit `f4f2d5658603ef052cc67deafad2dcada5045a79`
 
 The regression test is authored but has not been executed in this session. Vitest / TypeScript / ESLint / production build remain **UNVERIFIED**. This guard is UI-only; no backend source, API contract, Sandbox implementation, or permission policy was changed.
+
+## Chat command and approval routing regression coverage
+
+Added UI-layer regression cases for:
+- Engineering command intent phrases routed to Tool Center.
+- Ordinary conversational messages not classified as engineering commands.
+- Exact approval/rejection phrases recognized as decisions.
+- Embedded approval wording (for example, "ช่วยอนุมัติคำขอ") not treated as a standalone authorization.
+- Command reports keeping already-executed steps distinct from pending approval invocations.
+
+Test source updated in `src/test/terminal_workbench.test.tsx`; commit:
+`841ddc987dd5fc9373d6fbb94e9f59422ff6e9ee`.
+
+These tests are authored only. They have not been executed in this session; Vitest, TypeScript, ESLint, and production build remain **UNVERIFIED**.
