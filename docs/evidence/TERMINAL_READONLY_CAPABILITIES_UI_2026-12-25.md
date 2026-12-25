@@ -55,3 +55,18 @@ Runtime and UI test status therefore remains **UNVERIFIED**, not PASS.
 ## Boundary
 
 No backend source changes, push to `main`, merge, pull request, or deployment was performed.
+
+## Apply result verification hardening
+
+A follow-up UI-only guard was added after source review found that a successful HTTP/API envelope could still report `applied=false` (or omit the mutation confirmation) while the UI displayed a normal completed result.
+
+- For Patch and Refactor Apply, the UI now requires backend output `applied === true`.
+- For Scaffold Apply, the UI now requires backend output `created === true`.
+- If the API envelope is successful but the mutation flag is not confirmed, the UI records `APPLY_UNVERIFIED`, marks the operation as not verified, and tells the operator to inspect the workspace before retrying. It does not claim success.
+- Added a regression test for an Apply response with `applied=false`.
+
+Latest source/test changes:
+- `src/components/TerminalWorkbench.tsx`: commit `f84a23c6acff533d8afc2c2abd8fcc11440a21c5`
+- `src/test/terminal_workbench.test.tsx`: commit `f4f2d5658603ef052cc67deafad2dcada5045a79`
+
+The regression test is authored but has not been executed in this session. Vitest / TypeScript / ESLint / production build remain **UNVERIFIED**. This guard is UI-only; no backend source, API contract, Sandbox implementation, or permission policy was changed.
