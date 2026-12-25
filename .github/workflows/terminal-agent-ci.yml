@@ -34,7 +34,7 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: UI and command regression tests
-        run: npx vitest run src/test/chat_command.test.ts src/test/chat_first_ui.test.tsx src/test/terminal_workbench.test.tsx
+        run: npx vitest run src/test/chat_command.test.ts src/test/chat_first_ui.test.tsx src/test/terminal_workbench.test.tsx src/test/repository_repair_evidence_polling.test.tsx
       - name: Production build
         run: npm run build
 
