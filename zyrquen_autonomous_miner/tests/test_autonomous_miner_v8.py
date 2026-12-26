@@ -8,6 +8,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -18,6 +19,7 @@ from zyrquen_autonomous_miner import (  # noqa: E402
     build_hardened_docker_argv,
     build_repair_task,
     check_docker_sandbox,
+    check_sandbox_with_fallback,
     deduplicate_tasks,
     extract_target_functions,
     redact_secrets,
@@ -185,6 +187,90 @@ class TestAutonomousMinerV8(unittest.TestCase):
                 self.assertFalse(res["constraints"]["host_fallback_used"])
                 self.assertTrue(Path(res["manifest_path"]).is_file())
                 self.assertTrue(Path(res["checkpoint"]["file_path"]).is_file())
+
+    def test_placeholder_image_ref_reports_specific_reason(self) -> None:
+        ok, reason = validate_image_ref("<repo>/<image>@sha256:<digest>", require_digest=True)
+        self.assertFalse(ok)
+        self.assertEqual(reason, "image_ref_placeholder_detected")
+
+    def test_preflight_fallback_never_uses_unsandboxed_host(self) -> None:
+        # 1. Default (opt-in False): skips bwrap and returns BLOCKED with remediation
+        with mock.patch("zyrquen_autonomous_miner.sandbox.check_docker_sandbox") as m_docker:
+            m_docker.return_value = {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "docker_cli_not_found",
+                "network": "none",
+                "sandbox_type": "docker",
+            }
+            res_no_opt = check_sandbox_with_fallback(image=PINNED_IMG, allow_bwrap_fallback=False)
+            self.assertFalse(res_no_opt["ok"])
+            self.assertEqual(res_no_opt["status"], "BLOCKED")
+            self.assertFalse(res_no_opt["unsandboxed_host_fallback_allowed"])
+            self.assertEqual(res_no_opt["attempts"][1]["status"], "SKIPPED")
+            self.assertTrue(res_no_opt["remediation"])
+
+            # 2. Opt-in True + verified bwrap probe -> READY_FALLBACK (still no host fallback)
+            with mock.patch("zyrquen_autonomous_miner.sandbox.check_bubblewrap_sandbox") as m_bwrap:
+                m_bwrap.return_value = {
+                    "ok": True,
+                    "status": "READY_FALLBACK",
+                    "reason": "bwrap_sandbox_ready",
+                    "sandbox_type": "bubblewrap",
+                    "network": "none",
+                }
+                res_fb = check_sandbox_with_fallback(image=PINNED_IMG, allow_bwrap_fallback=True)
+                self.assertTrue(res_fb["ok"])
+                self.assertEqual(res_fb["status"], "READY_FALLBACK")
+                self.assertEqual(res_fb["isolation_tier"], "bubblewrap_namespace")
+                self.assertTrue(res_fb["fallback_used"])
+                self.assertFalse(res_fb["unsandboxed_host_fallback_allowed"])
+
+                # 3. Opt-in True + bwrap blocked -> BLOCKED with both attempts recorded
+                m_bwrap.return_value = {
+                    "ok": False,
+                    "status": "BLOCKED",
+                    "reason": "bwrap_not_found",
+                    "sandbox_type": "bubblewrap",
+                    "network": "none",
+                }
+                res_blocked = check_sandbox_with_fallback(image=PINNED_IMG, allow_bwrap_fallback=True)
+                self.assertFalse(res_blocked["ok"])
+                self.assertEqual(res_blocked["status"], "BLOCKED")
+                self.assertIsNone(res_blocked["isolation_tier"])
+                self.assertFalse(res_blocked["fallback_used"])
+                self.assertFalse(res_blocked["unsandboxed_host_fallback_allowed"])
+                self.assertEqual(len(res_blocked["attempts"]), 2)
+                self.assertIn("bwrap_not_found", res_blocked["reason"])
+
+    def test_cli_preflight_placeholder_and_fallback_exit_blocked(self) -> None:
+        import subprocess
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "zyrquen_autonomous_miner.cli",
+                "preflight",
+                "--image",
+                "<repo>/<image>@sha256:<digest>",
+                "--allow-bwrap-fallback",
+            ],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        payload = json.loads(proc.stdout)
+        if payload["sandbox"]["ok"]:
+            self.assertEqual(proc.returncode, 0)
+        else:
+            self.assertEqual(proc.returncode, 2)
+            self.assertEqual(payload["sandbox"]["status"], "BLOCKED")
+            self.assertFalse(payload["sandbox"]["unsandboxed_host_fallback_allowed"])
+            self.assertEqual(payload["sandbox"].get("image_ref_warning"), "image_ref_placeholder_detected")
+            self.assertTrue(
+                any("placeholder" in tip.lower() for tip in payload["sandbox"]["remediation"])
+            )
+            self.assertEqual(len(payload["sandbox"]["attempts"]), 2)
 
 
 if __name__ == "__main__":

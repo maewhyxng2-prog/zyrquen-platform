@@ -13,10 +13,13 @@ Security invariants:
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
 import subprocess
+import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -38,6 +41,8 @@ def validate_image_ref(image: str, *, require_digest: bool = True) -> Tuple[bool
     ref = (image or "").strip()
     if not ref:
         return False, "image_ref_empty"
+    if "<" in ref or ">" in ref:
+        return False, "image_ref_placeholder_detected"
     if any(ch in ref for ch in (" ", "\t", "\n", "\r", ";", "&", "|", "$", "`")):
         return False, "image_ref_invalid_chars"
     if require_digest:
@@ -166,6 +171,265 @@ def check_docker_sandbox(
         "network": "none",
         "sandbox_type": "docker",
     }
+
+
+def check_bubblewrap_sandbox(
+    python_bin: Optional[str] = None,
+    *,
+    timeout: int = 10,
+) -> Dict[str, Any]:
+    """Verify opt-in Linux Bubblewrap OS-namespace fallback with a real --unshare-net probe."""
+    if not sys.platform.startswith("linux"):
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "bwrap_requires_linux",
+            "sandbox_type": "bubblewrap",
+            "network": "none",
+        }
+
+    bwrap_bin = shutil.which("bwrap")
+    if not bwrap_bin:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "bwrap_not_found",
+            "sandbox_type": "bubblewrap",
+            "network": "none",
+        }
+
+    py_target = (python_bin or sys.executable).strip()
+    try:
+        from python_core.tool_center.bubblewrap import BubblewrapUnavailable, build_bubblewrap_argv
+    except Exception as exc:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": f"bwrap_helper_import_failed:{type(exc).__name__}",
+            "sandbox_type": "bubblewrap",
+            "network": "none",
+        }
+
+    probe_code = (
+        "import json, sys\n"
+        "try:\n"
+        "    import pytest\n"
+        "    pv = getattr(pytest, '__version__', 'installed')\n"
+        "except Exception:\n"
+        "    pv = None\n"
+        "print(json.dumps({'python_version': sys.version.split()[0], 'pytest_version': pv}))\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="zyrq_bwrap_probe_") as td:
+        try:
+            argv = build_bubblewrap_argv([py_target, "-B", "-c", probe_code], Path(td))
+        except BubblewrapUnavailable as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": f"bwrap_unavailable:{exc}",
+                "sandbox_type": "bubblewrap",
+                "network": "none",
+            }
+        try:
+            proc = subprocess.run(
+                argv,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=timeout,
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": "bwrap_probe_timeout",
+                "sandbox_type": "bubblewrap",
+                "network": "none",
+            }
+        except OSError as exc:
+            return {
+                "ok": False,
+                "status": "BLOCKED",
+                "reason": f"bwrap_exec_error:{exc.errno}",
+                "sandbox_type": "bubblewrap",
+                "network": "none",
+            }
+
+    if proc.returncode != 0:
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "bwrap_namespace_probe_failed",
+            "sandbox_type": "bubblewrap",
+            "network": "none",
+            "detail": (proc.stderr or proc.stdout).strip()[:300],
+        }
+
+    try:
+        info = json.loads(proc.stdout.strip().splitlines()[-1]) if proc.stdout.strip() else {}
+    except Exception:
+        info = {}
+    if not info.get("pytest_version"):
+        return {
+            "ok": False,
+            "status": "BLOCKED",
+            "reason": "bwrap_pytest_missing",
+            "sandbox_type": "bubblewrap",
+            "network": "none",
+            "python_version": info.get("python_version"),
+        }
+
+    return {
+        "ok": True,
+        "status": "READY_FALLBACK",
+        "reason": "bwrap_sandbox_ready",
+        "bwrap_bin": bwrap_bin,
+        "python_version": info.get("python_version"),
+        "pytest_version": info.get("pytest_version"),
+        "sandbox_type": "bubblewrap",
+        "network": "none",
+    }
+
+
+def _build_remediation(
+    docker_reason: str,
+    bwrap_reason: str,
+    allow_bwrap_fallback: bool,
+    image: Optional[str] = None,
+    require_digest: bool = True,
+) -> List[str]:
+    tips: List[str] = []
+    img_reason: Optional[str] = None
+    if image is not None:
+        img_ok, reason = validate_image_ref(image, require_digest=require_digest)
+        if not img_ok:
+            img_reason = reason
+    if docker_reason == "image_ref_placeholder_detected" or img_reason == "image_ref_placeholder_detected":
+        tips.append("Replace placeholder <repo>/<image>@sha256:<digest> with a real immutable image digest.")
+    elif docker_reason == "image_digest_required" or img_reason == "image_digest_required":
+        tips.append("Pin the Docker image with @sha256:<64-hex-digest> (or pass --allow-tag-image for non-strict checks).")
+    if docker_reason == "docker_cli_not_found":
+        tips.append("Install Docker (or run mining on a host/CI runner with Docker, e.g. .github/workflows/miner-v2-repair-engine.yml).")
+    elif docker_reason == "docker_daemon_unavailable":
+        tips.append("Start the Docker daemon and ensure the current user can access it.")
+    elif docker_reason == "docker_image_not_present_locally":
+        tips.append("Pull the pinned image locally before running network-isolated verification.")
+    if not allow_bwrap_fallback:
+        tips.append("On Linux hosts without Docker, you may explicitly opt into OS-namespace fallback check with --allow-bwrap-fallback.")
+    elif bwrap_reason == "bwrap_not_found":
+        tips.append("Install bubblewrap (bwrap) and pytest if using --allow-bwrap-fallback.")
+    elif bwrap_reason == "bwrap_pytest_missing":
+        tips.append("Install pytest in the target --python environment before using --allow-bwrap-fallback.")
+    elif bwrap_reason == "bwrap_namespace_probe_failed":
+        tips.append("Host kernel blocked unprivileged user/network namespaces for bwrap; use Docker or a compatible Linux host.")
+    tips.append("Unsandboxed host fallback is disabled by policy; never treat unisolated runs as Docker-verified.")
+    return tips
+
+
+def check_sandbox_with_fallback(
+    image: Optional[str] = None,
+    *,
+    require_digest: bool = True,
+    allow_bwrap_fallback: bool = False,
+    python_bin: Optional[str] = None,
+    timeout: int = 10,
+) -> Dict[str, Any]:
+    """Fail-closed sandbox preflight: Docker first, explicit opt-in bwrap second, never host."""
+    attempts: List[Dict[str, Any]] = []
+    image_ref_warning: Optional[str] = None
+    if image is not None:
+        img_ok, img_reason = validate_image_ref(image, require_digest=require_digest)
+        if not img_ok:
+            image_ref_warning = img_reason
+
+    docker_res = check_docker_sandbox(image=image, require_digest=require_digest, timeout=timeout)
+    attempts.append({
+        "tier": "docker_sandbox",
+        "status": docker_res["status"],
+        "reason": docker_res["reason"],
+    })
+    if docker_res["ok"]:
+        return {
+            **docker_res,
+            "isolation_tier": "docker_sandbox",
+            "fallback_used": False,
+            "fallback_allowed": bool(allow_bwrap_fallback),
+            "unsandboxed_host_fallback_allowed": False,
+            "attempts": attempts,
+            "remediation": [],
+        }
+
+    if not allow_bwrap_fallback:
+        attempts.append({
+            "tier": "bubblewrap_namespace",
+            "status": "SKIPPED",
+            "reason": "bwrap_fallback_not_enabled",
+        })
+        result = {
+            **docker_res,
+            "isolation_tier": None,
+            "fallback_used": False,
+            "fallback_allowed": False,
+            "unsandboxed_host_fallback_allowed": False,
+            "attempts": attempts,
+            "remediation": _build_remediation(
+                docker_res["reason"],
+                "bwrap_fallback_not_enabled",
+                False,
+                image=image,
+                require_digest=require_digest,
+            ),
+        }
+        if image_ref_warning:
+            result["image_ref_warning"] = image_ref_warning
+        return result
+
+    bwrap_res = check_bubblewrap_sandbox(python_bin=python_bin, timeout=timeout)
+    attempts.append({
+        "tier": "bubblewrap_namespace",
+        "status": bwrap_res["status"],
+        "reason": bwrap_res["reason"],
+    })
+    if bwrap_res["ok"]:
+        return {
+            **bwrap_res,
+            "isolation_tier": "bubblewrap_namespace",
+            "fallback_used": True,
+            "fallback_allowed": True,
+            "docker_block_reason": docker_res["reason"],
+            "unsandboxed_host_fallback_allowed": False,
+            "attempts": attempts,
+            "remediation": [
+                "Docker was unavailable; verified Linux Bubblewrap fallback (--unshare-net) is ready.",
+                "Strict Docker-only mine-repairs still requires Docker.",
+            ],
+        }
+
+    result = {
+        "ok": False,
+        "status": "BLOCKED",
+        "reason": f"no_sandbox_available(docker={docker_res['reason']},bwrap={bwrap_res['reason']})",
+        "sandbox_type": "none",
+        "isolation_tier": None,
+        "network": "none",
+        "image": image,
+        "fallback_used": False,
+        "fallback_allowed": True,
+        "unsandboxed_host_fallback_allowed": False,
+        "attempts": attempts,
+        "docker_status": docker_res,
+        "bwrap_status": bwrap_res,
+        "remediation": _build_remediation(
+            docker_res["reason"],
+            bwrap_res["reason"],
+            True,
+            image=image,
+            require_digest=require_digest,
+        ),
+    }
+    if image_ref_warning:
+        result["image_ref_warning"] = image_ref_warning
+    return result
 
 
 def build_hardened_docker_argv(

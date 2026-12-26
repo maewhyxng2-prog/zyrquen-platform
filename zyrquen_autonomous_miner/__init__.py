@@ -28,7 +28,9 @@ from .dedup_split import (
 from .queue_store import MinerQueueStore
 from .sandbox import (
     build_hardened_docker_argv,
+    check_bubblewrap_sandbox,
     check_docker_sandbox,
+    check_sandbox_with_fallback,
     run_pytest_in_docker_sandbox,
     validate_image_ref,
 )
@@ -41,7 +43,9 @@ __all__ = [
     "MinerQueueStore",
     "build_hardened_docker_argv",
     "build_repair_task",
+    "check_bubblewrap_sandbox",
     "check_docker_sandbox",
+    "check_sandbox_with_fallback",
     "deduplicate_tasks",
     "extract_target_functions",
     "fetch_github_repo_metadata",

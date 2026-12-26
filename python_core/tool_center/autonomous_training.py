@@ -18,6 +18,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from memory_cleanup import benchmark_heap_guard
+
 from .orchestrator import execute_orchestrated_plan, select_tools_for_goal
 from .resource_manager import get_resource_manager
 from .software_engineering import WorkspaceTransaction, run_autonomous_repair_loop, run_engineering_benchmark
@@ -709,8 +711,11 @@ def run_comprehensive_benchmark(
     Combine the core 6-task Software Engineering Benchmark and the 5-level Seen/Unseen
     Autonomous Engineering Curriculum into a unified honest evaluation report.
     """
-    quick = run_engineering_benchmark(registry, conn=conn, data_dir=data_dir)
-    curr = run_autonomous_engineering_curriculum(registry, conn=conn, data_dir=data_dir, record_learning=True)
+    with benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0) as heap_hook:
+        with heap_hook.stage("core_engineering_benchmark"):
+            quick = run_engineering_benchmark(registry, conn=conn, data_dir=data_dir)
+        with heap_hook.stage("curriculum_benchmark"):
+            curr = run_autonomous_engineering_curriculum(registry, conn=conn, data_dir=data_dir, record_learning=True)
 
     all_tasks = list(quick.get("tasks") or []) + list(curr.get("tasks") or [])
     passed = sum(1 for t in all_tasks if t.get("passed"))
@@ -748,6 +753,7 @@ def run_comprehensive_benchmark(
             ),
         },
         "tasks": all_tasks,
+        "heap_cleanup": heap_hook.summary(),
         "model_weights_mutated": False,
         "external_models_used": False,
     }

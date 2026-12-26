@@ -32,6 +32,7 @@ from unittest.mock import patch  # noqa: E402
 
 import capability_verifier as cv  # noqa: E402
 import db_bridge  # noqa: E402
+import memory_cleanup as mc  # noqa: E402
 import memory_learning as ml  # noqa: E402
 import native_neural as nn  # noqa: E402
 import native_tokenizer as nt  # noqa: E402
@@ -131,7 +132,7 @@ def run_capability_benchmark(
     live_net_enabled = os.environ.get("ZYRQUEN_BENCHMARK_LIVE_NET") == "1"
     live_net_blocked_reasons: list[str] = []
 
-    with isolated_core_env():
+    with mc.benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0) as heap_hook, isolated_core_env():
         seed_info = _seed_isolated_state()
 
         def infer(prompt: str, mode: str = "auto", mv: str = model_version) -> dict:
@@ -1259,6 +1260,7 @@ def run_capability_benchmark(
 
         # Built-in core self-evaluation call (recorded for comparison)
         core_eval = zc.handle_run_evaluation({"user_id": "p1-bench-user", "suite_name": "P1-1 Builtin Eval"})["evaluation"]
+        heap_hook.maybe_cleanup("post_core_eval")
 
     # ----------------------------------------------------------------------
     # Aggregate Metrics + 7-State Capability Verifier Ledger
@@ -1425,6 +1427,7 @@ def run_capability_benchmark(
         "failure_types": failure_types,
         "failures": failures,
         "unmeasurable_limitations": disclosed_limitations,
+        "heap_cleanup": heap_hook.summary(),
         "cases": cases,
     }
 

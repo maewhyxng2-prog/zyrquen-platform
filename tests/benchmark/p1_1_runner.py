@@ -38,6 +38,7 @@ from apps.core.intelligence import (  # noqa: E402
 )
 from apps.core.intelligence.contract import ContractViolation, validate_result  # noqa: E402
 from apps.core.intelligence.planning import PlanningEngine, PlanViolation  # noqa: E402
+from python_core.memory_cleanup import benchmark_heap_guard  # noqa: E402
 from apps.core.model_loader import NativeModelLoader  # noqa: E402
 from apps.core.native.config import MAX_V10_PARAMETERS, ZyrquenConfig  # noqa: E402
 from apps.core.native.dataset import (  # noqa: E402
@@ -1220,16 +1221,25 @@ def run_p1_1_benchmark(fixtures_path: Path | None = None) -> dict[str, Any]:
     model_state = _probe_model_state()
 
     all_cases: list[BenchmarkCaseResult] = []
-    all_cases.extend(_run_positive_cases(fx))
-    all_cases.extend(_run_negative_abstention_cases(fx))
-    all_cases.extend(_run_math_logic_cases(fx))
-    all_cases.extend(_run_graph_multi_hop_cases(fx))
-    all_cases.extend(_run_memory_retrieval_cases(fx, env))
-    tok_cases, tok_metrics = _run_tokenizer_scoring_cases(fx)
-    all_cases.extend(tok_cases)
-    leak_cases, leakage_summary = _run_leakage_detection_cases(fx)
-    all_cases.extend(leak_cases)
-    all_cases.extend(_run_native_model_inference_cases(env))
+    with benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0) as heap_hook:
+        with heap_hook.stage("positive"):
+            all_cases.extend(_run_positive_cases(fx))
+        with heap_hook.stage("negative_abstention"):
+            all_cases.extend(_run_negative_abstention_cases(fx))
+        with heap_hook.stage("math_logic"):
+            all_cases.extend(_run_math_logic_cases(fx))
+        with heap_hook.stage("graph_multi_hop"):
+            all_cases.extend(_run_graph_multi_hop_cases(fx))
+        with heap_hook.stage("memory_retrieval"):
+            all_cases.extend(_run_memory_retrieval_cases(fx, env))
+        with heap_hook.stage("tokenizer_scoring"):
+            tok_cases, tok_metrics = _run_tokenizer_scoring_cases(fx)
+            all_cases.extend(tok_cases)
+        with heap_hook.stage("leakage_detection"):
+            leak_cases, leakage_summary = _run_leakage_detection_cases(fx)
+            all_cases.extend(leak_cases)
+        with heap_hook.stage("native_model_inference"):
+            all_cases.extend(_run_native_model_inference_cases(env))
 
     categories_order = (
         "positive",
@@ -1329,6 +1339,7 @@ def run_p1_1_benchmark(fixtures_path: Path | None = None) -> dict[str, Any]:
         **deterministic_body,
         "baseline_digest_sha256": baseline_digest,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "heap_cleanup": heap_hook.summary(),
     }
 
 

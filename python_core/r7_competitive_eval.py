@@ -34,6 +34,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Sequence
 
+from memory_cleanup import benchmark_heap_guard
+
 _PYTHON_CORE = Path(__file__).resolve().parent
 _REPO_ROOT = _PYTHON_CORE.parent
 for _p in (str(_REPO_ROOT), str(_PYTHON_CORE)):
@@ -1173,27 +1175,38 @@ def evaluate_r7_competitive_benchmark(
         if default_base.is_file():
             base_ckpt = default_base
 
-    agents: list[dict[str, Any]] = [
-        _run_zyrquen_agent(
-            candidate_agent_id,
-            eval_cases,
-            conn=conn,
-            checkpoint_path=cand_ckpt,
-        ),
-        _run_zyrquen_agent(
-            baseline_agent_id,
-            eval_cases,
-            conn=None,
-            checkpoint_path=base_ckpt,
-        ),
-        _run_zyrquen_agent(
-            "untrained_native_cold_v4",
-            eval_cases,
-            allow_untrained_cold=True,
-        ),
-        _run_naive_heuristic_agent(eval_cases),
-        _run_localization_only_abstainer(eval_cases),
-    ]
+    agents: list[dict[str, Any]] = []
+    with benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0) as heap_hook:
+        with heap_hook.stage(candidate_agent_id):
+            agents.append(
+                _run_zyrquen_agent(
+                    candidate_agent_id,
+                    eval_cases,
+                    conn=conn,
+                    checkpoint_path=cand_ckpt,
+                )
+            )
+        with heap_hook.stage(baseline_agent_id):
+            agents.append(
+                _run_zyrquen_agent(
+                    baseline_agent_id,
+                    eval_cases,
+                    conn=None,
+                    checkpoint_path=base_ckpt,
+                )
+            )
+        with heap_hook.stage("untrained_native_cold_v4"):
+            agents.append(
+                _run_zyrquen_agent(
+                    "untrained_native_cold_v4",
+                    eval_cases,
+                    allow_untrained_cold=True,
+                )
+            )
+        with heap_hook.stage("naive_heuristic_unverified"):
+            agents.append(_run_naive_heuristic_agent(eval_cases))
+        with heap_hook.stage("localization_only_abstainer"):
+            agents.append(_run_localization_only_abstainer(eval_cases))
 
     ranked_agents = sorted(
         agents,
@@ -1296,6 +1309,7 @@ def evaluate_r7_competitive_benchmark(
         },
         "external_models_used": False,
         "evidence_sha256": _sha256_canonical(core_evidence),
+        "heap_cleanup": heap_hook.summary(),
     }
 
     if report_path is not None:

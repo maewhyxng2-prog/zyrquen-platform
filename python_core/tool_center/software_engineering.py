@@ -23,6 +23,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from memory_cleanup import benchmark_heap_guard
+
 from .legacy_compat import PythonSyntaxValidator
 
 from .resource_manager import get_resource_manager
@@ -1169,6 +1171,7 @@ def run_engineering_benchmark(registry: Any, *, conn: Any = None, data_dir: Path
     Reports real Success Rate, Test Pass Rate, Regression Rate, Execution Time, and Resource Consumption.
     """
     started = time.perf_counter()
+    heap_hook = benchmark_heap_guard(interval_steps=2, rss_delta_threshold_mb=64.0)
     res_mgr = get_resource_manager()
     res_before = res_mgr.snapshot()
     tasks: list[dict[str, Any]] = []
@@ -1244,6 +1247,7 @@ def run_engineering_benchmark(registry: Any, *, conn: Any = None, data_dir: Path
                 "tests_run": (rep_res.get("test_evidence") or {}).get("tests_run"),
             },
         })
+    heap_hook.maybe_cleanup("post_repair_task")
 
     # Task 4: API Development Contract + RBAC Gate
     t0 = time.perf_counter()
@@ -1332,6 +1336,7 @@ def run_engineering_benchmark(registry: Any, *, conn: Any = None, data_dir: Path
             "evidence": {"rejected_broken_patch": not reg_res.get("ok"), "rolled_back": reg_res.get("rolled_back")},
         })
 
+    heap_hook.cleanup(reason="benchmark_exit", label="engineering_benchmark")
     passed_count = sum(1 for t in tasks if t["passed"])
     total_count = len(tasks)
     success_rate = round(passed_count / total_count, 4) if total_count > 0 else 0.0
@@ -1353,6 +1358,7 @@ def run_engineering_benchmark(registry: Any, *, conn: Any = None, data_dir: Path
                 "ram_available_mb": (res_after.get("system") or {}).get("mem_available_mb") or (res_after.get("system") or {}).get("ram_available_mb"),
                 "disk_free_gb": (res_after.get("system") or {}).get("disk_free_gb"),
             },
+            "heap_cleanup": heap_hook.summary(),
         },
         "tasks": tasks,
         "external_models_used": False,

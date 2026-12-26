@@ -23,6 +23,7 @@ _PYTHON_CORE = Path(__file__).resolve().parent.parent
 if str(_PYTHON_CORE) not in sys.path:
     sys.path.insert(0, str(_PYTHON_CORE))
 
+from memory_cleanup import benchmark_heap_guard  # noqa: E402
 from native_neural import NativeTransformerLM, _adamw_step, _grad_l2_norm  # noqa: E402
 from native_tokenizer import NativeBPETokenizer  # noqa: E402
 from v2.zyrquen_v2_pure import (  # noqa: E402
@@ -142,6 +143,7 @@ def _run_pure_longctx(
     run_root: Path,
 ) -> Dict[str, Any]:
     t0 = time.time()
+    heap_hook = benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0)
 
     # --- 1. Baseline V1 (cap=64 tokens; loses top-of-file constants on >256B prompts) ---
     v1_tok = NativeBPETokenizer.train(
@@ -206,6 +208,8 @@ def _run_pure_longctx(
     )
     base_ret = base_eval.evaluate(ret_tasks)
     base_unseen = base_eval.evaluate(unseen_tasks)
+    del base_eval, v1_model, v1_tok
+    heap_hook.cleanup(reason="stage_exit", label="pure_baseline_v1")
 
     # --- 2. Candidate V2 Full (RoPE + NTK 128 -> 512 + Full Resume + Replay + Consolidation) ---
     tok_v2 = ByteTokenizer()
@@ -263,6 +267,9 @@ def _run_pure_longctx(
     )
     full_post_ret = full_eval.evaluate(ret_tasks)
     full_unseen = full_eval.evaluate(unseen_tasks)
+    v2_max_seq_len = resumed_full.model.cfg.max_seq_len
+    del pre_eval, trainer_full, full_eval, resumed_full
+    heap_hook.cleanup(reason="stage_exit", label="pure_candidate_v2_full")
 
     # --- 3. Ablation V2 (No Resume, No Replay, No Consolidation) ---
     abl_trainer = PureContinualTrainerV2.load_checkpoint(
@@ -286,6 +293,8 @@ def _run_pure_longctx(
     )
     abl_post_ret = abl_eval.evaluate(ret_tasks)
     abl_unseen = abl_eval.evaluate(unseen_tasks)
+    del abl_eval, abl_trainer
+    heap_hook.cleanup(reason="stage_exit", label="pure_ablation_v2")
 
     gate = ApprovalGate(min_unseen_gain=0.01, max_regression_drop=0.05)
     full_gate = gate.evaluate(
@@ -302,8 +311,9 @@ def _run_pure_longctx(
         "max_prompt_bytes": max_prompt_bytes,
         "context_caps": {
             "baseline_v1_cap": v1_cap,
-            "candidate_v2_max_seq_len": resumed_full.model.cfg.max_seq_len,
+            "candidate_v2_max_seq_len": v2_max_seq_len,
         },
+        "heap_cleanup": heap_hook.summary(),
         "checkpoints": {
             "longctx_p1": {"path": str(ckpt_p1), "sha256": sha_p1},
             "longctx_p2": {"path": str(ckpt_p2), "sha256": sha_p2},
@@ -399,6 +409,7 @@ def _run_pytorch_longctx(
     from v2.tpu_backend import resolve_torch_device
 
     t0 = time.time()
+    heap_hook = benchmark_heap_guard(interval_steps=1, rss_delta_threshold_mb=64.0)
     torch.manual_seed(101)
     random.seed(101)
     device = resolve_torch_device()
@@ -473,6 +484,8 @@ def _run_pytorch_longctx(
     )
     base_ret = base_eval.evaluate(ret_tasks)
     base_unseen = base_eval.evaluate(unseen_tasks)
+    del base_eval, base_model, base_opt
+    heap_hook.cleanup(reason="stage_exit", label="pytorch_baseline_v1")
 
     # --- 2. Candidate V2 Full ---
     cfg = ZyrquenV2Config(
@@ -525,6 +538,9 @@ def _run_pytorch_longctx(
     full_eval = _cand_eval(resumed_full.model)
     full_post_ret = full_eval.evaluate(ret_tasks)
     full_unseen = full_eval.evaluate(unseen_tasks)
+    v2_max_seq_len = resumed_full.model.cfg.max_seq_len
+    del trainer_full, full_eval, resumed_full
+    heap_hook.cleanup(reason="stage_exit", label="pytorch_candidate_v2_full")
 
     # --- 3. Ablation V2 (No Resume, No Replay, No Consolidation) ---
     abl_trainer = ContinualTrainerV2.load_checkpoint(
@@ -542,6 +558,8 @@ def _run_pytorch_longctx(
     abl_eval = _cand_eval(abl_trainer.model)
     abl_post_ret = abl_eval.evaluate(ret_tasks)
     abl_unseen = abl_eval.evaluate(unseen_tasks)
+    del abl_eval, abl_trainer
+    heap_hook.cleanup(reason="stage_exit", label="pytorch_ablation_v2")
 
     gate = ApprovalGate(min_unseen_gain=0.01, max_regression_drop=0.05)
     full_gate = gate.evaluate(
@@ -558,8 +576,9 @@ def _run_pytorch_longctx(
         "max_prompt_bytes": max_prompt_bytes,
         "context_caps": {
             "baseline_v1_cap": v1_cap,
-            "candidate_v2_max_seq_len": resumed_full.model.cfg.max_seq_len,
+            "candidate_v2_max_seq_len": v2_max_seq_len,
         },
+        "heap_cleanup": heap_hook.summary(),
         "checkpoints": {
             "longctx_p1": {"path": str(ckpt_p1), "sha256": sha_p1},
             "longctx_p2": {"path": str(ckpt_p2), "sha256": sha_p2},

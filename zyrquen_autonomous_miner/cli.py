@@ -6,13 +6,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import sys
 from pathlib import Path
 from typing import Optional, Sequence
 
 from .connectors import get_connector_status
 from .engine import SCHEMA_VERSION, run_autonomous_mining
 from .queue_store import MinerQueueStore
-from .sandbox import check_docker_sandbox
+from .sandbox import check_sandbox_with_fallback
 
 
 def _sha256_file(path: Path) -> Optional[str]:
@@ -26,7 +27,12 @@ def _sha256_file(path: Path) -> Optional[str]:
 
 
 def cmd_preflight(args: argparse.Namespace) -> int:
-    sandbox = check_docker_sandbox(image=args.image, require_digest=not args.allow_tag_image)
+    sandbox = check_sandbox_with_fallback(
+        image=args.image,
+        require_digest=not args.allow_tag_image,
+        allow_bwrap_fallback=bool(args.allow_bwrap_fallback),
+        python_bin=args.python,
+    )
     payload = {
         "schema": SCHEMA_VERSION,
         "sandbox": sandbox,
@@ -54,7 +60,12 @@ def cmd_mine_repairs(args: argparse.Namespace) -> int:
 
 def cmd_export_status(args: argparse.Namespace) -> int:
     out_dir = Path(args.output_dir)
-    sandbox = check_docker_sandbox(image=args.image, require_digest=not args.allow_tag_image)
+    sandbox = check_sandbox_with_fallback(
+        image=args.image,
+        require_digest=not args.allow_tag_image,
+        allow_bwrap_fallback=bool(args.allow_bwrap_fallback),
+        python_bin=args.python,
+    )
     queue_counts = {}
     checkpoints = []
     db_path = out_dir / "miner_queue.sqlite3"
@@ -94,12 +105,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="ZYRQUEN Autonomous Repair Miner v8")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    pf = sub.add_parser("preflight", help="Check Docker sandbox & connector readiness")
+    pf = sub.add_parser("preflight", help="Check Docker sandbox (and opt-in bwrap fallback) & connector readiness")
     pf.add_argument("--image", default=None, help="Pinned Docker image (name@sha256:...)")
     pf.add_argument("--allow-tag-image", action="store_true")
+    pf.add_argument("--allow-bwrap-fallback", action="store_true", help="Explicitly probe Linux Bubblewrap (--unshare-net) when Docker is unavailable")
+    pf.add_argument("--python", default=sys.executable, help="Python executable for opt-in bwrap fallback probe")
     pf.set_defaults(func=cmd_preflight)
 
-    mr = sub.add_parser("mine-repairs", help="Run durable Docker-sandboxed real repair mining")
+    mr = sub.add_parser("mine-repairs", help="Run durable Docker-sandboxed real repair mining (Docker required)")
     mr.add_argument("--repo", type=Path, required=True)
     mr.add_argument("--output-dir", type=Path, required=True)
     mr.add_argument("--image", required=True, help="Pinned Docker image (name@sha256:...)")
@@ -115,6 +128,8 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument("--output-dir", type=Path, default=Path("data/autonomous_miner_v8"))
     st.add_argument("--image", default=None)
     st.add_argument("--allow-tag-image", action="store_true")
+    st.add_argument("--allow-bwrap-fallback", action="store_true")
+    st.add_argument("--python", default=sys.executable)
     st.set_defaults(func=cmd_export_status)
     return parser
 
