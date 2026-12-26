@@ -199,18 +199,29 @@ def now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
+import threading as _db_threading
+
+_db_init_lock = _db_threading.Lock()
 _ensured_data_dirs: set[str] = set()
+_wal_initialized_paths: set[str] = set()
 
 
 def get_db() -> sqlite3.Connection:
     dir_key = str(DATA_DIR)
+    db_key = str(DB_PATH)
     if dir_key not in _ensured_data_dirs:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
-        _ensured_data_dirs.add(dir_key)
-    conn = sqlite3.connect(str(DB_PATH), timeout=10.0)
+        with _db_init_lock:
+            if dir_key not in _ensured_data_dirs:
+                DATA_DIR.mkdir(parents=True, exist_ok=True)
+                CHECKPOINT_DIR.mkdir(parents=True, exist_ok=True)
+                _ensured_data_dirs.add(dir_key)
+    conn = sqlite3.connect(db_key, timeout=10.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
+    if db_key not in _wal_initialized_paths:
+        with _db_init_lock:
+            if db_key not in _wal_initialized_paths:
+                conn.execute("PRAGMA journal_mode=WAL;")
+                _wal_initialized_paths.add(db_key)
     conn.execute("PRAGMA synchronous=NORMAL;")
     conn.execute("PRAGMA temp_store=MEMORY;")
     conn.execute("PRAGMA cache_size=-16000;")

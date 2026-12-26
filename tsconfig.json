@@ -1,22 +1,38 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "skipLibCheck": true,
     "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "moduleDetection": "force",
     "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "lib", "server.ts"],
-  "exclude": ["node_modules", "dist", "python_core", "apps", "android"]
+  "include": ["src", "server.ts", "lib", "vite.config.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "tmp",
+    "android",
+    "python_core",
+    "apps",
+    "tests",
+    "tests_phases",
+    "archive",
+    "notebooks",
+    "experiments",
+    "reports",
+    "docs",
+    "resume_10056",
+    "content",
+    "tools",
+    "scripts"
+  ]
 }

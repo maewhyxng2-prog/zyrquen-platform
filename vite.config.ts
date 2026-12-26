@@ -10,8 +10,4 @@ export default defineConfig({
     allowedHosts: true,
     hmr: process.env.DISABLE_HMR !== 'true',
   },
-  build: {
-    outDir: 'dist',
-    emptyOutDir: true,
-  },
 });

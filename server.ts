@@ -229,7 +229,19 @@ class PythonWorkerClient {
     return this.readyPromise;
   }
 
-  async call<T>(scriptName: 'zyrquen_core.py' | 'db_bridge.py', input: Record<string, unknown>): Promise<T> {
+  async call<T>(
+    scriptName: 'zyrquen_core.py' | 'db_bridge.py',
+    input: Record<string, unknown>,
+    timeoutMs = 60_000
+  ): Promise<T> {
+    const maxPendingRaw = Number(process.env.ZYRQUEN_WORKER_MAX_PENDING);
+    const maxPending =
+      Number.isFinite(maxPendingRaw) && maxPendingRaw >= 8 ? Math.floor(maxPendingRaw) : 256;
+    if (this.pending.size >= maxPending) {
+      throw new PythonBackendUnavailableError(
+        `Python worker queue saturated (${this.pending.size}/${maxPending} in flight); try again shortly.`
+      );
+    }
     await this.ensureStarted();
     const child = this.child;
     if (!child || child.exitCode !== null) {
@@ -238,9 +250,15 @@ class PythonWorkerClient {
     const id = crypto.randomUUID();
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new Error(`Python worker timeout for ${scriptName}`));
-      }, 60_000);
+        const entry = this.pending.get(id);
+        if (entry) {
+          this.pending.delete(id);
+          if (this.pending.size === 0 && this.child) {
+            this.child.unref();
+          }
+          entry.reject(new Error(`Python worker timeout for ${scriptName}`));
+        }
+      }, timeoutMs);
       timer.unref();
       this.pending.set(id, {
         resolve: resolve as (v: unknown) => void,
@@ -255,8 +273,8 @@ class PythonWorkerClient {
           if (entry) {
             clearTimeout(entry.timer);
             this.pending.delete(id);
-            if (this.pending.size === 0) {
-              child.unref();
+            if (this.pending.size === 0 && this.child) {
+              this.child.unref();
             }
             entry.reject(err);
           }
@@ -4984,6 +5002,48 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     });
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json(status);
+  });
+
+  app.get('/api/admin/miner-status', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const pythonBin = getPythonBin();
+    const outDir = path.resolve(resolveServerDataDir(), 'autonomous_miner_v8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    execFile(
+      pythonBin,
+      ['-m', 'zyrquen_autonomous_miner.cli', 'export-status', '--output-dir', outDir],
+      {
+        cwd: __dirname,
+        timeout: 12_000,
+        maxBuffer: 512 * 1024,
+        env: {
+          ...process.env,
+          PYTHONPATH: __dirname,
+        },
+      },
+      async (error, stdout) => {
+        const githubSync = await getAdminGitSyncStatus({ cwd: __dirname }).catch(() => null);
+        if (error || !stdout?.trim()) {
+          res.status(503).json({
+            ok: false,
+            status: 'BLOCKED',
+            reason: 'miner_status_probe_failed',
+            github_sync: githubSync,
+          });
+          return;
+        }
+        try {
+          const parsed = JSON.parse(stdout) as Record<string, unknown>;
+          res.json({ ...parsed, github_sync: githubSync });
+        } catch {
+          res.status(503).json({
+            ok: false,
+            status: 'BLOCKED',
+            reason: 'miner_status_invalid_json',
+            github_sync: githubSync,
+          });
+        }
+      }
+    );
   });
 
   function buildAdminOAuthResponse(baseUrl: string) {
