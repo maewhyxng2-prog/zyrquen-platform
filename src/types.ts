@@ -1856,3 +1856,246 @@ export interface SelfRepairOverviewResponse {
   };
 }
 
+export type EvidenceTier =
+  | 'DOCKER_VERIFIED'
+  | 'HOST_EXECUTED'
+  | 'UNVERIFIED'
+  | 'BLOCKED';
+
+export interface MinerSandboxAttempt {
+  tier: string;
+  status: string;
+  reason: string;
+}
+
+export interface MinerSandboxStatus {
+  ok: boolean;
+  status: 'READY' | 'READY_FALLBACK' | 'BLOCKED' | string;
+  reason: string;
+  docker_bin?: string | null;
+  docker_version?: string;
+  bwrap_bin?: string | null;
+  python_version?: string | null;
+  pytest_version?: string | null;
+  image?: string | null;
+  network?: string;
+  sandbox_type?: string;
+  isolation_tier?: string | null;
+  fallback_used?: boolean;
+  fallback_allowed?: boolean;
+  unsandboxed_host_fallback_allowed?: boolean;
+  image_ref_warning?: string;
+  attempts?: MinerSandboxAttempt[];
+  remediation?: string[];
+}
+
+export interface EvidenceRecordCheck {
+  id: string;
+  label: string;
+  provenance: string;
+  exists: boolean;
+  byte_size: number | null;
+  computed_sha256: string | null;
+  expected_sha256: string | null;
+  sidecar_sha256: string | null;
+  sidecar_present: boolean;
+  sidecar_match: boolean | null;
+  expected_match: boolean | null;
+  status: 'VERIFIED' | 'MISMATCH' | 'BLOCKED' | 'UNVERIFIED';
+  integrity_status?: EvidenceIntegrityStatus;
+  tier: EvidenceTier;
+  reason?: string;
+  checked_at: string;
+}
+
+export interface MinerEvidenceTierSummary {
+  docker_verified: number;
+  host_executed: number;
+  unverified: number;
+  blocked: number;
+  note: string;
+}
+
+export interface MinerSummaryResponse {
+  ok: boolean;
+  schema: string;
+  checked_at: string;
+  sandbox: {
+    status: string;
+    reason: string;
+    isolation_tier: string | null;
+    fallback_used: boolean;
+    unsandboxed_host_fallback_allowed: boolean;
+    network: string;
+  };
+  queue_counts: Record<string, number>;
+  evidence_tiers: MinerEvidenceTierSummary;
+  integrity_summary?: EvidenceIntegritySummary;
+  connectors_summary?: {
+    github_status: 'READY' | 'UNVERIFIED' | 'BLOCKED';
+    drive_status: 'READY' | 'UNVERIFIED' | 'BLOCKED';
+  };
+  verification_policy: {
+    docker_required_for_mining: boolean;
+    unsandboxed_host_fallback_allowed: boolean;
+    training_allowed: boolean;
+    push_allowed: boolean;
+    approval_gate_mutated: boolean;
+  };
+}
+
+export interface MinerAdminStatusResponse {
+  ok: boolean;
+  schema?: string;
+  checked_at?: string;
+  status?: string;
+  reason?: string;
+  sandbox: MinerSandboxStatus;
+  queue_counts?: Record<string, number>;
+  checkpoints?: Array<{
+    file_path?: string;
+    sha256?: string;
+    created_at?: string;
+    [key: string]: unknown;
+  }>;
+  latest_manifest?: Record<string, unknown> | null;
+  connectors?: {
+    github?: {
+      repo?: string;
+      auth_token_configured?: boolean;
+      mode?: string;
+      push_allowed?: boolean;
+    };
+    google_drive?: {
+      access_token_configured?: boolean;
+      folder_id_valid?: boolean;
+      mode?: string;
+      status?: string;
+      reason?: string;
+    };
+  };
+  github_sync?: AdminGitSyncStatus | null;
+  evidence_records?: EvidenceRecordCheck[];
+  evidence_tiers?: MinerEvidenceTierSummary;
+  verification_policy?: MinerSummaryResponse['verification_policy'];
+}
+
+export interface MinerPreflightResponse {
+  ok: boolean;
+  schema?: string;
+  checked_at: string;
+  read_only: boolean;
+  miner_started: boolean;
+  preflight_exit_code: number;
+  sandbox: MinerSandboxStatus;
+  connectors?: MinerAdminStatusResponse['connectors'];
+}
+
+export type EvidenceIntegrityStatus = 'MATCH' | 'MISMATCH' | 'MISSING' | 'UNVERIFIED';
+
+export interface EvidenceIntegritySummary {
+  match: number;
+  mismatch: number;
+  missing: number;
+  unverified: number;
+}
+
+export interface ConnectorMetadataStatus {
+  github: {
+    repo: string;
+    configured: boolean;
+    mode: 'read_only_metadata_only';
+    push_allowed: false;
+    status: 'READY' | 'UNVERIFIED' | 'BLOCKED';
+    reason: string;
+    branch?: string | null;
+    commit_sha?: string | null;
+    sync_status?: string | null;
+    remote_checked: boolean;
+    remote_default_branch?: string | null;
+    remote_pushed_at?: string | null;
+    checked_at: string;
+  };
+  google_drive: {
+    configured: boolean;
+    mode: 'read_only_metadata_only';
+    write_allowed: false;
+    status: 'READY' | 'UNVERIFIED' | 'BLOCKED';
+    reason: string;
+    folder_id_present: boolean;
+    checked_at: string;
+  };
+}
+
+export interface EvidenceRecordDetailResponse {
+  ok: boolean;
+  read_only: true;
+  record: EvidenceRecordCheck & {
+    integrity_status: EvidenceIntegrityStatus;
+    line_count: number;
+    truncated: boolean;
+    preview_bytes: number;
+    content: string;
+    environment: {
+      node_version: string;
+      platform: string;
+      sandbox_isolation: 'docker_required_no_host_fallback';
+    };
+  };
+}
+
+export interface EvidenceRecordsListResponse {
+  ok: boolean;
+  read_only: true;
+  checked_at: string;
+  records: EvidenceRecordCheck[];
+  integrity_summary: EvidenceIntegritySummary;
+  evidence_tiers: MinerEvidenceTierSummary;
+  verification_policy: MinerSummaryResponse['verification_policy'];
+}
+
+export interface SignedAuditExportResponse {
+  schema: 'zyrquen.audit_bundle.v1';
+  read_only: true;
+  exported_at: string;
+  exported_by: {
+    user_id: string;
+    role: UserRole;
+  };
+  policy: MinerSummaryResponse['verification_policy'];
+  environment: {
+    node_version: string;
+    platform: string;
+    sandbox_status: string;
+    sandbox_reason: string;
+    isolation_tier: string | null;
+    unsandboxed_host_fallback_allowed: false;
+  };
+  evidence_tiers: MinerEvidenceTierSummary;
+  integrity_summary: EvidenceIntegritySummary;
+  records: EvidenceRecordCheck[];
+  connectors_snapshot: ConnectorMetadataStatus;
+  manifest_sha256: string;
+  signature: {
+    algorithm: 'HMAC-SHA256';
+    value: string;
+    key_scope: 'server_env_secret' | 'server_ephemeral_memory';
+    verifiable_externally: boolean;
+    note: string;
+  };
+}
+
+export interface ConnectorMetadataSyncResponse {
+  ok: boolean;
+  read_only: true;
+  checked_at: string;
+  connectors: ConnectorMetadataStatus;
+}
+
+export interface EvidenceVerifyResponse {
+  ok: boolean;
+  checked_at: string;
+  read_only: boolean;
+  records: EvidenceRecordCheck[];
+  integrity_summary?: EvidenceIntegritySummary;
+}

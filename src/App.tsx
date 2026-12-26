@@ -1729,7 +1729,7 @@ export default function App() {
             {screen === 'terminal' && (
               <TerminalWorkbench
                 token={token}
-                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                onNavigate={(next, tab) => pushRoute(next, null, tab || settingsTab)}
               />
             )}
 
@@ -1810,7 +1810,7 @@ export default function App() {
                 userRole={user.role}
                 selectedRunId={selectedRunId}
                 onSelectRunId={handleSelectRunId}
-                onNavigate={(next) => pushRoute(next, null, settingsTab)}
+                onNavigate={(next, tab) => pushRoute(next, null, tab || settingsTab)}
               />
             )}
 

@@ -5004,46 +5004,654 @@ export async function createApp(options: { attachVite?: boolean } = {}) {
     res.json(status);
   });
 
-  app.get('/api/admin/miner-status', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
+  const ALLOWLISTED_EVIDENCE_FILES: ReadonlyArray<{
+    id: string;
+    label: string;
+    file: string;
+    sidecar: string | null;
+    baselineExpectedSha256: string | null;
+    provenance: string;
+    tier: 'DOCKER_VERIFIED' | 'HOST_EXECUTED' | 'UNVERIFIED' | 'BLOCKED';
+  }> = [
+    {
+      id: 'evidence_update_20261224.md',
+      label: 'Immutable Baseline Record (Appendix A)',
+      file: 'evidence_update_20261224.md',
+      sidecar: null,
+      baselineExpectedSha256: '5f51360ebfc60a5693dee6b4b42513c667eedd6b2f647da40525e9480398c789',
+      provenance: 'immutable_record',
+      tier: 'UNVERIFIED',
+    },
+    {
+      id: 'evidence_update_20261226.md',
+      label: 'Append-Only Evidence Record (Through Appendix P)',
+      file: 'evidence_update_20261226.md',
+      sidecar: 'evidence_update_20261226.md.sha256',
+      baselineExpectedSha256: null,
+      provenance: 'append_only_host_reported',
+      tier: 'HOST_EXECUTED',
+    },
+    {
+      id: 'allowance_update_20261226.md',
+      label: 'Append-Only Allowance Status Record (2026-12-26)',
+      file: 'allowance_update_20261226.md',
+      sidecar: 'allowance_update_20261226.md.sha256',
+      baselineExpectedSha256: null,
+      provenance: 'append_only_status_record',
+      tier: 'UNVERIFIED',
+    },
+  ];
+
+  const VERIFICATION_POLICY = {
+    docker_required_for_mining: true,
+    unsandboxed_host_fallback_allowed: false,
+    training_allowed: false,
+    push_allowed: false,
+    approval_gate_mutated: false,
+  } as const;
+
+  function inspectAllowlistedEvidence(options?: {
+    id?: string;
+    expectedSha256?: string | null;
+  }) {
+    const checkedAt = new Date().toISOString();
+    const targetId = typeof options?.id === 'string' && options.id.trim() ? options.id.trim() : null;
+    const suppliedExpected =
+      typeof options?.expectedSha256 === 'string' && /^[0-9a-f]{64}$/i.test(options.expectedSha256.trim())
+        ? options.expectedSha256.trim().toLowerCase()
+        : null;
+
+    const specs = targetId
+      ? ALLOWLISTED_EVIDENCE_FILES.filter((item) => item.id === targetId)
+      : ALLOWLISTED_EVIDENCE_FILES;
+
+    return specs.map((spec) => {
+      const fullPath = path.resolve(__dirname, spec.file);
+      if (!fullPath.startsWith(path.resolve(__dirname) + path.sep) || !fs.existsSync(fullPath)) {
+        return {
+          id: spec.id,
+          label: spec.label,
+          provenance: spec.provenance,
+          exists: false,
+          byte_size: null,
+          computed_sha256: null,
+          expected_sha256: suppliedExpected ?? spec.baselineExpectedSha256,
+          sidecar_sha256: null,
+          sidecar_present: false,
+          sidecar_match: null,
+          expected_match: null,
+          status: 'BLOCKED' as const,
+          integrity_status: 'MISSING' as const,
+          tier: 'BLOCKED' as const,
+          reason: 'file_not_found',
+          checked_at: checkedAt,
+        };
+      }
+      try {
+        const stat = fs.statSync(fullPath);
+        const raw = fs.readFileSync(fullPath);
+        const computedSha = crypto.createHash('sha256').update(raw).digest('hex');
+
+        let sidecarSha: string | null = null;
+        let sidecarPresent = false;
+        let sidecarMatch: boolean | null = null;
+        if (spec.sidecar) {
+          const scPath = path.resolve(__dirname, spec.sidecar);
+          if (scPath.startsWith(path.resolve(__dirname) + path.sep) && fs.existsSync(scPath)) {
+            sidecarPresent = true;
+            const scText = fs.readFileSync(scPath, 'utf-8').trim();
+            const match = scText.match(/^([0-9a-f]{64})\b/i);
+            sidecarSha = match ? match[1].toLowerCase() : null;
+            sidecarMatch = sidecarSha ? sidecarSha === computedSha : false;
+          }
+        }
+
+        const expectedSha = suppliedExpected ?? spec.baselineExpectedSha256;
+        const expectedMatch = expectedSha ? expectedSha === computedSha : null;
+        const hasMismatch = sidecarMatch === false || expectedMatch === false;
+        const isVerified = !hasMismatch && (sidecarMatch === true || expectedMatch === true);
+        const integrityStatus = hasMismatch
+          ? ('MISMATCH' as const)
+          : isVerified
+            ? ('MATCH' as const)
+            : ('UNVERIFIED' as const);
+
+        return {
+          id: spec.id,
+          label: spec.label,
+          provenance: spec.provenance,
+          exists: true,
+          byte_size: stat.size,
+          computed_sha256: computedSha,
+          expected_sha256: expectedSha,
+          sidecar_sha256: sidecarSha,
+          sidecar_present: sidecarPresent,
+          sidecar_match: sidecarMatch,
+          expected_match: expectedMatch,
+          status: hasMismatch ? ('MISMATCH' as const) : isVerified ? ('VERIFIED' as const) : ('UNVERIFIED' as const),
+          integrity_status: integrityStatus,
+          tier: hasMismatch ? ('BLOCKED' as const) : spec.tier,
+          reason: hasMismatch ? 'sha256_mismatch' : undefined,
+          checked_at: checkedAt,
+        };
+      } catch {
+        return {
+          id: spec.id,
+          label: spec.label,
+          provenance: spec.provenance,
+          exists: false,
+          byte_size: null,
+          computed_sha256: null,
+          expected_sha256: suppliedExpected ?? spec.baselineExpectedSha256,
+          sidecar_sha256: null,
+          sidecar_present: false,
+          sidecar_match: null,
+          expected_match: null,
+          status: 'BLOCKED' as const,
+          integrity_status: 'MISSING' as const,
+          tier: 'BLOCKED' as const,
+          reason: 'read_error',
+          checked_at: checkedAt,
+        };
+      }
+    });
+  }
+
+  function computeIntegritySummary(records: ReturnType<typeof inspectAllowlistedEvidence>) {
+    return {
+      match: records.filter((r) => r.integrity_status === 'MATCH').length,
+      mismatch: records.filter((r) => r.integrity_status === 'MISMATCH').length,
+      missing: records.filter((r) => r.integrity_status === 'MISSING').length,
+      unverified: records.filter((r) => r.integrity_status === 'UNVERIFIED').length,
+    };
+  }
+
+  async function inspectConnectorsReadOnly(refreshRemote = false) {
+    const checkedAt = new Date().toISOString();
+    const githubRepo = 'maewhyxng2-prog/zyrquen-platform';
+    const githubToken = (process.env.GITHUB_TOKEN || '').trim();
+    const gitSync = await getAdminGitSyncStatus({ cwd: __dirname, refresh: refreshRemote }).catch(() => null);
+
+    let remoteChecked = false;
+    let remoteDefaultBranch: string | null = null;
+    let remotePushedAt: string | null = null;
+    const knownSha = gitSync?.local_sha || gitSync?.origin_sha || null;
+    let remoteStatus: 'READY' | 'UNVERIFIED' | 'BLOCKED' = knownSha ? 'UNVERIFIED' : 'BLOCKED';
+    let remoteReason = knownSha ? 'local_git_metadata_only' : 'no_git_metadata_or_token';
+
+    if (refreshRemote && githubToken) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      try {
+        const ghRes = await fetch(`https://api.github.com/repos/${githubRepo}`, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/vnd.github+json',
+            Authorization: `Bearer ${githubToken}`,
+            'User-Agent': 'zyrquen-readonly-metadata-check',
+          },
+          signal: controller.signal,
+        });
+        remoteChecked = true;
+        if (ghRes.ok) {
+          const payload = (await ghRes.json()) as { default_branch?: string; pushed_at?: string };
+          remoteDefaultBranch = typeof payload.default_branch === 'string' ? payload.default_branch : null;
+          remotePushedAt = typeof payload.pushed_at === 'string' ? payload.pushed_at : null;
+          remoteStatus = 'READY';
+          remoteReason = 'github_api_metadata_verified';
+        } else {
+          remoteStatus = 'BLOCKED';
+          remoteReason = `github_api_http_${ghRes.status}`;
+        }
+      } catch {
+        remoteChecked = true;
+        remoteStatus = 'BLOCKED';
+        remoteReason = 'github_api_unreachable';
+      } finally {
+        clearTimeout(timer);
+      }
+    } else if (githubToken) {
+      remoteStatus = 'UNVERIFIED';
+      remoteReason = 'token_configured_click_sync_to_probe';
+    }
+
+    const driveTokenPresent = Boolean(
+      (process.env.GOOGLE_DRIVE_ACCESS_TOKEN || process.env.ZYRQUEN_GOOGLE_DRIVE_TOKEN || '').trim()
+    );
+    const driveFolderId = (process.env.GOOGLE_DRIVE_FOLDER_ID || process.env.ZYRQUEN_DRIVE_FOLDER_ID || '').trim();
+    const driveFolderValid = Boolean(driveFolderId && /^[a-zA-Z0-9_-]{10,128}$/.test(driveFolderId));
+
+    return {
+      github: {
+        repo: githubRepo,
+        configured: Boolean(githubToken),
+        mode: 'read_only_metadata_only' as const,
+        push_allowed: false as const,
+        status: remoteStatus,
+        reason: remoteReason,
+        branch: gitSync?.branch ?? null,
+        commit_sha: knownSha,
+        sync_status: gitSync?.sync_status ?? null,
+        remote_checked: remoteChecked,
+        remote_default_branch: remoteDefaultBranch,
+        remote_pushed_at: remotePushedAt,
+        checked_at: checkedAt,
+      },
+      google_drive: {
+        configured: driveTokenPresent,
+        mode: 'read_only_metadata_only' as const,
+        write_allowed: false as const,
+        status: driveTokenPresent && driveFolderValid
+          ? ('READY' as const)
+          : driveTokenPresent
+            ? ('UNVERIFIED' as const)
+            : ('BLOCKED' as const),
+        reason: driveTokenPresent
+          ? driveFolderValid
+            ? 'drive_metadata_env_configured'
+            : 'drive_folder_id_missing_or_invalid'
+          : 'missing_google_drive_access_token',
+        folder_id_present: driveFolderValid,
+        checked_at: checkedAt,
+      },
+    };
+  }
+
+  function computeEvidenceTierSummary(
+    minerPayload: Record<string, unknown> | null,
+    evidenceRecords: ReturnType<typeof inspectAllowlistedEvidence>
+  ) {
+    const manifest = (minerPayload?.latest_manifest && typeof minerPayload.latest_manifest === 'object'
+      ? minerPayload.latest_manifest
+      : null) as Record<string, unknown> | null;
+    const dockerVerified =
+      manifest && manifest.sandbox_mode === 'docker_sandbox' && typeof manifest.verified_tasks === 'number'
+        ? manifest.verified_tasks
+        : 0;
+    const hostExecuted = evidenceRecords.filter((r) => r.tier === 'HOST_EXECUTED').length;
+    const unverified = evidenceRecords.filter((r) => r.tier === 'UNVERIFIED').length;
+    const sandboxBlocked = (minerPayload?.sandbox as Record<string, unknown> | undefined)?.ok ? 0 : 1;
+    const blocked = evidenceRecords.filter((r) => r.tier === 'BLOCKED').length + sandboxBlocked;
+
+    return {
+      docker_verified: dockerVerified,
+      host_executed: hostExecuted,
+      unverified,
+      blocked,
+      note: 'Docker-verified counts come strictly from hardened docker_sandbox manifests. Host-executed/self-reported records are never promoted to Docker-verified.',
+    };
+  }
+
+  function runMinerCliReadOnly(args: string[]): Promise<{
+    exitCode: number;
+    parsed: Record<string, unknown> | null;
+  }> {
     const pythonBin = getPythonBin();
+    return new Promise((resolve) => {
+      execFile(
+        pythonBin,
+        ['-m', 'zyrquen_autonomous_miner.cli', ...args],
+        {
+          cwd: __dirname,
+          timeout: 12_000,
+          maxBuffer: 512 * 1024,
+          env: {
+            ...process.env,
+            PYTHONPATH: __dirname,
+          },
+        },
+        (error, stdout) => {
+          const exitCode = error && typeof (error as { code?: unknown }).code === 'number'
+            ? Number((error as { code?: number }).code)
+            : error
+              ? 1
+              : 0;
+          if (!stdout?.trim()) {
+            resolve({ exitCode, parsed: null });
+            return;
+          }
+          try {
+            const parsed = JSON.parse(stdout) as Record<string, unknown>;
+            resolve({ exitCode, parsed });
+          } catch {
+            resolve({ exitCode, parsed: null });
+          }
+        }
+      );
+    });
+  }
+
+  app.get('/api/miner/summary', requireAuth, async (_req: AuthedRequest, res: Response) => {
     const outDir = path.resolve(resolveServerDataDir(), 'autonomous_miner_v8');
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    execFile(
-      pythonBin,
-      ['-m', 'zyrquen_autonomous_miner.cli', 'export-status', '--output-dir', outDir],
-      {
-        cwd: __dirname,
-        timeout: 12_000,
-        maxBuffer: 512 * 1024,
-        env: {
-          ...process.env,
-          PYTHONPATH: __dirname,
+    const checkedAt = new Date().toISOString();
+    const { parsed } = await runMinerCliReadOnly(['export-status', '--output-dir', outDir]);
+    const evidenceRecords = inspectAllowlistedEvidence();
+    const integritySummary = computeIntegritySummary(evidenceRecords);
+    const connectors = await inspectConnectorsReadOnly(false);
+    const connectorsSummary = {
+      github_status: connectors.github.status,
+      drive_status: connectors.google_drive.status,
+    };
+    if (!parsed) {
+      res.json({
+        ok: false,
+        schema: 'zyrquen.autonomous_miner.v8',
+        checked_at: checkedAt,
+        sandbox: {
+          status: 'BLOCKED',
+          reason: 'miner_status_probe_failed',
+          isolation_tier: null,
+          fallback_used: false,
+          unsandboxed_host_fallback_allowed: false,
+          network: 'none',
         },
+        queue_counts: {},
+        evidence_tiers: computeEvidenceTierSummary(null, evidenceRecords),
+        integrity_summary: integritySummary,
+        connectors_summary: connectorsSummary,
+        verification_policy: VERIFICATION_POLICY,
+      });
+      return;
+    }
+    const sb = (parsed.sandbox && typeof parsed.sandbox === 'object' ? parsed.sandbox : {}) as Record<string, unknown>;
+    res.json({
+      ok: true,
+      schema: String(parsed.schema || 'zyrquen.autonomous_miner.v8'),
+      checked_at: checkedAt,
+      sandbox: {
+        status: String(sb.status || 'BLOCKED'),
+        reason: String(sb.reason || 'unknown'),
+        isolation_tier: typeof sb.isolation_tier === 'string' ? sb.isolation_tier : null,
+        fallback_used: Boolean(sb.fallback_used),
+        unsandboxed_host_fallback_allowed: false,
+        network: String(sb.network || 'none'),
       },
-      async (error, stdout) => {
-        const githubSync = await getAdminGitSyncStatus({ cwd: __dirname }).catch(() => null);
-        if (error || !stdout?.trim()) {
-          res.status(503).json({
-            ok: false,
-            status: 'BLOCKED',
-            reason: 'miner_status_probe_failed',
-            github_sync: githubSync,
-          });
-          return;
-        }
-        try {
-          const parsed = JSON.parse(stdout) as Record<string, unknown>;
-          res.json({ ...parsed, github_sync: githubSync });
-        } catch {
-          res.status(503).json({
-            ok: false,
-            status: 'BLOCKED',
-            reason: 'miner_status_invalid_json',
-            github_sync: githubSync,
-          });
-        }
-      }
-    );
+      queue_counts: (parsed.queue_counts && typeof parsed.queue_counts === 'object'
+        ? parsed.queue_counts
+        : {}) as Record<string, number>,
+      evidence_tiers: computeEvidenceTierSummary(parsed, evidenceRecords),
+      integrity_summary: integritySummary,
+      connectors_summary: connectorsSummary,
+      verification_policy: VERIFICATION_POLICY,
+    });
+  });
+
+  app.get('/api/admin/miner-status', requireAuth, requireAdmin, async (_req: AuthedRequest, res: Response) => {
+    const outDir = path.resolve(resolveServerDataDir(), 'autonomous_miner_v8');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const checkedAt = new Date().toISOString();
+    const [{ parsed }, githubSync] = await Promise.all([
+      runMinerCliReadOnly(['export-status', '--output-dir', outDir]),
+      getAdminGitSyncStatus({ cwd: __dirname }).catch(() => null),
+    ]);
+    const evidenceRecords = inspectAllowlistedEvidence();
+    if (!parsed) {
+      res.status(503).json({
+        ok: false,
+        status: 'BLOCKED',
+        reason: 'miner_status_probe_failed',
+        checked_at: checkedAt,
+        github_sync: githubSync,
+        evidence_records: evidenceRecords,
+        evidence_tiers: computeEvidenceTierSummary(null, evidenceRecords),
+        verification_policy: VERIFICATION_POLICY,
+      });
+      return;
+    }
+    res.json({
+      ...parsed,
+      checked_at: checkedAt,
+      github_sync: githubSync,
+      evidence_records: evidenceRecords,
+      evidence_tiers: computeEvidenceTierSummary(parsed, evidenceRecords),
+      verification_policy: VERIFICATION_POLICY,
+    });
+  });
+
+  app.post('/api/admin/miner-preflight', requireAuth, requireAdmin, async (req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const rawImage = typeof body.image === 'string' ? body.image.trim() : '';
+    if (rawImage.length > 300 || /[\r\n\0]/.test(rawImage)) {
+      res.status(400).json({
+        ok: false,
+        status: 'BLOCKED',
+        reason: 'invalid_image_input',
+        checked_at: new Date().toISOString(),
+        read_only: true,
+        miner_started: false,
+      });
+      return;
+    }
+    const allowBwrapFallback = Boolean(body.allowBwrapFallback);
+    const allowTagImage = Boolean(body.allowTagImage);
+
+    const args = ['preflight'];
+    if (rawImage) {
+      args.push('--image', rawImage);
+    }
+    if (allowBwrapFallback) {
+      args.push('--allow-bwrap-fallback');
+    }
+    if (allowTagImage) {
+      args.push('--allow-tag-image');
+    }
+
+    const { exitCode, parsed } = await runMinerCliReadOnly(args);
+    const checkedAt = new Date().toISOString();
+    if (!parsed) {
+      res.status(503).json({
+        ok: false,
+        status: 'BLOCKED',
+        reason: 'preflight_probe_failed',
+        preflight_exit_code: exitCode,
+        checked_at: checkedAt,
+        read_only: true,
+        miner_started: false,
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      ...parsed,
+      preflight_exit_code: exitCode,
+      checked_at: checkedAt,
+      read_only: true,
+      miner_started: false,
+    });
+  });
+
+  app.post('/api/admin/evidence-verify', requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+    const id = typeof body.id === 'string' && body.id.trim() ? body.id.trim() : undefined;
+    if (id && !ALLOWLISTED_EVIDENCE_FILES.some((item) => item.id === id)) {
+      res.status(400).json({
+        ok: false,
+        status: 'BLOCKED',
+        reason: 'evidence_id_not_allowlisted',
+        checked_at: new Date().toISOString(),
+        read_only: true,
+        records: [],
+      });
+      return;
+    }
+    const rawExpected = typeof body.expectedSha256 === 'string' ? body.expectedSha256.trim() : '';
+    if (rawExpected && !/^[0-9a-f]{64}$/i.test(rawExpected)) {
+      res.status(400).json({
+        ok: false,
+        status: 'BLOCKED',
+        reason: 'expected_sha256_invalid_format',
+        checked_at: new Date().toISOString(),
+        read_only: true,
+        records: [],
+      });
+      return;
+    }
+    const records = inspectAllowlistedEvidence({
+      id,
+      expectedSha256: rawExpected || null,
+    });
+    res.json({
+      ok: true,
+      checked_at: new Date().toISOString(),
+      read_only: true,
+      records,
+      integrity_summary: computeIntegritySummary(records),
+    });
+  });
+
+  app.get('/api/evidence/records', requireAuth, async (_req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const outDir = path.resolve(resolveServerDataDir(), 'autonomous_miner_v8');
+    const { parsed } = await runMinerCliReadOnly(['export-status', '--output-dir', outDir]);
+    const records = inspectAllowlistedEvidence();
+    res.json({
+      ok: true,
+      read_only: true,
+      checked_at: new Date().toISOString(),
+      records,
+      integrity_summary: computeIntegritySummary(records),
+      evidence_tiers: computeEvidenceTierSummary(parsed, records),
+      verification_policy: VERIFICATION_POLICY,
+    });
+  });
+
+  app.get('/api/evidence/records/:id', requireAuth, (req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const rawId = typeof req.params.id === 'string' ? req.params.id.trim() : '';
+    const spec = ALLOWLISTED_EVIDENCE_FILES.find((item) => item.id === rawId);
+    if (!spec) {
+      res.status(404).json({
+        ok: false,
+        read_only: true,
+        reason: 'evidence_id_not_allowlisted',
+      });
+      return;
+    }
+    const baseDir = path.resolve(__dirname);
+    const fullPath = path.resolve(baseDir, spec.file);
+    if (!fullPath.startsWith(baseDir + path.sep) || !fs.existsSync(fullPath)) {
+      const [missingRecord] = inspectAllowlistedEvidence({ id: spec.id });
+      res.status(404).json({
+        ok: false,
+        read_only: true,
+        reason: 'file_not_found',
+        record: {
+          ...missingRecord,
+          integrity_status: 'MISSING',
+          line_count: 0,
+          truncated: false,
+          preview_bytes: 0,
+          content: '',
+          environment: {
+            node_version: process.version,
+            platform: process.platform,
+            sandbox_isolation: 'docker_required_no_host_fallback',
+          },
+        },
+      });
+      return;
+    }
+    try {
+      const [verified] = inspectAllowlistedEvidence({ id: spec.id });
+      const rawBuf = fs.readFileSync(fullPath);
+      const MAX_PREVIEW_BYTES = 200 * 1024;
+      const truncated = rawBuf.byteLength > MAX_PREVIEW_BYTES;
+      const previewBuf = truncated ? rawBuf.subarray(0, MAX_PREVIEW_BYTES) : rawBuf;
+      const content = previewBuf.toString('utf-8');
+      const lineCount = content.split(/\r?\n/).length;
+      res.json({
+        ok: true,
+        read_only: true,
+        record: {
+          ...verified,
+          integrity_status: verified.integrity_status || 'UNVERIFIED',
+          line_count: lineCount,
+          truncated,
+          preview_bytes: previewBuf.byteLength,
+          content,
+          environment: {
+            node_version: process.version,
+            platform: process.platform,
+            sandbox_isolation: 'docker_required_no_host_fallback',
+          },
+        },
+      });
+    } catch {
+      res.status(500).json({
+        ok: false,
+        read_only: true,
+        reason: 'read_error',
+      });
+    }
+  });
+
+  app.post('/api/evidence/audit-export', requireAuth, async (req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const outDir = path.resolve(resolveServerDataDir(), 'autonomous_miner_v8');
+    const [{ parsed }, connectors] = await Promise.all([
+      runMinerCliReadOnly(['export-status', '--output-dir', outDir]),
+      inspectConnectorsReadOnly(false),
+    ]);
+    const records = inspectAllowlistedEvidence();
+    const sb = (parsed?.sandbox && typeof parsed.sandbox === 'object' ? parsed.sandbox : {}) as Record<string, unknown>;
+    const exportedAt = new Date().toISOString();
+    const payload = {
+      schema: 'zyrquen.audit_bundle.v1' as const,
+      read_only: true as const,
+      exported_at: exportedAt,
+      exported_by: {
+        user_id: req.user?.id || 'unknown',
+        role: req.user?.role || 'user',
+      },
+      policy: VERIFICATION_POLICY,
+      environment: {
+        node_version: process.version,
+        platform: process.platform,
+        sandbox_status: String(sb.status || 'BLOCKED'),
+        sandbox_reason: String(sb.reason || 'miner_status_probe_failed'),
+        isolation_tier: typeof sb.isolation_tier === 'string' ? sb.isolation_tier : null,
+        unsandboxed_host_fallback_allowed: false as const,
+      },
+      evidence_tiers: computeEvidenceTierSummary(parsed, records),
+      integrity_summary: computeIntegritySummary(records),
+      records,
+      connectors_snapshot: connectors,
+    };
+    const canonicalJson = JSON.stringify(payload);
+    const manifestSha256 = crypto.createHash('sha256').update(canonicalJson).digest('hex');
+    const envSecretConfigured = Boolean((process.env.ZYRQUEN_SESSION_SECRET || '').trim());
+    const signatureValue = crypto
+      .createHmac('sha256', SESSION_SECRET)
+      .update(manifestSha256)
+      .digest('hex');
+
+    res.json({
+      ...payload,
+      manifest_sha256: manifestSha256,
+      signature: {
+        algorithm: 'HMAC-SHA256' as const,
+        value: signatureValue,
+        key_scope: envSecretConfigured ? ('server_env_secret' as const) : ('server_ephemeral_memory' as const),
+        verifiable_externally: envSecretConfigured,
+        note: envSecretConfigured
+          ? 'Signed with server-configured ZYRQUEN_SESSION_SECRET via HMAC-SHA256 over manifest_sha256.'
+          : 'Signed with ephemeral in-memory server key for this session; configure ZYRQUEN_SESSION_SECRET for persistent cross-restart HMAC verification.',
+      },
+    });
+  });
+
+  app.post('/api/connectors/metadata-sync', requireAuth, async (_req: AuthedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const connectors = await inspectConnectorsReadOnly(true);
+    res.json({
+      ok: true,
+      read_only: true,
+      checked_at: new Date().toISOString(),
+      connectors,
+    });
   });
 
   function buildAdminOAuthResponse(baseUrl: string) {

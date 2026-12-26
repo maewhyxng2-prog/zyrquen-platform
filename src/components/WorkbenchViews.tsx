@@ -31,6 +31,7 @@ import type {
   User,
 } from '../types';
 import { MODEL_VARIANTS } from '../types';
+import { WorkbenchEvidenceIntegrityCard } from './EvidenceViewerPanel';
 import { Model800MStatusCard } from './Model800MStatusCard';
 import { ModelRegistryModal, type ModelRegistryModalTab } from './ModelRegistryModal';
 import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
@@ -591,6 +592,12 @@ export function ModelsWorkbenchView({ token, onNavigate }: ModelsWorkbenchViewPr
 
       <Model800MStatusCard token={token} />
 
+      <WorkbenchEvidenceIntegrityCard
+        token={token}
+        contextLabel="Models"
+        onNavigate={onNavigate}
+      />
+
       <div className="relative">
         <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-muted)]" />
         <input
@@ -934,6 +941,12 @@ export function DatasetsWorkbenchView({ token, onNavigate }: DatasetsWorkbenchVi
           </button>
         </div>
       </header>
+
+      <WorkbenchEvidenceIntegrityCard
+        token={token}
+        contextLabel="Datasets"
+        onNavigate={onNavigate}
+      />
 
       {error && (
         <div role="alert" className="rounded-lg border border-[var(--color-danger)]/40 bg-[var(--color-danger-bg)] px-3 py-2 text-xs text-[var(--color-danger)]">

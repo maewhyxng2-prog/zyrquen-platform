@@ -31,8 +31,11 @@ import type {
   IntelligenceWorkflowOverview,
   IntelligenceWorkflowRun,
   ToolsOverview,
+  SettingsTab,
   UserRole,
 } from '../types';
+import { EvidenceViewerPanel } from './EvidenceViewerPanel';
+import { MinerV8RepairSummaryCard } from './MinerV8StatusCard';
 import { SelfRepairPipelinePanel } from './SelfRepairPipelinePanel';
 import { WorkflowLogsConsole } from './WorkflowLogsConsole';
 
@@ -55,7 +58,7 @@ interface RepositoryRepairViewProps {
   userRole?: UserRole;
   selectedRunId?: string | null;
   onSelectRunId?: (runId: string | null) => void;
-  onNavigate: (screen: AppScreen) => void;
+  onNavigate: (screen: AppScreen, settingsTab?: SettingsTab) => void;
 }
 
 interface SplitDiffLine {
@@ -1017,6 +1020,12 @@ export function RepositoryRepairView({
                   )}
                 </div>
 
+                <MinerV8RepairSummaryCard
+                  token={token}
+                  isAdmin={userRole === 'admin'}
+                  onNavigate={onNavigate}
+                />
+
                 {liveGitStatus && (
                   <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1423,6 +1432,14 @@ export function RepositoryRepairView({
                     </button>
                   )}
                 </div>
+
+                <MinerV8RepairSummaryCard
+                  token={token}
+                  isAdmin={userRole === 'admin'}
+                  onNavigate={onNavigate}
+                />
+
+                <EvidenceViewerPanel token={token} />
 
                 {/* Searchable, filterable Evidence Registry Table */}
                 <div className="space-y-2.5">

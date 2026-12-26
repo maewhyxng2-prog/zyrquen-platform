@@ -38,12 +38,14 @@ import type {
 } from '../types';
 import { CopyButton } from './CopyButton';
 import { MetricHelpTooltip } from './MetricHelpTooltip';
+import { AdminMinerPreflightConsole } from './MinerV8StatusCard';
 
 interface AdminStabilityPanelProps {
   adminData: AdminOverview | null;
   perfSamples: MemorySnapshot[];
   clientLatencies: ClientLatencySample[];
   cleanupVerification: ThreadCleanupVerification | null;
+  token?: string;
   loading?: boolean;
   onCapturePerfSample?: () => void;
   onRefreshAdmin?: () => void;
@@ -72,6 +74,7 @@ export function AdminStabilityPanel({
   perfSamples,
   clientLatencies,
   cleanupVerification,
+  token,
   loading = false,
   onCapturePerfSample,
   onRefreshAdmin,
@@ -576,6 +579,8 @@ export function AdminStabilityPanel({
           </div>
         )}
       </section>
+
+      {token && <AdminMinerPreflightConsole token={token} />}
     </div>
   );
 }

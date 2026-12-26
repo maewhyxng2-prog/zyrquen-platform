@@ -10,6 +10,41 @@ vi.mock('../lib/api', async (importOriginal) => {
 
 const apiRequestMock = vi.mocked(apiRequest);
 
+const BLOCKED_MINER_SUMMARY = {
+  ok: true,
+  schema: 'zyrquen.autonomous_miner.v8',
+  checked_at: '2026-12-26T06:00:00Z',
+  sandbox: {
+    status: 'BLOCKED',
+    reason: 'docker_cli_not_found',
+    isolation_tier: null,
+    fallback_used: false,
+    unsandboxed_host_fallback_allowed: false,
+    network: 'none',
+  },
+  queue_counts: {},
+  evidence_tiers: {
+    docker_verified: 0,
+    host_executed: 1,
+    unverified: 2,
+    blocked: 1,
+    note: 'strict',
+  },
+  verification_policy: {
+    docker_required_for_mining: true,
+    unsandboxed_host_fallback_allowed: false,
+    training_allowed: false,
+    push_allowed: false,
+    approval_gate_mutated: false,
+  },
+};
+
+function toolCenterCallCount() {
+  return apiRequestMock.mock.calls.filter(([path]) =>
+    String(path).startsWith('/api/tool-center')
+  ).length;
+}
+
 describe('TerminalWorkbench', () => {
   beforeEach(() => {
     apiRequestMock.mockReset();
@@ -92,9 +127,18 @@ describe('TerminalWorkbench', () => {
   });
 
   it('shows honest BLOCKED (403) error state and allows retry', async () => {
-    apiRequestMock
-      .mockRejectedValueOnce(new ApiError('Permission denied by sandbox policy', 403))
-      .mockResolvedValueOnce({ ok: true, status: 'COMPLETED', output: { files: ['app.py'] } });
+    let execAttempt = 0;
+    apiRequestMock.mockImplementation(async (path: string) => {
+      if (path === '/api/miner/summary') return BLOCKED_MINER_SUMMARY;
+      if (path === '/api/tool-center/execute') {
+        execAttempt += 1;
+        if (execAttempt === 1) {
+          throw new ApiError('Permission denied by sandbox policy', 403);
+        }
+        return { ok: true, status: 'COMPLETED', output: { files: ['app.py'] } };
+      }
+      return {};
+    });
 
     render(<TerminalWorkbench token="user-token" />);
     fireEvent.click(screen.getByRole('button', { name: 'ไฟล์' }));
@@ -154,11 +198,11 @@ describe('TerminalWorkbench', () => {
     // Clear output, then restore from session history without firing another API call
     fireEvent.click(screen.getByRole('button', { name: /ล้างผลลัพธ์/i }));
     expect(screen.getByText('No command has been executed yet.')).toBeInTheDocument();
-    expect(apiRequestMock).toHaveBeenCalledTimes(1);
+    expect(toolCenterCallCount()).toBe(1);
 
     fireEvent.click(screen.getByRole('button', { name: /Git status/i }));
     expect(await screen.findByText(/"main"/)).toBeInTheDocument();
-    expect(apiRequestMock).toHaveBeenCalledTimes(1);
+    expect(toolCenterCallCount()).toBe(1);
 
     // Switch to Server log tab to fetch real persisted invocations from GET /api/tool-center
     fireEvent.click(screen.getByRole('tab', { name: 'บันทึกเซิร์ฟเวอร์' }));
@@ -175,7 +219,7 @@ describe('TerminalWorkbench', () => {
     fireEvent.click(screen.getByRole('button', { name: 'อ่าน' }));
     fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
     expect(await screen.findByText('กรุณาระบุชื่อไฟล์ก่อนดำเนินการ')).toBeInTheDocument();
-    expect(apiRequestMock).not.toHaveBeenCalled();
+    expect(toolCenterCallCount()).toBe(0);
 
     const filenameInput = screen.getByLabelText('ชื่อไฟล์ใน Sandbox');
     fireEvent.change(filenameInput, { target: { value: 'hello.txt' } });
@@ -200,10 +244,20 @@ describe('TerminalWorkbench', () => {
     const perfSpy = vi.spyOn(performance, 'now').mockImplementation(() => now);
     try {
       Object.defineProperty(performance, 'memory', { configurable: true, value: undefined });
-      // Short command: 42.4 ms
-      apiRequestMock.mockImplementationOnce(async () => {
-        now = 1042.4;
-        return { ok: true, status: 'COMPLETED', output: { ok: true } };
+      // Short command: 42.4 ms, then failed long command: 1.54 s
+      let execCall = 0;
+      apiRequestMock.mockImplementation(async (path: string) => {
+        if (path === '/api/miner/summary') return BLOCKED_MINER_SUMMARY;
+        if (path === '/api/tool-center/execute') {
+          execCall += 1;
+          if (execCall === 1) {
+            now = 1042.4;
+            return { ok: true, status: 'COMPLETED', output: { ok: true } };
+          }
+          now = 3540;
+          throw new ApiError('Backend unavailable', 503);
+        }
+        return {};
       });
 
       render(<TerminalWorkbench token="session-token" />);
@@ -222,10 +276,6 @@ describe('TerminalWorkbench', () => {
 
       // Failed long command: 1.54 s
       now = 2000;
-      apiRequestMock.mockImplementationOnce(async () => {
-        now = 3540;
-        throw new ApiError('Backend unavailable', 503);
-      });
       fireEvent.click(screen.getByRole('button', { name: /Run through Tool Center|รันผ่าน Tool Center/i }));
       await waitFor(() => expect(screen.getByTestId('metric-command-duration')).toHaveTextContent('1.54 s'));
       expect(screen.getByText('Last run failed')).toBeInTheDocument();

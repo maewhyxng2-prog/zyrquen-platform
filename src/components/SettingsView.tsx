@@ -3108,6 +3108,7 @@ export function SettingsView({
                 perfSamples={perfSamples}
                 clientLatencies={clientLatencies}
                 cleanupVerification={cleanupVerification}
+                token={token}
                 loading={loading}
                 onCapturePerfSample={onCapturePerfSample}
                 onRefreshAdmin={() => void loadAdmin()}

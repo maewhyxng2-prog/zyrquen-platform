@@ -15,7 +15,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { apiRequest, ApiError } from '../lib/api';
-import type { AppScreen } from '../types';
+import type { AppScreen, MinerSummaryResponse, SettingsTab } from '../types';
+import { SandboxStatusBadge } from './EvidenceTierBadge';
 import {
   TerminalMetricsBar,
   type ServerMemoryMetrics,
@@ -159,7 +160,7 @@ export function TerminalWorkbench({
   onNavigate,
 }: {
   token: string | null;
-  onNavigate?: (screen: AppScreen) => void;
+  onNavigate?: (screen: AppScreen, settingsTab?: SettingsTab) => void;
 }) {
   const [mode, setMode] = useState<TerminalMode>('tool');
   const [action, setAction] = useState<TerminalAction>('git');
@@ -167,6 +168,25 @@ export function TerminalWorkbench({
   const [agentOverview, setAgentOverview] = useState<AgentOverviewSnapshot | null>(null);
   const [agentOverviewLoading, setAgentOverviewLoading] = useState(false);
   const [agentOverviewError, setAgentOverviewError] = useState<string | null>(null);
+  const [minerSummary, setMinerSummary] = useState<MinerSummaryResponse | null>(null);
+
+  useEffect(() => {
+    if (!token) {
+      return undefined;
+    }
+    let active = true;
+    apiRequest<MinerSummaryResponse>('/api/miner/summary', { token })
+      .then((res) => {
+        if (active) setMinerSummary(res);
+      })
+      .catch(() => {
+        if (active) setMinerSummary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [token]);
+  const effectiveMinerSummary = token ? minerSummary : null;
   const [workspace, setWorkspace] = useState('zyrquen-workspace');
   const [availableWorkspaces, setAvailableWorkspaces] = useState<string[]>([]);
   const [filename, setFilename] = useState('');
@@ -561,6 +581,51 @@ export function TerminalWorkbench({
           serverMemoryLoading={serverHistoryLoading}
           onRefreshServerMemory={token ? () => void loadServerHistory() : undefined}
         />
+
+        {token && (
+          <div
+            data-testid="terminal-miner-status-strip"
+            className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-[11px]"
+          >
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <span className="font-medium text-[var(--color-text-muted)]">Miner v8 Sandbox:</span>
+              <SandboxStatusBadge status={effectiveMinerSummary?.sandbox?.status || 'BLOCKED'} />
+              <span className="truncate font-mono text-[10px] text-[var(--color-text-secondary)]">
+                {effectiveMinerSummary?.sandbox && effectiveMinerSummary?.evidence_tiers
+                  ? `${effectiveMinerSummary.sandbox.reason} · Docker ${effectiveMinerSummary.evidence_tiers.docker_verified} · Host ${effectiveMinerSummary.evidence_tiers.host_executed} · Unverified ${effectiveMinerSummary.evidence_tiers.unverified}${
+                      effectiveMinerSummary.integrity_summary
+                        ? ` · MATCH ${effectiveMinerSummary.integrity_summary.match} / MISMATCH ${effectiveMinerSummary.integrity_summary.mismatch} / MISSING ${effectiveMinerSummary.integrity_summary.missing}`
+                        : ''
+                    }${
+                      effectiveMinerSummary.connectors_summary
+                        ? ` · GH ${effectiveMinerSummary.connectors_summary.github_status} · Drive ${effectiveMinerSummary.connectors_summary.drive_status}`
+                        : ''
+                    }`
+                  : 'Status unavailable (fail-closed)'}
+              </span>
+            </div>
+            {onNavigate && (
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('evidence')}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--color-accent)] hover:underline whitespace-nowrap"
+                >
+                  Evidence Viewer
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('settings', 'admin')}
+                  className="inline-flex items-center gap-1 font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text)] whitespace-nowrap"
+                >
+                  Admin Preflight
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </header>
 
       {/* Main Split Layout */}
