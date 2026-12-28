@@ -29,26 +29,26 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
   return { valid: true, value: normalized };
 }
 
-export function terminalStatus(authConfigured = false, persistenceConfigured = false) {
+export function terminalStatus(authConfigured = false, persistenceConnected = false, worker?: {state:'NOT_CONFIGURED'|'NOT_CONNECTED'|'CONNECTED'|'LIMITS_INCOMPLETE';isolationVerified:boolean;blockers:string[]}) {
   return {
     ok: true as const,
     controlPlane: 'BLOCKED' as const,
     authentication: authConfigured ? 'CONFIGURED' as const : 'NOT_CONFIGURED' as const,
-    worker: 'NOT_CONNECTED' as const,
+    worker: worker?.state ?? 'NOT_CONNECTED',
     execution: 'DISABLED' as const,
     executionAllowed: false as const,
     approved: false as const,
-    resourceLimitsEnforced: false as const,
+    resourceLimitsEnforced: worker?.isolationVerified ?? false,
     capabilities: {
-      sessions: authConfigured && persistenceConfigured,
+      sessions: authConfigured && persistenceConnected,
       preflight: true,
-      approvals: authConfigured && persistenceConfigured,
+      approvals: authConfigured && persistenceConnected,
       execution: false,
       cancellation: false,
       stdoutStreaming: false,
-      processIsolation: false,
+      processIsolation: worker?.isolationVerified ?? false,
     },
-    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), ...(persistenceConfigured ? [] : ['PERSISTENCE_NOT_CONFIGURED']), 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
+    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), ...(persistenceConnected ? [] : ['PERSISTENCE_NOT_CONNECTED']), ...(worker?.blockers ?? ['WORKER_NOT_CONNECTED'])],
   };
 }
 
