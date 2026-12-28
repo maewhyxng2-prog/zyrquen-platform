@@ -1,3 +1,4 @@
+import { requestJson as requestJsonTransport } from './httpJson';
 type JsonRecord = Record<string, unknown>;
 
 export type WorkspaceStatus = JsonRecord & {
@@ -106,16 +107,17 @@ async function requestJson(
   options.signal?.addEventListener('abort', onAbort, { once: true });
 
   try {
-    const response = await fetch(path, {
-      ...init,
-      cache: 'no-store',
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        ...(init.headers ?? {}),
+    const result = await requestJsonTransport(
+      path,
+      {
+        method: init.method ?? 'GET',
+        headers: { ...((init.headers ?? {}) as Record<string, string>) },
+        body: typeof init.body === 'string' ? init.body : undefined,
       },
-    });
-    const data: unknown = await response.json().catch(() => null);
+      { signal: controller.signal, timeoutMs: options.timeoutMs ?? 5000 },
+    );
+    const response = result;
+    const data: unknown = result.data;
     if (!response.ok) {
       const code =
         isRecord(data) && typeof data.code === 'string'
