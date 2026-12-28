@@ -167,7 +167,7 @@ auth.get('/me', requireAuth(), (req: Request, res: Response) => {
 });
 auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
 app.use('/api/auth', auth);
-app.get('/api/health', async (_req: Request, res: Response) => { const [persistence,worker]=await Promise.all([persistenceHealth(),workerHealth()]); res.json({ok:true,service:'zyrquen-control-plane',terminal:'BLOCKED',persistence,worker:worker.state,executionAllowed:false,approved:false}); });
+app.get('/api/health', async (_req: Request, res: Response) => { const [persistence,worker]=await Promise.all([persistenceHealth(),workerHealth()]); const status=terminalStatus(authConfigurationStatus().configured,persistence.connected,worker); res.json({...status,service:'zyrquen-control-plane',persistence,worker,executionAllowed:false,approved:false}); });
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');
