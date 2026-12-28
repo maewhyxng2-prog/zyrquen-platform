@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
 import { createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { executionIntentHashes, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { workerHealth } from './server/workerClient.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -54,7 +55,7 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const persistence = await persistenceHealth(); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence.connected), persistence }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence,worker] = await Promise.all([persistenceHealth(),workerHealth()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence.connected, worker), persistence, workerHealth:worker }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -123,7 +124,7 @@ auth.get('/me', requireAuth(), (req: Request, res: Response) => {
 });
 auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
 app.use('/api/auth', auth);
-app.get('/api/health', async (_req: Request, res: Response) => { const persistence=await persistenceHealth(); res.json({ok:true,service:'zyrquen-control-plane',terminal:'BLOCKED',persistence,executionAllowed:false,approved:false}); });
+app.get('/api/health', async (_req: Request, res: Response) => { const [persistence,worker]=await Promise.all([persistenceHealth(),workerHealth()]); res.json({ok:true,service:'zyrquen-control-plane',terminal:'BLOCKED',persistence,worker:worker.state,executionAllowed:false,approved:false}); });
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');
