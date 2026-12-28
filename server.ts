@@ -133,10 +133,11 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
   const grant=`${encoded}.${signature}`;
   try {
     const result=await dispatchWorkerExecution({executionId:consumed.executionId,workspaceProjectId:b.workspaceProjectId,profile,grant});
-    await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:result.state,result:{state:result.state,exitCode:result.exitCode,outputBytes:result.outputBytes,outputSha256:result.outputSha256}});
+    const auditStored=await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:result.state,result:{state:result.state,exitCode:result.exitCode,outputBytes:result.outputBytes,outputSha256:result.outputSha256}});
+    if(!auditStored) return res.status(503).json({ok:false,state:'RESULT_AUDIT_UNAVAILABLE',approved:true,executionAllowed:true,executionId:consumed.executionId});
     return res.status(result.state==='COMPLETED'?200:502).json({ok:result.state==='COMPLETED',state:result.state,approved:true,executionAllowed:true,...result});
   } catch {
-    await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:'UNCERTAIN',result:{state:'DISPATCH_UNCERTAIN',reason:'WORKER_RESPONSE_UNAVAILABLE'}});
+    try { await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:'UNCERTAIN',result:{state:'DISPATCH_UNCERTAIN',reason:'WORKER_RESPONSE_UNAVAILABLE'}}); } catch { /* execution may have started; never reissue this grant */ }
     return res.status(503).json({ok:false,state:'DISPATCH_UNCERTAIN',code:'WORKER_DISPATCH_FAILED',approved:true,executionAllowed:true,message:'Admin อนุมัติแล้วและใช้สิทธิ์ครั้งเดียวแล้ว แต่ยังยืนยันผลจาก Worker ไม่ได้ ห้ามส่งคำขอซ้ำ'});
   }
 });
