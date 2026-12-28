@@ -159,7 +159,7 @@ def workspace_archive(project_id: str) -> bytes:
     with tarfile.open(fileobj=stream, mode="w") as archive:
         for current, directories, names in os.walk(project, followlinks=False):
             current_path = Path(current)
-            directories[:] = sorted(name for name in directories if name not in {".git", "node_modules", ".venv", "__pycache__"} and not (current_path / name).is_symlink())
+            directories[:] = sorted(name for name in directories if name not in {".git", ".venv", "__pycache__"} and not (current_path / name).is_symlink())
             names.sort()
             for name in names:
                 source = current_path / name
@@ -169,6 +169,21 @@ def workspace_archive(project_id: str) -> bytes:
                 try:
                     metadata = source.lstat()
                 except OSError:
+                    continue
+                if stat.S_ISLNK(metadata.st_mode):
+                    target = os.readlink(source)
+                    if os.path.isabs(target) or not (source.parent / target).resolve().is_relative_to(project):
+                        continue
+                    count += 1
+                    if count > MAX_FILES:
+                        raise HTTPException(status_code=413, detail="WORKSPACE_FILE_COUNT_LIMIT_EXCEEDED")
+                    info = archive.gettarinfo(str(source), arcname=str(relative))
+                    info.uid = 10001
+                    info.gid = 10001
+                    info.mtime = 0
+                    info.uname = ""
+                    info.gname = ""
+                    archive.addfile(info)
                     continue
                 if not stat.S_ISREG(metadata.st_mode):
                     continue
