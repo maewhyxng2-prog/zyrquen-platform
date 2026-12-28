@@ -2490,7 +2490,20 @@ router.post('/goal', async (req, res) => {
     }
     const agentRoute = planAgentGoal(goal, input);
     const route = agentRoute ?? routeGoal(goal, input);
-    if (!route.template) return blocked(res, route.reason, 400);
+    if (!route.template) {
+      const missing = Array.isArray(route.input?.agentMissing)
+        ? route.input.agentMissing : [];
+      if (missing.length) {
+        return res.status(422).json({
+          ok: false, source: 'postgresql', error: route.reason,
+          needsInput: true, missing,
+          extracted: route.input.agentExtracted ?? [],
+          templates: route.input.agentTemplates ?? [],
+          approved: false, executionAllowed: false,
+        });
+      }
+      return blocked(res, route.reason, 400);
+    }
     const project = await database().query(
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
     if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
@@ -2517,6 +2530,17 @@ router.post('/agent/plan', async (req, res) => {
     }
     const route = planAgentGoal(goal, { ...input, mode: 'agent' });
     if (!route?.template) {
+      const missing = Array.isArray(route?.input?.agentMissing)
+        ? route.input.agentMissing : [];
+      if (missing.length) {
+        return res.status(422).json({
+          ok: false, source: 'postgresql', error: route.reason,
+          needsInput: true, missing,
+          extracted: route.input.agentExtracted ?? [],
+          templates: route.input.agentTemplates ?? [],
+          approved: false, executionAllowed: false,
+        });
+      }
       return blocked(res, route?.reason ?? 'AGENT_GOAL_UNSUPPORTED', 400);
     }
     return res.json({

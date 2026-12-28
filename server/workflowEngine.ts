@@ -885,6 +885,55 @@ export function detectAgentTemplates(text: string): string[] {
   return found;
 }
 
+export function agentMissingFields(
+  templates: string[],
+  input: Record<string, unknown>,
+): { template: string; fields: string[] }[] {
+  const has = (key: string) =>
+    typeof input[key] === 'string' && Boolean(input[key]);
+  const hasText = (key: string) => typeof input[key] === 'string';
+  const hasList = (key: string) =>
+    Array.isArray(input[key]) && (input[key] as unknown[]).length > 0;
+  const fieldOk: Record<string, boolean> = {
+    name: has('name'), query: has('query'), fileId: has('fileId'),
+    newFileId: has('newFileId'), newName: has('newName'),
+    targetProjectId: has('targetProjectId'), content: has('content'),
+    find: has('find'), search: has('search'), replace: hasText('replace'),
+    files: hasList('files'), fileIds: hasList('fileIds'),
+    patches: hasList('patches'),
+  };
+  const required: Record<string, string[]> = {
+    create_workspace_file: ['name'],
+    search_project: ['query'],
+    clone_project: ['targetProjectId'],
+    append_file_content: ['fileId', 'content'],
+    replace_text_batch: ['search', 'replace'],
+    patch_workspace_file: ['fileId', 'find', 'replace'],
+    rollback_workspace_file: ['fileId'],
+    delete_workspace_file: ['fileId'],
+    restore_workspace_file: ['fileId'],
+    rename_workspace_file: ['fileId', 'newName'],
+    replace_in_project: ['find', 'replace'],
+    copy_workspace_file: ['fileId', 'newFileId'],
+    move_workspace_file: ['fileId', 'targetProjectId'],
+    create_files_batch: ['files'],
+    scaffold_workspace_files: ['files'],
+    delete_files_batch: ['fileIds'],
+    patch_files_batch: ['patches'],
+  };
+  const missing: { template: string; fields: string[] }[] = [];
+  for (const template of templates) {
+    if (template === 'update_project_metadata') {
+      if (!has('name') && !has('description') && !has('category')) {
+        missing.push({ template, fields: ['name', 'description', 'category'] });
+      }
+      continue;
+    }
+    const fields = (required[template] ?? []).filter((f) => !fieldOk[f]);
+    if (fields.length) missing.push({ template, fields });
+  }
+  return missing;
+}
 export function planAgentGoal(
   goal: string,
   input: Record<string, unknown> = {},
@@ -927,6 +976,8 @@ export function planAgentGoal(
         typeof input.description === 'string' && input.description ||
         typeof input.category === 'string' && input.category),
     };
+    input = { ...input, agentTemplates: templates,
+      agentMissing: agentMissingFields(templates, input) };
     for (const tpl of templates) {
       if (missing[tpl]) {
         return {
@@ -961,10 +1012,10 @@ export function planAgentGoal(
     };
   }
   if (intents.create && !agentWriteFiles(input)) {
-    return { template: null, reason: 'AGENT_CREATE_INPUT_MISSING', input };
+    return { template: null, reason: 'AGENT_CREATE_INPUT_MISSING', input: { ...input, agentTemplates: templates, agentMissing: [{ template: 'create_workspace_file', fields: ['name'] }] } };
   }
   if (intents.search && !(typeof input.query === 'string' && input.query)) {
-    return { template: null, reason: 'AGENT_SEARCH_QUERY_MISSING', input };
+    return { template: null, reason: 'AGENT_SEARCH_QUERY_MISSING', input: { ...input, agentTemplates: templates, agentMissing: [{ template: 'search_project', fields: ['query'] }] } };
   }
   if (!intents.write && !intents.search && !intents.validate) {
     return { template: null, reason: 'AGENT_GOAL_UNSUPPORTED', input };
