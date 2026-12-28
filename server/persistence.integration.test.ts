@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import pg from 'pg';
 import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, persistenceHealth, recordExecutionResult, verifyAuditChain } from './persistence.ts';
 
 const enabled = process.env.ZYRQUEN_RUN_PERSISTENCE_INTEGRATION === 'true' && Boolean(process.env.DATABASE_URL);
@@ -39,6 +40,16 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   assert.equal(recorded, true);
   const duplicateResult = await recordExecutionResult({ jti: consumed.jti, actorSubject: owner, state: 'FAILED', result: { exitCode: 1 } });
   assert.equal(duplicateResult, false);
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+  await client.connect();
+  try {
+    await assert.rejects(client.query("UPDATE terminal_execution_intents SET workspace_project_id='tampered' WHERE execution_id=$1", [executionId]));
+    await assert.rejects(client.query("UPDATE terminal_execution_grants SET state='FAILED' WHERE execution_id=$1", [executionId]));
+    await assert.rejects(client.query("UPDATE terminal_approvals SET reason='tampered' WHERE execution_id=$1", [executionId]));
+    await assert.rejects(client.query("UPDATE terminal_audit SET actor_subject='tampered' WHERE event_type='SESSION_CREATED'"));
+  } finally {
+    await client.end();
+  }
   const audit = await verifyAuditChain();
   assert.equal(audit.valid, true);
   assert.equal(audit.state, 'VERIFIED');
