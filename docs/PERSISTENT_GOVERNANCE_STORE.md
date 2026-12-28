@@ -23,6 +23,9 @@ GRANT SELECT, INSERT ON terminal_sessions, terminal_approvals, terminal_audit TO
 GRANT SELECT, INSERT, UPDATE ON terminal_execution_intents, terminal_execution_grants TO zyrquen_app;
 GRANT SELECT, UPDATE ON terminal_audit_head TO zyrquen_app;
 GRANT USAGE, SELECT ON SEQUENCE terminal_audit_id_seq TO zyrquen_app;
+GRANT EXECUTE ON FUNCTION terminal_guard_intent_mutation() TO zyrquen_app;
+GRANT EXECUTE ON FUNCTION terminal_guard_grant_mutation() TO zyrquen_app;
+GRANT EXECUTE ON FUNCTION terminal_reject_mutation() TO zyrquen_app;
 ```
 
 The CI integration uses a separate migration-owner connection and this restricted runtime role; it checks the required privileges before exercising the full approval/grant/audit lifecycle.
