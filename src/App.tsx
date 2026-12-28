@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
@@ -23,6 +23,16 @@ import { HomeDashboard } from './views/HomeDashboard';
 import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
+import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
+import { loadRemoteWorkspace } from './services/remoteWorkspace';
+import { fetchWorkspaceSnapshot, saveWorkspacePreferences } from './services/workspaceApi';
+import { toZyrquenSnapshot } from './services/workspaceSnapshotAdapter';
+import {
+  applySnapshotSync,
+  createWorkspaceSyncDeps,
+  planSnapshotSync,
+  WorkspaceSyncError,
+} from './services/workspaceSync';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
 import { WorkspaceView } from './views/WorkspaceView';
@@ -55,6 +65,12 @@ export default function App() {
     () => snapshot.preferences.sidebarCollapsedByDefault
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dataMode, setDataMode] = useState<'local-demo' | 'remote'>('local-demo');
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+  const lastSyncedSnapshotRef = useRef<ZyrquenSnapshot | null>(null);
+  const syncInFlightRef = useRef(false);
+  const syncBlockedRef = useRef(false);
 
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     () => snapshot.projects[0]?.id ?? null
@@ -91,8 +107,53 @@ export default function App() {
 
   // Sync changes to LocalDemoRepository
   useEffect(() => {
-    zyrquenRepository.saveSnapshot(snapshot);
-  }, [snapshot]);
+    if (dataMode === 'local-demo') {
+      zyrquenRepository.saveSnapshot(snapshot);
+    }
+  }, [snapshot, dataMode]);
+
+  useEffect(() => {
+    if (dataMode !== 'remote' || syncInFlightRef.current || syncBlockedRef.current) return;
+    const previous = lastSyncedSnapshotRef.current;
+    if (!previous) return;
+    const hasDemoData = [
+      ...snapshot.projects,
+      ...snapshot.files,
+      ...snapshot.resources,
+      ...snapshot.activities,
+    ].some((item) => item.isDemoData);
+    if (hasDemoData) {
+      syncBlockedRef.current = true;
+      setSyncStatus('หยุดซิงก์: พบข้อมูล Demo ในโหมด Workspace จริง');
+      return;
+    }
+    const operations = planSnapshotSync(previous, snapshot);
+    if (operations.length === 0) return;
+    syncInFlightRef.current = true;
+    setSyncStatus('กำลังซิงก์ Workspace จริง...');
+    applySnapshotSync(
+      operations,
+      createWorkspaceSyncDeps(() => authSessionStore.getAccessToken()),
+    )
+      .then(() => {
+        lastSyncedSnapshotRef.current = snapshot;
+        setSyncStatus('ซิงก์ Workspace จริงแล้ว · ' + operations.length + ' คำสั่ง');
+      })
+      .catch((error: unknown) => {
+        syncBlockedRef.current = true;
+        const completed =
+          error instanceof WorkspaceSyncError ? error.completedOperations : 0;
+        setSyncStatus(
+          'ซิงก์ไม่สำเร็จ: ' +
+            (error instanceof Error ? error.message : 'WORKSPACE_SYNC_FAILED') +
+            ' · สำเร็จ ' + completed + '/' + operations.length + ' คำสั่ง',
+        );
+      })
+      .finally(() => {
+        syncInFlightRef.current = false;
+        setSyncTick((value) => value + 1);
+      });
+  }, [snapshot, dataMode, syncTick]);
 
   // Apply reduce-motion preference cleanly on root html element
   useEffect(() => {
@@ -118,6 +179,71 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  const authCallbackStarted = useRef(false);
+  useEffect(() => {
+    if (window.location.pathname !== '/auth/callback' || authCallbackStarted.current) return;
+    authCallbackStarted.current = true;
+    const callbackUrl = window.location.href;
+    handleBrowserAuthCallback(callbackUrl)
+      .then(async () => {
+        window.history.replaceState(null, '', '/#/settings');
+        setActiveRoute('settings');
+        try {
+          const result = await loadRemoteWorkspace(
+            {
+              getAccessToken: () => authSessionStore.getAccessToken(),
+              fetchSnapshot: (token) => fetchWorkspaceSnapshot(token),
+              savePreferences: (token, prefs) =>
+                saveWorkspacePreferences(token, prefs as unknown as Record<string, unknown>),
+              adapt: toZyrquenSnapshot,
+            },
+            snapshot.preferences,
+          );
+          const remoteSnapshot = result.snapshot;
+          lastSyncedSnapshotRef.current = remoteSnapshot;
+          syncBlockedRef.current = false;
+          setDataMode('remote');
+          setSnapshot(remoteSnapshot);
+          setActiveProjectId(remoteSnapshot.projects[0]?.id ?? null);
+          setActiveFileId(
+            remoteSnapshot.files.find((f) => f.projectId === remoteSnapshot.projects[0]?.id)?.id ?? null,
+          );
+          setSyncStatus('ใช้ Workspace จริงแล้ว');
+          notify('เข้าสู่ระบบและโหลด Workspace จริงแล้ว');
+        } catch (error: unknown) {
+          notify(
+            'เข้าสู่ระบบสำเร็จ แต่โหลด Workspace จริงไม่สำเร็จ: ' +
+              (error instanceof Error ? error.message : 'REMOTE_WORKSPACE_LOAD_FAILED'),
+          );
+        }
+      })
+      .catch((error: unknown) => {
+        window.history.replaceState(null, '', '/#/settings');
+        setActiveRoute('settings');
+        notify(
+          'เข้าสู่ระบบไม่สำเร็จ: ' +
+            (error instanceof Error ? error.message : 'AUTH_CALLBACK_FAILED'),
+        );
+      });
+  }, [notify]);
+
+  const handleRemoteWorkspaceLoaded = useCallback(
+    (remoteSnapshot: ZyrquenSnapshot) => {
+      lastSyncedSnapshotRef.current = remoteSnapshot;
+      syncBlockedRef.current = false;
+      setDataMode('remote');
+      setSnapshot(remoteSnapshot);
+      setActiveProjectId(remoteSnapshot.projects[0]?.id ?? null);
+      setActiveFileId(
+        remoteSnapshot.files.find((f) => f.projectId === remoteSnapshot.projects[0]?.id)?.id ??
+          null,
+      );
+      setSyncStatus('ใช้ Workspace จริงแล้ว');
+      notify('สลับไป Workspace จริงแล้ว');
+    },
+    [notify],
+  );
 
   const recordActivity = useCallback(
     (title: string, detail: string, category: ActivityCategory, projectId?: string) => {
@@ -712,6 +838,7 @@ export default function App() {
               preferences={snapshot.preferences}
               onUpdatePreferences={handleUpdatePreferences}
               onRequestResetDemo={handleRequestResetDemo}
+              onRemoteWorkspaceLoaded={handleRemoteWorkspaceLoaded}
             />
           )}
         </div>
@@ -737,6 +864,11 @@ export default function App() {
         onCancel={() => setConfirmState(null)}
       />
 
+      {dataMode === 'remote' && syncStatus && (
+        <div className="fixed bottom-3 left-3 z-50 max-w-[80vw] rounded-md border border-[rgba(148,163,184,0.25)] bg-[#0b1220] px-3 py-2 text-xs text-[#cbd5e1]">
+          {syncStatus}
+        </div>
+      )}
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );

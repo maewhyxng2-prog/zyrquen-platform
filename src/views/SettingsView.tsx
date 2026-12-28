@@ -1,21 +1,144 @@
+import {
+  fetchWorkspaceSnapshot,
+  fetchWorkspaceStatus,
+  saveWorkspacePreferences,
+  WorkspaceApiError,
+} from '../services/workspaceApi';
+import { fetchAuthConfig, AuthApiError, type AuthConfig } from '../services/authApi';
+import { authSessionStore, startBrowserLogin } from '../services/authController';
+import { loadRemoteWorkspace } from '../services/remoteWorkspace';
+import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
-import type { RouteKey, UserPreferences } from '../types/zyrquen';
+import type { RouteKey, UserPreferences, ZyrquenSnapshot } from '../types/zyrquen';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
 
 interface SettingsViewProps {
   preferences: UserPreferences;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
   onRequestResetDemo: () => void;
+  onRemoteWorkspaceLoaded?: (snapshot: ZyrquenSnapshot) => void;
 }
+
+type WorkspaceReadiness = {
+  ok: boolean;
+  state: 'READY' | 'BLOCKED';
+  authentication: { configured: boolean; state: string };
+  persistence: { configured: boolean; connected: boolean };
+  blockers: string[];
+  dataSource: string;
+};
 
 export function SettingsView({
   preferences,
   onUpdatePreferences,
   onRequestResetDemo,
+  onRemoteWorkspaceLoaded,
 }: SettingsViewProps) {
   const [displayName, setDisplayName] = useState(preferences.displayName);
   const [roleLabel, setRoleLabel] = useState(preferences.roleLabel);
+
+  const [backendStatus, setBackendStatus] = useState<WorkspaceReadiness | null>(null);
+  const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
+  const [backendStatusRetry, setBackendStatusRetry] = useState(0);
+  const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
+  const [authConfigError, setAuthConfigError] = useState<string | null>(null);
+  const [authSession, setAuthSession] = useState(() => authSessionStore.getState());
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [remoteLoadPending, setRemoteLoadPending] = useState(false);
+  const [remoteLoadError, setRemoteLoadError] = useState<string | null>(null);
+  const [remoteSummary, setRemoteSummary] = useState<string | null>(null);
+  const handleLogin = async () => {
+    if (!authConfig?.configured || loginPending) return;
+    setLoginPending(true);
+    setLoginError(null);
+    try {
+      const result = await startBrowserLogin();
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setLoginPending(false);
+      setLoginError(error instanceof Error ? error.message : 'AUTH_LOGIN_FAILED');
+    }
+  };
+  const handleLogout = () => {
+    authSessionStore.clear();
+    setAuthSession(authSessionStore.getState());
+    setRemoteSummary(null);
+    setRemoteLoadError(null);
+  };
+  const handleLoadRemoteWorkspace = async () => {
+    if (remoteLoadPending) return;
+    setRemoteLoadPending(true);
+    setRemoteLoadError(null);
+    setRemoteSummary(null);
+    try {
+      const result = await loadRemoteWorkspace(
+        {
+          getAccessToken: () => authSessionStore.getAccessToken(),
+          fetchSnapshot: (token) => fetchWorkspaceSnapshot(token),
+          savePreferences: (token, prefs) =>
+            saveWorkspacePreferences(token, prefs as unknown as Record<string, unknown>),
+          adapt: toZyrquenSnapshot,
+        },
+        preferences,
+      );
+      const snap = result.snapshot;
+      onRemoteWorkspaceLoaded?.(result.snapshot);
+      setRemoteSummary(
+        'โหลด Workspace จริงสำเร็จ: โปรเจกต์ ' + snap.projects.length +
+          ' · ไฟล์ ' + snap.files.length +
+          ' · ทรัพยากร ' + snap.resources.length +
+          ' · กิจกรรม ' + snap.activities.length +
+          (result.initializedPreferences ? ' · ตั้งค่าเริ่มต้นครั้งแรกแล้ว' : ''),
+      );
+    } catch (error) {
+      setRemoteLoadError(error instanceof Error ? error.message : 'REMOTE_WORKSPACE_LOAD_FAILED');
+    } finally {
+      setRemoteLoadPending(false);
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchWorkspaceStatus({ signal: controller.signal })
+      .then((status) => {
+        if (typeof status.state !== 'string' || !status.blockers || typeof status.dataSource !== 'string') {
+          throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+        }
+        setBackendStatus(status as unknown as WorkspaceReadiness);
+        setBackendStatusError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setBackendStatus(null);
+        setBackendStatusError(
+          error instanceof WorkspaceApiError
+            ? error.code
+            : error instanceof Error ? error.message : 'STATUS_UNAVAILABLE',
+        );
+      });
+    return () => controller.abort();
+  }, [backendStatusRetry]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAuthConfig({ signal: controller.signal })
+      .then((config) => {
+        setAuthConfig(config);
+        setAuthConfigError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setAuthConfig(null);
+        setAuthConfigError(
+          error instanceof AuthApiError
+            ? error.code
+            : error instanceof Error ? error.message : 'AUTH_CONFIG_UNAVAILABLE',
+        );
+      });
+    return () => controller.abort();
+  }, [backendStatusRetry]);
 
   useEffect(() => {
     setDisplayName(preferences.displayName);
@@ -167,16 +290,133 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Backend Readiness Note (No fake status or mock server!) */}
-      <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-2.5">
-        <h2 className="text-base font-semibold text-[#edf2f7]">การเชื่อมต่อข้อมูล (Backend Integration)</h2>
-        <p className="text-sm text-[#9aa7b8] leading-relaxed">
-          ขณะนี้ต้นแบบยัง <strong className="font-semibold text-[#edf2f7]">ไม่ได้เชื่อมต่อ Backend หรือฐานข้อมูลภายนอก</strong>{' '}
-          โดยชั้นข้อมูลถูกแยกไว้ใน Repository Layer (<span style={{ fontFamily: 'var(--font-mono)' }} className="text-xs text-[#cbd5e1]">IZyrquenRepository</span>)
-          เพื่อให้เปลี่ยนมาเชื่อมต่อ REST / GraphQL API จริงได้ทันทีหลังสรุปทิศทางผลิตภัณฑ์
-        </p>
+      {/* Live Backend Readiness */}
+      <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะ Backend และฐานข้อมูล</h2>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
+              {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setBackendStatus(null);
+                setBackendStatusError(null);
+                setAuthConfig(null);
+                setAuthConfigError(null);
+                setAuthSession(authSessionStore.getState());
+                setBackendStatusRetry((value) => value + 1);
+              }}
+              className="rounded-md border border-[rgba(148,163,184,0.25)] px-2 py-1 text-xs font-semibold text-[#cbd5e1]"
+            >
+              ตรวจอีกครั้ง
+            </button>
+          </div>
+        </div>
+        {backendStatus ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-lg bg-[#080d16] p-3">
+                <p className="text-xs text-[#8796a9]">Authentication</p>
+                <p className="text-sm text-[#edf2f7] mt-1">{backendStatus.authentication.state}</p>
+              </div>
+              <div className="rounded-lg bg-[#080d16] p-3">
+                <p className="text-xs text-[#8796a9]">PostgreSQL</p>
+                <p className="text-sm text-[#edf2f7] mt-1">
+                  {backendStatus.persistence.configured ? (backendStatus.persistence.connected ? 'CONNECTED' : 'NOT_CONNECTED') : 'NOT_CONFIGURED'}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-[#9aa7b8]">แหล่งข้อมูลที่ API เตรียมใช้: PostgreSQL · approved: false · executionAllowed: false</p>
+            {backendStatus.blockers.length > 0 && (
+              <ul className="list-disc pl-5 text-xs text-amber-300 space-y-1">
+                {backendStatus.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+              </ul>
+            )}
+            {backendStatus.state === 'READY' && (
+              <p className="text-xs text-emerald-300">Backend และฐานข้อมูลพร้อมตาม health check เท่านั้น ยังไม่ใช่หลักฐานการทดสอบ CRUD จากหน้าเว็บ</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-[#9aa7b8]">
+            {backendStatusError ? `ตรวจสถานะไม่ได้: ${backendStatusError}` : 'กำลังตรวจสอบสถานะจาก Backend จริง...'}
+          </p>
+        )}
+        <div className="rounded-lg border border-[rgba(148,163,184,0.14)] p-3 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-[#edf2f7]">การเข้าสู่ระบบ</h3>
+            <span className={`text-xs font-semibold ${authConfig?.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
+              {authConfig?.state ?? (authConfigError ? 'UNVERIFIED' : 'CHECKING')}
+            </span>
+          </div>
+          {authConfig?.configured ? (
+            <div className="text-xs text-[#9aa7b8] space-y-1 break-all">
+              <p>Issuer: {authConfig.issuer}</p>
+              <p>Client: {authConfig.clientId}</p>
+              <p>Scopes: {authConfig.scopes.join(' ')}</p>
+            </div>
+          ) : authConfig ? (
+            <ul className="list-disc pl-5 text-xs text-amber-300 space-y-1">
+              {authConfig.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#9aa7b8]">
+              {authConfigError ? `ตรวจ Auth config ไม่ได้: ${authConfigError}` : 'กำลังตรวจสอบ Auth config จาก Backend จริง...'}
+            </p>
+          )}
+          {authSession.authenticated ? (
+            <div className="space-y-2">
+              <p className="text-xs text-emerald-300 break-all">
+                เข้าสู่ระบบแล้ว: {authSession.subject}
+                {authSession.expiresAt
+                  ? ' · หมดอายุ ' + new Date(authSession.expiresAt).toLocaleString('th-TH')
+                  : ''}
+              </p>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1]"
+              >
+                ออกจากระบบ
+              </button>
+              <button
+                type="button"
+                disabled={remoteLoadPending}
+                onClick={handleLoadRemoteWorkspace}
+                className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {remoteLoadPending ? 'กำลังโหลด Workspace...' : 'โหลด Workspace จริง'}
+              </button>
+              {remoteSummary && (
+                <p className="text-xs text-emerald-300 break-all">{remoteSummary}</p>
+              )}
+              {remoteLoadError && (
+                <p className="text-xs text-rose-300 break-all">
+                  โหลด Workspace ไม่สำเร็จ: {remoteLoadError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!authConfig?.configured || loginPending}
+              onClick={handleLogin}
+              className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loginPending
+                ? 'กำลังตรวจสอบผู้ให้บริการ...'
+                : authConfig?.configured
+                  ? 'เข้าสู่ระบบด้วย OIDC (PKCE)'
+                  : 'เข้าสู่ระบบไม่ได้: Auth ยังไม่พร้อม'}
+            </button>
+          )}
+          {loginError && (
+            <p className="text-xs text-rose-300 break-all">เข้าสู่ระบบไม่สำเร็จ: {loginError}</p>
+          )}
+        </div>
         <p className="text-xs text-[#6f7f94]">
-          โหมดจัดเก็บปัจจุบัน: Local Browser Storage (Demo Data)
+          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
         </p>
       </section>
 

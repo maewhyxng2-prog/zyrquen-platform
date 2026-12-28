@@ -29,7 +29,11 @@ import {
   ConsoleEntryCard,
   getExecutionStateTone,
 } from '../components/terminal/ConsoleEntryCard';
-import { TERMINAL_RUNTIMES } from '../services/terminalRuntime';
+import {
+  TERMINAL_RUNTIMES,
+  fetchBackendTerminalStatus,
+  type BackendTerminalStatus,
+} from '../services/terminalRuntime';
 import type {
   CommandHistoryItem,
   FileFolder,
@@ -143,7 +147,69 @@ export function TerminalView({
   const activeRuntime = TERMINAL_RUNTIMES[runtimeTarget];
   const runtimeState = activeRuntime.getConnectionState();
   const runtimeHostInfo = activeRuntime.getHostInfo();
-  const isExecuteEnabled = runtimeState === 'CONNECTED';
+  const [backendStatus, setBackendStatus] = useState<BackendTerminalStatus | null>(null);
+  const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
+  const isExecuteEnabled =
+    runtimeState === 'CONNECTED' && backendStatus?.executionAllowed === true;
+
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+    let controller: AbortController | null = null;
+
+    const refresh = () => {
+      if (inFlight || document.hidden) return;
+      inFlight = true;
+      const current = new AbortController();
+      controller = current;
+      let timedOut = false;
+      const timeout = window.setTimeout(() => {
+        timedOut = true;
+        current.abort();
+      }, 5000);
+
+      fetchBackendTerminalStatus(current.signal)
+        .then((status) => {
+          if (!cancelled) {
+            setBackendStatus(status);
+            setBackendStatusError(null);
+          }
+        })
+        .catch((error) => {
+          if (!cancelled) {
+            setBackendStatusError(
+              timedOut
+                ? 'BACKEND_STATUS_TIMEOUT'
+                : error instanceof Error
+                  ? error.message
+                  : 'BACKEND_STATUS_UNAVAILABLE'
+            );
+          }
+        })
+        .finally(() => {
+          window.clearTimeout(timeout);
+          inFlight = false;
+          if (controller === current) controller = null;
+        });
+    };
+
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onVisibilityChange);
+    window.addEventListener('online', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+      window.removeEventListener('online', onVisibilityChange);
+      controller?.abort();
+    };
+  }, []);
 
   const uiState: TerminalUIState = pendingApproval
     ? 'AWAITING_DECISION'
@@ -773,6 +839,41 @@ export function TerminalView({
         <p className="text-[#6f7f94] leading-relaxed">
           {activeRuntime.requiredBridgeNote}
         </p>
+        {backendStatusError ? (
+          <p className="text-[#d97373] leading-relaxed">
+            ดึงสถานะ Backend ไม่สำเร็จ: {backendStatusError}
+          </p>
+        ) : backendStatus ? (
+          <div className="space-y-1">
+            <p className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>
+              Control plane: {backendStatus.controlPlane} · Auth:{' '}
+              {backendStatus.authentication} · Worker: {backendStatus.worker} · Execution:{' '}
+              {backendStatus.execution}
+            </p>
+            <p className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>
+              Persistence: configured={String(backendStatus.persistence.configured)} connected=
+              {String(backendStatus.persistence.connected)} · Approved:{' '}
+              {String(backendStatus.approved)} · Execution allowed:{' '}
+              {String(backendStatus.executionAllowed)} · Resource limits enforced:{' '}
+              {String(backendStatus.resourceLimitsEnforced)}
+            </p>
+            {backendStatus.blockers.length > 0 && (
+              <ul className="space-y-0.5">
+                {backendStatus.blockers.map((blocker) => (
+                  <li
+                    key={blocker}
+                    className="text-[#d97373] break-words"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    {blocker}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="text-[#6f7f94]">กำลังดึงสถานะจาก Backend…</p>
+        )}
         <div className="pt-1 border-t border-[rgba(148,163,184,0.10)] text-[#6f7f94] tabular-nums space-y-0.5">
           <p>
             Session: <span className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>{sessionId}</span>
@@ -791,9 +892,9 @@ export function TerminalView({
   );
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] min-h-[600px]">
+    <div className="flex flex-col h-[calc(100dvh-3.5rem)] min-h-0 lg:min-h-[600px] pb-[150px] lg:pb-0">
       {/* Separated 3-Status Header: UI / Runtime / Execution */}
-      <div className="px-4 sm:px-6 py-3 bg-[#0b111d] border-b border-[rgba(148,163,184,0.12)] space-y-3 shrink-0">
+      <div className="px-3 sm:px-6 py-2 sm:py-3 bg-[#0b111d] border-b border-[rgba(148,163,184,0.12)] space-y-2 sm:space-y-3 shrink-0">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1 max-w-3xl">
             <div className="px-3 py-2 rounded-lg bg-[#080d16] border border-[rgba(148,163,184,0.12)]">
@@ -818,6 +919,36 @@ export function TerminalView({
               >
                 {runtimeState}
               </p>
+              {!backendStatus && !backendStatusError && (
+                <p
+                  className="text-[11px] text-[#6f7f94] mt-0.5 break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  Backend: กำลังดึงสถานะ…
+                </p>
+              )}
+              {backendStatus && (
+                <p
+                  className="text-[11px] text-[#6f7f94] mt-0.5 break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  Backend: {backendStatus.controlPlane} · Auth: {backendStatus.authentication} ·
+                  Worker: {backendStatus.worker} · Execution: {backendStatus.execution}
+                  <br />
+                  Persistence: configured={String(backendStatus.persistence.configured)} connected=
+                  {String(backendStatus.persistence.connected)} · Approved:{' '}
+                  {String(backendStatus.approved)} · Execution allowed:{' '}
+                  {String(backendStatus.executionAllowed)} · Resource limits enforced:{' '}
+                  {String(backendStatus.resourceLimitsEnforced)}
+                  <br />
+                  Blockers: {backendStatus.blockers.join(' · ')}
+                </p>
+              )}
+              {backendStatusError && (
+                <p className="text-[11px] text-[#d97373] mt-0.5 break-words">
+                  {backendStatus ? 'Refresh ล่าสุดไม่สำเร็จ กำลังแสดงสถานะล่าสุด: ' : 'Backend status: '}{backendStatusError}
+                </p>
+              )}
             </div>
 
             <div className="px-3 py-2 rounded-lg bg-[#080d16] border border-[rgba(148,163,184,0.12)]">
@@ -995,7 +1126,7 @@ export function TerminalView({
               </div>
             )}
 
-            <div className="rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] p-4 space-y-1.5">
+            <div className="rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] p-3 sm:p-4 space-y-1.5">
               <p className="text-xs font-semibold text-[#edf2f7]">
                 ปิดความสามารถ Execute — {activeRuntime.displayName}: NOT CONNECTED
               </p>
@@ -1005,6 +1136,19 @@ export function TerminalView({
                 Working Directory ร่วมกับ File Explorer และกด <strong>ตรวจสิทธิ์คำสั่ง</strong> เพื่อทดสอบระบบประเมินความเสี่ยง,
                 Secret Redaction และ Approval Gate ได้จริง
               </p>
+              {backendStatus && backendStatus.blockers.length > 0 && (
+                <p
+                  className="text-xs text-[#d97373] break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  Blockers: {backendStatus.blockers.join(' · ')}
+                </p>
+              )}
+              {backendStatusError && (
+                <p className="text-xs text-[#d97373] break-words">
+                  Backend status error: {backendStatusError}
+                </p>
+              )}
             </div>
 
             {entries.length === 0 ? (
@@ -1051,7 +1195,7 @@ export function TerminalView({
           <form
             onSubmit={handleInspectOrSubmit}
             style={{ minHeight: `${inputAreaHeight}px` }}
-            className="p-3 sm:p-4 border-t border-[rgba(148,163,184,0.10)] lg:border-t-0 bg-[#0b111d] flex flex-col justify-between gap-2.5 shrink-0"
+            className="fixed inset-x-0 bottom-0 z-30 lg:sticky p-2 sm:p-4 border-t border-[rgba(148,163,184,0.10)] lg:border-t-0 bg-[#0b111d] flex flex-col justify-between gap-2 shrink-0"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6f7f94]">
               <span className="truncate" style={{ fontFamily: 'var(--font-mono)' }}>
@@ -1066,7 +1210,7 @@ export function TerminalView({
               <div className="relative flex-1 min-w-0">
                 <span
                   aria-hidden="true"
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#7aa7d9] select-none"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] sm:text-xs text-[#7aa7d9] select-none"
                   style={{ fontFamily: 'var(--font-mono)' }}
                 >
                   $
@@ -1081,7 +1225,7 @@ export function TerminalView({
                   onKeyDown={handleInputKeyDown}
                   placeholder="พิมพ์คำสั่ง (เช่น cd datasets หรือตรวจสอบความเสี่ยง)..."
                   aria-label="ช่องป้อนคำสั่ง Terminal"
-                  className="w-full h-11 pl-7 pr-3 rounded-lg bg-[#080d16] border border-[rgba(148,163,184,0.18)] text-sm text-[#edf2f7] placeholder:text-[#5c6b7e] focus:border-[#7aa7d9] focus:outline-none"
+                  className="w-full h-9 sm:h-11 pl-7 pr-3 rounded-lg bg-[#080d16] border border-[rgba(148,163,184,0.18)] text-[11px] sm:text-xs sm:text-sm text-[#edf2f7] placeholder:text-[#5c6b7e] focus:border-[#7aa7d9] focus:outline-none"
                   style={{ fontFamily: 'var(--font-mono)' }}
                 />
               </div>
@@ -1091,7 +1235,7 @@ export function TerminalView({
                 <button
                   type="submit"
                   disabled={!commandInput.trim()}
-                  className="flex-1 sm:flex-none h-11 px-3.5 rounded-lg bg-[#131c2c] border border-[rgba(148,163,184,0.22)] hover:border-[#7aa7d9]/50 disabled:opacity-40 disabled:cursor-not-allowed text-[#edf2f7] text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="flex-1 sm:flex-none h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-lg bg-[#131c2c] border border-[rgba(148,163,184,0.22)] hover:border-[#7aa7d9]/50 disabled:opacity-40 disabled:cursor-not-allowed text-[#edf2f7] text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#7aa7d9] shrink-0" />
                   <span>ตรวจสิทธิ์ / cd</span>
@@ -1106,10 +1250,10 @@ export function TerminalView({
                       ? 'ส่งคำสั่งไปยัง Shell Runtime'
                       : 'NOT CONNECTED: ปิดการ Execute จนกว่าจะเชื่อมต่อ Shell Backend จริง'
                   }
-                  className="h-11 px-3.5 rounded-lg bg-[#7aa7d9] text-[#07101c] disabled:opacity-35 disabled:cursor-not-allowed text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className={`h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-lg disabled:cursor-not-allowed text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${isExecuteEnabled ? 'bg-[#7aa7d9] text-[#07101c]' : 'bg-[#1a2638] text-[#7f8da3]'}`}
                 >
                   <Play className="w-3.5 h-3.5 shrink-0" />
-                  <span>Execute</span>
+                  <span>{isExecuteEnabled ? 'Execute' : 'Execute ปิดอยู่'}</span>
                 </button>
 
                 {/* Accessible Stop Button */}
@@ -1123,7 +1267,7 @@ export function TerminalView({
                       ? 'ยกเลิกคำสั่งที่รออนุมัติหรือกำลังดำเนินการ'
                       : 'ไม่มี Process ที่กำลังดำเนินการ'
                   }
-                  className={`h-11 px-3.5 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+                  className={`h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-lg border text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
                     canStop
                       ? 'bg-[#d97373]/18 border-[#d97373]/55 text-[#edf2f7] hover:bg-[#d97373]/30 cursor-pointer'
                       : 'bg-[#080d16] border-[rgba(148,163,184,0.14)] text-[#5c6b7e] cursor-not-allowed'

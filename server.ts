@@ -4,9 +4,13 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
-import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
-import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
+import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { validateWorkerJob } from './server/workerPolicy.ts';
+import { probeIsolation } from './server/workerIsolation.ts';
+import { probeResourceLimits } from './server/resourceLimits.ts';
+import workspaceRouter from './server/workspace.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -25,9 +29,9 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Request-Id', randomUUID());
   next();
 });
-app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
+app.use(express.json({ limit: '3mb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -52,9 +56,27 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
+let isolationCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeIsolation>> } | null = null;
+async function getIsolationStatus() {
+  const now = Date.now();
+  if (isolationCache && isolationCache.expiresAt > now) return isolationCache.value;
+  const value = await probeIsolation();
+  isolationCache = { value, expiresAt: now + 30_000 };
+  return value;
+}
+
+let resourceLimitsCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeResourceLimits>> } | null = null;
+async function getResourceLimitsStatus() {
+  const now = Date.now();
+  if (resourceLimitsCache && resourceLimitsCache.expiresAt > now) return resourceLimitsCache.value;
+  const value = await probeResourceLimits();
+  resourceLimitsCache = { value, expiresAt: now + 30_000 };
+  return value;
+}
+
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const persistence = await persistenceHealth(); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence.connected), persistence }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits), persistence, isolation, resourceLimits }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -62,14 +84,50 @@ terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) =>
   try { const session = await createSession(identity.subject,project); return res.status(201).json({ok:true,...session,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ยังบันทึก Session ลง PostgreSQL ไม่ได้',503); }
 });
-terminal.post('/preflight', (req: Request, res: Response) => {
+terminal.post('/preflight', async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
-  return res.status(200).json({
+    const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+    const workerPolicy = workspaceRoot
+      ? validateWorkerJob({
+          command: validation.value.command,
+          cwd: validation.value.cwd,
+          workspaceRoot,
+        })
+      : null;
+    if (workerPolicy && !workerPolicy.valid) {
+      return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
+    }
+  const persistence = await persistenceHealth();
+    const [isolation, resourceLimits] = await Promise.all([getIsolationStatus(), getResourceLimitsStatus()]);
+    const blockers = [
+      ...(authConfigurationStatus().configured ? [] : ['AUTH_NOT_CONFIGURED']),
+      ...(!persistence.configured
+        ? ['PERSISTENCE_NOT_CONFIGURED']
+        : !persistence.connected
+          ? ['PERSISTENCE_NOT_CONNECTED']
+          : []),
+      ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
+      ...isolation.blockers,
+      ...resourceLimits.blockers,
+    ];
+    return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
     approved: false, executionAllowed: false,
-    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED'],
-    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
+    workerPolicy: workerPolicy?.valid
+      ? {
+          validated: true,
+          timeoutMs: workerPolicy.value.timeoutMs,
+          maxOutputBytes: workerPolicy.value.maxOutputBytes,
+          network: workerPolicy.value.network,
+          shell: workerPolicy.value.shell,
+        }
+      : { validated: false, reason: 'WORKSPACE_ROOT_NOT_CONFIGURED' },
+    blockers,
+    isolation,
+    resourceLimits,
+      commandSha256: executionRequestSha256(validation.value),
+    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });
 terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
@@ -94,15 +152,89 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
   try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
-terminal.post('/executions', (_req: Request, res: Response) =>
-  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
+terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
+  const validation = validatePreflightInput(req.body);
+  if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
+  const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+  const workerPolicy = workspaceRoot
+    ? validateWorkerJob({ command: validation.value.command, cwd: validation.value.cwd, workspaceRoot })
+    : null;
+  if (workerPolicy && !workerPolicy.valid) {
+    return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
+  }
+  const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]);
+  const commandSha256 = executionRequestSha256(validation.value);
+  const blockers: string[] = [
+    ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
+    ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
+    ...isolation.blockers,
+    ...resourceLimits.blockers,
+  ];
+  let approvalVerified = false;
+  let approvalError: string | null = null;
+  if (persistence.connected) {
+    try {
+      const approval = await verifyApproval({
+        sessionId: validation.value.sessionId,
+        executionId: validation.value.executionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        commandSha256,
+        requesterSubject: identity.subject,
+      });
+      approvalVerified = approval.ok;
+      if (!approval.ok) approvalError = approval.error;
+    } catch {
+      approvalError = 'PERSISTENCE_UNAVAILABLE';
+    }
+  } else {
+    approvalError = persistence.configured ? 'PERSISTENCE_NOT_CONNECTED' : 'PERSISTENCE_NOT_CONFIGURED';
+  }
+  if (!approvalVerified && approvalError && !blockers.includes(approvalError)) blockers.push(approvalError);
+  return res.status(409).json({
+    ok: false,
+    state: 'BLOCKED',
+    code: 'EXECUTION_DISABLED',
+    message: 'ตรวจ gate แล้ว แต่ยังไม่อนุญาต Execute จนกว่า isolation และ resource limits จะผ่านจริง',
+    approved: false,
+    executionAllowed: false,
+    approvalVerified,
+    commandSha256,
+    blockers,
+    isolation,
+    resourceLimits,
+    persistence,
+  });
+});
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 
 app.use('/api/terminal', terminal);
 
+app.get('/api/workspace/status', async (_req: Request, res: Response) => {
+  const authentication = authConfigurationStatus();
+  const persistence = await persistenceHealth();
+  const blockers = [
+    ...(!authentication.configured ? ['AUTH_NOT_CONFIGURED'] : []),
+    ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : []),
+    ...(persistence.configured && !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
+  ];
+  return res.json({
+    ok: true,
+    state: blockers.length === 0 ? 'READY' : 'BLOCKED',
+    authentication,
+    persistence,
+    blockers,
+    dataSource: 'postgresql',
+    approved: false,
+    executionAllowed: false,
+  });
+});
+app.use('/api/workspace', workspaceRouter);
+
 const auth = express.Router();
 auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));
+auth.get('/config', (_req: Request, res: Response) => res.json({ ok: true, ...readPublicAuthConfig() }));
 auth.get('/me', requireAuth(), (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity;
   const adminConfig = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
