@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { parseCommand } from './commandPolicy.ts';
 
 export const WORKER_LIMITS = {
   defaultTimeoutMs: 30_000,
@@ -55,6 +56,8 @@ export function validateWorkerJob(input: WorkerJobInput): WorkerPolicyValidation
   if (!command) return reject('COMMAND_REQUIRED');
   if (command.length > WORKER_LIMITS.maxCommandLength) return reject('COMMAND_TOO_LONG');
   if (command.includes('\0')) return reject('COMMAND_INVALID');
+  const parsedCommand = parseCommand(command);
+  if (!parsedCommand.valid) return reject(parsedCommand.reason);
 
   const workspaceRootRaw =
     typeof input.workspaceRoot === 'string' ? input.workspaceRoot.trim() : '';

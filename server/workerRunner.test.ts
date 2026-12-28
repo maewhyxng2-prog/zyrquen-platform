@@ -36,7 +36,16 @@ test('worker runner completes an allowed command without shell', async () => {
 });
 
 test('worker runner rejects executables outside the allowlist', async () => {
-  const result = await runWorkerJob(makeJob('rm some-file'));
+  const result = await runWorkerJob({
+    command: 'rm some-file',
+    cwd: process.cwd(),
+    workspaceRoot: process.cwd(),
+    timeoutMs: 30_000,
+    maxOutputBytes: 262_144,
+    env: {},
+    shell: false,
+    network: 'disabled',
+  });
   assert.equal(result.status, 'REJECTED');
   assert.equal(result.reason, 'EXECUTABLE_NOT_ALLOWED');
 });
