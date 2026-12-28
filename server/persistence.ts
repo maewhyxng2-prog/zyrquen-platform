@@ -71,7 +71,7 @@ export async function decideApproval(input:{sessionId:string;executionId:string;
 export async function listSessionApprovals(sessionId:string,requester:string,isAdmin:boolean){
  await initializePersistence(); const result=await db().query('SELECT a.id,a.execution_id,a.workspace_project_id,a.command_sha256,a.workspace_snapshot_sha256,a.decision,a.decided_by,a.reason,a.created_at FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY a.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]); return result.rows;
 }
-export async function persistenceHealth(){if(!databaseConfigured())return{configured:false,connected:false};try{await initializePersistence();await db().query('SELECT 1');return{configured:true,connected:true};}catch{return{configured:true,connected:false};}}
+export async function persistenceHealth(){if(!databaseConfigured())return{configured:false,connected:false};try{await initializePersistence();await db().query('SELECT id FROM terminal_sessions LIMIT 0');await db().query('SELECT id FROM terminal_execution_intents LIMIT 0');await db().query('SELECT id FROM terminal_approvals LIMIT 0');await db().query('SELECT id FROM terminal_execution_grants LIMIT 0');await db().query('SELECT event_id FROM terminal_audit LIMIT 0');await db().query('SELECT last_hash FROM terminal_audit_head WHERE singleton=TRUE');return{configured:true,connected:true};}catch{return{configured:true,connected:false};}}
 
 
 export async function consumeApprovedIntent(input:{sessionId:string;executionId:string;workspaceProjectId:string;ownerSubject:string;workspaceSnapshotSha256:string}) {
