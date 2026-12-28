@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="ZYRQUEN">
+<defs>
+<linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+<stop offset="0%" stop-color="#A5F3FC"/>
+<stop offset="35%" stop-color="#22D3EE"/>
+<stop offset="70%" stop-color="#0EA5E9"/>
+<stop offset="100%" stop-color="#2563EB"/>
+</linearGradient>
+</defs>
+<rect x="4" y="4" width="152" height="152" rx="36" fill="#030712" stroke="#164E63" stroke-width="3"/>
+<path d="M42 100 C42 72 68 72 80 100 C92 128 118 128 118 100 C118 72 92 72 80 100 C68 128 42 128 42 100 Z" fill="none" stroke="url(#g)" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M95 86 C110 86 115 74 106 65" fill="none" stroke="#020617" stroke-width="8" stroke-linecap="round"/>
+<path d="M95 86 C110 86 115 74 106 65" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+<path d="M65 90 C65 76 72 69 80 69 C88 69 95 76 95 90 C95 97 89 101 80 101 C71 101 65 97 65 90 Z" fill="#020617" stroke="#67E8F9" stroke-width="2"/>
+<path d="M67 50 L70 34 L79 45 L81 45 L90 34 L93 50 C88 45 72 45 67 50 Z" fill="#020617" stroke="#67E8F9" stroke-width="2" stroke-linejoin="round"/>
+<ellipse cx="80" cy="55" rx="15" ry="12" fill="#020617" stroke="#67E8F9" stroke-width="2"/>
+<ellipse cx="74" cy="55" rx="2.3" ry="3.8" fill="#22D3EE"/>
+<ellipse cx="86" cy="55" rx="2.3" ry="3.8" fill="#22D3EE"/>
+<path d="M77 61 L83 61 L80 64 Z" fill="#67E8F9"/>
+</svg>
