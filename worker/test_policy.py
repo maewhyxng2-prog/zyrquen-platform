@@ -10,7 +10,7 @@ import uuid
 from unittest.mock import patch
 from pathlib import Path
 
-from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, replay_db, verify_grant, worker_archive, worker_health
+from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, replay_db, verify_grant, worker_health, workspace_archive
 
 class WorkerPolicyTests(unittest.TestCase):
     def test_only_registered_profiles_are_available(self):
