@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -269,7 +269,7 @@ async function executeTool(
     const fileId = validId(input.fileId) ? input.fileId
       : Array.isArray(input.agentTemplates) &&
           input.agentTemplates.includes('create_workspace_file')
-        ? `agent-${projectId}-${String(runId).slice(0, 8)}`
+        ? `agent-${projectId}-${String(runId).slice(0, 8)}-${sha256(typeof name === 'string' ? name : 'file').slice(0, 8)}`
             .replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 80)
         : input.fileId;
     if (!validId(fileId) || typeof name !== 'string' || !name.trim() || name.length > 255 ||
@@ -2511,27 +2511,118 @@ async function resolveAgentGoalInput(
   ambiguous?: { id: string; name: string }[] }> {
   const extracted = extractAgentInput(goal, input);
   let resolved = { ...input };
-  const sourceName = typeof extracted.sourceName === 'string'
-    ? extracted.sourceName : '';
-  if (!resolved.fileId && sourceName) {
-    const { rows } = await database().query(
-      `SELECT id, data->>'name' AS name FROM workspace_files
-       WHERE owner_subject=$1 AND project_id=$2 AND data->>'name'=$3
-       ORDER BY id LIMIT 5`, [subject, projectId, sourceName]);
-    if (rows.length > 1) return { input: resolved, ambiguous: rows };
-    if (rows.length === 1) {
-      resolved = { ...resolved, fileId: rows[0].id,
-        resolvedSourceName: sourceName };
+  const segments = parseAgentSegments(goal);
+  const createdNames = new Set<string>();
+  const usedNewFileIds = new Set<string>();
+  const stepInputs: Record<string, unknown>[] = [];
+  for (const segment of segments) {
+    const step: Record<string, unknown> = { ...segment.input };
+    const sourceName = typeof step.sourceName === 'string'
+      ? step.sourceName : '';
+    if (sourceName && !createdNames.has(sourceName) && !step.fileId) {
+      if (input.fileId && extracted.sourceName === sourceName) {
+        step.fileId = input.fileId;
+      } else {
+        const { rows } = await database().query(
+          'SELECT id, data->>\'name\' AS name FROM workspace_files ' +
+          'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
+          'ORDER BY id LIMIT 5', [subject, projectId, sourceName]);
+        if (rows.length > 1) return { input: resolved, ambiguous: rows };
+        if (rows.length === 1) {
+          step.fileId = rows[0].id;
+          step.resolvedSourceName = sourceName;
+        }
+      }
+    }
+    const newName = typeof step.newName === 'string' ? step.newName : '';
+    if (newName && !step.newFileId &&
+        (segment.template === 'copy_workspace_file' ||
+         segment.template === 'duplicate_file')) {
+      if (input.newFileId && extracted.newName === newName) {
+        step.newFileId = input.newFileId;
+      } else {
+        const slug = newName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'copy';
+        let candidate = (projectId + '-' + slug).slice(0, 80);
+        let suffix = 2;
+        while (usedNewFileIds.has(candidate)) {
+          candidate = (projectId + '-' + slug + '-' + suffix).slice(0, 80);
+          suffix += 1;
+        }
+        step.newFileId = candidate;
+      }
+      if (typeof step.newFileId === 'string') {
+        usedNewFileIds.add(step.newFileId);
+      }
+    }
+    stepInputs.push(step);
+    const name = typeof step.name === 'string' ? step.name : '';
+    if (segment.template === 'create_workspace_file' && name) {
+      createdNames.add(name);
+    }
+    if ((segment.template === 'scaffold_workspace_files' ||
+         segment.template === 'create_files_batch') &&
+        Array.isArray(input.files)) {
+      for (const file of input.files as unknown[]) {
+        if (file && typeof file === 'object' &&
+            typeof (file as Record<string, unknown>).name === 'string') {
+          createdNames.add((file as Record<string, unknown>).name as string);
+        }
+      }
+    }
+    if ((segment.template === 'copy_workspace_file' ||
+         segment.template === 'duplicate_file') && newName) {
+      createdNames.add(newName);
+    }
+    if (segment.template === 'rename_workspace_file' && newName) {
+      if (sourceName) createdNames.delete(sourceName);
+      createdNames.add(newName);
+    }
+    if ((segment.template === 'delete_workspace_file' ||
+         segment.template === 'move_workspace_file') && sourceName) {
+      createdNames.delete(sourceName);
+    }
+    if (segment.template === 'restore_workspace_file' && sourceName) {
+      createdNames.add(sourceName);
     }
   }
-  const newName = typeof extracted.newName === 'string'
+  if (stepInputs.length > 0) {
+    resolved = { ...resolved, agentStepInputs: stepInputs };
+  }
+  const globalSourceName = typeof extracted.sourceName === 'string'
+    ? extracted.sourceName : '';
+  if (!resolved.fileId && globalSourceName) {
+    const match = stepInputs.find((s) =>
+      s.sourceName === globalSourceName && typeof s.fileId === 'string');
+    if (match) {
+      resolved = { ...resolved, fileId: match.fileId,
+        resolvedSourceName: globalSourceName };
+    } else if (stepInputs.length === 0) {
+      const { rows } = await database().query(
+        'SELECT id, data->>\'name\' AS name FROM workspace_files ' +
+        'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
+        'ORDER BY id LIMIT 5', [subject, projectId, globalSourceName]);
+      if (rows.length > 1) return { input: resolved, ambiguous: rows };
+      if (rows.length === 1) {
+        resolved = { ...resolved, fileId: rows[0].id,
+          resolvedSourceName: globalSourceName };
+      }
+    }
+  }
+  const globalNewName = typeof extracted.newName === 'string'
     ? extracted.newName : '';
-  if (!resolved.newFileId && newName &&
-      /คัดลอกไฟล์|copy file/i.test(goal)) {
-    const slug = newName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'copy';
-    resolved = { ...resolved,
-      newFileId: `${projectId}-${slug}`.slice(0, 80) };
+  if (!resolved.newFileId && globalNewName) {
+    const match = stepInputs.find((s) =>
+      s.newName === globalNewName && typeof s.newFileId === 'string');
+    if (match) {
+      resolved = { ...resolved, newFileId: match.newFileId };
+    } else if (stepInputs.length === 0 &&
+        /คัดลอกไฟล์|copy file/i.test(goal)) {
+      const slug = globalNewName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'copy';
+      resolved = { ...resolved,
+        newFileId: (projectId + '-' + slug).slice(0, 80) };
+    }
   }
   return { input: resolved };
 }
