@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -440,6 +440,64 @@ export function planWorkflow(
   if (template === 'rename_files_batch') {
     return editPlan('preview_rename_files_batch', 'workspace.preview_rename_files_batch',
       'rename_files_batch', 'workspace.rename_files_batch', 'rename_files_batch');
+  }
+  if (template === 'execute_action_plan') {
+    const ACTION_PLAN_OPERATIONS: Record<string, { previewTool: string; writeTool: string }> = {
+      append_file: { previewTool: 'workspace.preview_append_file',
+        writeTool: 'workspace.append_file' },
+      prepend_file: { previewTool: 'workspace.preview_prepend_file',
+        writeTool: 'workspace.prepend_file' },
+      insert_lines: { previewTool: 'workspace.preview_insert_lines',
+        writeTool: 'workspace.insert_lines' },
+      replace_lines: { previewTool: 'workspace.preview_replace_lines',
+        writeTool: 'workspace.replace_lines' },
+      delete_lines: { previewTool: 'workspace.preview_delete_lines',
+        writeTool: 'workspace.delete_lines' },
+      duplicate_file: { previewTool: 'workspace.preview_duplicate_file',
+        writeTool: 'workspace.duplicate_file' },
+      update_files_batch: { previewTool: 'workspace.preview_update_files_batch',
+        writeTool: 'workspace.update_files_batch' },
+      rename_files_batch: { previewTool: 'workspace.preview_rename_files_batch',
+        writeTool: 'workspace.rename_files_batch' },
+    };
+    const actionsRaw: unknown = input.actions;
+    if (!Array.isArray(actionsRaw) || actionsRaw.length === 0 || actionsRaw.length > 20) {
+      throw new Error('INVALID_ACTION_PLAN');
+    }
+    const actions = actionsRaw.map((raw: unknown) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_ACTION_PLAN');
+      }
+      const action = raw as Record<string, unknown>;
+      const operation: unknown = action.operation;
+      const actionInput: unknown = action.input;
+      if (typeof operation !== 'string' || !(operation in ACTION_PLAN_OPERATIONS) ||
+          !actionInput || typeof actionInput !== 'object' || Array.isArray(actionInput)) {
+        throw new Error('INVALID_ACTION_PLAN');
+      }
+      return { operation, input: actionInput as Record<string, unknown> };
+    });
+    const steps: Array<{ key: string; title: string; kind: 'tool' | 'approval';
+      toolName: string | null; input: Record<string, unknown>; dependsOn: string[] }> = [];
+    actions.forEach((action, index) => {
+      steps.push({ key: 'preview_' + (index + 1),
+        title: 'Preview ' + action.operation, kind: 'tool',
+        toolName: ACTION_PLAN_OPERATIONS[action.operation].previewTool,
+        input: action.input, dependsOn: [] });
+    });
+    steps.push({ key: 'approval', title: 'Approve action plan', kind: 'approval',
+      toolName: null,
+      input: { operations: actions.map((action) => action.operation),
+        actionCount: actions.length },
+      dependsOn: actions.map((_, index) => 'preview_' + (index + 1)) });
+    actions.forEach((action, index) => {
+      steps.push({ key: 'apply_' + (index + 1),
+        title: action.operation, kind: 'tool',
+        toolName: ACTION_PLAN_OPERATIONS[action.operation].writeTool,
+        input: action.input,
+        dependsOn: [index === 0 ? 'approval' : 'apply_' + index] });
+    });
+    return steps;
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');
 }

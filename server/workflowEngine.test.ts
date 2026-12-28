@@ -267,3 +267,31 @@ test('project batch planners gate writes behind approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_rename_files_batch'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.rename_files_batch'].readOnly, false);
 });
+
+test('action plan planner previews all actions before one approval', () => {
+  const plan = planWorkflow('execute_action_plan', { actions: [
+    { operation: 'append_file', input: { fileId: 'f1', content: 'x' } },
+    { operation: 'duplicate_file',
+      input: { fileId: 'f2', newFileId: 'f3', newName: 'copy.md' } },
+    { operation: 'rename_files_batch',
+      input: { renames: [{ fileId: 'f4', newName: 'new.md' }] } },
+  ] });
+  assert.deepEqual(plan.map((s) => s.key),
+    ['preview_1', 'preview_2', 'preview_3', 'approval', 'apply_1', 'apply_2', 'apply_3']);
+  assert.deepEqual(plan[3].dependsOn, ['preview_1', 'preview_2', 'preview_3']);
+  assert.deepEqual(plan[4].dependsOn, ['approval']);
+  assert.deepEqual(plan[5].dependsOn, ['apply_1']);
+  assert.deepEqual(plan[6].dependsOn, ['apply_2']);
+  assert.equal(plan[0].toolName, 'workspace.preview_append_file');
+  assert.equal(plan[4].toolName, 'workspace.append_file');
+  assert.equal(plan[1].toolName, 'workspace.preview_duplicate_file');
+  assert.equal(plan[5].toolName, 'workspace.duplicate_file');
+  assert.throws(() => planWorkflow('execute_action_plan', { actions: [] }),
+    /INVALID_ACTION_PLAN/);
+  assert.throws(() => planWorkflow('execute_action_plan', { actions: [
+    { operation: 'run_shell', input: {} },
+  ] }), /INVALID_ACTION_PLAN/);
+  assert.throws(() => planWorkflow('execute_action_plan', { actions: [
+    { operation: 'append_file', input: 'not-an-object' },
+  ] }), /INVALID_ACTION_PLAN/);
+});
