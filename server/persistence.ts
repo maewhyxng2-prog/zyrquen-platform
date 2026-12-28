@@ -32,6 +32,7 @@ export async function decideApproval(input:{sessionId:string;executionId:string;
  await initializePersistence(); const client=await db().connect(), id=randomUUID();
  try { await client.query('BEGIN'); const session=await client.query("SELECT id,state,workspace_project_id FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
  if (!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
+ if (session.rows[0].workspace_project_id !== input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
  const exists=await client.query('SELECT id FROM terminal_approvals WHERE execution_id=$1',[input.executionId]); if(exists.rowCount){await client.query('ROLLBACK');return {error:'EXECUTION_ID_ALREADY_DECIDED' as const};}
  await client.query('INSERT INTO terminal_approvals(id,session_id,execution_id,workspace_project_id,command_sha256,decision,decided_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,input.sessionId,input.executionId,input.workspaceProjectId,input.commandSha256,input.decision,input.adminSubject,input.reason]);
  await appendAudit(client,input.adminSubject,'APPROVAL_'+input.decision,id,{sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,commandSha256:input.commandSha256,reason:input.reason}); await client.query('COMMIT'); return {id,decision:input.decision,approved:false as const,executionAllowed:false as const};
