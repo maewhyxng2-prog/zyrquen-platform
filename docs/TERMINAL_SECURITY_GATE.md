@@ -47,3 +47,14 @@
 - An authenticated Admin may decide only the matching pending intent. The decision and audit event are committed in one PostgreSQL transaction.
 - An `APPROVED` decision is governance evidence only. It is not a capability token and never changes `approved:false` / `executionAllowed:false` in the API response.
 - Audit verification checks the previous-hash links, payload hashes for new-format records, and the stored audit head. Legacy records without retained payloads are reported as `PARTIAL`, not fully verified.
+- PostgreSQL triggers reject UPDATE/DELETE against approval and audit rows. The database owner/superuser remains a higher trust boundary; production must use a restricted application role and separately protect backups.
+
+## Real PostgreSQL integration test
+
+Run the opt-in integration test only against a dedicated test database:
+
+```sh
+ZYRQUEN_RUN_PERSISTENCE_INTEGRATION=true DATABASE_URL='postgresql://...' npm test
+```
+
+The test creates uniquely named session/intent/approval records and checks replay rejection plus audit-chain verification. It is skipped by default; a passing CI run without the opt-in environment is not evidence of a live PostgreSQL integration.
