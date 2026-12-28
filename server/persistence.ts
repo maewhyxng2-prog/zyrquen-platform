@@ -6,7 +6,7 @@ let schemaReady: Promise<void> | null = null;
 export function databaseConfigured(env: NodeJS.ProcessEnv = process.env) { return Boolean(env.DATABASE_URL?.trim()); }
 function db(): pg.Pool {
  if (!databaseConfigured()) throw new Error('DATABASE_NOT_CONFIGURED');
- if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}) });
+ if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, allowExitOnIdle: true, ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}) });
  return pool;
 }
 export async function initializePersistence() {
