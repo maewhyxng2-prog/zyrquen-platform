@@ -24,6 +24,9 @@ import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
 import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
+import { loadRemoteWorkspace } from './services/remoteWorkspace';
+import { fetchWorkspaceSnapshot, saveWorkspacePreferences } from './services/workspaceApi';
+import { toZyrquenSnapshot } from './services/workspaceSnapshotAdapter';
 import {
   applySnapshotSync,
   createWorkspaceSyncDeps,
@@ -183,10 +186,37 @@ export default function App() {
     authCallbackStarted.current = true;
     const callbackUrl = window.location.href;
     handleBrowserAuthCallback(callbackUrl)
-      .then(() => {
+      .then(async () => {
         window.history.replaceState(null, '', '/#/settings');
         setActiveRoute('settings');
-        notify('เข้าสู่ระบบสำเร็จ');
+        try {
+          const result = await loadRemoteWorkspace(
+            {
+              getAccessToken: () => authSessionStore.getAccessToken(),
+              fetchSnapshot: (token) => fetchWorkspaceSnapshot(token),
+              savePreferences: (token, prefs) =>
+                saveWorkspacePreferences(token, prefs as unknown as Record<string, unknown>),
+              adapt: toZyrquenSnapshot,
+            },
+            snapshot.preferences,
+          );
+          const remoteSnapshot = result.snapshot;
+          lastSyncedSnapshotRef.current = remoteSnapshot;
+          syncBlockedRef.current = false;
+          setDataMode('remote');
+          setSnapshot(remoteSnapshot);
+          setActiveProjectId(remoteSnapshot.projects[0]?.id ?? null);
+          setActiveFileId(
+            remoteSnapshot.files.find((f) => f.projectId === remoteSnapshot.projects[0]?.id)?.id ?? null,
+          );
+          setSyncStatus('ใช้ Workspace จริงแล้ว');
+          notify('เข้าสู่ระบบและโหลด Workspace จริงแล้ว');
+        } catch (error: unknown) {
+          notify(
+            'เข้าสู่ระบบสำเร็จ แต่โหลด Workspace จริงไม่สำเร็จ: ' +
+              (error instanceof Error ? error.message : 'REMOTE_WORKSPACE_LOAD_FAILED'),
+          );
+        }
       })
       .catch((error: unknown) => {
         window.history.replaceState(null, '', '/#/settings');
