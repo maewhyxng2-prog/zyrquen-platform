@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import hashlib
+import hmac
 import io
 import json
 import os
@@ -30,6 +32,7 @@ RUNTIME = os.getenv("WORKER_CONTAINER_RUNTIME", "runsc")
 WORKSPACE_ROOT = Path(os.getenv("WORKER_WORKSPACE_ROOT", "/srv/zyrquen-workspaces")).resolve()
 DB_PATH = os.getenv("WORKER_REPLAY_DB", "/var/lib/zyrquen-worker/replay.sqlite3")
 TOKEN = os.getenv("WORKER_SHARED_TOKEN", "")
+GRANT_SECRET = os.getenv("WORKER_GRANT_SECRET", "")
 MEMORY_BYTES = 512 * 1024 * 1024
 CPU_NANOS = 1_000_000_000
 PIDS_LIMIT = 128
@@ -44,6 +47,7 @@ class ExecuteRequest(BaseModel):
     executionId: str = Field(min_length=36, max_length=36)
     workspaceProjectId: str = Field(min_length=1, max_length=80)
     profile: Literal["node-test", "node-build", "python-test"]
+    grant: str = Field(min_length=20, max_length=4096)
 
 def require_worker_token(authorization: str | None = Header(default=None)):
     if len(TOKEN) < 32:
@@ -59,6 +63,7 @@ def replay_db() -> sqlite3.Connection:
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
     connection.execute("CREATE TABLE IF NOT EXISTS executions (execution_id TEXT PRIMARY KEY, state TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, exit_code INTEGER)")
+    connection.execute("CREATE TABLE IF NOT EXISTS used_grants (jti TEXT PRIMARY KEY, execution_id TEXT NOT NULL UNIQUE, consumed_at INTEGER NOT NULL)")
     connection.commit()
     return connection
 
@@ -70,7 +75,7 @@ def worker_health() -> dict:
         info = docker.from_env(timeout=4).info()
         docker_ok = True
         runtime_ok = RUNTIME in (info.get("Runtimes") or {})
-    except DockerException:
+    except Exception:
         blockers.append("DOCKER_ENGINE_UNAVAILABLE")
     if not runtime_ok:
         blockers.append("HARDENED_RUNTIME_UNAVAILABLE")
@@ -100,6 +105,36 @@ def worker_health() -> dict:
         "executionEnabled": ready,
     }
 
+def verify_grant(token: str, request: ExecuteRequest) -> dict:
+    if len(GRANT_SECRET) < 32 or "." not in token:
+        raise HTTPException(status_code=503, detail="WORKER_GRANT_VERIFICATION_NOT_CONFIGURED")
+    encoded, supplied_signature = token.split(".", 1)
+    expected = hmac.new(GRANT_SECRET.encode(), encoded.encode(), hashlib.sha256).digest()
+    try:
+        signature = base64.urlsafe_b64decode(supplied_signature + "=" * (-len(supplied_signature) % 4))
+        payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+    except Exception:
+        raise HTTPException(status_code=403, detail="INVALID_APPROVAL_GRANT")
+    if not hmac.compare_digest(signature, expected):
+        raise HTTPException(status_code=403, detail="INVALID_APPROVAL_GRANT")
+    now = int(time.time())
+    issued = payload.get("issuedAt")
+    expires = payload.get("expiresAt")
+    if (payload.get("executionId") != str(uuid.UUID(request.executionId)) or
+        payload.get("workspaceProjectId") != request.workspaceProjectId or
+        payload.get("profile") != request.profile or
+        not isinstance(payload.get("approvalId"), str) or
+        not isinstance(payload.get("approvedBy"), str) or
+        not isinstance(payload.get("jti"), str) or
+        not isinstance(issued, int) or not isinstance(expires, int) or
+        issued > now + 30 or expires <= now or expires - issued > 300):
+        raise HTTPException(status_code=403, detail="APPROVAL_GRANT_SCOPE_OR_EXPIRY_INVALID")
+    try:
+        uuid.UUID(payload["jti"])
+    except Exception:
+        raise HTTPException(status_code=403, detail="APPROVAL_GRANT_JTI_INVALID")
+    return payload
+
 def workspace_archive(project_id: str) -> bytes:
     if not PROJECT_RE.fullmatch(project_id):
         raise HTTPException(status_code=400, detail="INVALID_WORKSPACE_PROJECT_ID")
@@ -117,7 +152,7 @@ def workspace_archive(project_id: str) -> bytes:
             for name in names:
                 source = current_path / name
                 relative = source.relative_to(project)
-                if str(relative) == ".zyrquen-command.json" or name in SECRET_NAMES or name.endswith(SECRET_SUFFIXES):
+                if str(relative) == ".zyrquen-command.json" or name.startswith(".env") or name in SECRET_NAMES or name.endswith(SECRET_SUFFIXES):
                     continue
                 try:
                     metadata = source.lstat()
@@ -164,6 +199,7 @@ def execute(request: ExecuteRequest, _: None = Depends(require_worker_token)):
     health_state = worker_health()
     if health_state["state"] != "READY":
         raise HTTPException(status_code=503, detail={"code": "WORKER_LIMITS_NOT_VERIFIED", "blockers": health_state["blockers"]})
+    grant = verify_grant(request.grant, request)
     try:
         source_archive = workspace_archive(request.workspaceProjectId)
     except FileNotFoundError:
@@ -172,9 +208,12 @@ def execute(request: ExecuteRequest, _: None = Depends(require_worker_token)):
     connection = replay_db()
     try:
         try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("INSERT INTO used_grants(jti,execution_id,consumed_at) VALUES(?,?,?)", (grant["jti"], execution_id, int(time.time())))
             connection.execute("INSERT INTO executions(execution_id,state,started_at) VALUES(?,?,?)", (execution_id, "RUNNING", int(time.time())))
             connection.commit()
         except sqlite3.IntegrityError:
+            connection.rollback()
             raise HTTPException(status_code=409, detail="EXECUTION_REPLAY_REJECTED")
 
         client = docker.from_env(timeout=15)
@@ -236,7 +275,6 @@ def execute(request: ExecuteRequest, _: None = Depends(require_worker_token)):
             "outputBytes": len(output),
             "outputSha256": hashlib.sha256(output).hexdigest(),
             "outputIncluded": False,
-            "executionAllowed": True,
         }
     except HTTPException:
         raise
