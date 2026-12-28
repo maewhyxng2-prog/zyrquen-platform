@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { createExecutionIntent, createSession, decideApproval, verifyAuditChain } from './persistence.ts';
+
+const enabled = process.env.ZYRQUEN_RUN_PERSISTENCE_INTEGRATION === 'true' && Boolean(process.env.DATABASE_URL);
+
+test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable append-only audit', { skip: !enabled }, async () => {
+  const owner = `integration-owner-${randomUUID()}`;
+  const admin = `integration-admin-${randomUUID()}`;
+  const workspaceProjectId = `integration-${randomUUID()}`;
+  const session = await createSession(owner, workspaceProjectId);
+  const executionId = randomUUID();
+  const commandSha256 = createHash('sha256').update(JSON.stringify({ command: 'npm test', cwd: '/workspace', workspaceProjectId })).digest('hex');
+  const cwdSha256 = createHash('sha256').update('/workspace').digest('hex');
+  const intent = await createExecutionIntent({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, cwdSha256, ownerSubject: owner });
+  assert.equal('error' in intent, false);
+  const decision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'integration verification only', adminSubject: admin });
+  assert.equal('error' in decision, false);
+  if ('error' in decision) return;
+  assert.equal(decision.approved, false);
+  assert.equal(decision.executionAllowed, false);
+  const replay = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'replay attempt', adminSubject: admin });
+  assert.equal('error' in replay, true);
+  const audit = await verifyAuditChain();
+  assert.equal(audit.valid, true);
+  assert.equal(audit.state, 'VERIFIED');
+});
