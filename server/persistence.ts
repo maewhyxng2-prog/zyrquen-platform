@@ -16,6 +16,13 @@ export async function initializePersistence() {
  })().catch(error => { schemaReady = null; throw error; });
  await schemaReady; return true;
 }
+
+function stableAuditJson(value:unknown):string {
+ if (Array.isArray(value)) return '['+value.map(stableAuditJson).join(',')+']';
+ if (value && typeof value==='object') return '{'+Object.keys(value as Record<string,unknown>).sort().map(key=>JSON.stringify(key)+':'+stableAuditJson((value as Record<string,unknown>)[key])).join(',')+'}';
+ return JSON.stringify(value);
+}
+
 async function appendAudit(client: pg.PoolClient, actor: string, type: string, target: string, details: Record<string,unknown>) {
  const head=await client.query('SELECT last_hash FROM terminal_audit_head WHERE singleton=TRUE FOR UPDATE');
  const previous=String(head.rows[0].last_hash), eventId=randomUUID(), createdAt=new Date().toISOString();
@@ -62,15 +69,18 @@ export async function persistenceHealth(){if(!databaseConfigured())return{config
 export async function verifyAuditChain() {
  await initializePersistence();
  const [events, head] = await Promise.all([
-  db().query('SELECT previous_hash,event_hash,hash_payload FROM terminal_audit ORDER BY id ASC'),
+  db().query('SELECT event_id,actor_subject,event_type,target_id,details,previous_hash,event_hash,created_at,hash_payload FROM terminal_audit ORDER BY id ASC'),
   db().query('SELECT last_hash FROM terminal_audit_head WHERE singleton=TRUE'),
  ]);
  let expectedPrevious='0'.repeat(64), checkedPayloads=0, legacyUnverified=0;
  for (const event of events.rows) {
   if (String(event.previous_hash).trim() !== expectedPrevious) return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_LINK_MISMATCH' as const };
   if (typeof event.hash_payload === 'string') {
+   let payload: any;
+   try { payload=JSON.parse(event.hash_payload); } catch { return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_PAYLOAD_INVALID' as const }; }
    const calculated=createHash('sha256').update(event.hash_payload).digest('hex');
-   if (calculated !== String(event.event_hash).trim()) return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_PAYLOAD_HASH_MISMATCH' as const };
+   const columnsMatch=payload.eventId===event.event_id && payload.actor===event.actor_subject && payload.type===event.event_type && payload.target===event.target_id && payload.previous===String(event.previous_hash).trim() && new Date(payload.createdAt).toISOString()===new Date(event.created_at).toISOString() && stableAuditJson(payload.details)===stableAuditJson(event.details);
+   if (calculated !== String(event.event_hash).trim() || !columnsMatch) return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_PAYLOAD_HASH_MISMATCH' as const };
    checkedPayloads += 1;
   } else legacyUnverified += 1;
   expectedPrevious=String(event.event_hash).trim();
