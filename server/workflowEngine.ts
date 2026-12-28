@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -48,6 +48,15 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.export_bundle': { readOnly: true },
   'workspace.preview_import_bundle': { readOnly: true },
   'workspace.import_bundle': { readOnly: false },
+  'workspace.preview_project_status': { readOnly: true },
+  'workspace.set_project_status': { readOnly: false },
+  'workspace.preview_update_project_metadata': { readOnly: true },
+  'workspace.update_project_metadata': { readOnly: false },
+  'workspace.project_analytics': { readOnly: true },
+  'workspace.verify_project_integrity': { readOnly: true },
+  'workspace.diff_project_bundle': { readOnly: true },
+  'workspace.preview_restore_bundle': { readOnly: true },
+  'workspace.restore_bundle': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -317,6 +326,61 @@ export function planWorkflow(
         dependsOn: ['preview_import_bundle'] },
       { key: 'import_bundle', title: 'Import project bundle', kind: 'tool',
         toolName: 'workspace.import_bundle', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'archive_project' || template === 'restore_project') {
+    const targetStatus = template === 'archive_project' ? 'archived' : 'active';
+    return [
+      { key: 'preview_project_status', title: 'Preview project status change', kind: 'tool',
+        toolName: 'workspace.preview_project_status', input: { targetStatus }, dependsOn: [] },
+      { key: 'approval', title: 'Approve project status change', kind: 'approval',
+        toolName: null, input: { targetStatus }, dependsOn: ['preview_project_status'] },
+      { key: 'set_project_status', title: 'Set project status', kind: 'tool',
+        toolName: 'workspace.set_project_status', input: { targetStatus },
+        dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'update_project_metadata') {
+    return [
+      { key: 'preview_update_project_metadata', title: 'Preview project metadata', kind: 'tool',
+        toolName: 'workspace.preview_update_project_metadata', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve project metadata', kind: 'approval',
+        toolName: null,
+        input: { name: input.name ?? null, description: input.description ?? null,
+          category: input.category ?? null },
+        dependsOn: ['preview_update_project_metadata'] },
+      { key: 'update_project_metadata', title: 'Update project metadata', kind: 'tool',
+        toolName: 'workspace.update_project_metadata', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'project_analytics') {
+    return [
+      { key: 'project_analytics', title: 'Project analytics', kind: 'tool',
+        toolName: 'workspace.project_analytics', input, dependsOn: [] },
+    ];
+  }
+  if (template === 'verify_project_integrity') {
+    return [
+      { key: 'verify_project_integrity', title: 'Verify project integrity', kind: 'tool',
+        toolName: 'workspace.verify_project_integrity', input, dependsOn: [] },
+    ];
+  }
+  if (template === 'diff_project_bundle') {
+    return [
+      { key: 'diff_project_bundle', title: 'Diff project bundle', kind: 'tool',
+        toolName: 'workspace.diff_project_bundle', input, dependsOn: [] },
+    ];
+  }
+  if (template === 'restore_project_bundle') {
+    return [
+      { key: 'preview_restore_bundle', title: 'Preview bundle restore', kind: 'tool',
+        toolName: 'workspace.preview_restore_bundle', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve bundle restore', kind: 'approval',
+        toolName: null,
+        input: { expectedCurrentSnapshotSha256: input.expectedCurrentSnapshotSha256 ?? null },
+        dependsOn: ['preview_restore_bundle'] },
+      { key: 'restore_bundle', title: 'Restore project bundle', kind: 'tool',
+        toolName: 'workspace.restore_bundle', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

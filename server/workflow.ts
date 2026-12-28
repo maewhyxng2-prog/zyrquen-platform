@@ -1053,6 +1053,313 @@ async function executeTool(
     }
     return { totalFiles: planned.length, totalBytes, files: summary };
   }
+  if ([
+    'workspace.preview_project_status', 'workspace.set_project_status',
+    'workspace.preview_update_project_metadata', 'workspace.update_project_metadata',
+    'workspace.project_analytics', 'workspace.verify_project_integrity',
+    'workspace.diff_project_bundle', 'workspace.preview_restore_bundle',
+    'workspace.restore_bundle',
+  ].includes(toolName)) {
+    const projectResult = await database().query(
+      'SELECT id, data FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, projectId]);
+    const projectRow = projectResult.rows[0];
+    if (!projectRow) throw new Error('PROJECT_NOT_FOUND');
+    const projectData = projectRow.data && typeof projectRow.data === 'object'
+      ? projectRow.data : {};
+    const projectStatus = typeof projectData.status === 'string' && projectData.status
+      ? projectData.status : 'active';
+    const loadFiles = async (): Promise<any[]> => {
+      const result = await database().query(
+        'SELECT id, project_id, data FROM workspace_files ' +
+        'WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+        [subject, projectId]);
+      return result.rows;
+    };
+    const textOf = (row: any): string | null =>
+      row.data && typeof row.data.content === 'string' ? row.data.content : null;
+    const nameOf = (row: any): string =>
+      row.data && typeof row.data.name === 'string' ? row.data.name : '';
+    const snapshotOfRows = (rows: any[]): string => {
+      const manifest = [...rows]
+        .sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)))
+        .map((row: any) => {
+          const content = textOf(row) ?? '';
+          return { fileId: row.id, name: nameOf(row), bytes: content.length,
+            sha256: sha256(content) };
+        });
+      return sha256(JSON.stringify(manifest));
+    };
+
+    if (toolName === 'workspace.preview_project_status' ||
+        toolName === 'workspace.set_project_status') {
+      const targetStatus = input.targetStatus;
+      if (targetStatus !== 'archived' && targetStatus !== 'active') {
+        throw new Error('INVALID_PROJECT_STATUS_INPUT');
+      }
+      const conflicts: string[] = [];
+      if (projectStatus === targetStatus) {
+        conflicts.push('already_' + targetStatus);
+      } else if (!((targetStatus === 'archived' && projectStatus === 'active') ||
+                   (targetStatus === 'active' && projectStatus === 'archived'))) {
+        conflicts.push('invalid_status_transition:' + projectStatus + '->' + targetStatus);
+      }
+      if (toolName === 'workspace.preview_project_status') {
+        return { projectId, from: projectStatus, to: targetStatus, conflicts };
+      }
+      if (conflicts.length > 0) throw new Error('PROJECT_STATUS_CONFLICT');
+      const next = { ...projectData, id: projectId, status: targetStatus,
+        updatedAt: new Date().toISOString() };
+      await database().query(
+        'UPDATE workspace_projects SET data=$3 WHERE owner_subject=$1 AND id=$2',
+        [subject, projectId, next]);
+      return { projectId, from: projectStatus, to: targetStatus };
+    }
+
+    if (toolName === 'workspace.preview_update_project_metadata' ||
+        toolName === 'workspace.update_project_metadata') {
+      const hasName = input.name !== undefined;
+      const hasDescription = input.description !== undefined;
+      const hasCategory = input.category !== undefined;
+      if (!hasName && !hasDescription && !hasCategory) {
+        throw new Error('INVALID_PROJECT_METADATA_INPUT');
+      }
+      if ((hasName && (typeof input.name !== 'string' || !input.name.trim() ||
+            input.name.trim().length > 120 || input.name.includes('\0'))) ||
+          (hasDescription && (typeof input.description !== 'string' ||
+            input.description.length > 1000)) ||
+          (hasCategory && (typeof input.category !== 'string' ||
+            input.category.trim().length > 60))) {
+        throw new Error('INVALID_PROJECT_METADATA_INPUT');
+      }
+      const before = {
+        name: typeof projectData.name === 'string' ? projectData.name : '',
+        description: typeof projectData.description === 'string' ? projectData.description : '',
+        category: typeof projectData.category === 'string' ? projectData.category : '',
+      };
+      const after = {
+        name: hasName ? (input.name as string).trim() : before.name,
+        description: hasDescription ? (input.description as string) : before.description,
+        category: hasCategory ? (input.category as string).trim() : before.category,
+      };
+      const conflicts: string[] = [];
+      if (projectStatus === 'archived') conflicts.push('project_archived');
+      if (after.name === before.name && after.description === before.description &&
+          after.category === before.category) {
+        conflicts.push('no_metadata_change');
+      }
+      if (toolName === 'workspace.preview_update_project_metadata') {
+        return { projectId, status: projectStatus, before, after, conflicts };
+      }
+      if (conflicts.length > 0) throw new Error('PROJECT_METADATA_CONFLICT');
+      const next = { ...projectData, id: projectId, ...after,
+        updatedAt: new Date().toISOString() };
+      await database().query(
+        'UPDATE workspace_projects SET data=$3 WHERE owner_subject=$1 AND id=$2',
+        [subject, projectId, next]);
+      return { projectId, ...after };
+    }
+
+    if (toolName === 'workspace.project_analytics') {
+      const rows = await loadFiles();
+      const byExtension: Record<string, { files: number; bytes: number }> = {};
+      const nameCounts = new Map<string, number>();
+      const nonTextFiles: string[] = [];
+      const sized: Array<{ fileId: string; name: string; bytes: number }> = [];
+      let totalBytes = 0;
+      let emptyFiles = 0;
+      for (const row of rows) {
+        const name = nameOf(row);
+        const content = textOf(row);
+        const bytes = content === null ? 0 : content.length;
+        if (content === null) nonTextFiles.push(row.id);
+        if (content === '') emptyFiles += 1;
+        totalBytes += bytes;
+        const dot = name.lastIndexOf('.');
+        const extension = dot > 0 && name.slice(dot + 1)
+          ? name.slice(dot + 1).toLowerCase() : '(none)';
+        if (!byExtension[extension]) byExtension[extension] = { files: 0, bytes: 0 };
+        byExtension[extension].files += 1;
+        byExtension[extension].bytes += bytes;
+        if (name) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+        sized.push({ fileId: row.id, name, bytes });
+      }
+      const duplicateNames: Array<{ name: string; count: number }> = [];
+      nameCounts.forEach((count, name) => {
+        if (count > 1) duplicateNames.push({ name, count });
+      });
+      sized.sort((a, b) => b.bytes - a.bytes || a.fileId.localeCompare(b.fileId));
+      return { projectId, status: projectStatus, totalFiles: rows.length, totalBytes,
+        emptyFiles, nonTextFiles, duplicateNames, byExtension,
+        largestFiles: sized.slice(0, 10), snapshotSha256: snapshotOfRows(rows) };
+    }
+
+    if (toolName === 'workspace.verify_project_integrity') {
+      const rows = await loadFiles();
+      const issues: any[] = [];
+      if (projectData.id !== projectId) {
+        issues.push({ type: 'project_id_mismatch', expected: projectId,
+          actual: projectData.id ?? null });
+      }
+      const nameToIds = new Map<string, string[]>();
+      for (const row of rows) {
+        const data = row.data && typeof row.data === 'object' ? row.data : {};
+        if (data.id !== row.id) {
+          issues.push({ type: 'file_id_mismatch', fileId: row.id, actual: data.id ?? null });
+        }
+        if (data.projectId !== projectId) {
+          issues.push({ type: 'file_project_mismatch', fileId: row.id,
+            actual: data.projectId ?? null });
+        }
+        const name = nameOf(row);
+        if (!name.trim()) issues.push({ type: 'missing_file_name', fileId: row.id });
+        if (textOf(row) === null) issues.push({ type: 'non_text_content', fileId: row.id });
+        if (name) {
+          const ids = nameToIds.get(name) ?? [];
+          ids.push(row.id);
+          nameToIds.set(name, ids);
+        }
+      }
+      nameToIds.forEach((ids, name) => {
+        if (ids.length > 1) issues.push({ type: 'duplicate_name', name, fileIds: ids });
+      });
+      return { projectId, status: projectStatus, ok: issues.length === 0,
+        totalFiles: rows.length, issues, snapshotSha256: snapshotOfRows(rows) };
+    }
+
+    const bundleRaw: unknown = input.bundle;
+    const expectedSnapshot: unknown = input.expectedCurrentSnapshotSha256;
+    if (!bundleRaw || typeof bundleRaw !== 'object' || Array.isArray(bundleRaw) ||
+        (expectedSnapshot !== undefined &&
+          (typeof expectedSnapshot !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSnapshot)))) {
+      throw new Error('INVALID_BUNDLE_INPUT');
+    }
+    const bundle = bundleRaw as Record<string, unknown>;
+    const filesRaw: unknown = bundle.files;
+    if (bundle.version !== 1 || !Array.isArray(filesRaw) ||
+        filesRaw.length === 0 || filesRaw.length > 500) {
+      throw new Error('INVALID_BUNDLE_INPUT');
+    }
+    const planned: Array<{ fileId: string; name: string; content: string;
+      sha256: string }> = [];
+    const conflicts: string[] = [];
+    let totalBytes = 0;
+    for (const raw of filesRaw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_BUNDLE_INPUT');
+      }
+      const item = raw as Record<string, unknown>;
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const content = typeof item.content === 'string' ? item.content : null;
+      if (!validId(item.fileId) || !name || name.length > 255 || name.includes('\0') ||
+          content === null || content.length > 1000000 ||
+          typeof item.bytes !== 'number' || item.bytes !== content.length ||
+          typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+        throw new Error('INVALID_BUNDLE_INPUT');
+      }
+      const actualSha256 = sha256(content);
+      if (actualSha256 !== item.sha256) conflicts.push('hash_mismatch:' + item.fileId);
+      totalBytes += content.length;
+      planned.push({ fileId: item.fileId as string, name, content, sha256: actualSha256 });
+    }
+    if (totalBytes > 5000000) throw new Error('BUNDLE_TOO_LARGE');
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    for (const item of planned) {
+      if (seenIds.has(item.fileId)) conflicts.push('duplicate_id_in_bundle:' + item.fileId);
+      if (seenNames.has(item.name)) conflicts.push('duplicate_name_in_bundle:' + item.name);
+      seenIds.add(item.fileId);
+      seenNames.add(item.name);
+    }
+    const rows = await loadFiles();
+    const currentById = new Map<string, any>();
+    for (const row of rows) currentById.set(row.id, row);
+    const createList: Array<{ fileId: string; name: string }> = [];
+    const updateList: Array<{ fileId: string; name: string }> = [];
+    const deleteList: Array<{ fileId: string; name: string }> = [];
+    const unchangedList: Array<{ fileId: string; name: string }> = [];
+    for (const item of planned) {
+      const current = currentById.get(item.fileId);
+      if (!current) {
+        createList.push({ fileId: item.fileId, name: item.name });
+      } else if (textOf(current) === null) {
+        conflicts.push('current_non_text_file:' + item.fileId);
+        updateList.push({ fileId: item.fileId, name: item.name });
+      } else if (textOf(current) !== item.content || nameOf(current) !== item.name) {
+        updateList.push({ fileId: item.fileId, name: item.name });
+      } else {
+        unchangedList.push({ fileId: item.fileId, name: item.name });
+      }
+    }
+    for (const row of rows) {
+      if (!seenIds.has(row.id)) {
+        if (textOf(row) === null) conflicts.push('current_non_text_file:' + row.id);
+        deleteList.push({ fileId: row.id, name: nameOf(row) });
+      }
+    }
+    const currentSnapshotSha256 = snapshotOfRows(rows);
+    const bundleManifest = [...planned]
+      .sort((a, b) => a.fileId.localeCompare(b.fileId))
+      .map((item) => ({ fileId: item.fileId, name: item.name,
+        bytes: item.content.length, sha256: item.sha256 }));
+    const bundleSnapshotSha256 = sha256(JSON.stringify(bundleManifest));
+    const counts = { create: createList.length, update: updateList.length,
+      delete: deleteList.length, unchanged: unchangedList.length };
+    if (toolName === 'workspace.diff_project_bundle' ||
+        toolName === 'workspace.preview_restore_bundle') {
+      if (toolName === 'workspace.preview_restore_bundle') {
+        if (projectStatus === 'archived') conflicts.push('project_archived');
+        if (typeof expectedSnapshot === 'string' &&
+            expectedSnapshot !== currentSnapshotSha256) {
+          conflicts.push('snapshot_mismatch');
+        }
+      }
+      return { projectId, status: projectStatus,
+        mode: toolName === 'workspace.diff_project_bundle' ? 'diff' : 'restore_preview',
+        currentSnapshotSha256, bundleSnapshotSha256, totalBytes, counts,
+        create: createList, update: updateList, delete: deleteList,
+        unchanged: unchangedList, conflicts };
+    }
+    if (projectStatus === 'archived') conflicts.push('project_archived');
+    if (typeof expectedSnapshot === 'string' &&
+        expectedSnapshot !== currentSnapshotSha256) {
+      conflicts.push('snapshot_mismatch');
+    }
+    if (conflicts.length > 0) throw new Error('RESTORE_BUNDLE_CONFLICT');
+    const captureIds = new Set([...updateList, ...deleteList].map((item) => item.fileId));
+    for (const row of rows) {
+      if (captureIds.has(row.id)) {
+        await captureFileVersion(subject, projectId, row.data, toolName, runId);
+      }
+    }
+    if (deleteList.length > 0) {
+      await database().query(
+        'DELETE FROM workspace_files WHERE owner_subject=$1 AND id = ANY($2)',
+        [subject, deleteList.map((item) => item.fileId)]);
+    }
+    const now = new Date().toISOString();
+    for (const item of planned) {
+      const current = currentById.get(item.fileId);
+      if (current) {
+        const data = { ...current.data, id: item.fileId, projectId, name: item.name,
+          content: item.content, updatedAt: now };
+        await database().query(
+          'UPDATE workspace_files SET data=$3, updated_at=now() ' +
+          'WHERE owner_subject=$1 AND id=$2',
+          [subject, item.fileId, data]);
+      } else {
+        const data = { id: item.fileId, projectId, name: item.name, content: item.content,
+          createdAt: now, updatedAt: now, isDemoData: false };
+        await database().query(
+          'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+          'VALUES($1,$2,$3,$4,now())',
+          [item.fileId, subject, projectId, data]);
+      }
+    }
+    return { projectId, previousSnapshotSha256: currentSnapshotSha256,
+      snapshotSha256: bundleSnapshotSha256, totalBytes, counts,
+      create: createList, update: updateList, delete: deleteList, unchanged: unchangedList };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

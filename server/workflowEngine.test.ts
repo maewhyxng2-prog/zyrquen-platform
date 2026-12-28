@@ -198,3 +198,34 @@ test('bundle planners gate import behind approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_import_bundle'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.import_bundle'].readOnly, false);
 });
+
+test('lifecycle and bundle restore planners gate writes behind approval', () => {
+  const archive = planWorkflow('archive_project', { targetStatus: 'active' });
+  assert.deepEqual(archive.map((s) => s.key),
+    ['preview_project_status', 'approval', 'set_project_status']);
+  assert.equal(archive[0].input.targetStatus, 'archived');
+  assert.equal(archive[2].input.targetStatus, 'archived');
+  const restoreProject = planWorkflow('restore_project', {});
+  assert.equal(restoreProject[0].input.targetStatus, 'active');
+  const metadata = planWorkflow('update_project_metadata', { name: 'New name' });
+  assert.deepEqual(metadata.map((s) => s.key),
+    ['preview_update_project_metadata', 'approval', 'update_project_metadata']);
+  assert.deepEqual(planWorkflow('project_analytics', {}).map((s) => s.key),
+    ['project_analytics']);
+  assert.deepEqual(planWorkflow('verify_project_integrity', {}).map((s) => s.key),
+    ['verify_project_integrity']);
+  assert.deepEqual(planWorkflow('diff_project_bundle', {}).map((s) => s.key),
+    ['diff_project_bundle']);
+  const restore = planWorkflow('restore_project_bundle', { bundle: { version: 1, files: [] } });
+  assert.deepEqual(restore.map((s) => s.key),
+    ['preview_restore_bundle', 'approval', 'restore_bundle']);
+  assert.deepEqual(restore[1].dependsOn, ['preview_restore_bundle']);
+  assert.deepEqual(restore[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_project_status'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.set_project_status'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.project_analytics'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.verify_project_integrity'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.diff_project_bundle'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.preview_restore_bundle'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.restore_bundle'].readOnly, false);
+});
