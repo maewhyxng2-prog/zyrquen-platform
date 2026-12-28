@@ -42,3 +42,25 @@ A passing policy test does not prove Docker, gVisor, or host disk quotas are ins
 6. Set the control-plane environment: `ZYRQUEN_WORKER_BASE_URL=https://...`, `ZYRQUEN_WORKER_TOKEN` (same as `WORKER_SHARED_TOKEN`), and `ZYRQUEN_WORKER_GRANT_SECRET` (same as `WORKER_GRANT_SECRET`).
 
 The source code does not deploy this VM, install gVisor, provision PostgreSQL, or verify host quotas on your behalf. Until those runtime steps are completed, the health endpoint stays BLOCKED and the control plane will not dispatch.
+
+Example controller launch on the dedicated VM (replace placeholders; keep the port bound to loopback behind the TLS proxy):
+
+```sh
+docker run -d --name zyrquen-worker --restart unless-stopped \
+  --read-only --cap-drop=ALL --security-opt no-new-privileges \
+  --pids-limit 128 --memory 512m --cpus 1 \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m \
+  --group-add "$(stat -c '%g' /var/run/docker.sock)" \
+  -p 127.0.0.1:8080:8080 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /srv/zyrquen-workspaces:/srv/zyrquen-workspaces:ro \
+  -v /var/lib/zyrquen-worker:/var/lib/zyrquen-worker \
+  -e WORKER_SHARED_TOKEN='<random-48-plus-character-token>' \
+  -e WORKER_GRANT_SECRET='<separate-random-48-plus-character-secret>' \
+  -e WORKER_EXECUTOR_IMAGE='registry.example/zyrquen-executor@sha256:<digest>' \
+  -e WORKER_CONTAINER_RUNTIME=runsc \
+  -e WORKER_DISK_QUOTA_VERIFIED=false \
+  zyrquen-worker:release
+```
+
+Keep `WORKER_DISK_QUOTA_VERIFIED=false` until the host's per-container storage quota and the replay-volume quota have both been tested. Change it to `true` only after that verification. The placeholders above are not usable credentials.
