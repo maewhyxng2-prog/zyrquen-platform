@@ -57,3 +57,12 @@ export function executionIntentHashes(command:string,cwd:string,workspaceProject
  const cwdSha256=createHash('sha256').update(cwd).digest('hex');
  return {commandSha256,cwdSha256};
 }
+
+export type ExecutionProfile = 'node-test' | 'node-build' | 'python-test';
+export function resolveExecutionProfile(command:string):ExecutionProfile|null {
+ const normalized=command.trim();
+ if(normalized==='npm test') return 'node-test';
+ if(normalized==='npm run build') return 'node-build';
+ if(normalized==='python3 -m pytest -q') return 'python-test';
+ return null;
+}
