@@ -58,3 +58,9 @@ ZYRQUEN_RUN_PERSISTENCE_INTEGRATION=true DATABASE_URL='postgresql://...' npm tes
 ```
 
 The test creates uniquely named session/intent/approval records and checks replay rejection plus audit-chain verification. It is skipped by default; a passing CI run without the opt-in environment is not evidence of a live PostgreSQL integration.
+
+## Isolated worker implementation status
+
+A separate Python worker service now exists under `worker/`. It accepts only fixed task profiles (no arbitrary shell/argv), requires a short-lived HMAC grant signed by the control plane, binds the grant to the exact workspace archive SHA-256, and consumes grant JTI plus execution ID in a persistent SQLite replay ledger. Its container profile specifies gVisor, no network, read-only rootfs, non-root UID, dropped capabilities, no-new-privileges, CPU/memory/PID limits, bounded tmpfs and a Docker storage quota.
+
+The worker reports READY only when Docker, the configured hardened runtime, a digest-pinned executor image, service/grant secrets, and operator-verified host disk quota are present. The control plane only probes authenticated worker health; it does **not** yet issue grants, fetch trusted workspace snapshots, or dispatch executions. Therefore the public execution API remains disabled. Python policy tests validate request/grant rules but do not prove a live Docker/gVisor host.
