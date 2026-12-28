@@ -197,6 +197,20 @@ def command_archive(profile: str) -> bytes:
         archive.addfile(info, io.BytesIO(payload))
     return stream.getvalue()
 
+@APP.get("/v1/workspaces/{project_id}/snapshot")
+def workspace_snapshot(project_id: str, _: None = Depends(require_worker_token)):
+    if len(GRANT_SECRET) < 32:
+        raise HTTPException(status_code=503, detail="WORKER_GRANT_SECRET_NOT_CONFIGURED")
+    try:
+        archive = workspace_archive(project_id)
+    except FileNotFoundError:
+        raise HTTPException(status_code=404, detail="WORKSPACE_NOT_FOUND")
+    snapshot_sha256 = hashlib.sha256(archive).hexdigest()
+    issued_at = int(time.time())
+    message = f"zyrquen-worker-snapshot-v1|{project_id}|{snapshot_sha256}|{issued_at}"
+    signature = hmac.new(GRANT_SECRET.encode(), message.encode(), hashlib.sha256).hexdigest()
+    return {"workspaceProjectId": project_id, "snapshotSha256": snapshot_sha256, "issuedAt": issued_at, "signature": signature}
+
 @APP.get("/health")
 def health(_: None = Depends(require_worker_token)):
     return worker_health()
