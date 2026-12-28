@@ -8,6 +8,7 @@ import { authConfigurationStatus, readAuthConfig, requireAdmin, requireAuth } fr
 import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listPendingExecutionIntents, listSessionApprovals, listSessionIntents, persistenceHealth, recordExecutionResult, verifyAuditChain } from './server/persistence.ts';
 import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { dispatchWorkerExecution, trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
+import openAIWebhookRouter from './server/openaiWebhook.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -26,6 +27,8 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Request-Id', randomUUID());
   next();
 });
+// Preserve the exact signed bytes: this route must run before express.json().
+app.use('/api/integrations/openai/webhooks', openAIWebhookRouter);
 app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
 
 type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'SESSION_FORBIDDEN' | 'EXECUTION_INTENT_NOT_FOUND' | 'EXECUTION_INTENT_MISMATCH' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SNAPSHOT_CHANGED' | 'ADMIN_APPROVAL_REQUIRED' | 'EXECUTION_PROFILE_NOT_ALLOWED' | 'WORKER_DISPATCH_FAILED';
