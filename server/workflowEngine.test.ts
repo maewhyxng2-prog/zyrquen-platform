@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY, planAgentGoal } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY, planAgentGoal, extractAgentInput } from './workflowEngine.ts';
 
 test('inspect planner chains analyze after list', () => {
   const steps = planWorkflow('inspect_project');
@@ -379,4 +379,14 @@ test('unquoted content and extra segment separators plan as agent task', () => {
     'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา INSERTED จากนั้นก็ลบหลายไฟล์',
     { agentStepInputs: [{ fileId: 'f1' }, { fileIds: ['f2'] }] });
   assert.equal(route2?.template, 'agent_task');
+});
+
+test('batch source names extract from goal text', () => {
+  const input = extractAgentInput(
+    'เติมท้ายหลายไฟล์ p12.txt p12b.txt เนื้อหา BATCHED', {});
+  assert.deepEqual(input.sourceNames, ['p12.txt', 'p12b.txt']);
+  assert.equal(input.content, 'BATCHED');
+  const single = extractAgentInput(
+    'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา INSERTED', {});
+  assert.equal(single.sourceNames, undefined);
 });

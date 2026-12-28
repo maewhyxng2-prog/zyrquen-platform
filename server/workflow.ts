@@ -2523,6 +2523,26 @@ async function resolveAgentGoalInput(
       !Array.isArray(rawProvided)
       ? rawProvided as Record<string, unknown> : {};
     const step: Record<string, unknown> = { ...segment.input, ...provided };
+    if (Array.isArray(step.sourceNames) &&
+        !Array.isArray(step.files) && !Array.isArray(step.fileIds)) {
+      const resolvedFiles: { fileId: string }[] = [];
+      for (const name of step.sourceNames as unknown[]) {
+        if (typeof name !== 'string') continue;
+        const { rows } = await database().query(
+          'SELECT id FROM workspace_files ' +
+          'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
+          'ORDER BY id LIMIT 5', [subject, projectId, name]);
+        if (rows.length > 1) {
+          return { input: resolved,
+            ambiguous: rows.map((row: any) => ({ id: row.id, name })) };
+        }
+        if (rows.length === 1) resolvedFiles.push({ fileId: rows[0].id });
+      }
+      if (resolvedFiles.length > 0) {
+        step.files = resolvedFiles;
+        step.fileIds = resolvedFiles.map((f) => f.fileId);
+      }
+    }
     const sourceName = typeof step.sourceName === 'string'
       ? step.sourceName : '';
     if (sourceName && !createdNames.has(sourceName) && !step.fileId) {
