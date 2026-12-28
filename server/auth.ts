@@ -54,3 +54,84 @@ export function requireAdmin(env: NodeJS.ProcessEnv = process.env) {
     });
   };
 }
+
+export type PublicAuthConfig =
+  | {
+      configured: true;
+      state: 'CONFIGURED';
+      issuer: string;
+      clientId: string;
+      audience: string;
+      scopes: string[];
+    }
+  | {
+      configured: false;
+      state: 'NOT_CONFIGURED';
+      code: 'AUTH_NOT_CONFIGURED';
+      blockers: string[];
+    };
+
+export function readPublicAuthConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): PublicAuthConfig {
+  const blockers: string[] = [];
+  if (!env.ZYRQUEN_AUTH_JWKS_URL?.trim()) blockers.push('AUTH_JWKS_URL_NOT_CONFIGURED');
+  if (!env.ZYRQUEN_AUTH_ISSUER?.trim()) blockers.push('AUTH_ISSUER_NOT_CONFIGURED');
+  if (!env.ZYRQUEN_AUTH_AUDIENCE?.trim()) blockers.push('AUTH_AUDIENCE_NOT_CONFIGURED');
+
+  const clientId = env.ZYRQUEN_AUTH_CLIENT_ID?.trim() || '';
+  if (!clientId) blockers.push('AUTH_CLIENT_ID_NOT_CONFIGURED');
+  else if (clientId.length > 256 || /\s/.test(clientId)) blockers.push('AUTH_CLIENT_ID_INVALID');
+
+  const scopes = (env.ZYRQUEN_AUTH_SCOPES?.trim() || 'openid profile email')
+    .split(/\s+/)
+    .filter(Boolean);
+  if (
+    !scopes.includes('openid') ||
+    scopes.length > 16 ||
+    scopes.some((scope) => !/^[A-Za-z0-9._:-]+$/.test(scope))
+  ) {
+    blockers.push('AUTH_SCOPES_INVALID');
+  }
+
+  const config = readAuthConfig(env);
+  if (
+    !config &&
+    env.ZYRQUEN_AUTH_JWKS_URL?.trim() &&
+    env.ZYRQUEN_AUTH_ISSUER?.trim() &&
+    env.ZYRQUEN_AUTH_AUDIENCE?.trim()
+  ) {
+    blockers.push('AUTH_CONFIG_INVALID');
+  }
+
+  if (config) {
+    let issuerValid = false;
+    try {
+      const issuerUrl = new URL(config.issuer);
+      issuerValid =
+        issuerUrl.protocol === 'https:' ||
+        (env.NODE_ENV !== 'production' && issuerUrl.hostname === 'localhost');
+    } catch {
+      issuerValid = false;
+    }
+    if (!issuerValid) blockers.push('AUTH_ISSUER_INVALID');
+  }
+
+  if (blockers.length > 0 || !config) {
+    return {
+      configured: false,
+      state: 'NOT_CONFIGURED',
+      code: 'AUTH_NOT_CONFIGURED',
+      blockers: blockers.length > 0 ? blockers : ['AUTH_CONFIG_INVALID'],
+    };
+  }
+
+  return {
+    configured: true,
+    state: 'CONFIGURED',
+    issuer: config.issuer,
+    clientId,
+    audience: config.audience,
+    scopes,
+  };
+}

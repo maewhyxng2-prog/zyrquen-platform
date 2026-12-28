@@ -4,7 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
+import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
 import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import workspaceRouter from './server/workspace.ts';
@@ -125,6 +125,7 @@ app.use('/api/workspace', workspaceRouter);
 
 const auth = express.Router();
 auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));
+auth.get('/config', (_req: Request, res: Response) => res.json({ ok: true, ...readPublicAuthConfig() }));
 auth.get('/me', requireAuth(), (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity;
   const adminConfig = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
