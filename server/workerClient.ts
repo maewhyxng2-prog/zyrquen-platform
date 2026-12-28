@@ -35,9 +35,9 @@ export async function workerHealth(env:NodeJS.ProcessEnv=process.env, fetcher:ty
   const limits=body.resourceLimits && typeof body.resourceLimits==='object' ? body.resourceLimits as Record<string,unknown> : {};
   const resourceLimits={cpu:limits.cpu===true,memory:limits.memory===true,pids:limits.pids===true,disk:limits.disk===true,network:limits.network===true,readOnlyRootFs:limits.readOnlyRootFs===true};
   const runtime=typeof body.runtime==='string'?body.runtime:null;
+  const grantSecretConfigured=(env.ZYRQUEN_WORKER_GRANT_SECRET?.trim().length ?? 0)>=32;
   const isolationVerified=body.state==='READY' && grantSecretConfigured && (runtime==='runsc'||runtime==='kata') && Object.values(resourceLimits).every(Boolean);
   const blockers=Object.entries(resourceLimits).filter(([,value])=>!value).map(([key])=>`WORKER_${key.toUpperCase()}_LIMIT_NOT_VERIFIED`);
-  const grantSecretConfigured=(env.ZYRQUEN_WORKER_GRANT_SECRET?.trim().length ?? 0)>=32;
   if(!grantSecretConfigured) blockers.push('WORKER_GRANT_SECRET_NOT_CONFIGURED');
   if(body.state!=='READY') blockers.push('WORKER_NOT_READY');
   if(!isolationVerified && (!runtime || (runtime!=='runsc'&&runtime!=='kata'))) blockers.push('WORKER_HARDENED_RUNTIME_NOT_VERIFIED');
