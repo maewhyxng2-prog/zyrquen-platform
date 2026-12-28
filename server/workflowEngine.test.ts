@@ -145,3 +145,13 @@ test('batch create planner previews before approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_create_batch'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.create_files_batch'].readOnly, false);
 });
+
+test('batch delete planner previews before approval', () => {
+  const steps = planWorkflow('delete_files_batch', { fileIds: ['f1', 'f2'] });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['preview_delete_batch', 'approval', 'delete_files_batch']);
+  assert.deepEqual(steps[1].dependsOn, ['preview_delete_batch']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_delete_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.delete_files_batch'].readOnly, false);
+});

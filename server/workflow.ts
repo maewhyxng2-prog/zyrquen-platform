@@ -677,6 +677,55 @@ async function executeTool(
     }
     return { totalFiles: planned.length, totalBytes, files: summary };
   }
+  if (toolName === 'workspace.preview_delete_batch' ||
+      toolName === 'workspace.delete_files_batch') {
+    const fileIdsRaw: unknown = input.fileIds;
+    if (!Array.isArray(fileIdsRaw) || fileIdsRaw.length === 0 || fileIdsRaw.length > 50 ||
+        fileIdsRaw.some((id: unknown) => !validId(id))) {
+      throw new Error('INVALID_BATCH_DELETE_INPUT');
+    }
+    const fileIds = fileIdsRaw as string[];
+    const conflicts: string[] = [];
+    const seen = new Set<string>();
+    for (const id of fileIds) {
+      if (seen.has(id)) conflicts.push('duplicate_id_in_batch:' + id);
+      seen.add(id);
+    }
+    const result = await database().query(
+      'SELECT id, project_id, data FROM workspace_files WHERE owner_subject=$1 AND id = ANY($2)',
+      [subject, [...seen]]);
+    const byId = new Map<string, any>();
+    for (const row of result.rows) byId.set(row.id, row);
+    const planned: Array<{ fileId: string; data: any }> = [];
+    for (const id of seen) {
+      const row = byId.get(id);
+      if (!row) {
+        conflicts.push('file_not_found:' + id);
+        continue;
+      }
+      if (row.project_id !== projectId || row.data?.projectId !== projectId) {
+        conflicts.push('file_project_mismatch:' + id);
+        continue;
+      }
+      planned.push({ fileId: id, data: row.data });
+    }
+    const summary = planned.map((item) => {
+      const content = typeof item.data.content === 'string' ? item.data.content : '';
+      return { fileId: item.fileId, name: item.data.name ?? null,
+        bytes: content.length, sha256: sha256(content) };
+    });
+    if (toolName === 'workspace.preview_delete_batch') {
+      return { totalFiles: planned.length, conflicts, files: summary };
+    }
+    if (conflicts.length > 0) throw new Error('BATCH_DELETE_CONFLICT');
+    for (const item of planned) {
+      await captureFileVersion(subject, projectId, item.data, toolName, runId);
+    }
+    await database().query(
+      'DELETE FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 AND id = ANY($3)',
+      [subject, projectId, planned.map((item) => item.fileId)]);
+    return { totalFiles: planned.length, deleted: true, files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
