@@ -142,3 +142,16 @@ test('workspace write without token or id fails before request', async () => {
       error instanceof WorkspaceApiError && error.code === 'WORKSPACE_ID_INVALID',
   );
 });
+
+test('workspace status parser rejects bad blockers and data source', () => {
+  assert.throws(
+    () => parseWorkspaceStatus({ ok: false, blockers: 'AUTH_NOT_CONFIGURED' }),
+    (error: unknown) =>
+      error instanceof WorkspaceApiError && error.code === 'WORKSPACE_STATUS_INVALID',
+  );
+  assert.throws(
+    () => parseWorkspaceStatus({ ok: false, dataSource: 123 }),
+    (error: unknown) =>
+      error instanceof WorkspaceApiError && error.code === 'WORKSPACE_STATUS_INVALID',
+  );
+});

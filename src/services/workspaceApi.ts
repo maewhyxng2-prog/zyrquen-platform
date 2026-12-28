@@ -6,6 +6,8 @@ export type WorkspaceStatus = JsonRecord & {
   code?: string;
   approved?: boolean;
   executionAllowed?: boolean;
+  blockers?: string[];
+  dataSource?: string;
 };
 
 export interface WorkspaceSnapshot {
@@ -45,6 +47,16 @@ export function parseWorkspaceStatus(data: unknown): WorkspaceStatus {
     if (data[key] !== undefined && typeof data[key] !== 'boolean') {
       throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
     }
+  }
+  if (
+    data.blockers !== undefined &&
+    (!Array.isArray(data.blockers) ||
+      data.blockers.some((blocker) => typeof blocker !== 'string'))
+  ) {
+    throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+  }
+  if (data.dataSource !== undefined && typeof data.dataSource !== 'string') {
+    throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
   }
   return data as WorkspaceStatus;
 }

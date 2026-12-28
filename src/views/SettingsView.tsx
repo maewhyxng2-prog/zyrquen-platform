@@ -1,3 +1,4 @@
+import { fetchWorkspaceStatus, WorkspaceApiError } from '../services/workspaceApi';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences } from '../types/zyrquen';
@@ -28,25 +29,29 @@ export function SettingsView({
 
   const [backendStatus, setBackendStatus] = useState<WorkspaceReadiness | null>(null);
   const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
+  const [backendStatusRetry, setBackendStatusRetry] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch('/api/workspace/status', { cache: 'no-store', signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP_${response.status}`);
-        return response.json() as Promise<WorkspaceReadiness>;
-      })
+    fetchWorkspaceStatus({ signal: controller.signal })
       .then((status) => {
-        setBackendStatus(status);
+        if (typeof status.state !== 'string' || !status.blockers || typeof status.dataSource !== 'string') {
+          throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+        }
+        setBackendStatus(status as unknown as WorkspaceReadiness);
         setBackendStatusError(null);
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setBackendStatus(null);
-        setBackendStatusError(error instanceof Error ? error.message : 'STATUS_UNAVAILABLE');
+        setBackendStatusError(
+          error instanceof WorkspaceApiError
+            ? error.code
+            : error instanceof Error ? error.message : 'STATUS_UNAVAILABLE',
+        );
       });
     return () => controller.abort();
-  }, []);
+  }, [backendStatusRetry]);
 
   useEffect(() => {
     setDisplayName(preferences.displayName);
@@ -202,9 +207,22 @@ export function SettingsView({
       <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-[#edf2f7]">สถานะ Backend และฐานข้อมูล</h2>
-          <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
-            {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
+              {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setBackendStatus(null);
+                setBackendStatusError(null);
+                setBackendStatusRetry((value) => value + 1);
+              }}
+              className="rounded-md border border-[rgba(148,163,184,0.25)] px-2 py-1 text-xs font-semibold text-[#cbd5e1]"
+            >
+              ตรวจอีกครั้ง
+            </button>
+          </div>
         </div>
         {backendStatus ? (
           <>
@@ -236,7 +254,7 @@ export function SettingsView({
           </p>
         )}
         <p className="text-xs text-[#6f7f94]">
-          ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และ API Client ครบถ้วน
+          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
         </p>
       </section>
 
