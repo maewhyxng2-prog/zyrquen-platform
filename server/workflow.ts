@@ -1360,6 +1360,152 @@ async function executeTool(
       snapshotSha256: bundleSnapshotSha256, totalBytes, counts,
       create: createList, update: updateList, delete: deleteList, unchanged: unchangedList };
   }
+  if ([
+    'workspace.preview_append_file', 'workspace.append_file',
+    'workspace.preview_prepend_file', 'workspace.prepend_file',
+    'workspace.preview_insert_lines', 'workspace.insert_lines',
+    'workspace.preview_replace_lines', 'workspace.replace_lines',
+    'workspace.preview_delete_lines', 'workspace.delete_lines',
+    'workspace.preview_duplicate_file', 'workspace.duplicate_file',
+  ].includes(toolName)) {
+    const isPreview = toolName.startsWith('workspace.preview_');
+    const operation = toolName.replace('workspace.preview_', '').replace('workspace.', '');
+    if (!validId(input.fileId)) throw new Error('INVALID_FILE_EDIT_INPUT');
+    const fileId = input.fileId as string;
+    const expectedSha: unknown = input.expectedSha256;
+    if (expectedSha !== undefined &&
+        (typeof expectedSha !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSha))) {
+      throw new Error('INVALID_FILE_EDIT_INPUT');
+    }
+    const sourceResult = await database().query(
+      'SELECT id, project_id, data FROM workspace_files WHERE owner_subject=$1 AND id=$2',
+      [subject, fileId]);
+    const source = sourceResult.rows[0];
+    const conflicts: string[] = [];
+    if (!source) conflicts.push('file_not_found:' + fileId);
+    else if (source.project_id !== projectId || source.data?.projectId !== projectId) {
+      conflicts.push('file_project_mismatch:' + fileId);
+    }
+    const content = source && typeof source.data?.content === 'string'
+      ? source.data.content as string : null;
+    if (source && content === null) conflicts.push('file_non_text:' + fileId);
+    if (content !== null && typeof expectedSha === 'string' &&
+        expectedSha !== sha256(content)) {
+      conflicts.push('hash_mismatch:' + fileId);
+    }
+    if (!source || content === null || conflicts.includes('file_project_mismatch:' + fileId)) {
+      if (isPreview) return { operation, fileId, conflicts };
+      throw new Error('FILE_EDIT_CONFLICT');
+    }
+    const sourceName = typeof source.data.name === 'string' ? source.data.name : '';
+
+    if (operation === 'duplicate_file') {
+      const newName = typeof input.newName === 'string' ? input.newName.trim() : '';
+      if (!validId(input.newFileId) || !newName || newName.length > 255 ||
+          newName.includes('\0')) {
+        throw new Error('INVALID_FILE_EDIT_INPUT');
+      }
+      const newFileId = input.newFileId as string;
+      const existing = await database().query(
+        'SELECT id, project_id, data FROM workspace_files ' +
+        'WHERE owner_subject=$1 AND (project_id=$2 OR id=$3)',
+        [subject, projectId, newFileId]);
+      for (const row of existing.rows) {
+        if (row.id === newFileId) conflicts.push('target_id_exists:' + newFileId);
+        const existingName = row.data && typeof row.data.name === 'string'
+          ? row.data.name : null;
+        if (row.project_id === projectId && existingName === newName) {
+          conflicts.push('target_name_exists:' + newName);
+        }
+      }
+      const summary = { operation, sourceFileId: fileId, sourceName,
+        targetFileId: newFileId, targetName: newName, bytes: content.length,
+        sha256: sha256(content), conflicts };
+      if (isPreview) return summary;
+      if (conflicts.length > 0) throw new Error('FILE_EDIT_CONFLICT');
+      const now = new Date().toISOString();
+      const data = { ...source.data, id: newFileId, projectId, name: newName,
+        content, createdAt: now, updatedAt: now, isDemoData: false };
+      await database().query(
+        'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+        'VALUES($1,$2,$3,$4,now())',
+        [newFileId, subject, projectId, data]);
+      return summary;
+    }
+
+    const needsContent = operation !== 'delete_lines';
+    const editContentRaw: unknown = input.content;
+    if (needsContent && (typeof editContentRaw !== 'string' ||
+        editContentRaw.length > 10000 ||
+        (operation !== 'replace_lines' && editContentRaw.length === 0))) {
+      throw new Error('INVALID_FILE_EDIT_INPUT');
+    }
+    const editContent = typeof editContentRaw === 'string' ? editContentRaw : '';
+    const splitLines = (text: string): { lines: string[]; trailing: boolean } => {
+      if (text === '') return { lines: [], trailing: false };
+      const trailing = text.endsWith('\n');
+      const body = trailing ? text.slice(0, -1) : text;
+      return { lines: body === '' ? [''] : body.split('\n'), trailing };
+    };
+    const joinLines = (lines: string[], trailing: boolean): string =>
+      lines.length === 0 ? '' : lines.join('\n') + (trailing ? '\n' : '');
+    const current = splitLines(content);
+    let nextContent = content;
+    if (operation === 'append_file') {
+      nextContent = content + editContent;
+    } else if (operation === 'prepend_file') {
+      nextContent = editContent + content;
+    } else if (operation === 'insert_lines') {
+      const atLine: unknown = input.atLine;
+      if (typeof atLine !== 'number' || !Number.isInteger(atLine) || atLine < 1) {
+        throw new Error('INVALID_FILE_EDIT_INPUT');
+      }
+      if (atLine > current.lines.length + 1) {
+        conflicts.push('line_out_of_range:' + atLine);
+      } else {
+        const lines = [...current.lines];
+        lines.splice(atLine - 1, 0, ...splitLines(editContent).lines);
+        nextContent = joinLines(lines, current.trailing || content === '');
+      }
+    } else if (operation === 'replace_lines' || operation === 'delete_lines') {
+      const startLine: unknown = input.startLine;
+      const endLine: unknown = input.endLine;
+      if (typeof startLine !== 'number' || !Number.isInteger(startLine) || startLine < 1 ||
+          typeof endLine !== 'number' || !Number.isInteger(endLine) || endLine < startLine) {
+        throw new Error('INVALID_FILE_EDIT_INPUT');
+      }
+      if (endLine > current.lines.length) {
+        conflicts.push('line_out_of_range:' + startLine + '-' + endLine);
+      } else {
+        const lines = [...current.lines];
+        const replacement = operation === 'delete_lines' || editContent === ''
+          ? [] : splitLines(editContent).lines;
+        lines.splice(startLine - 1, endLine - startLine + 1, ...replacement);
+        nextContent = joinLines(lines, current.trailing);
+      }
+    } else {
+      throw new Error('TOOL_NOT_IMPLEMENTED');
+    }
+    if (nextContent.length > 1000000) conflicts.push('result_too_large:' + fileId);
+    if (nextContent === content && conflicts.length === 0) {
+      conflicts.push('no_content_change:' + fileId);
+    }
+    const summary = { operation, fileId, name: sourceName,
+      beforeSha256: sha256(content), afterSha256: sha256(nextContent),
+      beforeBytes: content.length, afterBytes: nextContent.length,
+      beforeLines: current.lines.length, afterLines: splitLines(nextContent).lines.length,
+      conflicts };
+    if (isPreview) return summary;
+    if (conflicts.length > 0) throw new Error('FILE_EDIT_CONFLICT');
+    await captureFileVersion(subject, projectId, source.data, toolName, runId);
+    const next = { ...source.data, content: nextContent,
+      updatedAt: new Date().toISOString() };
+    await database().query(
+      'UPDATE workspace_files SET data=$3, updated_at=now() ' +
+      'WHERE owner_subject=$1 AND id=$2',
+      [subject, fileId, next]);
+    return summary;
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

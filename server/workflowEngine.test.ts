@@ -229,3 +229,27 @@ test('lifecycle and bundle restore planners gate writes behind approval', () => 
   assert.equal(TOOL_REGISTRY['workspace.preview_restore_bundle'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.restore_bundle'].readOnly, false);
 });
+
+test('line editing planners gate writes behind approval', () => {
+  const append = planWorkflow('append_file_content', { fileId: 'f1', content: 'x' });
+  assert.deepEqual(append.map((s) => s.key),
+    ['preview_append_file', 'approval', 'append_file']);
+  assert.deepEqual(append[1].dependsOn, ['preview_append_file']);
+  assert.deepEqual(append[2].dependsOn, ['approval']);
+  assert.deepEqual(planWorkflow('prepend_file_content', { fileId: 'f1' }).map((s) => s.key),
+    ['preview_prepend_file', 'approval', 'prepend_file']);
+  assert.deepEqual(planWorkflow('insert_file_lines', { fileId: 'f1' }).map((s) => s.key),
+    ['preview_insert_lines', 'approval', 'insert_lines']);
+  assert.deepEqual(planWorkflow('replace_file_lines', { fileId: 'f1' }).map((s) => s.key),
+    ['preview_replace_lines', 'approval', 'replace_lines']);
+  assert.deepEqual(planWorkflow('delete_file_lines', { fileId: 'f1' }).map((s) => s.key),
+    ['preview_delete_lines', 'approval', 'delete_lines']);
+  assert.deepEqual(planWorkflow('duplicate_file', { fileId: 'f1' }).map((s) => s.key),
+    ['preview_duplicate_file', 'approval', 'duplicate_file']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_append_file'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.append_file'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_insert_lines'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.insert_lines'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_duplicate_file'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.duplicate_file'].readOnly, false);
+});
