@@ -1,6 +1,7 @@
 import { Menu, Plus } from 'lucide-react';
 import type { RouteKey } from '../../types/zyrquen';
 import { NAV_ITEMS } from './Sidebar';
+import { ZyrquenLogo } from '../brand/ZyrquenLogo';
 
 interface TopHeaderProps {
   activeRoute: RouteKey;
@@ -32,6 +33,14 @@ export function TopHeader({
           <Menu className="w-5 h-5" />
         </button>
 
+        <button
+          type="button"
+          onClick={onNavigateHome}
+          className="lg:hidden shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
+          aria-label="ZYRQUEN หน้าหลัก"
+        >
+          <ZyrquenLogo size={40} className="w-10 h-7" title="ZYRQUEN logo" />
+        </button>
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm min-w-0">
           <button
             type="button"
