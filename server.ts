@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
-import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, recordExecutionResult, verifyAuditChain } from './server/persistence.ts';
+import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listPendingExecutionIntents, listSessionApprovals, listSessionIntents, persistenceHealth, recordExecutionResult, verifyAuditChain } from './server/persistence.ts';
 import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { dispatchWorkerExecution, trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
 
@@ -108,6 +108,15 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
   } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Approval/Audit ไม่สำเร็จ',503); }
 });
 terminal.get('/audit/verify', requireAdmin(), async (_req: Request, res: Response) => { try { const audit = await verifyAuditChain(); return res.status(audit.valid ? 200 : 503).json({ ok:audit.valid, audit, approved:false, executionAllowed:false }); } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ตรวจสอบ Audit Store ไม่สำเร็จ',503); } });
+terminal.get('/intents/pending', requireAdmin(), async (_req: Request, res: Response) => {
+  try { const intents=await listPendingExecutionIntents(); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:false,executionAllowed:false}))}); }
+  catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่านคิว Execution Intent ไม่สำเร็จ',503); }
+});
+terminal.get('/sessions/:sessionId/intents', requireAuth(), async (req: Request, res: Response) => {
+  const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
+  try { const intents=await listSessionIntents(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:false,executionAllowed:false}))}); }
+  catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Execution Intent ไม่สำเร็จ',503); }
+});
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
   const adminRole=process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim()||'admin';
