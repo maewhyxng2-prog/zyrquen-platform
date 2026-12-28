@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
 export interface WorkerConfig { baseUrl: URL; token: string }
 export interface WorkerHealth {
  configured: boolean;
@@ -42,4 +43,25 @@ export async function workerHealth(env:NodeJS.ProcessEnv=process.env, fetcher:ty
  } catch {
   return {configured:true,connected:false,isolationVerified:false,resourceLimits:emptyLimits,runtime:null,state:'NOT_CONNECTED',blockers:['WORKER_HEALTH_UNAVAILABLE']};
  }
+}
+
+export interface TrustedWorkspaceSnapshot { workspaceProjectId:string; snapshotSha256:string; issuedAt:number }
+export async function trustedWorkspaceSnapshot(projectId:string, env:NodeJS.ProcessEnv=process.env, fetcher:typeof fetch=fetch):Promise<TrustedWorkspaceSnapshot|null> {
+ const config=readWorkerConfig(env), grantSecret=env.ZYRQUEN_WORKER_GRANT_SECRET?.trim();
+ if(!config||!grantSecret||grantSecret.length<32||!/^[A-Za-z0-9._-]{1,80}$/.test(projectId)) return null;
+ try {
+  const url=new URL(`/v1/workspaces/${encodeURIComponent(projectId)}/snapshot`,config.baseUrl);
+  const response=await fetcher(url,{method:'GET',headers:{authorization:`Bearer ${config.token}`,'accept':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000)});
+  if(!response.ok||!response.headers.get('content-type')?.toLowerCase().includes('application/json')) return null;
+  const raw=await response.text(); if(raw.length>8192) return null;
+  const body=JSON.parse(raw) as Record<string,unknown>;
+  const hash=body.snapshotSha256, issuedAt=body.issuedAt, signature=body.signature;
+  if(body.workspaceProjectId!==projectId||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof issuedAt!=='number'||!Number.isInteger(issuedAt)||typeof signature!=='string'||!/^[a-f0-9]{64}$/.test(signature)) return null;
+  const now=Math.floor(Date.now()/1000); if(Math.abs(now-issuedAt)>60) return null;
+  const message=`zyrquen-worker-snapshot-v1|${projectId}|${hash}|${issuedAt}`;
+  const expected=createHmac('sha256',grantSecret).update(message).digest();
+  const supplied=Buffer.from(signature,'hex');
+  if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) return null;
+  return {workspaceProjectId:projectId,snapshotSha256:hash,issuedAt};
+ } catch { return null; }
 }
