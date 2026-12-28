@@ -549,11 +549,45 @@ router.post('/goal', async (req, res) => {
 router.get('/runs', async (req, res) => {
   try {
     const subject = owner(req);
+    const projectId = typeof req.query.projectId === 'string' ? req.query.projectId : null;
+    const state = typeof req.query.state === 'string' ? req.query.state : null;
+    const allowedStates = ['queued', 'running', 'waiting_approval', 'succeeded', 'failed', 'cancelled'];
+    if (req.query.projectId !== undefined && (!projectId || !validId(projectId))) {
+      return blocked(res, 'INVALID_PROJECT_ID', 400);
+    }
+    if (req.query.state !== undefined && (!state || !allowedStates.includes(state))) {
+      return blocked(res, 'INVALID_RUN_STATE', 400);
+    }
+    const limitRaw = Number(req.query.limit ?? 20);
+    const limit = Number.isFinite(limitRaw) ? Math.min(50, Math.max(1, Math.floor(limitRaw))) : 20;
+    const conditions = ['r.owner_subject=$1'];
+    const params: unknown[] = [subject];
+    if (projectId) {
+      params.push(projectId);
+      conditions.push('r.project_id=$' + params.length);
+    }
+    if (state) {
+      params.push(state);
+      conditions.push('r.state=$' + params.length);
+    }
+    params.push(limit);
     const { rows } = await database().query(
-      'SELECT id,project_id,goal,template,state,error,created_at,updated_at FROM workflow_runs WHERE owner_subject=$1 ORDER BY created_at DESC LIMIT 50',
-      [subject]);
-    return res.json({ ok: true, source: 'postgresql', runs: rows, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_LIST_FAILED'); }
+      'SELECT r.id, r.project_id, r.goal, r.template, r.state, r.error, r.created_at, r.updated_at, ' +
+      'count(s.id)::int AS step_count, ' +
+      "count(s.id) FILTER (WHERE s.state='succeeded')::int AS succeeded_count, " +
+      "count(s.id) FILTER (WHERE s.state='failed')::int AS failed_count, " +
+      "count(s.id) FILTER (WHERE s.state='waiting_approval')::int AS waiting_count " +
+      'FROM workflow_runs r LEFT JOIN workflow_steps s ON s.run_id=r.id ' +
+      'WHERE ' + conditions.join(' AND ') + ' GROUP BY r.id ' +
+      'ORDER BY r.created_at DESC LIMIT $' + params.length,
+      params);
+    return res.json({ ok: true, source: 'postgresql', runs: rows.map((row) => ({
+      id: row.id, projectId: row.project_id, project_id: row.project_id, goal: row.goal, template: row.template,
+      state: row.state, error: row.error, createdAt: row.created_at, created_at: row.created_at, updatedAt: row.updated_at, updated_at: row.updated_at,
+      steps: { total: row.step_count, succeeded: row.succeeded_count,
+        failed: row.failed_count, waitingApproval: row.waiting_count },
+    })), approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_RUNS_FAILED'); }
 });
 
 router.get('/runs/:runId', async (req, res) => {
@@ -578,6 +612,53 @@ router.get('/file-versions/:fileId', async (req, res) => {
       runId: row.run_id, createdAt: row.created_at,
     })), approved: false, executionAllowed: false });
   } catch { return blocked(res, 'FILE_VERSIONS_FAILED'); }
+});
+
+router.get('/projects/:projectId/status', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const projectId = req.params.projectId;
+    if (!validId(projectId)) return blocked(res, 'INVALID_PROJECT_ID', 400);
+    const project = await database().query(
+      'SELECT data FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, projectId]);
+    if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
+    const files = await database().query(
+      'SELECT count(*)::int AS n FROM workspace_files WHERE owner_subject=$1 AND project_id=$2',
+      [subject, projectId]);
+    const pending = await database().query(
+      'SELECT count(*)::int AS n FROM workflow_steps s ' +
+      'JOIN workflow_runs r ON r.id=s.run_id ' +
+      "WHERE s.owner_subject=$1 AND r.project_id=$2 AND s.state='waiting_approval'",
+      [subject, projectId]);
+    const active = await database().query(
+      'SELECT count(*)::int AS n FROM workflow_runs ' +
+      "WHERE owner_subject=$1 AND project_id=$2 AND state IN ('queued','running','waiting_approval')",
+      [subject, projectId]);
+    const latest = await database().query(
+      'SELECT id, goal, template, state, created_at, updated_at FROM workflow_runs ' +
+      'WHERE owner_subject=$1 AND project_id=$2 ORDER BY created_at DESC LIMIT 1',
+      [subject, projectId]);
+    const latestRun = latest.rowCount ? {
+      id: latest.rows[0].id, goal: latest.rows[0].goal, template: latest.rows[0].template,
+      state: latest.rows[0].state, createdAt: latest.rows[0].created_at,
+      updatedAt: latest.rows[0].updated_at,
+    } : null;
+    const blockers: Array<Record<string, unknown>> = [];
+    if (pending.rows[0].n > 0) {
+      blockers.push({ type: 'approval_required', count: pending.rows[0].n });
+    }
+    if (latestRun && latestRun.state === 'failed') {
+      blockers.push({ type: 'latest_run_failed', runId: latestRun.id });
+    }
+    return res.json({ ok: true, source: 'postgresql',
+      project: { id: projectId, name: project.rows[0].data.name ?? null },
+      fileCount: files.rows[0].n,
+      pendingApprovals: pending.rows[0].n,
+      activeRuns: active.rows[0].n,
+      latestRun, blockers,
+      approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'PROJECT_STATUS_FAILED'); }
 });
 
 router.get('/approvals', async (req, res) => {
