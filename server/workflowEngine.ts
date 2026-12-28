@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -31,6 +31,8 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.delete_file': { readOnly: false },
   'workspace.restore_file': { readOnly: false },
   'workspace.rename_file': { readOnly: false },
+  'workspace.preview_replace': { readOnly: true },
+  'workspace.replace_in_project': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -185,6 +187,20 @@ export function planWorkflow(
         dependsOn: ['read_file'] },
       { key: 'rename_file', title: 'Rename workspace file', kind: 'tool',
         toolName: 'workspace.rename_file', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'replace_in_project') {
+    return [
+      { key: 'preview_replace', title: 'Preview project replace', kind: 'tool',
+        toolName: 'workspace.preview_replace', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve project replace', kind: 'approval',
+        toolName: null,
+        input: { find: input.find ?? null, replace: input.replace ?? null,
+          fileIds: input.fileIds ?? null,
+          expectedTotalMatches: input.expectedTotalMatches ?? null },
+        dependsOn: ['preview_replace'] },
+      { key: 'replace_in_project', title: 'Replace in project', kind: 'tool',
+        toolName: 'workspace.replace_in_project', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

@@ -109,3 +109,13 @@ test('rename planner gates rename behind approval', () => {
   assert.deepEqual(steps[2].dependsOn, ['approval']);
   assert.equal(TOOL_REGISTRY['workspace.rename_file'].readOnly, false);
 });
+
+test('project replace planner previews before approval', () => {
+  const steps = planWorkflow('replace_in_project', { find: 'old', replace: 'new' });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['preview_replace', 'approval', 'replace_in_project']);
+  assert.deepEqual(steps[1].dependsOn, ['preview_replace']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_replace'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.replace_in_project'].readOnly, false);
+});

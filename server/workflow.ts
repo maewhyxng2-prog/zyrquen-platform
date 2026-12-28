@@ -472,6 +472,71 @@ async function executeTool(
       [subject, input.fileId, next]);
     return { fileId: input.fileId, beforeName: before.name ?? null, afterName: newName };
   }
+  if (toolName === 'workspace.preview_replace' || toolName === 'workspace.replace_in_project') {
+    const find = typeof input.find === 'string' ? input.find : '';
+    const replacement = typeof input.replace === 'string' ? input.replace : null;
+    const maxFiles: unknown = input.maxFiles === undefined ? 50 : input.maxFiles;
+    const maxMatches: unknown = input.maxMatches === undefined ? 500 : input.maxMatches;
+    const fileIds = input.fileIds === undefined ? null : input.fileIds;
+    if (!find || find.length > 500 || replacement === null || replacement.length > 5000 ||
+        typeof maxFiles !== 'number' || !Number.isInteger(maxFiles) || maxFiles < 1 || maxFiles > 200 ||
+        typeof maxMatches !== 'number' || !Number.isInteger(maxMatches) || maxMatches < 1 || maxMatches > 5000 ||
+        (fileIds !== null && (!Array.isArray(fileIds) || fileIds.length === 0 ||
+          fileIds.length > 200 || fileIds.some((id: unknown) => !validId(id))))) {
+      throw new Error('INVALID_REPLACE_INPUT');
+    }
+    const selected = fileIds === null ? null : new Set(fileIds);
+    const result = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+      [subject, projectId]);
+    const count = (text: string) => text.split(find).length - 1;
+    const planned: Array<{ data: any; matches: number; nextContent: string }> = [];
+    let totalMatches = 0;
+    for (const row of result.rows) {
+      const data = row.data;
+      if (!data || typeof data.content !== 'string') continue;
+      if (selected && !selected.has(data.id)) continue;
+      if (data.content.length > 1000000) throw new Error('REPLACE_FILE_TOO_LARGE');
+      const matches = count(data.content);
+      if (matches === 0) continue;
+      totalMatches += matches;
+      planned.push({ data, matches, nextContent: data.content.split(find).join(replacement) });
+    }
+    const summary = planned.map((item) => ({
+      fileId: item.data.id,
+      name: item.data.name ?? null,
+      matches: item.matches,
+      beforeSha256: sha256(item.data.content),
+      afterSha256: sha256(item.nextContent),
+    }));
+    if (toolName === 'workspace.preview_replace') {
+      return { find, replace: replacement, totalMatches, totalFiles: planned.length,
+        maxFiles, maxMatches,
+        exceedsLimit: planned.length > maxFiles || totalMatches > maxMatches,
+        files: summary };
+    }
+    if (totalMatches === 0) throw new Error('REPLACE_NO_MATCHES');
+    if (planned.length > maxFiles || totalMatches > maxMatches) {
+      throw new Error('REPLACE_LIMIT_EXCEEDED');
+    }
+    const expectedTotalMatches: unknown = input.expectedTotalMatches;
+    if (expectedTotalMatches !== undefined &&
+        (typeof expectedTotalMatches !== 'number' ||
+         !Number.isInteger(expectedTotalMatches) || expectedTotalMatches < 0 ||
+         expectedTotalMatches !== totalMatches)) {
+      throw new Error('REPLACE_PREVIEW_STALE');
+    }
+    for (const item of planned) {
+      await captureFileVersion(subject, projectId, item.data, toolName, runId);
+      const next = { ...item.data, content: item.nextContent,
+        updatedAt: new Date().toISOString() };
+      await database().query(
+        'UPDATE workspace_files SET data=$3, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+        [subject, item.data.id, next]);
+    }
+    return { find, replace: replacement, totalMatches, totalFiles: planned.length,
+      files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
