@@ -3,11 +3,11 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
-import { createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
+import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, recordExecutionResult, verifyAuditChain } from './server/persistence.ts';
 import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
-import { trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
+import { dispatchWorkerExecution, trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -28,7 +28,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'SESSION_FORBIDDEN' | 'EXECUTION_INTENT_NOT_FOUND' | 'EXECUTION_INTENT_MISMATCH' | 'EXECUTION_ID_ALREADY_DECIDED';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'SESSION_FORBIDDEN' | 'EXECUTION_INTENT_NOT_FOUND' | 'EXECUTION_INTENT_MISMATCH' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SNAPSHOT_CHANGED' | 'ADMIN_APPROVAL_REQUIRED' | 'EXECUTION_PROFILE_NOT_ALLOWED' | 'WORKER_DISPATCH_FAILED';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -112,8 +112,34 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
   try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
-terminal.post('/executions', (_req: Request, res: Response) =>
-  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
+terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
+  const b=req.body||{}, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
+  if(![b.sessionId,b.executionId].every((v:any)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v))||typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(b.workspaceProjectId))
+    return sendBlocked(res,'INVALID_REQUEST','ข้อมูล Execution ไม่ถูกต้อง',400);
+  const grantSecret=process.env.ZYRQUEN_WORKER_GRANT_SECRET?.trim();
+  if(!grantSecret||grantSecret.length<32) return sendBlocked(res,'WORKER_NOT_CONFIGURED','ยังไม่ได้ตั้งค่า Worker Grant Secret',503);
+  const [worker,snapshot]=await Promise.all([workerHealth(),trustedWorkspaceSnapshot(b.workspaceProjectId)]);
+  if(!worker.isolationVerified) return sendBlocked(res,'WORKER_NOT_CONFIGURED','Worker หรือข้อจำกัดทรัพยากรยังไม่ผ่านการยืนยัน',503);
+  if(!snapshot) return sendBlocked(res,'WORKER_NOT_CONFIGURED','ไม่สามารถยืนยัน Workspace Snapshot ปัจจุบันได้',503);
+  let consumed;
+  try {
+    consumed=await consumeApprovedIntent({sessionId:b.sessionId,executionId:b.executionId,workspaceProjectId:b.workspaceProjectId,ownerSubject:identity.subject,workspaceSnapshotSha256:snapshot.snapshotSha256});
+    if('error' in consumed) return sendBlocked(res,consumed.error ?? 'PERSISTENCE_UNAVAILABLE','ยังไม่มี Admin Approval ที่ตรงกับ Workspace Snapshot นี้ หรือคำขอถูกใช้ไปแล้ว',consumed.error==='SESSION_FORBIDDEN'?403:409);
+  } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ตรวจสอบและใช้ Approval แบบครั้งเดียวไม่สำเร็จ',503); }
+  const profile=consumed.profile as 'node-test'|'node-build'|'python-test';
+  const grantPayload={issuer:'zyrquen-control-plane',audience:'zyrquen-isolated-worker',decision:'APPROVED',approvalId:consumed.approvalId,approvedBy:consumed.approvedBy,executionId:consumed.executionId,workspaceProjectId:b.workspaceProjectId,profile,workspaceSnapshotSha256:consumed.workspaceSnapshotSha256,jti:consumed.jti,issuedAt:consumed.issuedAt,expiresAt:consumed.expiresAt};
+  const encoded=Buffer.from(JSON.stringify(grantPayload)).toString('base64url');
+  const signature=createHmac('sha256',grantSecret).update(encoded).digest('base64url');
+  const grant=`${encoded}.${signature}`;
+  try {
+    const result=await dispatchWorkerExecution({executionId:consumed.executionId,workspaceProjectId:b.workspaceProjectId,profile,grant});
+    await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:result.state,result:{state:result.state,exitCode:result.exitCode,outputBytes:result.outputBytes,outputSha256:result.outputSha256}});
+    return res.status(result.state==='COMPLETED'?200:502).json({ok:result.state==='COMPLETED',state:result.state,approved:true,executionAllowed:true,...result});
+  } catch {
+    await recordExecutionResult({jti:consumed.jti,actorSubject:identity.subject,state:'UNCERTAIN',result:{state:'DISPATCH_UNCERTAIN',reason:'WORKER_RESPONSE_UNAVAILABLE'}});
+    return res.status(503).json({ok:false,state:'DISPATCH_UNCERTAIN',code:'WORKER_DISPATCH_FAILED',approved:true,executionAllowed:true,message:'Admin อนุมัติแล้วและใช้สิทธิ์ครั้งเดียวแล้ว แต่ยังยืนยันผลจาก Worker ไม่ได้ ห้ามส่งคำขอซ้ำ'});
+  }
+});
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 
