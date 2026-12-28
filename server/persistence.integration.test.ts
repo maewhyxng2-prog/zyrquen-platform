@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, persistenceHealth, recordExecutionResult, verifyAuditChain } from './persistence.ts';
+import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listPendingExecutionIntents, listSessionIntents, persistenceHealth, recordExecutionResult, verifyAuditChain } from './persistence.ts';
 
 const enabled = process.env.ZYRQUEN_RUN_PERSISTENCE_INTEGRATION === 'true' && Boolean(process.env.DATABASE_URL);
 
@@ -18,6 +18,12 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   const cwdSha256 = createHash('sha256').update('/workspace').digest('hex');
   const intent = await createExecutionIntent({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, cwdSha256, workspaceSnapshotSha256: 'a'.repeat(64), profile: 'node-test', ownerSubject: owner });
   assert.equal('error' in intent, false);
+  const pendingIntents = await listPendingExecutionIntents();
+  assert.ok(pendingIntents.some(item => item.execution_id === executionId));
+  const ownIntents = await listSessionIntents(session.id, owner, false);
+  assert.equal(ownIntents.length, 1);
+  assert.equal(ownIntents[0].profile, 'node-test');
+  assert.equal((await listSessionIntents(session.id, 'other-user', false)).length, 0);
   const crossUserIntent = await createExecutionIntent({ sessionId: session.id, executionId: randomUUID(), workspaceProjectId, commandSha256, cwdSha256, workspaceSnapshotSha256: 'a'.repeat(64), profile: 'node-test', ownerSubject: 'not-the-owner' });
   assert.equal('error' in crossUserIntent, true);
   const wrongCommandDecision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256: 'f'.repeat(64), decision: 'APPROVED', reason: 'wrong hash', adminSubject: admin });
@@ -26,6 +32,8 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   assert.equal('error' in decision, false);
   if ('error' in decision) return;
   assert.equal(decision.approved, true);
+  const approvedIntents = await listSessionIntents(session.id, owner, false);
+  assert.equal(approvedIntents[0].admin_decision, 'APPROVED');
   assert.equal(decision.executionAllowed, false);
   const replay = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'replay attempt', adminSubject: admin });
   assert.equal('error' in replay, true);
