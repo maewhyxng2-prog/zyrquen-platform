@@ -406,3 +406,25 @@ test('single batch goal routes as agent task', () => {
   assert.equal((missing as any).input.agentMissing[0].template,
     'append_files_batch');
 });
+
+test('batch source names cover single and dotted names', () => {
+  const single = extractAgentInput(
+    'เติมท้ายหลายไฟล์ p12.txt เนื้อหา BATCHED', {});
+  assert.deepEqual(single.sourceNames, ['p12.txt']);
+  const dotted = extractAgentInput(
+    'เติมท้ายหลายไฟล์ my.file.txt notes-2.md เนื้อหา BATCHED', {});
+  assert.deepEqual(dotted.sourceNames, ['my.file.txt', 'notes-2.md']);
+  const prepend = planAgentGoal(
+    'เติมหัวหลายไฟล์ p12.txt p12b.txt เนื้อหา HEAD',
+    { agentStepInputs: [{ files: [{ fileId: 'f1' }, { fileId: 'f2' }] }] });
+  assert.equal(prepend?.template, 'agent_task');
+  assert.deepEqual((prepend as any).input.agentStepInputs[0].fileIds,
+    ['f1', 'f2']);
+  assert.equal((prepend as any).input.agentStepInputs[0].content, 'HEAD');
+  const del = planAgentGoal(
+    'ลบหลายไฟล์ p12.txt p12b.txt',
+    { agentStepInputs: [{ fileIds: ['f1', 'f2'] }] });
+  assert.equal(del?.template, 'agent_task');
+  assert.deepEqual((del as any).input.agentStepInputs[0].fileIds,
+    ['f1', 'f2']);
+});

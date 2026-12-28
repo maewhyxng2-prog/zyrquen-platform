@@ -884,9 +884,9 @@ export function extractAgentInput(
   set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]
     ?? text.match(/(?:เนื้อหา|ข้อความ|content)\s+([^\s"“”]+)/i)?.[1]);
   if (/หลายไฟล์|\bfiles\b/i.test(text)) {
-    const sourceNames = [...text.matchAll(/[\w-]+\.[A-Za-z0-9]{1,10}\b/g)]
-      .map((m) => m[0]);
-    if (sourceNames.length > 1 && source.sourceNames === undefined) {
+    const sourceNames = [...text.matchAll(
+      /[\w-]+(?:\.[\w-]+)*\.[A-Za-z0-9]{1,10}\b/g)].map((m) => m[0]);
+    if (sourceNames.length >= 1 && source.sourceNames === undefined) {
       extracted.sourceNames = sourceNames;
     }
   }
