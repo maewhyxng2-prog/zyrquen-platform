@@ -300,6 +300,75 @@ async function executeTool(
       beforeSha256: sha256(content), afterSha256: sha256(nextContent),
       removedChars: find.length, addedChars: replace.length };
   }
+  if (toolName === 'workspace.repair_files') {
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at ASC LIMIT 500',
+      [subject, projectId]);
+    const seenNames = new Set();
+    const repairs = [];
+    const unrepaired = [];
+    for (const row of rows) {
+      const before = row.data;
+      const name = typeof before.name === 'string' ? before.name : '';
+      const content = typeof before.content === 'string' ? before.content : '';
+      let nextName = name;
+      let nextContent = content;
+      const codes = [];
+      const dot = nextName.lastIndexOf('.');
+      const base = dot > 0 ? nextName.slice(0, dot) : nextName;
+      const ext = dot > 0 ? nextName.slice(dot) : '';
+      if (seenNames.has(nextName)) {
+        let i = 2;
+        while (seenNames.has(base + ' (' + i + ')' + ext)) i++;
+        nextName = base + ' (' + i + ')' + ext;
+        codes.push('DUPLICATE_NAME');
+      }
+      seenNames.add(nextName);
+      if (!nextContent.trim()) {
+        nextContent = ext.toLowerCase() === '.json' ? '{}\n'
+          : ext.toLowerCase() === '.md' ? '# ' + base + '\n'
+          : ['.js', '.ts', '.mjs'].includes(ext.toLowerCase())
+            ? '// ' + nextName + '\n'
+            : nextName + '\n';
+        codes.push('EMPTY_FILE');
+      } else if (before.format === 'json' || ext.toLowerCase() === '.json') {
+        try { JSON.parse(nextContent); } catch {
+          let candidate = nextContent;
+          for (const bad of [',}', ', }', ',]', ', ]']) {
+            candidate = candidate.split(bad).join(bad.slice(1));
+          }
+          try {
+            const parsed = JSON.parse(candidate);
+            nextContent = JSON.stringify(parsed, null, 2) + '\n';
+            codes.push('INVALID_JSON');
+          } catch {
+            unrepaired.push({ fileId: before.id, name,
+              code: 'INVALID_JSON_UNREPAIRABLE' });
+          }
+        }
+      }
+      if (codes.length > 0) {
+        await captureFileVersion(subject, projectId, before, toolName, runId);
+        const now = new Date().toISOString();
+        const file = {
+          ...before, name: nextName, content: nextContent,
+          sizeBytes: Buffer.byteLength(nextContent), updatedAt: now,
+        };
+        await database().query(
+          'UPDATE workspace_files SET data=$1, updated_at=now() ' +
+          'WHERE owner_subject=$2 AND id=$3',
+          [file, subject, before.id]);
+        repairs.push({
+          fileId: before.id, beforeName: name, afterName: nextName, codes,
+          beforeSha256: sha256(content), afterSha256: sha256(nextContent),
+        });
+      }
+    }
+    return {
+      fileCount: rows.length, repairCount: repairs.length,
+      unrepairedCount: unrepaired.length, repairs, unrepaired,
+    };
+  }
   if (toolName === 'workspace.validate_files') {
     const { rows } = await database().query(
       'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at DESC LIMIT 500',

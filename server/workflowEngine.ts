@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'conditional_project_scan' | 'agent_task' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
+export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'conditional_project_scan' | 'agent_task' | 'repair_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -38,6 +38,7 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.patch_file': { readOnly: false },
   'workspace.write_files': { readOnly: false },
   'workspace.validate_files': { readOnly: true },
+  'workspace.repair_files': { readOnly: false },
   'workspace.rollback_file': { readOnly: false },
   'workspace.delete_file': { readOnly: false },
   'workspace.restore_file': { readOnly: false },
@@ -176,6 +177,29 @@ export function planWorkflow(
         dependsOn: ['write_files'] });
     }
     return steps;
+  }
+  if (template === 'repair_project') {
+    const hasIssues = {
+      stepKey: 'validate_before', path: 'issueCount',
+      operator: 'gt' as const, value: 0,
+    };
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'validate_before', title: 'Validate project before repair',
+        kind: 'tool', toolName: 'workspace.validate_files', input: {},
+        dependsOn: ['list_files'] },
+      { key: 'approval', title: 'Approve repairing project issues',
+        kind: 'approval', toolName: null,
+        input: { action: 'repair_files' },
+        dependsOn: ['validate_before'], condition: hasIssues },
+      { key: 'repair_files', title: 'Repair project issues', kind: 'tool',
+        toolName: 'workspace.repair_files', input: {},
+        dependsOn: ['approval'], condition: hasIssues },
+      { key: 'validate_after', title: 'Validate project after repair',
+        kind: 'tool', toolName: 'workspace.validate_files', input: {},
+        dependsOn: ['repair_files'], condition: hasIssues },
+    ];
   }
   if (template === 'conditional_project_scan') {
     const query = typeof input.query === 'string' && input.query ? input.query : 'base';
@@ -715,6 +739,9 @@ export function routeGoal(
     }
     return { template: 'create_workspace_file', reason: 'GOAL_CREATE_FILE', input };
   }
+  if (/แก้ปัญหา|ซ่อม|repair|fix issues/i.test(text)) {
+    return { template: 'repair_project', reason: 'GOAL_REPAIR_PROJECT', input };
+  }
   if (/ตรวจ|เช็ก|เช็ค|validate|validation|check project/i.test(text)) {
     return { template: 'validate_project', reason: 'GOAL_VALIDATE_PROJECT', input };
   }
@@ -781,6 +808,7 @@ export function detectAgentTemplates(text: string): string[] {
     ['append_file_content', /เติมท้าย|append/i],
     ['replace_text_batch', /แทนที่|replace/i],
     ['create_workspace_file', /สร้างไฟล์|create file/i],
+    ['repair_project', /แก้ปัญหา|ซ่อม|repair|fix issues/i],
     ['validate_project', /ตรวจ|เช็ก|เช็ค|validate|validation|check project/i],
     ['search_project', /ค้น|search|find/i],
   ];
