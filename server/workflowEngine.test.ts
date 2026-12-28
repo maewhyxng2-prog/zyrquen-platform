@@ -185,3 +185,16 @@ test('batch patch planner previews before approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_patch_batch'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.patch_files_batch'].readOnly, false);
 });
+
+test('bundle planners gate import behind approval', () => {
+  const exported = planWorkflow('export_project_bundle', {});
+  assert.deepEqual(exported.map((s) => s.key), ['export_bundle']);
+  const imported = planWorkflow('import_project_bundle', { bundle: { version: 1, files: [] } });
+  assert.deepEqual(imported.map((s) => s.key),
+    ['preview_import_bundle', 'approval', 'import_bundle']);
+  assert.deepEqual(imported[1].dependsOn, ['preview_import_bundle']);
+  assert.deepEqual(imported[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.export_bundle'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.preview_import_bundle'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.import_bundle'].readOnly, false);
+});

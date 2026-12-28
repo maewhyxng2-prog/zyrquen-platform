@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -45,6 +45,9 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.clone_project': { readOnly: false },
   'workspace.preview_patch_batch': { readOnly: true },
   'workspace.patch_files_batch': { readOnly: false },
+  'workspace.export_bundle': { readOnly: true },
+  'workspace.preview_import_bundle': { readOnly: true },
+  'workspace.import_bundle': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -297,6 +300,23 @@ export function planWorkflow(
         dependsOn: ['preview_patch_batch'] },
       { key: 'patch_files_batch', title: 'Patch files batch', kind: 'tool',
         toolName: 'workspace.patch_files_batch', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'export_project_bundle') {
+    return [
+      { key: 'export_bundle', title: 'Export project bundle', kind: 'tool',
+        toolName: 'workspace.export_bundle', input, dependsOn: [] },
+    ];
+  }
+  if (template === 'import_project_bundle') {
+    return [
+      { key: 'preview_import_bundle', title: 'Preview bundle import', kind: 'tool',
+        toolName: 'workspace.preview_import_bundle', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve bundle import', kind: 'approval',
+        toolName: null, input: { fileIdPrefix: input.fileIdPrefix ?? null },
+        dependsOn: ['preview_import_bundle'] },
+      { key: 'import_bundle', title: 'Import project bundle', kind: 'tool',
+        toolName: 'workspace.import_bundle', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

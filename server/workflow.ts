@@ -953,6 +953,106 @@ async function executeTool(
     }
     return { totalFiles: planned.length, totalMatches, files: summary };
   }
+  if (toolName === 'workspace.export_bundle') {
+    const result = await database().query(
+      'SELECT id, data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+      [subject, projectId]);
+    if (result.rows.length > 500) throw new Error('EXPORT_TOO_MANY_FILES');
+    let totalBytes = 0;
+    const files = result.rows.map((row: any) => {
+      const content = row.data && typeof row.data.content === 'string' ? row.data.content : null;
+      if (content === null) throw new Error('EXPORT_NON_TEXT_FILE');
+      totalBytes += content.length;
+      return { fileId: row.id,
+        name: row.data && typeof row.data.name === 'string' ? row.data.name : '',
+        content, bytes: content.length, sha256: sha256(content) };
+    });
+    if (totalBytes > 5000000) throw new Error('EXPORT_TOO_LARGE');
+    const manifest = files.map((file: any) => ({ fileId: file.fileId, name: file.name,
+      bytes: file.bytes, sha256: file.sha256 }));
+    return { bundle: { version: 1, sourceProjectId: projectId,
+      exportedAt: new Date().toISOString(), totalFiles: files.length, totalBytes,
+      snapshotSha256: sha256(JSON.stringify(manifest)), files } };
+  }
+  if (toolName === 'workspace.preview_import_bundle' ||
+      toolName === 'workspace.import_bundle') {
+    const bundleRaw: unknown = input.bundle;
+    const fileIdPrefix = input.fileIdPrefix === undefined ? ''
+      : (typeof input.fileIdPrefix === 'string' ? input.fileIdPrefix : null);
+    if (!bundleRaw || typeof bundleRaw !== 'object' || Array.isArray(bundleRaw) ||
+        fileIdPrefix === null ||
+        (fileIdPrefix !== '' && !/^[A-Za-z0-9_-]{1,60}$/.test(fileIdPrefix))) {
+      throw new Error('INVALID_IMPORT_BUNDLE_INPUT');
+    }
+    const bundle = bundleRaw as Record<string, unknown>;
+    const filesRaw: unknown = bundle.files;
+    if (bundle.version !== 1 || !Array.isArray(filesRaw) ||
+        filesRaw.length === 0 || filesRaw.length > 500) {
+      throw new Error('INVALID_IMPORT_BUNDLE_INPUT');
+    }
+    const planned: Array<{ sourceFileId: string; newFileId: string; name: string;
+      content: string; sha256: string }> = [];
+    const conflicts: string[] = [];
+    let totalBytes = 0;
+    for (const raw of filesRaw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_IMPORT_BUNDLE_INPUT');
+      }
+      const item = raw as Record<string, unknown>;
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const content = typeof item.content === 'string' ? item.content : null;
+      if (!validId(item.fileId) || !name || name.length > 255 || name.includes('\0') ||
+          content === null || content.length > 1000000 ||
+          typeof item.bytes !== 'number' || item.bytes !== content.length ||
+          typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+        throw new Error('INVALID_IMPORT_BUNDLE_INPUT');
+      }
+      const actualSha256 = sha256(content);
+      if (actualSha256 !== item.sha256) conflicts.push('hash_mismatch:' + item.fileId);
+      const newFileId = fileIdPrefix + (item.fileId as string);
+      if (!validId(newFileId)) conflicts.push('invalid_generated_id:' + newFileId);
+      totalBytes += content.length;
+      planned.push({ sourceFileId: item.fileId as string, newFileId, name, content,
+        sha256: actualSha256 });
+    }
+    if (totalBytes > 5000000) throw new Error('IMPORT_BUNDLE_TOO_LARGE');
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    for (const item of planned) {
+      if (seenIds.has(item.newFileId)) conflicts.push('duplicate_id_in_bundle:' + item.newFileId);
+      if (seenNames.has(item.name)) conflicts.push('duplicate_name_in_bundle:' + item.name);
+      seenIds.add(item.newFileId);
+      seenNames.add(item.name);
+    }
+    const existing = await database().query(
+      'SELECT id, project_id, data FROM workspace_files ' +
+      'WHERE owner_subject=$1 AND (project_id=$2 OR id = ANY($3))',
+      [subject, projectId, planned.map((item) => item.newFileId)]);
+    for (const row of existing.rows) {
+      if (seenIds.has(row.id)) conflicts.push('file_id_exists:' + row.id);
+      const existingName = row.data && typeof row.data.name === 'string' ? row.data.name : null;
+      if (row.project_id === projectId && existingName && seenNames.has(existingName)) {
+        conflicts.push('file_name_exists:' + existingName);
+      }
+    }
+    const summary = planned.map((item) => ({ sourceFileId: item.sourceFileId,
+      newFileId: item.newFileId, name: item.name, bytes: item.content.length,
+      sha256: item.sha256 }));
+    if (toolName === 'workspace.preview_import_bundle') {
+      return { totalFiles: planned.length, totalBytes, conflicts, files: summary };
+    }
+    if (conflicts.length > 0) throw new Error('IMPORT_BUNDLE_CONFLICT');
+    const now = new Date().toISOString();
+    for (const item of planned) {
+      const data = { id: item.newFileId, projectId, name: item.name, content: item.content,
+        createdAt: now, updatedAt: now, isDemoData: false };
+      await database().query(
+        'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+        'VALUES($1,$2,$3,$4,now())',
+        [item.newFileId, subject, projectId, data]);
+    }
+    return { totalFiles: planned.length, totalBytes, files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
