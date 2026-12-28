@@ -1,3 +1,4 @@
+import { HttpJsonTimeoutError, requestJson } from './httpJson';
 type JsonRecord = Record<string, unknown>;
 
 export type AuthConfig =
@@ -107,36 +108,18 @@ interface RequestOptions {
 export async function fetchAuthConfig(
   options: RequestOptions = {},
 ): Promise<AuthConfig> {
-  const controller = new AbortController();
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, options.timeoutMs ?? 5000);
-  const onAbort = () => controller.abort();
-  options.signal?.addEventListener('abort', onAbort, { once: true });
-
   try {
-    const response = await fetch('/api/auth/config', {
-      method: 'GET',
-      cache: 'no-store',
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    });
-    const data: unknown = await response.json().catch(() => null);
-    if (!response.ok) {
+    const result = await requestJson('/api/auth/config', { method: 'GET' }, options);
+    if (!result.ok) {
       const code =
-        isRecord(data) && typeof data.code === 'string'
-          ? data.code
-          : `AUTH_HTTP_${response.status}`;
-      throw new AuthApiError(code, response.status);
+        isRecord(result.data) && typeof result.data.code === 'string'
+          ? result.data.code
+          : `AUTH_HTTP_${result.status}`;
+      throw new AuthApiError(code, result.status);
     }
-    return parseAuthConfig(data);
+    return parseAuthConfig(result.data);
   } catch (error) {
-    if (timedOut) throw new AuthApiError('AUTH_CONFIG_TIMEOUT', 0);
+    if (error instanceof HttpJsonTimeoutError) throw new AuthApiError('AUTH_CONFIG_TIMEOUT', 0);
     throw error;
-  } finally {
-    clearTimeout(timer);
-    options.signal?.removeEventListener('abort', onAbort);
   }
 }
