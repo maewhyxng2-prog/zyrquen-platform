@@ -76,7 +76,7 @@ export async function consumeApprovedIntent(input:{sessionId:string;executionId:
   if(!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
   if(session.rows[0].owner_subject!==input.ownerSubject) { await client.query('ROLLBACK'); return {error:'SESSION_FORBIDDEN' as const}; }
   if(session.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
-  const intent=await client.query("SELECT id,workspace_project_id,workspace_snapshot_sha256,profile,state FROM terminal_execution_intents WHERE execution_id=$1 AND session_id=$2 FOR UPDATE",[input.executionId,input.sessionId]);
+  const intent=await client.query("SELECT id,workspace_project_id,command_sha256,workspace_snapshot_sha256,profile,state FROM terminal_execution_intents WHERE execution_id=$1 AND session_id=$2 FOR UPDATE",[input.executionId,input.sessionId]);
   if(!intent.rowCount) { await client.query('ROLLBACK'); return {error:'EXECUTION_INTENT_NOT_FOUND' as const}; }
   if(intent.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
   if(String(intent.rows[0].workspace_snapshot_sha256||'').trim()!==input.workspaceSnapshotSha256) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SNAPSHOT_CHANGED' as const}; }
