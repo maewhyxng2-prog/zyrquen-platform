@@ -17,9 +17,23 @@ from typing import Literal
 
 import docker
 from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 APP = FastAPI(title="ZYRQUEN Isolated Worker", docs_url=None, redoc_url=None)
+
+@APP.middleware("http")
+async def limit_request_size(request, call_next):
+    if request.method == "POST":
+        length = request.headers.get("content-length")
+        if not length:
+            return JSONResponse(status_code=411, content={"detail": "CONTENT_LENGTH_REQUIRED"})
+        try:
+            if int(length) > 8192:
+                return JSONResponse(status_code=413, content={"detail": "REQUEST_TOO_LARGE"})
+        except ValueError:
+            return JSONResponse(status_code=400, content={"detail": "INVALID_CONTENT_LENGTH"})
+    return await call_next(request)
 PROFILES = {
     "node-test": ["npm", "test"],
     "node-build": ["npm", "run", "build"],
@@ -62,6 +76,11 @@ def replay_db() -> sqlite3.Connection:
     connection = sqlite3.connect(DB_PATH, timeout=10)
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=FULL")
+    max_pages = int(os.getenv("WORKER_REPLAY_DB_MAX_PAGES", "262144"))
+    if max_pages < 4096 or max_pages > 1048576:
+        raise RuntimeError("INVALID_REPLAY_DB_PAGE_LIMIT")
+    connection.execute(f"PRAGMA max_page_count={max_pages}")
+    connection.execute("PRAGMA journal_size_limit=16777216")
     connection.execute("CREATE TABLE IF NOT EXISTS executions (execution_id TEXT PRIMARY KEY, state TEXT NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, exit_code INTEGER)")
     connection.execute("CREATE TABLE IF NOT EXISTS used_grants (jti TEXT PRIMARY KEY, execution_id TEXT NOT NULL UNIQUE, consumed_at INTEGER NOT NULL)")
     connection.commit()
