@@ -23,7 +23,13 @@ import { HomeDashboard } from './views/HomeDashboard';
 import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
-import { handleBrowserAuthCallback } from './services/authController';
+import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
+import {
+  applySnapshotSync,
+  createWorkspaceSyncDeps,
+  planSnapshotSync,
+  WorkspaceSyncError,
+} from './services/workspaceSync';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
 import { WorkspaceView } from './views/WorkspaceView';
@@ -56,6 +62,12 @@ export default function App() {
     () => snapshot.preferences.sidebarCollapsedByDefault
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dataMode, setDataMode] = useState<'local-demo' | 'remote'>('local-demo');
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [syncTick, setSyncTick] = useState(0);
+  const lastSyncedSnapshotRef = useRef<ZyrquenSnapshot | null>(null);
+  const syncInFlightRef = useRef(false);
+  const syncBlockedRef = useRef(false);
 
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     () => snapshot.projects[0]?.id ?? null
@@ -92,8 +104,53 @@ export default function App() {
 
   // Sync changes to LocalDemoRepository
   useEffect(() => {
-    zyrquenRepository.saveSnapshot(snapshot);
-  }, [snapshot]);
+    if (dataMode === 'local-demo') {
+      zyrquenRepository.saveSnapshot(snapshot);
+    }
+  }, [snapshot, dataMode]);
+
+  useEffect(() => {
+    if (dataMode !== 'remote' || syncInFlightRef.current || syncBlockedRef.current) return;
+    const previous = lastSyncedSnapshotRef.current;
+    if (!previous) return;
+    const hasDemoData = [
+      ...snapshot.projects,
+      ...snapshot.files,
+      ...snapshot.resources,
+      ...snapshot.activities,
+    ].some((item) => item.isDemoData);
+    if (hasDemoData) {
+      syncBlockedRef.current = true;
+      setSyncStatus('หยุดซิงก์: พบข้อมูล Demo ในโหมด Workspace จริง');
+      return;
+    }
+    const operations = planSnapshotSync(previous, snapshot);
+    if (operations.length === 0) return;
+    syncInFlightRef.current = true;
+    setSyncStatus('กำลังซิงก์ Workspace จริง...');
+    applySnapshotSync(
+      operations,
+      createWorkspaceSyncDeps(() => authSessionStore.getAccessToken()),
+    )
+      .then(() => {
+        lastSyncedSnapshotRef.current = snapshot;
+        setSyncStatus('ซิงก์ Workspace จริงแล้ว · ' + operations.length + ' คำสั่ง');
+      })
+      .catch((error: unknown) => {
+        syncBlockedRef.current = true;
+        const completed =
+          error instanceof WorkspaceSyncError ? error.completedOperations : 0;
+        setSyncStatus(
+          'ซิงก์ไม่สำเร็จ: ' +
+            (error instanceof Error ? error.message : 'WORKSPACE_SYNC_FAILED') +
+            ' · สำเร็จ ' + completed + '/' + operations.length + ' คำสั่ง',
+        );
+      })
+      .finally(() => {
+        syncInFlightRef.current = false;
+        setSyncTick((value) => value + 1);
+      });
+  }, [snapshot, dataMode, syncTick]);
 
   // Apply reduce-motion preference cleanly on root html element
   useEffect(() => {
@@ -140,6 +197,23 @@ export default function App() {
         );
       });
   }, [notify]);
+
+  const handleRemoteWorkspaceLoaded = useCallback(
+    (remoteSnapshot: ZyrquenSnapshot) => {
+      lastSyncedSnapshotRef.current = remoteSnapshot;
+      syncBlockedRef.current = false;
+      setDataMode('remote');
+      setSnapshot(remoteSnapshot);
+      setActiveProjectId(remoteSnapshot.projects[0]?.id ?? null);
+      setActiveFileId(
+        remoteSnapshot.files.find((f) => f.projectId === remoteSnapshot.projects[0]?.id)?.id ??
+          null,
+      );
+      setSyncStatus('ใช้ Workspace จริงแล้ว');
+      notify('สลับไป Workspace จริงแล้ว');
+    },
+    [notify],
+  );
 
   const recordActivity = useCallback(
     (title: string, detail: string, category: ActivityCategory, projectId?: string) => {
@@ -734,6 +808,7 @@ export default function App() {
               preferences={snapshot.preferences}
               onUpdatePreferences={handleUpdatePreferences}
               onRequestResetDemo={handleRequestResetDemo}
+              onRemoteWorkspaceLoaded={handleRemoteWorkspaceLoaded}
             />
           )}
         </div>
@@ -759,6 +834,11 @@ export default function App() {
         onCancel={() => setConfirmState(null)}
       />
 
+      {dataMode === 'remote' && syncStatus && (
+        <div className="fixed bottom-3 left-3 z-50 max-w-[80vw] rounded-md border border-[rgba(148,163,184,0.25)] bg-[#0b1220] px-3 py-2 text-xs text-[#cbd5e1]">
+          {syncStatus}
+        </div>
+      )}
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>
   );

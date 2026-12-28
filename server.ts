@@ -63,14 +63,25 @@ terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) =>
   try { const session = await createSession(identity.subject,project); return res.status(201).json({ok:true,...session,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ยังบันทึก Session ลง PostgreSQL ไม่ได้',503); }
 });
-terminal.post('/preflight', (req: Request, res: Response) => {
+terminal.post('/preflight', async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
-  return res.status(200).json({
+  const persistence = await persistenceHealth();
+    const blockers = [
+      ...(authConfigurationStatus().configured ? [] : ['AUTH_NOT_CONFIGURED']),
+      ...(!persistence.configured
+        ? ['PERSISTENCE_NOT_CONFIGURED']
+        : !persistence.connected
+          ? ['PERSISTENCE_NOT_CONNECTED']
+          : []),
+      'ISOLATED_WORKER_NOT_CONFIGURED',
+      'RESOURCE_LIMITS_NOT_ENFORCED',
+    ];
+    return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
     approved: false, executionAllowed: false,
-    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED'],
-    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
+    blockers,
+    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });
 terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
@@ -96,7 +107,7 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
 terminal.post('/executions', (_req: Request, res: Response) =>
-  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
+  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Isolated Worker และ Resource Limits ที่บังคับใช้จริง'));
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 

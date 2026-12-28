@@ -6,6 +6,17 @@ import type {
   WorkspaceFile,
   ZyrquenSnapshot,
 } from '../types/zyrquen';
+import {
+  createWorkspaceActivity,
+  createWorkspaceProject,
+  deleteWorkspaceFile,
+  deleteWorkspaceProject,
+  deleteWorkspaceResource,
+  saveWorkspaceFile,
+  saveWorkspacePreferences,
+  saveWorkspaceResource,
+  updateWorkspaceProject,
+} from './workspaceApi';
 
 export type WorkspaceSyncOperation =
   | { type: 'createProject'; project: Project }
@@ -170,4 +181,60 @@ export async function applySnapshotSync(
     }
   }
   return { completedOperations: completed };
+}
+
+export interface WorkspaceSyncApi {
+  createProject: typeof createWorkspaceProject;
+  updateProject: typeof updateWorkspaceProject;
+  deleteProject: typeof deleteWorkspaceProject;
+  saveFile: typeof saveWorkspaceFile;
+  deleteFile: typeof deleteWorkspaceFile;
+  saveResource: typeof saveWorkspaceResource;
+  deleteResource: typeof deleteWorkspaceResource;
+  savePreferences: typeof saveWorkspacePreferences;
+  createActivity: typeof createWorkspaceActivity;
+}
+
+const defaultWorkspaceSyncApi: WorkspaceSyncApi = {
+  createProject: createWorkspaceProject,
+  updateProject: updateWorkspaceProject,
+  deleteProject: deleteWorkspaceProject,
+  saveFile: saveWorkspaceFile,
+  deleteFile: deleteWorkspaceFile,
+  saveResource: saveWorkspaceResource,
+  deleteResource: deleteWorkspaceResource,
+  savePreferences: saveWorkspacePreferences,
+  createActivity: createWorkspaceActivity,
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value as Record<string, unknown>;
+}
+
+export function createWorkspaceSyncDeps(
+  getAccessToken: () => string | null,
+  api: WorkspaceSyncApi = defaultWorkspaceSyncApi,
+): WorkspaceSyncDeps {
+  const token = (): string => {
+    const value = getAccessToken()?.trim();
+    if (!value) {
+      throw new Error('AUTH_SESSION_REQUIRED');
+    }
+    return value;
+  };
+
+  return {
+    createProject: async (project) => api.createProject(token(), asRecord(project)),
+    updateProject: async (projectId, project) =>
+      api.updateProject(token(), projectId, asRecord(project)),
+    deleteProject: async (projectId) => api.deleteProject(token(), projectId),
+    saveFile: async (file) => api.saveFile(token(), file.id, asRecord(file)),
+    deleteFile: async (fileId) => api.deleteFile(token(), fileId),
+    saveResource: async (resource) =>
+      api.saveResource(token(), resource.id, asRecord(resource)),
+    deleteResource: async (resourceId) => api.deleteResource(token(), resourceId),
+    savePreferences: async (preferences) =>
+      api.savePreferences(token(), asRecord(preferences)),
+    createActivity: async (activity) => api.createActivity(token(), asRecord(activity)),
+  };
 }

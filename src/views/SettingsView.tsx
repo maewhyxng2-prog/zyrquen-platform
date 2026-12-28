@@ -10,13 +10,14 @@ import { loadRemoteWorkspace } from '../services/remoteWorkspace';
 import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
-import type { RouteKey, UserPreferences } from '../types/zyrquen';
+import type { RouteKey, UserPreferences, ZyrquenSnapshot } from '../types/zyrquen';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
 
 interface SettingsViewProps {
   preferences: UserPreferences;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
   onRequestResetDemo: () => void;
+  onRemoteWorkspaceLoaded?: (snapshot: ZyrquenSnapshot) => void;
 }
 
 type WorkspaceReadiness = {
@@ -32,6 +33,7 @@ export function SettingsView({
   preferences,
   onUpdatePreferences,
   onRequestResetDemo,
+  onRemoteWorkspaceLoaded,
 }: SettingsViewProps) {
   const [displayName, setDisplayName] = useState(preferences.displayName);
   const [roleLabel, setRoleLabel] = useState(preferences.roleLabel);
@@ -82,6 +84,7 @@ export function SettingsView({
         preferences,
       );
       const snap = result.snapshot;
+      onRemoteWorkspaceLoaded?.(result.snapshot);
       setRemoteSummary(
         'โหลด Workspace จริงสำเร็จ: โปรเจกต์ ' + snap.projects.length +
           ' · ไฟล์ ' + snap.files.length +
