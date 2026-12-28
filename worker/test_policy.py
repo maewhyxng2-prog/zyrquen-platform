@@ -1,10 +1,14 @@
+import base64
+import hashlib
+import hmac
+import json
 import os
-import tempfile
+import time
 import unittest
-from pathlib import Path
+import uuid
 from unittest.mock import patch
 
-from app import PROFILES, PROJECT_RE, worker_health
+from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, verify_grant, worker_health
 
 class WorkerPolicyTests(unittest.TestCase):
     def test_only_registered_profiles_are_available(self):
@@ -24,6 +28,34 @@ class WorkerPolicyTests(unittest.TestCase):
         self.assertEqual(result["state"], "BLOCKED")
         self.assertFalse(result["resourceLimits"]["disk"])
         self.assertIn("HOST_DISK_QUOTA_NOT_VERIFIED", result["blockers"])
+
+    def test_signed_grant_is_bound_to_approved_execution_scope(self):
+        secret = "g" * 48
+        execution_id = str(uuid.uuid4())
+        approval_id = str(uuid.uuid4())
+        payload = {
+            "issuer": "zyrquen-control-plane",
+            "audience": "zyrquen-isolated-worker",
+            "decision": "APPROVED",
+            "approvalId": approval_id,
+            "approvedBy": "admin-subject",
+            "executionId": execution_id,
+            "workspaceProjectId": "workspace-01",
+            "profile": "node-test",
+            "jti": str(uuid.uuid4()),
+            "issuedAt": int(time.time()),
+            "expiresAt": int(time.time()) + 120,
+        }
+        encoded = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode()).decode().rstrip("=")
+        signature = hmac.new(secret.encode(), encoded.encode(), hashlib.sha256).digest()
+        token = encoded + "." + base64.urlsafe_b64encode(signature).decode().rstrip("=")
+        request = ExecuteRequest(executionId=execution_id, workspaceProjectId="workspace-01", profile="node-test", grant=token)
+        with patch.dict("worker.app.os.environ", {"WORKER_GRANT_SECRET": secret}, clear=False):
+            with patch("worker.app.GRANT_SECRET", secret):
+                self.assertEqual(verify_grant(token, request)["decision"], "APPROVED")
+                wrong_scope = ExecuteRequest(executionId=execution_id, workspaceProjectId="workspace-02", profile="node-test", grant=token)
+                with self.assertRaises(Exception):
+                    verify_grant(token, wrong_scope)
 
 if __name__ == "__main__":
     unittest.main()
