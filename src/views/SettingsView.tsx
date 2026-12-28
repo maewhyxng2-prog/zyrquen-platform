@@ -1,6 +1,13 @@
-import { fetchWorkspaceStatus, WorkspaceApiError } from '../services/workspaceApi';
+import {
+  fetchWorkspaceSnapshot,
+  fetchWorkspaceStatus,
+  saveWorkspacePreferences,
+  WorkspaceApiError,
+} from '../services/workspaceApi';
 import { fetchAuthConfig, AuthApiError, type AuthConfig } from '../services/authApi';
 import { authSessionStore, startBrowserLogin } from '../services/authController';
+import { loadRemoteWorkspace } from '../services/remoteWorkspace';
+import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences } from '../types/zyrquen';
@@ -37,6 +44,9 @@ export function SettingsView({
   const [authSession, setAuthSession] = useState(() => authSessionStore.getState());
   const [loginPending, setLoginPending] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [remoteLoadPending, setRemoteLoadPending] = useState(false);
+  const [remoteLoadError, setRemoteLoadError] = useState<string | null>(null);
+  const [remoteSummary, setRemoteSummary] = useState<string | null>(null);
   const handleLogin = async () => {
     if (!authConfig?.configured || loginPending) return;
     setLoginPending(true);
@@ -52,6 +62,38 @@ export function SettingsView({
   const handleLogout = () => {
     authSessionStore.clear();
     setAuthSession(authSessionStore.getState());
+    setRemoteSummary(null);
+    setRemoteLoadError(null);
+  };
+  const handleLoadRemoteWorkspace = async () => {
+    if (remoteLoadPending) return;
+    setRemoteLoadPending(true);
+    setRemoteLoadError(null);
+    setRemoteSummary(null);
+    try {
+      const result = await loadRemoteWorkspace(
+        {
+          getAccessToken: () => authSessionStore.getAccessToken(),
+          fetchSnapshot: (token) => fetchWorkspaceSnapshot(token),
+          savePreferences: (token, prefs) =>
+            saveWorkspacePreferences(token, prefs as unknown as Record<string, unknown>),
+          adapt: toZyrquenSnapshot,
+        },
+        preferences,
+      );
+      const snap = result.snapshot;
+      setRemoteSummary(
+        'โหลด Workspace จริงสำเร็จ: โปรเจกต์ ' + snap.projects.length +
+          ' · ไฟล์ ' + snap.files.length +
+          ' · ทรัพยากร ' + snap.resources.length +
+          ' · กิจกรรม ' + snap.activities.length +
+          (result.initializedPreferences ? ' · ตั้งค่าเริ่มต้นครั้งแรกแล้ว' : ''),
+      );
+    } catch (error) {
+      setRemoteLoadError(error instanceof Error ? error.message : 'REMOTE_WORKSPACE_LOAD_FAILED');
+    } finally {
+      setRemoteLoadPending(false);
+    }
   };
 
   useEffect(() => {
@@ -335,6 +377,22 @@ export function SettingsView({
               >
                 ออกจากระบบ
               </button>
+              <button
+                type="button"
+                disabled={remoteLoadPending}
+                onClick={handleLoadRemoteWorkspace}
+                className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {remoteLoadPending ? 'กำลังโหลด Workspace...' : 'โหลด Workspace จริง'}
+              </button>
+              {remoteSummary && (
+                <p className="text-xs text-emerald-300 break-all">{remoteSummary}</p>
+              )}
+              {remoteLoadError && (
+                <p className="text-xs text-rose-300 break-all">
+                  โหลด Workspace ไม่สำเร็จ: {remoteLoadError}
+                </p>
+              )}
             </div>
           ) : (
             <button
