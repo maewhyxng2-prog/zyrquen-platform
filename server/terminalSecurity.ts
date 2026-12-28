@@ -28,7 +28,7 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
   return { valid: true, value: normalized };
 }
 
-export function terminalStatus(authConfigured = false) {
+export function terminalStatus(authConfigured = false, persistenceConfigured = false) {
   return {
     ok: true as const,
     controlPlane: 'READY' as const,
@@ -39,14 +39,14 @@ export function terminalStatus(authConfigured = false) {
     approved: false as const,
     resourceLimitsEnforced: false as const,
     capabilities: {
-      sessions: false,
+      sessions: authConfigured && persistenceConfigured,
       preflight: true,
-      approvals: false,
+      approvals: authConfigured && persistenceConfigured,
       execution: false,
       cancellation: false,
       stdoutStreaming: false,
       processIsolation: false,
     },
-    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), 'SESSION_STORE_NOT_CONFIGURED', 'APPROVAL_STORE_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
+    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), ...(persistenceConfigured ? [] : ['PERSISTENCE_NOT_CONFIGURED']), 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
   };
 }

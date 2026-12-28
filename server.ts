@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
+import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -53,9 +54,14 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus(authConfigurationStatus().configured)));
-terminal.post('/sessions', requireAuth(), (_req: Request, res: Response) =>
-  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ยืนยันตัวตนแล้ว แต่ยังไม่มี Session Store ฝั่ง Backend', 503));
+terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus(authConfigurationStatus().configured, databaseConfigured())));
+terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
+  const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
+  if (project && (project.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(project))) return sendBlocked(res,'INVALID_REQUEST','workspaceProjectId ไม่ถูกต้อง',400);
+  try { const session = await createSession(identity.subject,project); return res.status(201).json({ok:true,...session,approved:false,executionAllowed:false}); }
+  catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ยังบันทึก Session ลง PostgreSQL ไม่ได้',503); }
+});
 terminal.post('/preflight', (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
@@ -66,8 +72,27 @@ terminal.post('/preflight', (req: Request, res: Response) => {
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
   });
 });
-terminal.post('/approvals', requireAdmin(), (_req: Request, res: Response) =>
-  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ตรวจสอบ Admin Identity แล้ว แต่ยังไม่มี Approval Store และ Audit Log ถาวร', 503));
+terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
+  const b=req.body||{}, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
+  const reason=typeof b.reason==='string'?b.reason.trim():'';
+  if (![b.sessionId,b.executionId].every((v:any)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v)) ||
+      typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(b.workspaceProjectId) ||
+      typeof b.commandSha256!=='string'||!/^[a-f0-9]{64}$/i.test(b.commandSha256) ||
+      !['APPROVED','REJECTED'].includes(b.decision)||reason.length>1000)
+    return sendBlocked(res,'INVALID_REQUEST','ข้อมูล Approval ไม่ถูกต้อง',400);
+  try {
+    const result=await decideApproval({sessionId:b.sessionId,executionId:b.executionId,workspaceProjectId:b.workspaceProjectId,commandSha256:b.commandSha256,decision:b.decision,reason,adminSubject:identity.subject});
+    if ('error' in result) return sendBlocked(res,result.error,'Session ไม่พร้อมหรือ Execution ID นี้เคยถูกตัดสินแล้ว',409);
+    return res.status(201).json({ok:true,...result,message:'บันทึกคำตัดสิน Admin แล้ว แต่ยังไม่อนุญาต Execute'});
+  } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Approval/Audit ไม่สำเร็จ',503); }
+});
+terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
+  const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
+  const adminRole=process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim()||'admin';
+  if(!/^[0-9a-f-]{36}$/i.test(req.params.sessionId)) return sendBlocked(res,'INVALID_REQUEST','Session ID ไม่ถูกต้อง',400);
+  try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
+  catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
+});
 terminal.post('/executions', (_req: Request, res: Response) =>
   sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
@@ -84,8 +109,7 @@ auth.get('/me', requireAuth(), (req: Request, res: Response) => {
 });
 auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
 app.use('/api/auth', auth);
-app.get('/api/health', (_req: Request, res: Response) =>
-  res.json({ ok: true, service: 'zyrquen-control-plane', terminal: 'BLOCKED', executionAllowed: false }));
+app.get('/api/health', async (_req: Request, res: Response) => { const persistence=await persistenceHealth(); res.json({ok:true,service:'zyrquen-control-plane',terminal:'BLOCKED',persistence,executionAllowed:false,approved:false}); });
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');
