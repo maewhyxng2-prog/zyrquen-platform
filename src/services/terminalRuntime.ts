@@ -65,9 +65,9 @@ export interface ITerminalRuntime {
 
 class DisconnectedRuntimeAdapter implements ITerminalRuntime {
   readonly capabilities: TerminalRuntimeCapabilities = {
-    supportsStreaming: true,
-    supportsCancellation: true,
-    processIsolation: true,
+    supportsStreaming: false,
+    supportsCancellation: false,
+    processIsolation: false,
     backendAuthRequired: true,
   };
 
@@ -134,3 +134,56 @@ export const TERMINAL_RUNTIMES: Record<RuntimeTarget, ITerminalRuntime> = {
     'ต้องตั้งค่า Cloud Execution Backend Endpoint (HTTPS/WSS) และ Process Sandbox Isolation ก่อนเปิดการ Execute'
   ),
 };
+
+export interface BackendTerminalStatus {
+  ok: boolean;
+  controlPlane: string;
+  authentication: string;
+  worker: string;
+  execution: string;
+  executionAllowed: boolean;
+  approved: boolean;
+  resourceLimitsEnforced: boolean;
+  capabilities: Record<string, boolean>;
+  blockers: string[];
+  persistence: { configured: boolean; connected: boolean };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export async function fetchBackendTerminalStatus(
+  signal?: AbortSignal
+): Promise<BackendTerminalStatus> {
+  const response = await fetch('/api/terminal/status', {
+    headers: { Accept: 'application/json' },
+    cache: 'no-store',
+    signal,
+  });
+  if (!response.ok) {
+    throw new Error(`BACKEND_STATUS_HTTP_${response.status}`);
+  }
+  const data: unknown = await response.json();
+  if (!isRecord(data)) throw new Error('BACKEND_STATUS_INVALID');
+  for (const key of ['controlPlane', 'authentication', 'worker', 'execution'] as const) {
+    if (typeof data[key] !== 'string') throw new Error('BACKEND_STATUS_INVALID');
+  }
+  for (const key of ['ok', 'executionAllowed', 'approved', 'resourceLimitsEnforced'] as const) {
+    if (typeof data[key] !== 'boolean') throw new Error('BACKEND_STATUS_INVALID');
+  }
+  if (!Array.isArray(data.blockers) || !data.blockers.every((b) => typeof b === 'string')) {
+    throw new Error('BACKEND_STATUS_INVALID');
+  }
+  if (!isRecord(data.capabilities) || !Object.values(data.capabilities).every((v) => typeof v === 'boolean')) {
+    throw new Error('BACKEND_STATUS_INVALID');
+  }
+  if (
+    !isRecord(data.persistence) ||
+    typeof data.persistence.configured !== 'boolean' ||
+    typeof data.persistence.connected !== 'boolean'
+  ) {
+    throw new Error('BACKEND_STATUS_INVALID');
+  }
+  return data as unknown as BackendTerminalStatus;
+}

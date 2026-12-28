@@ -29,7 +29,11 @@ import {
   ConsoleEntryCard,
   getExecutionStateTone,
 } from '../components/terminal/ConsoleEntryCard';
-import { TERMINAL_RUNTIMES } from '../services/terminalRuntime';
+import {
+  TERMINAL_RUNTIMES,
+  fetchBackendTerminalStatus,
+  type BackendTerminalStatus,
+} from '../services/terminalRuntime';
 import type {
   CommandHistoryItem,
   FileFolder,
@@ -143,7 +147,27 @@ export function TerminalView({
   const activeRuntime = TERMINAL_RUNTIMES[runtimeTarget];
   const runtimeState = activeRuntime.getConnectionState();
   const runtimeHostInfo = activeRuntime.getHostInfo();
-  const isExecuteEnabled = runtimeState === 'CONNECTED';
+  const [backendStatus, setBackendStatus] = useState<BackendTerminalStatus | null>(null);
+  const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
+  const isExecuteEnabled =
+    runtimeState === 'CONNECTED' && backendStatus?.executionAllowed === true;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchBackendTerminalStatus(controller.signal)
+      .then((status) => {
+        setBackendStatus(status);
+        setBackendStatusError(null);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setBackendStatusError(
+            error instanceof Error ? error.message : 'BACKEND_STATUS_UNAVAILABLE'
+          );
+        }
+      });
+    return () => controller.abort();
+  }, []);
 
   const uiState: TerminalUIState = pendingApproval
     ? 'AWAITING_DECISION'
@@ -773,6 +797,34 @@ export function TerminalView({
         <p className="text-[#6f7f94] leading-relaxed">
           {activeRuntime.requiredBridgeNote}
         </p>
+        {backendStatusError ? (
+          <p className="text-[#d97373] leading-relaxed">
+            ดึงสถานะ Backend ไม่สำเร็จ: {backendStatusError}
+          </p>
+        ) : backendStatus ? (
+          <div className="space-y-1">
+            <p className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>
+              Control plane: {backendStatus.controlPlane} · Auth:{' '}
+              {backendStatus.authentication} · Worker: {backendStatus.worker} · Execution:{' '}
+              {backendStatus.execution}
+            </p>
+            {backendStatus.blockers.length > 0 && (
+              <ul className="space-y-0.5">
+                {backendStatus.blockers.map((blocker) => (
+                  <li
+                    key={blocker}
+                    className="text-[#d97373] break-words"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    {blocker}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p className="text-[#6f7f94]">กำลังดึงสถานะจาก Backend…</p>
+        )}
         <div className="pt-1 border-t border-[rgba(148,163,184,0.10)] text-[#6f7f94] tabular-nums space-y-0.5">
           <p>
             Session: <span className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>{sessionId}</span>
@@ -818,6 +870,19 @@ export function TerminalView({
               >
                 {runtimeState}
               </p>
+              {backendStatus && (
+                <p
+                  className="text-[11px] text-[#6f7f94] mt-0.5 break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  Backend: {backendStatus.controlPlane} · Worker: {backendStatus.worker}
+                </p>
+              )}
+              {backendStatusError && (
+                <p className="text-[11px] text-[#d97373] mt-0.5 break-words">
+                  Backend status: {backendStatusError}
+                </p>
+              )}
             </div>
 
             <div className="px-3 py-2 rounded-lg bg-[#080d16] border border-[rgba(148,163,184,0.12)]">
@@ -1005,6 +1070,19 @@ export function TerminalView({
                 Working Directory ร่วมกับ File Explorer และกด <strong>ตรวจสิทธิ์คำสั่ง</strong> เพื่อทดสอบระบบประเมินความเสี่ยง,
                 Secret Redaction และ Approval Gate ได้จริง
               </p>
+              {backendStatus && backendStatus.blockers.length > 0 && (
+                <p
+                  className="text-xs text-[#d97373] break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  Blockers: {backendStatus.blockers.join(' · ')}
+                </p>
+              )}
+              {backendStatusError && (
+                <p className="text-xs text-[#d97373] break-words">
+                  Backend status error: {backendStatusError}
+                </p>
+              )}
             </div>
 
             {entries.length === 0 ? (
