@@ -64,6 +64,18 @@ async function initializeSchema() {
         );
         CREATE INDEX IF NOT EXISTS workflow_steps_run ON workflow_steps(run_id, created_at);
         ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS step_order INT NOT NULL DEFAULT 0;
+        CREATE TABLE IF NOT EXISTS workflow_events (
+          id UUID PRIMARY KEY,
+          run_id UUID NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+          owner_subject TEXT NOT NULL,
+          event_type TEXT NOT NULL,
+          step_key TEXT,
+          actor_subject TEXT,
+          detail JSONB NOT NULL DEFAULT '{}'::jsonb,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS workflow_events_run_created
+          ON workflow_events(run_id, created_at);
       `);
     })().catch((error) => { schemaReady = null; throw error; });
   }
@@ -85,6 +97,16 @@ function blocked(res: Response, code: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, approved: false, executionAllowed: false });
 }
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+async function recordEvent(
+  subject: string, runId: string, eventType: string,
+  stepKey: string | null, actor: string | null, detail: Record<string, unknown> = {},
+) {
+  await database().query(
+    'INSERT INTO workflow_events(id,run_id,owner_subject,event_type,step_key,actor_subject,detail) ' +
+    'VALUES($1,$2,$3,$4,$5,$6,$7)',
+    [randomUUID(), runId, subject, eventType, stepKey, actor, detail]);
+}
 
 async function loadRun(subject: string, runId: string) {
   const run = await database().query(
@@ -329,6 +351,7 @@ async function executeRun(subject: string, runId: string) {
       await database().query(
         "UPDATE workflow_steps SET state='waiting_approval', updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending'",
         [runId, step.key]);
+      await recordEvent(subject, runId, 'approval_waiting', step.key, null, { title: step.title });
       return syncRunState(subject, runId);
     }
     const claimed = await database().query(
@@ -340,11 +363,17 @@ async function executeRun(subject: string, runId: string) {
       await database().query(
         "UPDATE workflow_steps SET state='succeeded', output=$3, updated_at=now() WHERE run_id=$1 AND step_key=$2",
         [runId, step.key, output]);
+      await recordEvent(subject, runId, 'step_succeeded', step.key, null, {
+        toolName: step.toolName,
+        afterSha256: typeof output.afterSha256 === 'string' ? output.afterSha256 : null,
+      });
     } catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
       await database().query(
         "UPDATE workflow_steps SET state='failed', error=$3, updated_at=now() WHERE run_id=$1 AND step_key=$2",
         [runId, step.key, code]);
+      await recordEvent(subject, runId, 'step_failed', step.key, null,
+        { toolName: step.toolName, error: code });
       return syncRunState(subject, runId);
     }
   }
@@ -375,6 +404,7 @@ async function createWorkflowRun(
     await client.query('ROLLBACK');
     throw error;
   } finally { client.release(); }
+  await recordEvent(subject, runId, 'run_created', null, subject, { template, projectId });
   return autoRun ? executeRun(subject, runId) : loadRun(subject, runId);
 }
 
@@ -446,6 +476,39 @@ router.get('/runs/:runId', async (req, res) => {
   } catch { return blocked(res, 'WORKFLOW_LOAD_FAILED'); }
 });
 
+router.get('/approvals', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const { rows } = await database().query(
+      'SELECT r.id AS run_id, r.project_id, r.goal, r.template, ' +
+      's.step_key, s.title, s.input, s.created_at ' +
+      'FROM workflow_steps s JOIN workflow_runs r ON r.id = s.run_id ' +
+      "WHERE s.owner_subject=$1 AND s.state='waiting_approval' " +
+      'ORDER BY s.created_at ASC LIMIT 50',
+      [subject]);
+    return res.json({ ok: true, source: 'postgresql', approvals: rows.map((row) => ({
+      runId: row.run_id, projectId: row.project_id, goal: row.goal, template: row.template,
+      stepKey: row.step_key, title: row.title, input: row.input, createdAt: row.created_at,
+    })), approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_APPROVALS_FAILED'); }
+});
+
+router.get('/runs/:runId/events', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const run = await loadRun(subject, req.params.runId);
+    if (!run) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    const { rows } = await database().query(
+      'SELECT event_type, step_key, actor_subject, detail, created_at ' +
+      'FROM workflow_events WHERE owner_subject=$1 AND run_id=$2 ORDER BY created_at ASC LIMIT 200',
+      [subject, req.params.runId]);
+    return res.json({ ok: true, source: 'postgresql', events: rows.map((row) => ({
+      type: row.event_type, stepKey: row.step_key, actor: row.actor_subject,
+      detail: row.detail, createdAt: row.created_at,
+    })), approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_EVENTS_FAILED'); }
+});
+
 router.post('/runs/:runId/resume', async (req, res) => {
   try {
     const subject = owner(req);
@@ -455,6 +518,7 @@ router.post('/runs/:runId/resume', async (req, res) => {
     await database().query(
       "UPDATE workflow_steps SET state='pending', updated_at=now() WHERE run_id=$1 AND state='running'",
       [req.params.runId]);
+    await recordEvent(subject, req.params.runId, 'run_resume_requested', null, subject);
     const run = await executeRun(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch { return blocked(res, 'WORKFLOW_RESUME_FAILED'); }
@@ -467,6 +531,7 @@ router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
       "UPDATE workflow_steps SET state='pending', error=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
       [req.params.runId, req.params.stepKey, subject]);
     if (!reset.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_RETRYABLE', 409);
+    await recordEvent(subject, req.params.runId, 'step_retry_requested', req.params.stepKey, subject);
     const run = await executeRun(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch { return blocked(res, 'WORKFLOW_RETRY_FAILED'); }
@@ -488,6 +553,8 @@ router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, 
        decision === 'approved' ? 'succeeded' : 'failed', subject,
        { decision, by: subject }, decision === 'approved' ? null : 'APPROVAL_REJECTED']);
     if (!updated.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_WAITING_APPROVAL', 409);
+    await recordEvent(subject, req.params.runId, 'approval_decided', req.params.stepKey, subject,
+      { decision });
     const run = decision === 'approved'
       ? await executeRun(subject, req.params.runId)
       : await syncRunState(subject, req.params.runId);
