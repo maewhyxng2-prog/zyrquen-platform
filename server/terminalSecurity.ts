@@ -33,9 +33,16 @@ export interface PersistenceStatus {
   connected: boolean;
 }
 
+export interface IsolationStatus {
+  isolationReady: boolean;
+  backend: string;
+  blockers: string[];
+}
+
 export function terminalStatus(
   authConfigured = false,
-  persistence: PersistenceStatus = { configured: false, connected: false }
+  persistence: PersistenceStatus = { configured: false, connected: false },
+  isolation?: IsolationStatus
 ) {
   return {
     ok: true as const,
@@ -46,6 +53,7 @@ export function terminalStatus(
     executionAllowed: false as const,
     approved: false as const,
     resourceLimitsEnforced: false as const,
+    isolation: isolation ?? { isolationReady: false, backend: 'unknown', blockers: ['ISOLATION_NOT_PROVEN'] },
     capabilities: {
       sessions: authConfigured && persistence.connected,
       preflight: true,
@@ -53,7 +61,7 @@ export function terminalStatus(
       execution: false,
       cancellation: false,
       stdoutStreaming: false,
-      processIsolation: false,
+      processIsolation: isolation?.isolationReady ?? false,
     },
     blockers: [
       ...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']),
@@ -62,7 +70,7 @@ export function terminalStatus(
         : !persistence.connected
           ? ['PERSISTENCE_NOT_CONNECTED']
           : []),
-      'ISOLATED_WORKER_NOT_CONFIGURED',
+      ...(isolation ? isolation.blockers : ['ISOLATED_WORKER_NOT_CONFIGURED']),
       'RESOURCE_LIMITS_NOT_ENFORCED',
     ],
   };

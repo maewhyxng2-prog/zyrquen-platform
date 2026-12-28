@@ -8,6 +8,7 @@ import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfi
 import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
+import { probeIsolation } from './server/workerIsolation.ts';
 import workspaceRouter from './server/workspace.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,9 +55,18 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
   return next();
 }
 
+let isolationCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeIsolation>> } | null = null;
+async function getIsolationStatus() {
+  const now = Date.now();
+  if (isolationCache && isolationCache.expiresAt > now) return isolationCache.value;
+  const value = await probeIsolation();
+  isolationCache = { value, expiresAt: now + 30_000 };
+  return value;
+}
+
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const persistence = await persistenceHealth(); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence), persistence }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation] = await Promise.all([persistenceHealth(), getIsolationStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation), persistence, isolation }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -79,6 +89,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
       return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
     }
   const persistence = await persistenceHealth();
+    const isolation = await getIsolationStatus();
     const blockers = [
       ...(authConfigurationStatus().configured ? [] : ['AUTH_NOT_CONFIGURED']),
       ...(!persistence.configured
@@ -87,7 +98,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
           ? ['PERSISTENCE_NOT_CONNECTED']
           : []),
       ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
-      'ISOLATED_WORKER_NOT_CONFIGURED',
+      ...isolation.blockers,
       'RESOURCE_LIMITS_NOT_ENFORCED',
     ];
     return res.status(200).json({
@@ -103,6 +114,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
         }
       : { validated: false, reason: 'WORKSPACE_ROOT_NOT_CONFIGURED' },
     blockers,
+    isolation,
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });

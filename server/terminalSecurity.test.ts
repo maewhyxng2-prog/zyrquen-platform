@@ -51,3 +51,26 @@ test('auth and connected persistence clear only their own blockers', () => {
   assert.equal(status.approved, false);
   assert.equal(status.executionAllowed, false);
 });
+
+test('status surfaces isolation probe blockers without granting execution', () => {
+  const status = terminalStatus(
+    true,
+    { configured: true, connected: true },
+    { isolationReady: false, backend: 'none', blockers: ['ISOLATION_BACKEND_INSUFFICIENT', 'NETWORK_ISOLATION_NOT_PROVEN'] },
+  );
+  assert.equal(status.capabilities.processIsolation, false);
+  assert.equal(status.executionAllowed, false);
+  assert.ok(status.blockers.includes('ISOLATION_BACKEND_INSUFFICIENT'));
+  assert.ok(!status.blockers.includes('ISOLATED_WORKER_NOT_CONFIGURED'));
+});
+
+test('proven isolation alone does not enable execution', () => {
+  const status = terminalStatus(
+    true,
+    { configured: true, connected: true },
+    { isolationReady: true, backend: 'bubblewrap', blockers: [] },
+  );
+  assert.equal(status.capabilities.processIsolation, true);
+  assert.equal(status.executionAllowed, false);
+  assert.ok(status.blockers.includes('RESOURCE_LIMITS_NOT_ENFORCED'));
+});
