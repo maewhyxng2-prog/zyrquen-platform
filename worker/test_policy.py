@@ -23,7 +23,7 @@ class WorkerPolicyTests(unittest.TestCase):
 
     def test_worker_is_blocked_without_operator_disk_quota_verification(self):
         with patch.dict(os.environ, {"WORKER_SHARED_TOKEN": "s" * 48, "WORKER_EXECUTOR_IMAGE": "executor@sha256:" + "a" * 64}, clear=False):
-            with patch("app.docker.from_env", side_effect=Exception("no daemon")):
+            with patch("worker.app.docker.from_env", side_effect=Exception("no daemon")):
                 result = worker_health()
         self.assertEqual(result["state"], "BLOCKED")
         self.assertFalse(result["resourceLimits"]["disk"])
