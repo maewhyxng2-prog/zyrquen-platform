@@ -84,3 +84,10 @@ test('skipped steps derive a cancelled run', () => {
     { key: 'b', state: 'skipped', dependsOn: ['a'] },
   ]), 'cancelled');
 });
+
+test('rollback planner gates restore behind approval', () => {
+  const steps = planWorkflow('rollback_workspace_file', { fileId: 'f1' });
+  assert.deepEqual(steps.map((s) => s.key), ['read_file', 'approval', 'rollback_file']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.rollback_file'].readOnly, false);
+});

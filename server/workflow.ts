@@ -80,6 +80,19 @@ async function initializeSchema() {
         CREATE UNIQUE INDEX IF NOT EXISTS workflow_runs_owner_idempotency
           ON workflow_runs(owner_subject, idempotency_key)
           WHERE idempotency_key IS NOT NULL;
+        CREATE TABLE IF NOT EXISTS workspace_file_versions (
+          id UUID PRIMARY KEY,
+          owner_subject TEXT NOT NULL,
+          project_id TEXT NOT NULL,
+          file_id TEXT NOT NULL,
+          data JSONB NOT NULL,
+          content_sha256 TEXT NOT NULL,
+          source_tool TEXT NOT NULL,
+          run_id UUID,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS workspace_file_versions_file_created
+          ON workspace_file_versions(owner_subject, file_id, created_at DESC);
       `);
     })().catch((error) => { schemaReady = null; throw error; });
   }
@@ -110,6 +123,18 @@ async function recordEvent(
     'INSERT INTO workflow_events(id,run_id,owner_subject,event_type,step_key,actor_subject,detail) ' +
     'VALUES($1,$2,$3,$4,$5,$6,$7)',
     [randomUUID(), runId, subject, eventType, stepKey, actor, detail]);
+}
+
+async function captureFileVersion(
+  subject: string, projectId: string, before: Record<string, unknown>,
+  sourceTool: string, runId: string,
+) {
+  const content = typeof before.content === 'string' ? before.content : '';
+  await database().query(
+    'INSERT INTO workspace_file_versions' +
+    '(id,owner_subject,project_id,file_id,data,content_sha256,source_tool,run_id) ' +
+    'VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+    [randomUUID(), subject, projectId, before.id, before, sha256(content), sourceTool, runId]);
 }
 
 async function loadRun(subject: string, runId: string) {
@@ -145,7 +170,8 @@ async function syncRunState(subject: string, runId: string) {
 }
 
 async function executeTool(
-  subject: string, projectId: string, toolName: string, input: Record<string, unknown>,
+  subject: string, projectId: string, toolName: string,
+  input: Record<string, unknown>, runId: string,
 ): Promise<Record<string, unknown>> {
   if (!TOOL_REGISTRY[toolName]) throw new Error('TOOL_NOT_REGISTERED');
   if (toolName === 'workspace.list_files' || toolName === 'workspace.analyze_files') {
@@ -193,8 +219,8 @@ async function executeTool(
     for (const row of rows) {
       const file = row.data;
       const content = typeof file.content === 'string' ? file.content : '';
-      const lines = [];
-      content.split('\n').forEach((line, index) => {
+      const lines: number[] = [];
+      content.split('\n').forEach((line: string, index: number) => {
         if (line.includes(query) && lines.length < 20) lines.push(index + 1);
       });
       const count = content.split(query).length - 1;
@@ -219,6 +245,7 @@ async function executeTool(
       'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, fileId]);
     const before = existing.rows[0]?.data;
     if (before && before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    if (before) await captureFileVersion(subject, projectId, before, toolName, runId);
     const now = new Date().toISOString();
     const file = {
       id: fileId, projectId, name, folder, format,
@@ -254,6 +281,7 @@ async function executeTool(
     if (matchCount !== 1) throw new Error('PATCH_MATCH_COUNT_' + matchCount);
     const nextContent = content.replace(find, replace);
     if (nextContent.length > 200_000) throw new Error('PATCH_RESULT_TOO_LARGE');
+    await captureFileVersion(subject, projectId, before, toolName, runId);
     const next = { ...before, content: nextContent,
       sizeBytes: Buffer.byteLength(nextContent), updatedAt: new Date().toISOString() };
     await database().query(
@@ -321,7 +349,16 @@ async function executeTool(
     const client = await database().connect();
     try {
       await client.query('BEGIN');
-      for (const { file } of prepared) {
+      for (const { before, file } of prepared) {
+        if (before) {
+          const beforeContent = typeof before.content === 'string' ? before.content : '';
+          await client.query(
+            'INSERT INTO workspace_file_versions' +
+            '(id,owner_subject,project_id,file_id,data,content_sha256,source_tool,run_id) ' +
+            'VALUES($1,$2,$3,$4,$5,$6,$7,$8)',
+            [randomUUID(), subject, projectId, before.id, before,
+             sha256(beforeContent), toolName, runId]);
+        }
         const result = await client.query(
           'INSERT INTO workspace_files(id,owner_subject,project_id,data) ' +
           'SELECT $1,$2,p.id,$4 FROM workspace_projects p WHERE p.owner_subject=$2 AND p.id=$3 ' +
@@ -340,6 +377,37 @@ async function executeTool(
       beforeSha256: before && typeof before.content === 'string' ? sha256(before.content) : null,
       afterSha256: sha256(file.content), sizeBytes: file.sizeBytes,
     })) };
+  }
+  if (toolName === 'workspace.rollback_file') {
+    if (!validId(input.fileId)) throw new Error('INVALID_ROLLBACK_INPUT');
+    if (input.versionId !== undefined && !validId(input.versionId)) {
+      throw new Error('INVALID_ROLLBACK_INPUT');
+    }
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const before = current.rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const version = input.versionId
+      ? await database().query(
+          'SELECT * FROM workspace_file_versions WHERE owner_subject=$1 AND file_id=$2 AND id=$3',
+          [subject, input.fileId, input.versionId])
+      : await database().query(
+          'SELECT * FROM workspace_file_versions WHERE owner_subject=$1 AND file_id=$2 ' +
+          'ORDER BY created_at DESC LIMIT 1',
+          [subject, input.fileId]);
+    const target = version.rows[0];
+    if (!target) throw new Error('NO_FILE_VERSION');
+    await captureFileVersion(subject, projectId, before, toolName, runId);
+    const restored = { ...target.data, projectId,
+      updatedAt: new Date().toISOString(), isDemoData: false };
+    await database().query(
+      'UPDATE workspace_files SET data=$3, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+      [subject, input.fileId, restored]);
+    const beforeContent = typeof before.content === 'string' ? before.content : '';
+    const restoredContent = typeof restored.content === 'string' ? restored.content : '';
+    return { fileId: input.fileId, restoredVersionId: target.id,
+      beforeSha256: sha256(beforeContent), afterSha256: sha256(restoredContent) };
   }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
@@ -363,7 +431,7 @@ async function executeRun(subject: string, runId: string) {
       [runId, step.key]);
     if (!claimed.rowCount) continue;
     try {
-      const output = await executeTool(subject, loaded.projectId, String(step.toolName), step.input ?? {});
+      const output = await executeTool(subject, loaded.projectId, String(step.toolName), step.input ?? {}, runId);
       await database().query(
         "UPDATE workflow_steps SET state='succeeded', output=$3, updated_at=now() WHERE run_id=$1 AND step_key=$2",
         [runId, step.key, output]);
@@ -494,6 +562,22 @@ router.get('/runs/:runId', async (req, res) => {
     if (!run) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch { return blocked(res, 'WORKFLOW_LOAD_FAILED'); }
+});
+
+router.get('/file-versions/:fileId', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const { rows } = await database().query(
+      'SELECT id, project_id, file_id, content_sha256, source_tool, run_id, created_at ' +
+      'FROM workspace_file_versions WHERE owner_subject=$1 AND file_id=$2 ' +
+      'ORDER BY created_at DESC LIMIT 50',
+      [subject, req.params.fileId]);
+    return res.json({ ok: true, source: 'postgresql', versions: rows.map((row) => ({
+      id: row.id, projectId: row.project_id, fileId: row.file_id,
+      contentSha256: row.content_sha256, sourceTool: row.source_tool,
+      runId: row.run_id, createdAt: row.created_at,
+    })), approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'FILE_VERSIONS_FAILED'); }
 });
 
 router.get('/approvals', async (req, res) => {
