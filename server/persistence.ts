@@ -30,7 +30,7 @@ export async function createSession(owner:string,project:string|null) {
 }
 export async function decideApproval(input:{sessionId:string;executionId:string;workspaceProjectId:string;commandSha256:string;decision:'APPROVED'|'REJECTED';reason:string;adminSubject:string}) {
  await initializePersistence(); const client=await db().connect(), id=randomUUID();
- try { await client.query('BEGIN'); const session=await client.query("SELECT id,state FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
+ try { await client.query('BEGIN'); const session=await client.query("SELECT id,state,workspace_project_id FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
  if (!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
  const exists=await client.query('SELECT id FROM terminal_approvals WHERE execution_id=$1',[input.executionId]); if(exists.rowCount){await client.query('ROLLBACK');return {error:'EXECUTION_ID_ALREADY_DECIDED' as const};}
  await client.query('INSERT INTO terminal_approvals(id,session_id,execution_id,workspace_project_id,command_sha256,decision,decided_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,input.sessionId,input.executionId,input.workspaceProjectId,input.commandSha256,input.decision,input.adminSubject,input.reason]);
