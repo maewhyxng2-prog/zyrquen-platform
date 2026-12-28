@@ -60,6 +60,21 @@ async function initializeWorkspaceSchema() {
         );
         CREATE INDEX IF NOT EXISTS workspace_activities_owner_created
           ON workspace_activities(owner_subject, created_at DESC);
+        CREATE TABLE IF NOT EXISTS workspace_resources (
+          id TEXT NOT NULL,
+          owner_subject TEXT NOT NULL,
+          data JSONB NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          PRIMARY KEY (owner_subject, id)
+        );
+        CREATE INDEX IF NOT EXISTS workspace_resources_owner_updated
+          ON workspace_resources(owner_subject, updated_at DESC);
+        CREATE TABLE IF NOT EXISTS workspace_preferences (
+          owner_subject TEXT PRIMARY KEY,
+          data JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
       `);
     })().catch((error) => { schemaReady = null; throw error; });
   }
@@ -91,10 +106,12 @@ router.use(async (_req, res, next) => {
 router.get('/snapshot', async (req, res) => {
   try {
     const subject = owner(req);
-    const [projects, files, activities] = await Promise.all([
+    const [projects, files, activities, resources, preferences] = await Promise.all([
       database().query('SELECT data FROM workspace_projects WHERE owner_subject=$1 ORDER BY updated_at DESC', [subject]),
       database().query('SELECT data FROM workspace_files WHERE owner_subject=$1 ORDER BY updated_at DESC', [subject]),
       database().query('SELECT data FROM workspace_activities WHERE owner_subject=$1 ORDER BY created_at DESC LIMIT 200', [subject]),
+      database().query('SELECT data FROM workspace_resources WHERE owner_subject=$1 ORDER BY updated_at DESC', [subject]),
+      database().query('SELECT data FROM workspace_preferences WHERE owner_subject=$1', [subject]),
     ]);
     return res.json({
       ok: true,
@@ -102,6 +119,8 @@ router.get('/snapshot', async (req, res) => {
       projects: projects.rows.map((row) => row.data),
       files: files.rows.map((row) => row.data),
       activities: activities.rows.map((row) => row.data),
+      resources: resources.rows.map((row) => row.data),
+      preferences: preferences.rows[0]?.data ?? null,
       approved: false,
       executionAllowed: false,
     });
@@ -191,6 +210,49 @@ router.delete('/files/:fileId', async (req, res) => {
     if (!result.rowCount) return blocked(res, 'FILE_NOT_FOUND', 'ไม่พบไฟล์นี้', 404);
     return res.json({ ok: true, deleted: true, source: 'postgresql', approved: false, executionAllowed: false });
   } catch { return blocked(res, 'PERSISTENCE_UNAVAILABLE', 'ลบไฟล์ไม่สำเร็จ'); }
+});
+
+router.put('/resources/:resourceId', async (req, res) => {
+  const subject = owner(req), id = req.params.resourceId, resource = req.body?.resource;
+  if (!validId(id) || !validObject(resource) || resource.id !== id ||
+      typeof resource.name !== 'string' || !resource.name.trim() || resource.name.length > 255 ||
+      typeof resource.description !== 'string' || resource.description.length > 2000 ||
+      typeof resource.contentPreview !== 'string' || resource.contentPreview.length > 200_000) {
+    return blocked(res, 'INVALID_REQUEST', 'ข้อมูลทรัพยากรไม่ถูกต้อง', 400);
+  }
+  try {
+    const result = await database().query(
+      'INSERT INTO workspace_resources(id,owner_subject,data) VALUES($1,$2,$3) ON CONFLICT(owner_subject,id) DO UPDATE SET data=EXCLUDED.data,updated_at=now() RETURNING data',
+      [id, subject, resource],
+    );
+    return res.json({ ok: true, resource: result.rows[0].data, source: 'postgresql', approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึกทรัพยากรไม่สำเร็จ'); }
+});
+
+router.delete('/resources/:resourceId', async (req, res) => {
+  const subject = owner(req), id = req.params.resourceId;
+  if (!validId(id)) return blocked(res, 'INVALID_REQUEST', 'รหัสทรัพยากรไม่ถูกต้อง', 400);
+  try {
+    const result = await database().query('DELETE FROM workspace_resources WHERE owner_subject=$1 AND id=$2 RETURNING id', [subject, id]);
+    if (!result.rowCount) return blocked(res, 'RESOURCE_NOT_FOUND', 'ไม่พบทรัพยากรนี้', 404);
+    return res.json({ ok: true, deleted: true, source: 'postgresql', approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'PERSISTENCE_UNAVAILABLE', 'ลบทรัพยากรไม่สำเร็จ'); }
+});
+
+router.put('/preferences', async (req, res) => {
+  const subject = owner(req), preferences = req.body?.preferences;
+  if (!validObject(preferences) || typeof preferences.displayName !== 'string' ||
+      preferences.displayName.length > 100 || typeof preferences.roleLabel !== 'string' ||
+      preferences.roleLabel.length > 100 || typeof preferences.defaultRoute !== 'string') {
+    return blocked(res, 'INVALID_REQUEST', 'การตั้งค่าพื้นที่ทำงานไม่ถูกต้อง', 400);
+  }
+  try {
+    const result = await database().query(
+      'INSERT INTO workspace_preferences(owner_subject,data) VALUES($1,$2) ON CONFLICT(owner_subject) DO UPDATE SET data=EXCLUDED.data,updated_at=now() RETURNING data',
+      [subject, preferences],
+    );
+    return res.json({ ok: true, preferences: result.rows[0].data, source: 'postgresql', approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึกการตั้งค่าไม่สำเร็จ'); }
 });
 
 router.post('/activities', async (req, res) => {
