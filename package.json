@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "tsx --test server/*.test.ts src/services/*.test.ts"
+    "test": "tsx --test server/*.test.ts src/services/*.test.ts",
+    "check:env": "tsx scripts/check-env.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
