@@ -110,7 +110,7 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
   const adminRole=process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim()||'admin';
   if(!/^[0-9a-f-]{36}$/i.test(req.params.sessionId)) return sendBlocked(res,'INVALID_REQUEST','Session ID ไม่ถูกต้อง',400);
-  try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
+  try { const rows=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); const approvals=rows.map(row=>({...row,approved:row.decision==='APPROVED',executionAllowed:false})); return res.json({ok:true,approvals}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
 terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
