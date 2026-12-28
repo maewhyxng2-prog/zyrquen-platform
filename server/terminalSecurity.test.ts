@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { terminalStatus, validatePreflightInput } from './terminalSecurity.ts';
+import { executionIntentHashes, terminalStatus, validatePreflightInput } from './terminalSecurity.ts';
 
 test('preflight accepts only complete bounded request shapes', () => {
   const valid = validatePreflightInput({
@@ -29,4 +29,11 @@ test('status never grants approval or execution before security dependencies exi
   assert.equal(status.resourceLimitsEnforced, false);
   assert.equal(status.authentication, 'NOT_CONFIGURED');
   assert.equal(status.worker, 'NOT_CONNECTED');
+});
+
+test('execution intent hashes bind command, working directory and workspace', () => {
+ const first=executionIntentHashes('npm test','/workspace/app','app');
+ assert.deepEqual(first,executionIntentHashes('npm test','/workspace/app','app'));
+ assert.notEqual(first.commandSha256,executionIntentHashes('npm test','/workspace/other','app').commandSha256);
+ assert.notEqual(first.commandSha256,executionIntentHashes('npm run build','/workspace/app','app').commandSha256);
 });
