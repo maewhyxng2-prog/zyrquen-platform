@@ -866,6 +866,93 @@ async function executeTool(
     return { sourceProjectId: projectId, targetProjectId, targetName,
       totalFiles: planned.length, totalBytes, files: summary };
   }
+  if (toolName === 'workspace.preview_patch_batch' ||
+      toolName === 'workspace.patch_files_batch') {
+    const patchesRaw: unknown = input.patches;
+    if (!Array.isArray(patchesRaw) || patchesRaw.length === 0 || patchesRaw.length > 50) {
+      throw new Error('INVALID_BATCH_PATCH_INPUT');
+    }
+    const requested: Array<{ fileId: string; find: string; replace: string;
+      expectedMatches: number | null }> = [];
+    for (const raw of patchesRaw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_BATCH_PATCH_INPUT');
+      }
+      const item = raw as Record<string, unknown>;
+      const find = typeof item.find === 'string' ? item.find : '';
+      const replacement = typeof item.replace === 'string' ? item.replace : null;
+      const expectedMatches: unknown = item.expectedMatches;
+      if (!validId(item.fileId) || !find || find.length > 500 ||
+          replacement === null || replacement.length > 5000 ||
+          (expectedMatches !== undefined &&
+            (typeof expectedMatches !== 'number' || !Number.isInteger(expectedMatches) ||
+             expectedMatches < 1 || expectedMatches > 5000))) {
+        throw new Error('INVALID_BATCH_PATCH_INPUT');
+      }
+      requested.push({ fileId: item.fileId as string, find, replace: replacement,
+        expectedMatches: typeof expectedMatches === 'number' ? expectedMatches : null });
+    }
+    const conflicts: string[] = [];
+    const seen = new Set<string>();
+    for (const item of requested) {
+      if (seen.has(item.fileId)) conflicts.push('duplicate_id_in_batch:' + item.fileId);
+      seen.add(item.fileId);
+    }
+    const result = await database().query(
+      'SELECT id, project_id, data FROM workspace_files WHERE owner_subject=$1 AND id = ANY($2)',
+      [subject, [...seen]]);
+    const byId = new Map<string, any>();
+    for (const row of result.rows) byId.set(row.id, row);
+    const planned: Array<{ fileId: string; data: any; matches: number;
+      nextContent: string }> = [];
+    let totalMatches = 0;
+    for (const item of requested) {
+      if (planned.some((plannedItem) => plannedItem.fileId === item.fileId)) continue;
+      const row = byId.get(item.fileId);
+      if (!row) {
+        conflicts.push('file_not_found:' + item.fileId);
+        continue;
+      }
+      if (row.project_id !== projectId || row.data?.projectId !== projectId) {
+        conflicts.push('file_project_mismatch:' + item.fileId);
+        continue;
+      }
+      const content = typeof row.data.content === 'string' ? row.data.content : null;
+      if (content === null || content.length > 1000000) {
+        conflicts.push('file_too_large_or_non_text:' + item.fileId);
+        continue;
+      }
+      const matches = content.split(item.find).length - 1;
+      if (matches === 0) conflicts.push('find_not_found:' + item.fileId);
+      if (item.expectedMatches !== null && item.expectedMatches !== matches) {
+        conflicts.push('expected_matches_mismatch:' + item.fileId);
+      }
+      totalMatches += matches;
+      planned.push({ fileId: item.fileId, data: row.data, matches,
+        nextContent: content.split(item.find).join(item.replace) });
+    }
+    if (totalMatches > 5000) conflicts.push('too_many_matches:' + totalMatches);
+    const summary = planned.map((item) => {
+      const before = typeof item.data.content === 'string' ? item.data.content : '';
+      return { fileId: item.fileId, name: item.data.name ?? null, matches: item.matches,
+        beforeSha256: sha256(before), afterSha256: sha256(item.nextContent) };
+    });
+    if (toolName === 'workspace.preview_patch_batch') {
+      return { totalFiles: planned.length, totalMatches, conflicts, files: summary };
+    }
+    if (conflicts.length > 0) throw new Error('BATCH_PATCH_CONFLICT');
+    for (const item of planned) {
+      await captureFileVersion(subject, projectId, item.data, toolName, runId);
+    }
+    for (const item of planned) {
+      const next = { ...item.data, content: item.nextContent,
+        updatedAt: new Date().toISOString() };
+      await database().query(
+        'UPDATE workspace_files SET data=$3, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+        [subject, item.fileId, next]);
+    }
+    return { totalFiles: planned.length, totalMatches, files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

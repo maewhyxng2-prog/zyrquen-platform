@@ -174,3 +174,14 @@ test('clone planner previews before approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_clone_project'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.clone_project'].readOnly, false);
 });
+
+test('batch patch planner previews before approval', () => {
+  const steps = planWorkflow('patch_files_batch',
+    { patches: [{ fileId: 'f1', find: 'old', replace: 'new' }] });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['preview_patch_batch', 'approval', 'patch_files_batch']);
+  assert.deepEqual(steps[1].dependsOn, ['preview_patch_batch']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_patch_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.patch_files_batch'].readOnly, false);
+});

@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -43,6 +43,8 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.verify_snapshot': { readOnly: true },
   'workspace.preview_clone_project': { readOnly: true },
   'workspace.clone_project': { readOnly: false },
+  'workspace.preview_patch_batch': { readOnly: true },
+  'workspace.patch_files_batch': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -284,6 +286,17 @@ export function planWorkflow(
         dependsOn: ['preview_clone_project'] },
       { key: 'clone_project', title: 'Clone project', kind: 'tool',
         toolName: 'workspace.clone_project', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'patch_files_batch') {
+    return [
+      { key: 'preview_patch_batch', title: 'Preview batch file patch', kind: 'tool',
+        toolName: 'workspace.preview_patch_batch', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve batch file patch', kind: 'approval',
+        toolName: null, input: { patches: input.patches ?? null },
+        dependsOn: ['preview_patch_batch'] },
+      { key: 'patch_files_batch', title: 'Patch files batch', kind: 'tool',
+        toolName: 'workspace.patch_files_batch', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');
