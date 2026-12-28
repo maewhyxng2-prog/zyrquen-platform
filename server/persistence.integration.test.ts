@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, recordExecutionResult, verifyAuditChain } from './persistence.ts';
+import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, persistenceHealth, recordExecutionResult, verifyAuditChain } from './persistence.ts';
 
 const enabled = process.env.ZYRQUEN_RUN_PERSISTENCE_INTEGRATION === 'true' && Boolean(process.env.DATABASE_URL);
 
 test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable append-only audit', { skip: !enabled }, async () => {
+  const health = await persistenceHealth();
+  assert.equal(health.connected, true, JSON.stringify(health));
   const owner = `integration-owner-${randomUUID()}`;
   const admin = `integration-admin-${randomUUID()}`;
   const workspaceProjectId = `integration-${randomUUID()}`;
