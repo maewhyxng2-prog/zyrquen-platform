@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, routeGoal, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -351,6 +351,33 @@ async function executeRun(subject: string, runId: string) {
   return syncRunState(subject, runId);
 }
 
+async function createWorkflowRun(
+  subject: string, projectId: string, goal: string, template: string,
+  input: Record<string, unknown>, autoRun: boolean,
+) {
+  const steps = planWorkflow(template, input);
+  const runId = randomUUID();
+  const client = await database().connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state) VALUES($1,$2,$3,$4,$5,$6)',
+      [runId, subject, projectId, goal.trim(), template, 'queued']);
+    for (const [stepOrder, step] of steps.entries()) {
+      await client.query(
+        'INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order) ' +
+        'VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+        [randomUUID(), runId, subject, step.key, step.title, step.kind,
+         step.toolName, step.input, JSON.stringify(step.dependsOn), stepOrder]);
+    }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+  return autoRun ? executeRun(subject, runId) : loadRun(subject, runId);
+}
+
 router.use(requireAuth());
 router.use(async (_req, res, next) => {
   try { await initializeSchema(); next(); }
@@ -372,29 +399,33 @@ router.post('/runs', async (req, res) => {
     const project = await database().query(
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
     if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
-    const runId = randomUUID();
-    const client = await database().connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(
-        'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state) VALUES($1,$2,$3,$4,$5,$6)',
-        [runId, subject, projectId, goal.trim(), template, 'queued']);
-      for (const [stepOrder, step] of steps.entries()) {
-        await client.query(
-          `INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-          [randomUUID(), runId, subject, step.key, step.title, step.kind,
-           step.toolName, step.input, JSON.stringify(step.dependsOn), stepOrder]);
-      }
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally { client.release(); }
-    const run = req.body?.autoRun === false
-      ? await loadRun(subject, runId) : await executeRun(subject, runId);
+    void steps;
+    const run = await createWorkflowRun(
+      subject, projectId, goal, template, input, req.body?.autoRun !== false);
     return res.status(201).json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch { return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
+});
+
+router.post('/goal', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const { projectId, goal } = req.body ?? {};
+    const input = validObject(req.body?.input) ? req.body.input : {};
+    if (!validId(projectId) || typeof goal !== 'string' || !goal.trim() || goal.length > 500) {
+      return blocked(res, 'INVALID_REQUEST', 400);
+    }
+    const route = routeGoal(goal, input);
+    if (!route.template) return blocked(res, route.reason, 400);
+    const project = await database().query(
+      'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
+    if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
+    const run = await createWorkflowRun(
+      subject, projectId, goal, route.template, route.input, req.body?.autoRun !== false);
+    return res.status(201).json({
+      ok: true, source: 'postgresql', routedTemplate: route.template,
+      routeReason: route.reason, run, approved: false, executionAllowed: false,
+    });
+  } catch { return blocked(res, 'WORKFLOW_GOAL_FAILED'); }
 });
 
 router.get('/runs', async (req, res) => {

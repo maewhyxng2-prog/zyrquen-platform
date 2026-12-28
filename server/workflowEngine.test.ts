@@ -67,3 +67,13 @@ test('static site builder plans approval write then validate with escaping', () 
   assert.match(files[0].content, /&lt;Proof &amp; Co&gt;/);
   assert.doesNotMatch(files[0].content, /<script>/);
 });
+
+test('goal router maps Thai and English goals without inventing missing input', async () => {
+  const { routeGoal } = await import('./workflowEngine.ts');
+  assert.equal(routeGoal('สร้างเว็บไซต์ร้านกาแฟ').template, 'build_static_site');
+  assert.equal(routeGoal('ตรวจโปรเจกต์ให้หน่อย').template, 'validate_project');
+  assert.equal(routeGoal('search TODO', { query: 'TODO' }).template, 'search_project');
+  assert.equal(routeGoal('ค้นหาให้หน่อย').template, null);
+  assert.equal(routeGoal('ค้นหาให้หน่อย').reason, 'SEARCH_QUERY_MISSING');
+  assert.equal(routeGoal('ดูโปรเจกต์นี้').template, 'inspect_project');
+});

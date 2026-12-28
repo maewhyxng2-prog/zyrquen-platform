@@ -147,6 +147,32 @@ export function planWorkflow(
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');
 }
 
+export interface GoalRoute {
+  template: WorkflowTemplate | null;
+  reason: string;
+  input: Record<string, unknown>;
+}
+
+export function routeGoal(
+  goal: string,
+  input: Record<string, unknown> = {},
+): GoalRoute {
+  const text = goal.trim();
+  if (/เว็บไซต์|เว็บ|website|landing|static site/i.test(text)) {
+    return { template: 'build_static_site', reason: 'GOAL_BUILD_SITE', input };
+  }
+  if (/ตรวจ|เช็ก|เช็ค|validate|validation|check project/i.test(text)) {
+    return { template: 'validate_project', reason: 'GOAL_VALIDATE_PROJECT', input };
+  }
+  if (/ค้น|search|find/i.test(text)) {
+    if (typeof input.query !== 'string' || !input.query) {
+      return { template: null, reason: 'SEARCH_QUERY_MISSING', input };
+    }
+    return { template: 'search_project', reason: 'GOAL_SEARCH_PROJECT', input };
+  }
+  return { template: 'inspect_project', reason: 'GOAL_INSPECT_DEFAULT', input };
+}
+
 export function readyStepKeys(steps: StepSnapshot[]): string[] {
   const byKey = new Map(steps.map((s) => [s.key, s]));
   return steps
