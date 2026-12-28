@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Literal
 
 import docker
-from docker.errors import DockerException
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -72,8 +71,10 @@ def worker_health() -> dict:
     blockers = []
     runtime_ok = False
     docker_ok = False
+    docker_client = None
     try:
-        info = docker.from_env(timeout=4).info()
+        docker_client = docker.from_env(timeout=4)
+        info = docker_client.info()
         docker_ok = True
         runtime_ok = RUNTIME in (info.get("Runtimes") or {})
     except Exception:
@@ -83,6 +84,13 @@ def worker_health() -> dict:
     image_ok = "@sha256:" in IMAGE
     if not image_ok:
         blockers.append("EXECUTOR_IMAGE_NOT_DIGEST_PINNED")
+    image_available = False
+    if docker_ok and image_ok:
+        try:
+            docker_client.images.get(IMAGE)
+            image_available = True
+        except Exception:
+            blockers.append("EXECUTOR_IMAGE_NOT_PRESENT")
     disk_ok = os.getenv("WORKER_DISK_QUOTA_VERIFIED") == "true"
     if not disk_ok:
         blockers.append("HOST_DISK_QUOTA_NOT_VERIFIED")
@@ -99,11 +107,12 @@ def worker_health() -> dict:
         "network": True,
         "readOnlyRootFs": True,
     }
-    ready = docker_ok and runtime_ok and image_ok and disk_ok and len(TOKEN) >= 32 and grant_secret_ok
+    ready = docker_ok and runtime_ok and image_ok and image_available and disk_ok and len(TOKEN) >= 32 and grant_secret_ok
     return {
         "state": "READY" if ready else "BLOCKED",
         "runtime": RUNTIME if runtime_ok else None,
         "executorImagePinned": image_ok,
+        "executorImageAvailable": image_available,
         "resourceLimits": resource_limits,
         "blockers": blockers,
         "executionEnabled": ready,
