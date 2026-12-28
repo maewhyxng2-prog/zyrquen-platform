@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 440" role="img" aria-labelledby="title desc">
+  <title id="title">ZYRQUEN Engineering Workspace</title>
+  <desc id="desc">A refined dark engineering workspace banner with a geometric Z mark and subtle animated cyan and blue light trails.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07111f"/><stop offset=".55" stop-color="#0b1930"/><stop offset="1" stop-color="#101b35"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#65e7f5"/><stop offset=".52" stop-color="#4b9dff"/><stop offset="1" stop-color="#8b8cff"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#4edbea" stop-opacity="0"/><stop offset=".5" stop-color="#4edbea" stop-opacity=".7"/><stop offset="1" stop-color="#7d8cff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#258bd0" stop-opacity=".25"/><stop offset="1" stop-color="#258bd0" stop-opacity="0"/></radialGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#a6c8ff" stroke-opacity=".055" stroke-width="1"/></pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="1440" height="440" rx="28" fill="url(#bg)"/>
+  <rect width="1440" height="440" rx="28" fill="url(#grid)"/>
+  <ellipse cx="1110" cy="185" rx="420" ry="260" fill="url(#glow)"/>
+  <g opacity=".35" filter="url(#soft)"><path d="M760 340L1190 80" stroke="#287ee9" stroke-width="38" fill="none"/></g>
+  <g fill="none" stroke="url(#line)" stroke-width="1.5">
+    <path d="M650 350H1380"><animate attributeName="stroke-dasharray" values="0 730;180 550;0 730" dur="12s" repeatCount="indefinite"/></path>
+    <path d="M760 390H1320" opacity=".55"><animate attributeName="stroke-dashoffset" values="0;-560" dur="18s" repeatCount="indefinite"/></path>
+  </g>
+  <g transform="translate(112 105)">
+    <rect x="0" y="0" width="190" height="190" rx="42" fill="#0d2038" stroke="#7bdff2" stroke-opacity=".24"/>
+    <path d="M48 48H143L48 142H143" fill="none" stroke="url(#accent)" stroke-width="19" stroke-linecap="square" stroke-linejoin="bevel"/>
+    <path d="M48 48L143 142" stroke="#e2f7ff" stroke-opacity=".85" stroke-width="5"/>
+    <circle cx="143" cy="48" r="5" fill="#8af1fa"><animate attributeName="opacity" values=".45;1;.45" dur="3.6s" repeatCount="indefinite"/></circle>
+  </g>
+  <g font-family="Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif">
+    <text x="360" y="177" fill="#f2f7ff" font-size="62" font-weight="750" letter-spacing="2">ZYRQUEN</text>
+    <text x="364" y="226" fill="#8bddeb" font-size="21" font-weight="650" letter-spacing="5">ENGINEERING WORKSPACE</text>
+    <path d="M364 254H910" stroke="url(#accent)" stroke-opacity=".55" stroke-width="2"/>
+    <text x="364" y="294" fill="#c1cde0" font-size="19" letter-spacing=".5">Projects · Code Repair · Build &amp; Test · Evidence</text>
+    <text x="364" y="344" fill="#7188a8" font-size="13" letter-spacing="3">INSPECT  /  IMPROVE  /  VERIFY</text>
+  </g>
+  <g fill="#8addeb" opacity=".7"><circle cx="1090" cy="92" r="2"/><circle cx="1200" cy="300" r="2"/><circle cx="1320" cy="155" r="1.5"/><circle cx="980" cy="360" r="1.5"/></g>
+  <g fill="none" stroke="#77dff0" stroke-opacity=".22"><circle cx="1190" cy="210" r="104"/><circle cx="1190" cy="210" r="144" stroke-dasharray="3 12"><animateTransform attributeName="transform" type="rotate" from="0 1190 210" to="360 1190 210" dur="90s" repeatCount="indefinite"/></circle></g>
+  <style>@media(prefers-reduced-motion:reduce){animate,animateTransform{display:none}}</style>
+</svg>
