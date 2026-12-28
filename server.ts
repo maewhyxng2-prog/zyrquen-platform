@@ -4,7 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHmac, randomUUID } from 'node:crypto';
-import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
+import { authConfigurationStatus, readAuthConfig, requireAdmin, requireAuth } from './server/auth.ts';
 import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, listPendingExecutionIntents, listSessionApprovals, listSessionIntents, persistenceHealth, recordExecutionResult, verifyAuditChain } from './server/persistence.ts';
 import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { dispatchWorkerExecution, trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
@@ -114,7 +114,7 @@ terminal.get('/intents/pending', requireAdmin(), async (_req: Request, res: Resp
 });
 terminal.get('/sessions/:sessionId/intents', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
-  try { const intents=await listSessionIntents(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:intent.admin_decision==='APPROVED',executionAllowed:false}))}); }
+  try { const intents=await listSessionIntents(req.params.sessionId,identity.subject,identity.roles.includes(readAuthConfig()?.adminRoleValue ?? 'admin')); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:intent.admin_decision==='APPROVED',executionAllowed:false}))}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Execution Intent ไม่สำเร็จ',503); }
 });
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
