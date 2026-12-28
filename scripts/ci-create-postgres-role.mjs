@@ -12,6 +12,9 @@ try {
   await client.query('GRANT SELECT, INSERT, UPDATE ON terminal_execution_intents, terminal_execution_grants TO zyrquen_app');
   await client.query('GRANT SELECT, UPDATE ON terminal_audit_head TO zyrquen_app');
   await client.query('GRANT USAGE, SELECT ON SEQUENCE terminal_audit_id_seq TO zyrquen_app');
+  await client.query('GRANT EXECUTE ON FUNCTION terminal_guard_intent_mutation() TO zyrquen_app');
+  await client.query('GRANT EXECUTE ON FUNCTION terminal_guard_grant_mutation() TO zyrquen_app');
+  await client.query('GRANT EXECUTE ON FUNCTION terminal_reject_mutation() TO zyrquen_app');
 } finally {
   await client.end();
 }
