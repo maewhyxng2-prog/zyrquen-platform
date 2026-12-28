@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY, planAgentGoal } from './workflowEngine.ts';
 
 test('inspect planner chains analyze after list', () => {
   const steps = planWorkflow('inspect_project');
@@ -347,4 +347,21 @@ test('cross-project batch planners gate writes behind approval', () => {
   assert.equal(plan[5].toolName, 'workspace.move_files_batch');
   assert.equal(plan[2].toolName, 'workspace.preview_copy_files_to_project');
   assert.equal(plan[6].toolName, 'workspace.copy_files_to_project');
+});
+
+test('agent segment inputs stay isolated and batch files normalize', () => {
+  const route = planAgentGoal(
+    'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา "INSERTED" แล้วเติมท้ายหลายไฟล์ เนื้อหา "BATCHED"',
+    { agentStepInputs: [{ fileId: 'f1' },
+      { files: [{ fileId: 'f1' }, { fileId: 'f2' }] }] });
+  assert.equal(route?.template, 'agent_task');
+  const stepInputs = (route as any).input.agentStepInputs;
+  assert.deepEqual(stepInputs[1].fileIds, ['f1', 'f2']);
+  assert.equal(stepInputs[0].files, undefined);
+  const steps = planWorkflow('agent_task',
+    { ...(route as any).input, atLine: 2, files: [{ fileId: 'f1' }] });
+  const s1 = steps.find((x) => x.key.startsWith('s1_'));
+  const s2 = steps.find((x) => x.key.startsWith('s2_'));
+  assert.equal((s1?.input as any).files, undefined);
+  assert.equal((s2?.input as any).atLine, undefined);
 });

@@ -134,6 +134,23 @@ export function planWorkflow(
           }
         }
         delete subInput.agentStepInputs;
+      const agentTemplate = typeof subInput.agentTemplate === 'string'
+        ? subInput.agentTemplate : '';
+      if (!['insert_file_lines', 'replace_file_lines',
+        'delete_file_lines'].includes(agentTemplate)) {
+        delete subInput.atLine;
+        delete subInput.startLine;
+        delete subInput.endLine;
+      }
+      if (!['create_files_batch', 'scaffold_workspace_files',
+        'update_files_batch', 'rename_files_batch', 'copy_files_batch',
+        'append_files_batch', 'prepend_files_batch', 'move_files_batch',
+        'copy_files_to_project', 'delete_files_batch',
+        'patch_files_batch'].includes(agentTemplate)) {
+        delete subInput.files;
+        delete subInput.fileIds;
+        delete subInput.patches;
+      }
         delete subInput.agentMissing;
         delete subInput.agentPlan;
         const sub = planWorkflow(tpl, subInput);
@@ -1061,7 +1078,8 @@ export function agentMissingFields(
       newFileId: has('newFileId'), newName: has('newName'),
       targetProjectId: has('targetProjectId'), content: has('content') || (template === 'replace_file_lines' && hasText('content')),
       find: has('find'), search: has('search'), replace: hasText('replace'),
-      files: hasList('files'), fileIds: hasList('fileIds'),
+      files: hasList('files') || hasList('fileIds'),
+      fileIds: hasList('fileIds') || hasList('files'),
       patches: hasList('patches'),
       atLine: typeof effective.atLine === 'number',
       startLine: typeof effective.startLine === 'number',
@@ -1185,7 +1203,8 @@ export function planAgentGoal(
         delete effective.newFileId;
       }
       if (template === 'append_files_batch' ||
-          template === 'prepend_files_batch') {
+          template === 'prepend_files_batch' ||
+          template === 'delete_files_batch') {
         if (!Array.isArray(effective.fileIds) &&
             Array.isArray(effective.files)) {
           effective.fileIds = (effective.files as unknown[])
