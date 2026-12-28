@@ -36,6 +36,7 @@ export async function workerHealth(env:NodeJS.ProcessEnv=process.env, fetcher:ty
   const runtime=typeof body.runtime==='string'?body.runtime:null;
   const isolationVerified=body.state==='READY' && (runtime==='runsc'||runtime==='kata') && Object.values(resourceLimits).every(Boolean);
   const blockers=Object.entries(resourceLimits).filter(([,value])=>!value).map(([key])=>`WORKER_${key.toUpperCase()}_LIMIT_NOT_VERIFIED`);
+  if(body.state!=='READY') blockers.push('WORKER_NOT_READY');
   if(!isolationVerified && (!runtime || (runtime!=='runsc'&&runtime!=='kata'))) blockers.push('WORKER_HARDENED_RUNTIME_NOT_VERIFIED');
   return {configured:true,connected:true,isolationVerified,resourceLimits,runtime,state:isolationVerified?'CONNECTED':'LIMITS_INCOMPLETE',blockers};
  } catch {
