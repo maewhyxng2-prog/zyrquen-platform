@@ -64,3 +64,7 @@ docker run -d --name zyrquen-worker --restart unless-stopped \
 ```
 
 Keep `WORKER_DISK_QUOTA_VERIFIED=false` until the host's per-container storage quota and the replay-volume quota have both been tested. Change it to `true` only after that verification. The placeholders above are not usable credentials.
+
+## Replay ledger recovery
+
+The SQLite ledger is part of the security boundary, not disposable cache. Back it up consistently with SQLite's online backup mechanism or while the worker is stopped; do not copy only the main DB file while WAL writes are active. Never restore an older ledger and immediately reopen execution. After a restore, host rebuild, or suspected rollback, keep the worker blocked and rotate both `WORKER_GRANT_SECRET` and `WORKER_SHARED_TOKEN` on the Worker and control plane before re-enabling it. This invalidates any previously signed grants and service credentials.
