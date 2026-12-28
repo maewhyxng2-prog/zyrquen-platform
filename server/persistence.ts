@@ -12,7 +12,7 @@ function db(): pg.Pool {
 export async function initializePersistence() {
  if (!databaseConfigured()) return false;
  if (!schemaReady) schemaReady = (async () => {
- await db().query("CREATE TABLE IF NOT EXISTS terminal_sessions (id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, workspace_project_id TEXT, state TEXT NOT NULL CHECK(state IN ('ACTIVE','CLOSED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_sessions_owner_created ON terminal_sessions(owner_subject,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_approvals (id UUID PRIMARY KEY, session_id UUID NOT NULL REFERENCES terminal_sessions(id), execution_id UUID NOT NULL UNIQUE, workspace_project_id TEXT NOT NULL, command_sha256 CHAR(64) NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')), decided_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now()); CREATE INDEX IF NOT EXISTS terminal_approvals_session ON terminal_approvals(session_id,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_audit (id BIGSERIAL PRIMARY KEY, event_id UUID NOT NULL UNIQUE, actor_subject TEXT NOT NULL, event_type TEXT NOT NULL, target_id TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, previous_hash CHAR(64) NOT NULL, event_hash CHAR(64) NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_audit ADD COLUMN IF NOT EXISTS hash_payload TEXT; CREATE TABLE IF NOT EXISTS terminal_audit_head (singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK(singleton), last_hash CHAR(64) NOT NULL); INSERT INTO terminal_audit_head(singleton,last_hash) VALUES(TRUE,repeat('0',64)) ON CONFLICT(singleton) DO NOTHING;");
+ await db().query("CREATE TABLE IF NOT EXISTS terminal_sessions (id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, workspace_project_id TEXT, state TEXT NOT NULL CHECK(state IN ('ACTIVE','CLOSED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_sessions_owner_created ON terminal_sessions(owner_subject,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_approvals (id UUID PRIMARY KEY, session_id UUID NOT NULL REFERENCES terminal_sessions(id), execution_id UUID NOT NULL UNIQUE, workspace_project_id TEXT NOT NULL, command_sha256 CHAR(64) NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')), decided_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ; ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ; CREATE INDEX IF NOT EXISTS terminal_approvals_session ON terminal_approvals(session_id,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_audit (id BIGSERIAL PRIMARY KEY, event_id UUID NOT NULL UNIQUE, actor_subject TEXT NOT NULL, event_type TEXT NOT NULL, target_id TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, previous_hash CHAR(64) NOT NULL, event_hash CHAR(64) NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_audit ADD COLUMN IF NOT EXISTS hash_payload TEXT; CREATE TABLE IF NOT EXISTS terminal_audit_head (singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK(singleton), last_hash CHAR(64) NOT NULL); INSERT INTO terminal_audit_head(singleton,last_hash) VALUES(TRUE,repeat('0',64)) ON CONFLICT(singleton) DO NOTHING;");
  })().catch(error => { schemaReady = null; throw error; });
  await schemaReady; return true;
 }
@@ -35,12 +35,12 @@ export async function decideApproval(input:{sessionId:string;executionId:string;
  if (!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
  if (session.rows[0].workspace_project_id !== input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
  const exists=await client.query('SELECT id FROM terminal_approvals WHERE execution_id=$1',[input.executionId]); if(exists.rowCount){await client.query('ROLLBACK');return {error:'EXECUTION_ID_ALREADY_DECIDED' as const};}
- await client.query('INSERT INTO terminal_approvals(id,session_id,execution_id,workspace_project_id,command_sha256,decision,decided_by,reason) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,input.sessionId,input.executionId,input.workspaceProjectId,input.commandSha256,input.decision,input.adminSubject,input.reason]);
+ await client.query('INSERT INTO terminal_approvals(id,session_id,execution_id,workspace_project_id,command_sha256,decision,decided_by,reason,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $6 = \'APPROVED\' THEN now() + interval \'5 minutes\' ELSE now() END)',[id,input.sessionId,input.executionId,input.workspaceProjectId,input.commandSha256,input.decision,input.adminSubject,input.reason]);
  await appendAudit(client,input.adminSubject,'APPROVAL_'+input.decision,id,{sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,commandSha256:input.commandSha256,reason:input.reason}); await client.query('COMMIT'); return {id,decision:input.decision,approved:false as const,executionAllowed:false as const};
  } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
 }
 export async function listSessionApprovals(sessionId:string,requester:string,isAdmin:boolean){
- await initializePersistence(); const result=await db().query('SELECT a.id,a.execution_id,a.workspace_project_id,a.command_sha256,a.decision,a.decided_by,a.reason,a.created_at FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY a.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]); return result.rows;
+ await initializePersistence(); const result=await db().query('SELECT a.id,a.execution_id,a.workspace_project_id,a.command_sha256,a.decision,a.decided_by,a.reason,a.created_at,a.expires_at,a.consumed_at FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY a.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]); return result.rows;
 }
 export async function persistenceHealth(){if(!databaseConfigured())return{configured:false,connected:false};try{await initializePersistence();await db().query('SELECT 1');return{configured:true,connected:true};}catch{return{configured:true,connected:false};}}
 
@@ -63,4 +63,35 @@ export async function verifyAuditChain() {
  const storedHead=String(head.rows[0]?.last_hash ?? '0'.repeat(64)).trim();
  if (storedHead !== expectedPrevious) return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_HEAD_MISMATCH' as const };
  return { valid:true, state:legacyUnverified ? 'PARTIAL' as const : 'VERIFIED' as const, events:events.rowCount, checkedPayloads, legacyUnverified, head:storedHead };
+}
+
+
+export interface ApprovalGateInput {
+  sessionId: string;
+  executionId: string;
+  workspaceProjectId: string;
+  commandSha256: string;
+  requesterSubject: string;
+}
+
+export async function verifyApproval(input: ApprovalGateInput) {
+  await initializePersistence();
+  const result = await db().query('SELECT a.id,a.decision,a.expires_at,a.consumed_at,s.state AS session_state FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND a.execution_id=$2 AND a.workspace_project_id=$3 AND a.command_sha256=$4 AND s.owner_subject=$5', [input.sessionId, input.executionId, input.workspaceProjectId, input.commandSha256, input.requesterSubject]);
+  if (!result.rowCount) return { ok: false as const, error: 'APPROVAL_NOT_FOUND' as const };
+  const row = result.rows[0];
+  if (row.session_state !== 'ACTIVE') return { ok: false as const, error: 'SESSION_NOT_ACTIVE' as const };
+  if (row.decision !== 'APPROVED') return { ok: false as const, error: 'APPROVAL_REJECTED' as const };
+  if (row.consumed_at) return { ok: false as const, error: 'APPROVAL_ALREADY_CONSUMED' as const };
+  if (!row.expires_at || new Date(row.expires_at).getTime() <= Date.now()) return { ok: false as const, error: 'APPROVAL_EXPIRED' as const };
+  return { ok: true as const, approval: { id: row.id, expiresAt: row.expires_at } };
+}
+
+export async function claimApproval(input: ApprovalGateInput) {
+  await initializePersistence();
+  const result = await db().query('UPDATE terminal_approvals a SET consumed_at=now() FROM terminal_sessions s WHERE s.id=a.session_id AND a.session_id=$1 AND a.execution_id=$2 AND a.workspace_project_id=$3 AND a.command_sha256=$4 AND s.owner_subject=$5 AND s.state=\'ACTIVE\' AND a.decision=\'APPROVED\' AND a.consumed_at IS NULL AND a.expires_at>now() RETURNING a.id,a.expires_at,a.consumed_at', [input.sessionId, input.executionId, input.workspaceProjectId, input.commandSha256, input.requesterSubject]);
+  if (result.rowCount) {
+    const row = result.rows[0];
+    return { ok: true as const, approval: { id: row.id, expiresAt: row.expires_at, consumedAt: row.consumed_at } };
+  }
+  return verifyApproval(input);
 }

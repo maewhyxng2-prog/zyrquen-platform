@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { terminalStatus, validatePreflightInput } from './terminalSecurity.ts';
+import { terminalStatus, validatePreflightInput, executionRequestSha256 } from './terminalSecurity.ts';
 
 test('preflight accepts only complete bounded request shapes', () => {
   const valid = validatePreflightInput({
@@ -73,4 +73,18 @@ test('proven isolation alone does not enable execution', () => {
   assert.equal(status.capabilities.processIsolation, true);
   assert.equal(status.executionAllowed, false);
   assert.ok(status.blockers.includes('RESOURCE_LIMITS_NOT_ENFORCED'));
+});
+
+test('execution request hash binds command and cwd', () => {
+  const base = {
+    sessionId: '11111111-1111-4111-8111-111111111111',
+    executionId: '22222222-2222-4222-8222-222222222222',
+    workspaceProjectId: 'project-1',
+    command: 'npm test',
+    cwd: '.',
+  };
+  assert.equal(executionRequestSha256(base), executionRequestSha256({ ...base }));
+  assert.notEqual(executionRequestSha256(base), executionRequestSha256({ ...base, cwd: 'src' }));
+  assert.notEqual(executionRequestSha256(base), executionRequestSha256({ ...base, command: 'npm run build' }));
+  assert.notEqual(executionRequestSha256(base), executionRequestSha256({ ...base, executionId: '33333333-3333-4333-8333-333333333333' }));
 });

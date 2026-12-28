@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 export interface PreflightInput {
   sessionId: string;
   executionId: string;
@@ -26,6 +28,18 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
     return { valid: false, reason: 'command or cwd exceeds the allowed length' };
   }
   return { valid: true, value: normalized };
+}
+
+export function executionRequestSha256(input: PreflightInput): string {
+  const canonical = JSON.stringify({
+    version: 1,
+    sessionId: input.sessionId,
+    executionId: input.executionId,
+    workspaceProjectId: input.workspaceProjectId,
+    command: input.command,
+    cwd: input.cwd,
+  });
+  return createHash('sha256').update(canonical, 'utf8').digest('hex');
 }
 
 export interface PersistenceStatus {

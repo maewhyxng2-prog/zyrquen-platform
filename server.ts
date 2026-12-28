@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
-import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
-import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import workspaceRouter from './server/workspace.ts';
@@ -115,6 +115,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
       : { validated: false, reason: 'WORKSPACE_ROOT_NOT_CONFIGURED' },
     blockers,
     isolation,
+    commandSha256: executionRequestSha256(validation.value),
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });
@@ -140,8 +141,59 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
   try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
-terminal.post('/executions', (_req: Request, res: Response) =>
-  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Isolated Worker และ Resource Limits ที่บังคับใช้จริง'));
+terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
+  const validation = validatePreflightInput(req.body);
+  if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
+  const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+  const workerPolicy = workspaceRoot
+    ? validateWorkerJob({ command: validation.value.command, cwd: validation.value.cwd, workspaceRoot })
+    : null;
+  if (workerPolicy && !workerPolicy.valid) {
+    return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
+  }
+  const [persistence, isolation] = await Promise.all([persistenceHealth(), getIsolationStatus()]);
+  const commandSha256 = executionRequestSha256(validation.value);
+  const blockers: string[] = [
+    ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
+    ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
+    ...isolation.blockers,
+    'RESOURCE_LIMITS_NOT_ENFORCED',
+  ];
+  let approvalVerified = false;
+  let approvalError: string | null = null;
+  if (persistence.connected) {
+    try {
+      const approval = await verifyApproval({
+        sessionId: validation.value.sessionId,
+        executionId: validation.value.executionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        commandSha256,
+        requesterSubject: identity.subject,
+      });
+      approvalVerified = approval.ok;
+      if (!approval.ok) approvalError = approval.error;
+    } catch {
+      approvalError = 'PERSISTENCE_UNAVAILABLE';
+    }
+  } else {
+    approvalError = persistence.configured ? 'PERSISTENCE_NOT_CONNECTED' : 'PERSISTENCE_NOT_CONFIGURED';
+  }
+  if (!approvalVerified && approvalError && !blockers.includes(approvalError)) blockers.push(approvalError);
+  return res.status(409).json({
+    ok: false,
+    state: 'BLOCKED',
+    code: 'EXECUTION_DISABLED',
+    message: 'ตรวจ gate แล้ว แต่ยังไม่อนุญาต Execute จนกว่า isolation และ resource limits จะผ่านจริง',
+    approved: false,
+    executionAllowed: false,
+    approvalVerified,
+    commandSha256,
+    blockers,
+    isolation,
+    persistence,
+  });
+});
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 
