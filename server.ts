@@ -5,8 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
-import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
-import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
+import { executionIntentHashes, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -27,7 +27,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'SESSION_FORBIDDEN' | 'EXECUTION_INTENT_NOT_FOUND' | 'EXECUTION_INTENT_MISMATCH';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -71,6 +71,19 @@ terminal.post('/preflight', (req: Request, res: Response) => {
     blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED'],
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
   });
+});
+terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => {
+  const validation=validatePreflightInput(req.body);
+  if(!validation.valid) return sendBlocked(res,'INVALID_REQUEST',validation.reason,400);
+  const input=validation.value, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
+  if(!/^[0-9a-f-]{36}$/i.test(input.sessionId)||!/^[0-9a-f-]{36}$/i.test(input.executionId)||!/^[A-Za-z0-9._:-]{1,128}$/.test(input.workspaceProjectId))
+    return sendBlocked(res,'INVALID_REQUEST','Session, Execution หรือ Workspace ID ไม่ถูกต้อง',400);
+  const hashes=executionIntentHashes(input.command,input.cwd,input.workspaceProjectId);
+  try {
+    const result=await createExecutionIntent({sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,...hashes,ownerSubject:identity.subject});
+    if('error' in result) return sendBlocked(res,result.error,'ไม่สามารถสร้าง Execution Intent ได้',result.error==='SESSION_FORBIDDEN'?403:409);
+    return res.status(201).json({ok:true,...result,...hashes,message:'บันทึกคำขอแล้ว รอ Admin ตัดสินใจ; ยังไม่อนุญาต Execute'});
+  } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Execution Intent/Audit ไม่สำเร็จ',503); }
 });
 terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
   const b=req.body||{}, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
