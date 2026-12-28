@@ -25,3 +25,10 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated worker dependencies
+        run: pip install -r worker/requirements.txt
+      - name: Isolated worker policy tests
+        run: python -m unittest worker/test_policy.py
