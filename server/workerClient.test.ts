@@ -7,6 +7,7 @@ const baseEnv = {
   NODE_ENV: 'production',
   ZYRQUEN_WORKER_BASE_URL: 'https://worker.example.internal',
   ZYRQUEN_WORKER_TOKEN: 'x'.repeat(48),
+  ZYRQUEN_WORKER_GRANT_SECRET: 'g'.repeat(48),
 };
 
 test('worker config requires HTTPS and a long shared token', () => {
