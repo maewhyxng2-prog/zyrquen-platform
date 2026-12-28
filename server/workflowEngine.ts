@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed';
@@ -28,6 +28,11 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.write_files': { readOnly: false },
   'workspace.validate_files': { readOnly: true },
 };
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 export function planWorkflow(
   template: string,
@@ -88,6 +93,55 @@ export function planWorkflow(
         toolName: 'workspace.list_files', input: {}, dependsOn: [] },
       { key: 'validate_files', title: 'Validate workspace files', kind: 'tool',
         toolName: 'workspace.validate_files', input: {}, dependsOn: ['list_files'] },
+    ];
+  }
+  if (template === 'build_static_site') {
+    const title = typeof input.title === 'string' && input.title.trim()
+      ? input.title.trim().slice(0, 120) : 'ZYRQUEN Site';
+    const heading = typeof input.heading === 'string' && input.heading.trim()
+      ? input.heading.trim().slice(0, 200) : title;
+    const body = typeof input.body === 'string' && input.body.trim()
+      ? input.body.trim().slice(0, 2000) : 'Built with ZYRQUEN.';
+    const prefix = typeof input.filePrefix === 'string' &&
+      /^[A-Za-z0-9._:-]{1,64}$/.test(input.filePrefix) ? input.filePrefix : 'site';
+    const files = [
+      { fileId: prefix + '-index', name: 'index.html', content: [
+          '<!doctype html>',
+          '<html lang="th">',
+          '<head>',
+          '<meta charset="utf-8">',
+          '<meta name="viewport" content="width=device-width, initial-scale=1">',
+          '<title>' + escapeHtml(title) + '</title>',
+          '<link rel="stylesheet" href="style.css">',
+          '</head>',
+          '<body>',
+          '<main>',
+          '<h1>' + escapeHtml(heading) + '</h1>',
+          '<p>' + escapeHtml(body) + '</p>',
+          '</main>',
+          '</body>',
+          '</html>',
+          '',
+        ].join('\n') },
+      { fileId: prefix + '-style', name: 'style.css', content: [
+          'body{font-family:system-ui,sans-serif;margin:0;background:#0b1020;color:#f5f7ff}',
+          'main{max-width:720px;margin:0 auto;padding:48px 20px}',
+          'h1{font-size:40px;line-height:1.15}',
+          'p{font-size:18px;line-height:1.6;color:#c7cede}',
+          '',
+        ].join('\n') },
+      { fileId: prefix + '-readme', name: 'README.md',
+        content: '# ' + title.replace(/\n/g, ' ') + '\n\n' + body + '\n' },
+    ];
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'approval', title: 'Approve static site build', kind: 'approval',
+        toolName: null, input: { fileNames: files.map((f) => f.name) }, dependsOn: ['list_files'] },
+      { key: 'write_files', title: 'Write static site files', kind: 'tool',
+        toolName: 'workspace.write_files', input: { files }, dependsOn: ['approval'] },
+      { key: 'validate_files', title: 'Validate static site files', kind: 'tool',
+        toolName: 'workspace.validate_files', input: {}, dependsOn: ['write_files'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

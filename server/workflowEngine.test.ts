@@ -54,3 +54,16 @@ test('scaffold gates batch write and validate stays read-only', () => {
   assert.equal(TOOL_REGISTRY['workspace.validate_files'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.write_files'].readOnly, false);
 });
+
+test('static site builder plans approval write then validate with escaping', () => {
+  const steps = planWorkflow('build_static_site', {
+    title: '<Proof & Co>', heading: 'Hello <script>', body: 'Body', filePrefix: 'proof-site',
+  });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['list_files', 'approval', 'write_files', 'validate_files']);
+  assert.deepEqual(steps[3].dependsOn, ['write_files']);
+  const files = (steps[2].input as { files: { fileId: string; content: string }[] }).files;
+  assert.equal(files[0].fileId, 'proof-site-index');
+  assert.match(files[0].content, /&lt;Proof &amp; Co&gt;/);
+  assert.doesNotMatch(files[0].content, /<script>/);
+});
