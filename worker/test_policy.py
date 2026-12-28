@@ -3,12 +3,14 @@ import hashlib
 import hmac
 import json
 import os
+import tempfile
 import time
 import unittest
 import uuid
 from unittest.mock import patch
+from pathlib import Path
 
-from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, verify_grant, worker_health
+from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, replay_db, verify_grant, worker_health
 
 class WorkerPolicyTests(unittest.TestCase):
     def test_only_registered_profiles_are_available(self):
@@ -22,7 +24,7 @@ class WorkerPolicyTests(unittest.TestCase):
         self.assertFalse(PROJECT_RE.fullmatch("x" * 81))
 
     def test_worker_is_blocked_without_operator_disk_quota_verification(self):
-        with patch.dict(os.environ, {"WORKER_SHARED_TOKEN": "s" * 48, "WORKER_EXECUTOR_IMAGE": "executor@sha256:" + "a" * 64}, clear=False):
+        with patch("worker.app.TOKEN", "s" * 48), patch("worker.app.GRANT_SECRET", "g" * 48), patch("worker.app.IMAGE", "executor@sha256:" + "a" * 64):
             with patch("worker.app.docker.from_env", side_effect=Exception("no daemon")):
                 result = worker_health()
         self.assertEqual(result["state"], "BLOCKED")
@@ -58,6 +60,16 @@ class WorkerPolicyTests(unittest.TestCase):
                 verify_grant(token, wrong_scope, "a" * 64)
             with self.assertRaises(Exception):
                 verify_grant(token, request, "b" * 64)
+
+    def test_replay_ledger_rejects_reused_grant_jti_and_execution_id(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("worker.app.DB_PATH", str(Path(directory) / "replay.sqlite3")):
+                connection = replay_db()
+                connection.execute("INSERT INTO used_grants(jti,execution_id,consumed_at) VALUES(?,?,?)", ("jti-1", str(uuid.uuid4()), int(time.time())))
+                connection.commit()
+                with self.assertRaises(Exception):
+                    connection.execute("INSERT INTO used_grants(jti,execution_id,consumed_at) VALUES(?,?,?)", ("jti-1", str(uuid.uuid4()), int(time.time())))
+                connection.close()
 
 if __name__ == "__main__":
     unittest.main()
