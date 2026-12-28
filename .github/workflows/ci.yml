@@ -32,3 +32,7 @@ jobs:
         run: pip install -r worker/requirements.txt
       - name: Isolated worker policy tests
         run: python -m unittest worker/test_policy.py
+      - name: Build isolated executor image
+        run: docker build -f worker/Dockerfile.executor -t zyrquen-executor:ci worker
+      - name: Build isolated worker service image
+        run: docker build -f worker/Dockerfile -t zyrquen-worker:ci worker
