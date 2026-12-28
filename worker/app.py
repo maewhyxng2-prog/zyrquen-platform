@@ -159,7 +159,8 @@ def workspace_archive(project_id: str) -> bytes:
     with tarfile.open(fileobj=stream, mode="w") as archive:
         for current, directories, names in os.walk(project, followlinks=False):
             current_path = Path(current)
-            directories[:] = [name for name in directories if name not in {".git", "node_modules", ".venv", "__pycache__"} and not (current_path / name).is_symlink()]
+            directories[:] = sorted(name for name in directories if name not in {".git", "node_modules", ".venv", "__pycache__"} and not (current_path / name).is_symlink())
+            names.sort()
             for name in names:
                 source = current_path / name
                 relative = source.relative_to(project)
@@ -178,6 +179,7 @@ def workspace_archive(project_id: str) -> bytes:
                 info = archive.gettarinfo(str(source), arcname=str(relative))
                 info.uid = 10001
                 info.gid = 10001
+                info.mtime = 0
                 info.uname = ""
                 info.gname = ""
                 info.mode &= 0o755
