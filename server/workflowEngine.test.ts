@@ -253,3 +253,17 @@ test('line editing planners gate writes behind approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_duplicate_file'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.duplicate_file'].readOnly, false);
 });
+
+test('project batch planners gate writes behind approval', () => {
+  const update = planWorkflow('update_files_batch', { files: [] });
+  assert.deepEqual(update.map((s) => s.key),
+    ['preview_update_files_batch', 'approval', 'update_files_batch']);
+  assert.deepEqual(update[1].dependsOn, ['preview_update_files_batch']);
+  assert.deepEqual(update[2].dependsOn, ['approval']);
+  assert.deepEqual(planWorkflow('rename_files_batch', { renames: [] }).map((s) => s.key),
+    ['preview_rename_files_batch', 'approval', 'rename_files_batch']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_update_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.update_files_batch'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_rename_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.rename_files_batch'].readOnly, false);
+});
