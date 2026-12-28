@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 interface ZyrquenLogoProps {
   size?: number;
@@ -20,6 +20,36 @@ export function ZyrquenLogo({
   const uid = useId().replace(/:/g, '');
   const gradientId = `zyrquen-infinity-${uid}`;
   const glowId = `zyrquen-glow-${uid}`;
+  const svgRef = useRef(null) as { current: SVGSVGElement | null };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => {
+      const reduced =
+        !animated ||
+        media.matches ||
+        document.documentElement.classList.contains('reduce-motion');
+      if (reduced) {
+        svg.pauseAnimations();
+      } else {
+        svg.unpauseAnimations();
+      }
+    };
+    syncMotion();
+    media.addEventListener('change', syncMotion);
+    const observer = new MutationObserver(syncMotion);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => {
+      media.removeEventListener('change', syncMotion);
+      observer.disconnect();
+    };
+  }, [animated]);
+
 
   return (
     <svg
@@ -29,6 +59,7 @@ export function ZyrquenLogo({
       role="img"
       aria-label={title}
       className={className}
+      ref={svgRef}
     >
       <defs>
         <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
