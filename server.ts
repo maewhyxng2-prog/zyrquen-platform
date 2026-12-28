@@ -81,6 +81,7 @@ terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => 
     return sendBlocked(res,'INVALID_REQUEST','Session, Execution หรือ Workspace ID ไม่ถูกต้อง',400);
   const profile=resolveExecutionProfile(input.command);
   if(!profile) return sendBlocked(res,'INVALID_REQUEST','อนุญาตเฉพาะงานที่ลงทะเบียนไว้เท่านั้น',400);
+  if(input.cwd!=='/workspace') return sendBlocked(res,'INVALID_REQUEST','Working Directory ต้องเป็น /workspace',400);
   const snapshot=await trustedWorkspaceSnapshot(input.workspaceProjectId);
   if(!snapshot) return sendBlocked(res,'WORKER_NOT_CONFIGURED','ยังยืนยัน Workspace Snapshot จาก Worker ที่เชื่อถือไม่ได้',503);
   const hashes=executionIntentHashes(input.command,input.cwd,input.workspaceProjectId);
