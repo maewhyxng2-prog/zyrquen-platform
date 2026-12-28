@@ -1,0 +1,114 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import { createServer as createViteServer } from 'vite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { randomUUID } from 'node:crypto';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const app = express();
+const isProduction = process.env.NODE_ENV === 'production';
+const port = Number(process.env.PORT || 3000);
+
+app.disable('x-powered-by');
+app.disable('etag');
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.setHeader('X-Request-Id', randomUUID());
+  next();
+});
+app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
+
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED';
+function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
+  return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
+}
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(req: Request, res: Response, next: NextFunction) {
+  const now = Date.now();
+  const key = req.ip || 'unknown';
+  const current = rateBuckets.get(key);
+  if (!current || current.resetAt <= now) {
+    rateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    if (rateBuckets.size > 5000) {
+      for (const [bucketKey, bucket] of rateBuckets) if (bucket.resetAt <= now) rateBuckets.delete(bucketKey);
+    }
+    return next();
+  }
+  current.count += 1;
+  if (current.count > 60) {
+    res.setHeader('Retry-After', '60');
+    return sendBlocked(res, 'RATE_LIMITED', 'ส่งคำขอมากเกินไป กรุณารอสักครู่', 429);
+  }
+  return next();
+}
+
+const terminal = express.Router();
+terminal.use(rateLimit);
+terminal.get('/status', (_req: Request, res: Response) => {
+  res.json({
+    ok: true, controlPlane: 'READY', authentication: 'NOT_CONFIGURED',
+    worker: 'NOT_CONNECTED', execution: 'DISABLED', executionAllowed: false,
+    approved: false, resourceLimitsEnforced: false,
+    capabilities: { sessions: false, preflight: true, approvals: false, execution: false, cancellation: false, stdoutStreaming: false, processIsolation: false },
+    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
+  });
+});
+terminal.post('/sessions', (_req: Request, res: Response) =>
+  sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'ยังไม่มีระบบยืนยันตัวตนฝั่ง Backend จึงยังเปิด Session ไม่ได้'));
+terminal.post('/preflight', (req: Request, res: Response) => {
+  const body = req.body as Record<string, unknown> | undefined;
+  const required = ['sessionId', 'executionId', 'workspaceProjectId', 'command', 'cwd'];
+  if (!body || required.some((key) => typeof body[key] !== 'string' || !(body[key] as string).trim())) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'ข้อมูล preflight ไม่ครบหรือรูปแบบไม่ถูกต้อง', 400);
+  }
+  if ((body.command as string).length > 4096 || (body.cwd as string).length > 1024) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'คำสั่งหรือ path ยาวเกินขีดจำกัด', 400);
+  }
+  return res.status(200).json({
+    ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
+    approved: false, executionAllowed: false,
+    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED'],
+    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
+  });
+});
+terminal.post('/approvals', (_req: Request, res: Response) =>
+  sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'การอนุมัติต้องมาจาก Admin Identity ที่ยืนยันได้เท่านั้น'));
+terminal.post('/executions', (_req: Request, res: Response) =>
+  sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
+terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
+  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
+
+app.use('/api/terminal', terminal);
+app.get('/api/health', (_req: Request, res: Response) =>
+  res.json({ ok: true, service: 'zyrquen-control-plane', terminal: 'BLOCKED', executionAllowed: false }));
+
+if (isProduction) {
+  const dist = path.resolve(here, 'dist');
+  app.use(express.static(dist, { index: false, fallthrough: true }));
+  app.get('*', (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html')));
+} else {
+  const vite = await createViteServer({
+    configFile: path.resolve(here, 'vite.config.ts'),
+    server: { middlewareMode: true },
+    appType: 'spa',
+  });
+  app.use(vite.middlewares);
+}
+
+const server = app.listen(port, '0.0.0.0', () => {
+  process.stdout.write(`ZYRQUEN server listening on 0.0.0.0:${port}; terminal execution is fail-closed.\\n`);
+});
+function shutdown(signal: string) {
+  process.stdout.write(`Received ${signal}; shutting down.\\n`);
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
