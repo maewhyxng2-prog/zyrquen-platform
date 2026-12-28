@@ -15,6 +15,8 @@ Production rejects non-HTTPS JWKS URLs. Tokens must be Bearer JWTs signed with R
 - `GET /api/auth/status` reports configuration completeness, not provider reachability.
 - `GET /api/auth/me` returns the verified subject and Admin-role boolean, never the token.
 - `GET /api/auth/admin-check` proves the configured Admin role on a valid token.
-- Session persistence, Admin decision storage, single-use execution grants and isolated workers are not implemented. Terminal approvals and execution remain BLOCKED and `approved:false`.
+- Authenticated Session persistence, Admin decision storage, one-time grant issuance and Worker dispatch are implemented in the control-plane code.
+- Production still requires real OIDC provider configuration, a PostgreSQL service, a private HTTPS Worker endpoint, matching service/grant secrets, a digest-pinned executor image, gVisor and verified host disk quotas. Until those dependencies report healthy, execution remains BLOCKED.
+- `approved:true` is returned only after a real Admin `APPROVED` decision; `executionAllowed:false` remains until the owner consumes the matching one-time grant.
 
 Use values from the actual identity provider's OIDC metadata; never use placeholders.
