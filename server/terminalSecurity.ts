@@ -28,7 +28,15 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
   return { valid: true, value: normalized };
 }
 
-export function terminalStatus(authConfigured = false, persistenceConfigured = false) {
+export interface PersistenceStatus {
+  configured: boolean;
+  connected: boolean;
+}
+
+export function terminalStatus(
+  authConfigured = false,
+  persistence: PersistenceStatus = { configured: false, connected: false }
+) {
   return {
     ok: true as const,
     controlPlane: 'BLOCKED' as const,
@@ -39,14 +47,23 @@ export function terminalStatus(authConfigured = false, persistenceConfigured = f
     approved: false as const,
     resourceLimitsEnforced: false as const,
     capabilities: {
-      sessions: authConfigured && persistenceConfigured,
+      sessions: authConfigured && persistence.connected,
       preflight: true,
-      approvals: authConfigured && persistenceConfigured,
+      approvals: authConfigured && persistence.connected,
       execution: false,
       cancellation: false,
       stdoutStreaming: false,
       processIsolation: false,
     },
-    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), ...(persistenceConfigured ? [] : ['PERSISTENCE_NOT_CONFIGURED']), 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
+    blockers: [
+      ...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']),
+      ...(!persistence.configured
+        ? ['PERSISTENCE_NOT_CONFIGURED']
+        : !persistence.connected
+          ? ['PERSISTENCE_NOT_CONNECTED']
+          : []),
+      'ISOLATED_WORKER_NOT_CONFIGURED',
+      'RESOURCE_LIMITS_NOT_ENFORCED',
+    ],
   };
 }

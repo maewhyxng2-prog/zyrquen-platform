@@ -30,3 +30,24 @@ test('status never grants approval or execution before security dependencies exi
   assert.equal(status.authentication, 'NOT_CONFIGURED');
   assert.equal(status.worker, 'NOT_CONNECTED');
 });
+
+test('configured but unreachable persistence reports NOT_CONNECTED, not NOT_CONFIGURED', () => {
+  const status = terminalStatus(true, { configured: true, connected: false });
+  assert.equal(status.authentication, 'CONFIGURED');
+  assert.ok(status.blockers.includes('PERSISTENCE_NOT_CONNECTED'));
+  assert.equal(status.blockers.includes('PERSISTENCE_NOT_CONFIGURED'), false);
+  assert.equal(status.capabilities.sessions, false);
+  assert.equal(status.capabilities.approvals, false);
+});
+
+test('auth and connected persistence clear only their own blockers', () => {
+  const status = terminalStatus(true, { configured: true, connected: true });
+  assert.deepEqual(status.blockers, [
+    'ISOLATED_WORKER_NOT_CONFIGURED',
+    'RESOURCE_LIMITS_NOT_ENFORCED',
+  ]);
+  assert.equal(status.capabilities.sessions, true);
+  assert.equal(status.capabilities.approvals, true);
+  assert.equal(status.approved, false);
+  assert.equal(status.executionAllowed, false);
+});

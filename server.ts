@@ -54,7 +54,7 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const persistence = await persistenceHealth(); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence.connected), persistence }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const persistence = await persistenceHealth(); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence), persistence }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;

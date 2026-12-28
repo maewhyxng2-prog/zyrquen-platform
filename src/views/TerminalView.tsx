@@ -823,6 +823,13 @@ export function TerminalView({
               {backendStatus.authentication} · Worker: {backendStatus.worker} · Execution:{' '}
               {backendStatus.execution}
             </p>
+            <p className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>
+              Persistence: configured={String(backendStatus.persistence.configured)} connected=
+              {String(backendStatus.persistence.connected)} · Approved:{' '}
+              {String(backendStatus.approved)} · Execution allowed:{' '}
+              {String(backendStatus.executionAllowed)} · Resource limits enforced:{' '}
+              {String(backendStatus.resourceLimitsEnforced)}
+            </p>
             {backendStatus.blockers.length > 0 && (
               <ul className="space-y-0.5">
                 {backendStatus.blockers.map((blocker) => (
