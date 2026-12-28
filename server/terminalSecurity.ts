@@ -31,7 +31,7 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
 export function terminalStatus(authConfigured = false, persistenceConfigured = false) {
   return {
     ok: true as const,
-    controlPlane: 'READY' as const,
+    controlPlane: 'BLOCKED' as const,
     authentication: authConfigured ? 'CONFIGURED' as const : 'NOT_CONFIGURED' as const,
     worker: 'NOT_CONNECTED' as const,
     execution: 'DISABLED' as const,
