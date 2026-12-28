@@ -796,6 +796,53 @@ function agentWriteFiles(
   return null;
 }
 
+export function extractAgentInput(
+  goal: string,
+  input: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const source = input ?? {};
+  const extracted: Record<string, unknown> = {};
+  const set = (key: string, value: string | undefined) => {
+    const v = value?.trim();
+    if (v && (source[key] === undefined || source[key] === '')) {
+      extracted[key] = v;
+    }
+  };
+  const text = String(goal ?? '');
+  set('query', text.match(
+    /(?:ค้นหา|search(?: for)?)\s+["“]?(.+?)["”]?(?=\s+(?:แล้ว|จากนั้น|และ|then)|$)/i,
+  )?.[1]);
+  set('name', text.match(
+    /(?:สร้างไฟล์|create file)\s+([\w.\-/]+)/i,
+  )?.[1]);
+  set('newName', text.match(
+    /(?:เปลี่ยนชื่อ(?:ไฟล์)?เป็น|ชื่อใหม่เป็น|ชื่อเป็น|rename(?: file)? to)\s+([\w.\-/]+)/i,
+  )?.[1]);
+  const quotedReplace = text.match(
+    /(?:แทนที่(?:ทั้งโครงการ)?|replace)\s+["“](.+?)["”]\s+(?:ด้วย|with)\s+["“](.+?)["”]/i,
+  );
+  if (quotedReplace) {
+    set('find', quotedReplace[1]);
+    set('replace', quotedReplace[2]);
+  } else {
+    const plainReplace = text.match(
+      /(?:แทนที่(?:ทั้งโครงการ)?|replace)\s+(\S+)\s+(?:ด้วย|with)\s+(\S+)/i,
+    );
+    if (plainReplace) {
+      set('find', plainReplace[1]);
+      set('replace', plainReplace[2]);
+    }
+  }
+  set('newFileId', text.match(/\bnewFileId\b\s*[:=]?\s*([\w-]+)/i)?.[1]);
+  set('fileId', text.match(/(?:\bfileId\b|ไฟล์ไอดี)\s*[:=]?\s*([\w-]+)/i)?.[1]);
+  set('targetProjectId', text.match(
+    /(?:\btargetProjectId\b|โครงการปลายทาง|ไปโครงการ)\s*[:=]?\s*([\w-]+)/i,
+  )?.[1]);
+  set('content', text.match(/เนื้อหา\s*["“](.+?)["”]/s)?.[1]);
+  set('folder', text.match(/(?:โฟลเดอร์|folder)\s+([\w.\-/]+)/i)?.[1]);
+  return { ...source, ...extracted, agentExtracted: Object.keys(extracted) };
+}
+
 export function detectAgentTemplates(text: string): string[] {
   const patterns: [string, RegExp][] = [
     ['verify_project_integrity', /ความสมบูรณ์|integrity|checksum/i],
@@ -844,6 +891,7 @@ export function planAgentGoal(
 ): GoalRoute | null {
   const text = goal.trim();
   const intents = detectAgentIntents(text, input);
+  input = extractAgentInput(text, input ?? {});
   const templates = detectAgentTemplates(text);
   const agent = input.mode === 'agent' || templates.length >= 2 || intents.agent;
   if (!agent) return null;

@@ -241,7 +241,13 @@ async function executeTool(
     return { query, totalMatches, matches };
   }
   if (toolName === 'workspace.write_file') {
-    const fileId = input.fileId, name = input.name, content = input.content;
+    const name = input.name, content = input.content;
+    const fileId = validId(input.fileId) ? input.fileId
+      : Array.isArray(input.agentTemplates) &&
+          input.agentTemplates.includes('create_workspace_file')
+        ? `agent-${projectId}-${String(runId).slice(0, 8)}`
+            .replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 80)
+        : input.fileId;
     if (!validId(fileId) || typeof name !== 'string' || !name.trim() || name.length > 255 ||
         typeof content !== 'string' || content.length > 200_000) {
       throw new Error('INVALID_WRITE_FILE_INPUT');
