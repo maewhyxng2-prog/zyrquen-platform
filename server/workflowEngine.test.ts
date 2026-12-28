@@ -164,3 +164,13 @@ test('snapshot planners are read-only single steps', () => {
   assert.equal(TOOL_REGISTRY['workspace.snapshot_project'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.verify_snapshot'].readOnly, true);
 });
+
+test('clone planner previews before approval', () => {
+  const steps = planWorkflow('clone_project', { targetProjectId: 'p2' });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['preview_clone_project', 'approval', 'clone_project']);
+  assert.deepEqual(steps[1].dependsOn, ['preview_clone_project']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_clone_project'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.clone_project'].readOnly, false);
+});

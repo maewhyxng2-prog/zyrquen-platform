@@ -791,6 +791,81 @@ async function executeTool(
       expectedSnapshotSha256: sha256(JSON.stringify(expected)),
       added, removed, changed, unchanged, manifest };
   }
+  if (toolName === 'workspace.preview_clone_project' ||
+      toolName === 'workspace.clone_project') {
+    const targetProjectId = typeof input.targetProjectId === 'string'
+      ? input.targetProjectId : '';
+    const fileIdPrefix = input.fileIdPrefix === undefined
+      ? targetProjectId + '-'
+      : (typeof input.fileIdPrefix === 'string' ? input.fileIdPrefix : '');
+    if (!validId(targetProjectId) || targetProjectId === projectId ||
+        !/^[A-Za-z0-9_-]{1,60}$/.test(fileIdPrefix) ||
+        (input.targetName !== undefined &&
+          (typeof input.targetName !== 'string' || !input.targetName.trim() ||
+           input.targetName.trim().length > 120))) {
+      throw new Error('INVALID_CLONE_INPUT');
+    }
+    const sourceProject = await database().query(
+      'SELECT data FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, projectId]);
+    const sourceData = sourceProject.rows[0]?.data;
+    if (!sourceData) throw new Error('PROJECT_NOT_FOUND');
+    const targetName = typeof input.targetName === 'string' ? input.targetName.trim()
+      : ((typeof sourceData.name === 'string' && sourceData.name
+          ? sourceData.name : projectId) + ' copy');
+    const filesResult = await database().query(
+      'SELECT id, data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+      [subject, projectId]);
+    if (filesResult.rows.length > 500) throw new Error('CLONE_TOO_MANY_FILES');
+    const planned: Array<{ sourceFileId: string; newFileId: string; data: any }> = [];
+    const conflicts: string[] = [];
+    let totalBytes = 0;
+    for (const row of filesResult.rows) {
+      const content = row.data && typeof row.data.content === 'string' ? row.data.content : null;
+      if (content === null) throw new Error('CLONE_NON_TEXT_FILE');
+      totalBytes += content.length;
+      const newFileId = fileIdPrefix + row.id;
+      if (!validId(newFileId)) conflicts.push('invalid_generated_id:' + newFileId);
+      planned.push({ sourceFileId: row.id, newFileId, data: row.data });
+    }
+    if (totalBytes > 5000000) throw new Error('CLONE_TOO_LARGE');
+    const targetProject = await database().query(
+      'SELECT id FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, targetProjectId]);
+    if (targetProject.rowCount) conflicts.push('target_project_exists:' + targetProjectId);
+    if (planned.length > 0) {
+      const existingIds = await database().query(
+        'SELECT id FROM workspace_files WHERE owner_subject=$1 AND id = ANY($2)',
+        [subject, planned.map((item) => item.newFileId)]);
+      for (const row of existingIds.rows) conflicts.push('generated_id_exists:' + row.id);
+    }
+    const summary = planned.map((item) => {
+      const content = typeof item.data.content === 'string' ? item.data.content : '';
+      return { sourceFileId: item.sourceFileId, newFileId: item.newFileId,
+        name: item.data.name ?? null, bytes: content.length, sha256: sha256(content) };
+    });
+    if (toolName === 'workspace.preview_clone_project') {
+      return { sourceProjectId: projectId, targetProjectId, targetName,
+        totalFiles: planned.length, totalBytes, conflicts, files: summary };
+    }
+    if (conflicts.length > 0) throw new Error('CLONE_CONFLICT');
+    const now = new Date().toISOString();
+    const targetData = { ...sourceData, id: targetProjectId, name: targetName,
+      owner: subject, createdAt: now, updatedAt: now, isDemoData: false };
+    await database().query(
+      'INSERT INTO workspace_projects(id,owner_subject,data) VALUES($1,$2,$3)',
+      [targetProjectId, subject, targetData]);
+    for (const item of planned) {
+      const data = { ...item.data, id: item.newFileId, projectId: targetProjectId,
+        createdAt: now, updatedAt: now, isDemoData: false };
+      await database().query(
+        'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+        'VALUES($1,$2,$3,$4,now())',
+        [item.newFileId, subject, targetProjectId, data]);
+    }
+    return { sourceProjectId: projectId, targetProjectId, targetName,
+      totalFiles: planned.length, totalBytes, files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
