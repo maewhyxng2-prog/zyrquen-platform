@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
 import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { validateWorkerJob } from './server/workerPolicy.ts';
 import workspaceRouter from './server/workspace.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -28,7 +29,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '3mb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -66,6 +67,17 @@ terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) =>
 terminal.post('/preflight', async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
+    const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+    const workerPolicy = workspaceRoot
+      ? validateWorkerJob({
+          command: validation.value.command,
+          cwd: validation.value.cwd,
+          workspaceRoot,
+        })
+      : null;
+    if (workerPolicy && !workerPolicy.valid) {
+      return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
+    }
   const persistence = await persistenceHealth();
     const blockers = [
       ...(authConfigurationStatus().configured ? [] : ['AUTH_NOT_CONFIGURED']),
@@ -74,12 +86,22 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
         : !persistence.connected
           ? ['PERSISTENCE_NOT_CONNECTED']
           : []),
+      ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
       'ISOLATED_WORKER_NOT_CONFIGURED',
       'RESOURCE_LIMITS_NOT_ENFORCED',
     ];
     return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
     approved: false, executionAllowed: false,
+    workerPolicy: workerPolicy?.valid
+      ? {
+          validated: true,
+          timeoutMs: workerPolicy.value.timeoutMs,
+          maxOutputBytes: workerPolicy.value.maxOutputBytes,
+          network: workerPolicy.value.network,
+          shell: workerPolicy.value.shell,
+        }
+      : { validated: false, reason: 'WORKSPACE_ROOT_NOT_CONFIGURED' },
     blockers,
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
