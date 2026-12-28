@@ -1184,6 +1184,24 @@ export function planAgentGoal(
           provided.newFileId === undefined) {
         delete effective.newFileId;
       }
+      if (template === 'append_files_batch' ||
+          template === 'prepend_files_batch') {
+        if (!Array.isArray(effective.fileIds) &&
+            Array.isArray(effective.files)) {
+          effective.fileIds = (effective.files as unknown[])
+            .map((f) => f && typeof f === 'object'
+              ? (f as Record<string, unknown>).fileId : f)
+            .filter((v): v is string =>
+              typeof v === 'string' && Boolean(v));
+        }
+        if (!Array.isArray(effective.files) &&
+            Array.isArray(effective.fileIds)) {
+          effective.files = (effective.fileIds as unknown[])
+            .filter((v): v is string =>
+              typeof v === 'string' && Boolean(v))
+            .map((fileId) => ({ fileId }));
+        }
+      }
       return effective;
     });
     const missing = agentMissingFields(templates, input, stepInputs);

@@ -2515,8 +2515,14 @@ async function resolveAgentGoalInput(
   const createdNames = new Set<string>();
   const usedNewFileIds = new Set<string>();
   const stepInputs: Record<string, unknown>[] = [];
-  for (const segment of segments) {
-    const step: Record<string, unknown> = { ...segment.input };
+  const providedStepInputs = Array.isArray(input.agentStepInputs)
+    ? input.agentStepInputs : [];
+  for (const [segmentIndex, segment] of segments.entries()) {
+    const rawProvided = providedStepInputs[segmentIndex];
+    const provided = rawProvided && typeof rawProvided === 'object' &&
+      !Array.isArray(rawProvided)
+      ? rawProvided as Record<string, unknown> : {};
+    const step: Record<string, unknown> = { ...segment.input, ...provided };
     const sourceName = typeof step.sourceName === 'string'
       ? step.sourceName : '';
     if (sourceName && !createdNames.has(sourceName) && !step.fileId) {
