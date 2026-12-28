@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, verifyAuditChain } from './persistence.ts';
+import { consumeApprovedIntent, createExecutionIntent, createSession, decideApproval, recordExecutionResult, verifyAuditChain } from './persistence.ts';
 
 const enabled = process.env.ZYRQUEN_RUN_PERSISTENCE_INTEGRATION === 'true' && Boolean(process.env.DATABASE_URL);
 
@@ -28,6 +28,10 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   assert.equal(consumed.profile, 'node-test');
   const replayGrant = await consumeApprovedIntent({ sessionId: session.id, executionId, workspaceProjectId, ownerSubject: owner, workspaceSnapshotSha256: 'a'.repeat(64) });
   assert.equal('error' in replayGrant, true);
+  const recorded = await recordExecutionResult({ jti: consumed.jti, actorSubject: owner, state: 'COMPLETED', result: { exitCode: 0, outputSha256: 'b'.repeat(64) } });
+  assert.equal(recorded, true);
+  const duplicateResult = await recordExecutionResult({ jti: consumed.jti, actorSubject: owner, state: 'FAILED', result: { exitCode: 1 } });
+  assert.equal(duplicateResult, false);
   const audit = await verifyAuditChain();
   assert.equal(audit.valid, true);
   assert.equal(audit.state, 'VERIFIED');
