@@ -81,6 +81,7 @@ export async function consumeApprovedIntent(input:{sessionId:string;executionId:
   if(intent.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
   if(String(intent.rows[0].workspace_snapshot_sha256||'').trim()!==input.workspaceSnapshotSha256) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SNAPSHOT_CHANGED' as const}; }
   if(intent.rows[0].state!=='DECIDED') { await client.query('ROLLBACK'); return {error:'EXECUTION_ID_ALREADY_DECIDED' as const}; }
+  if(!['node-test','node-build','python-test'].includes(intent.rows[0].profile)) { await client.query('ROLLBACK'); return {error:'EXECUTION_PROFILE_NOT_ALLOWED' as const}; }
   const approval=await client.query("SELECT id,decision,decided_by FROM terminal_approvals WHERE execution_id=$1 AND session_id=$2 FOR UPDATE",[input.executionId,input.sessionId]);
   if(!approval.rowCount || approval.rows[0].decision!=='APPROVED') { await client.query('ROLLBACK'); return {error:'ADMIN_APPROVAL_REQUIRED' as const}; }
   await client.query("INSERT INTO terminal_execution_grants(id,jti,execution_id,approval_id,owner_subject,state,issued_at,expires_at) VALUES($1,$2,$3,$4,$5,'ISSUED',$6,$7)",[grantId,jti,input.executionId,approval.rows[0].id,input.ownerSubject,issuedAt,expiresAt]);
