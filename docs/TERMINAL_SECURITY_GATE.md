@@ -64,3 +64,16 @@ The test creates uniquely named session/intent/approval records and checks repla
 A separate Python worker service now exists under `worker/`. It accepts only fixed task profiles (no arbitrary shell/argv), requires a short-lived HMAC grant signed by the control plane, binds the grant to the exact workspace archive SHA-256, and consumes grant JTI plus execution ID in a persistent SQLite replay ledger. Its container profile specifies gVisor, no network, read-only rootfs, non-root UID, dropped capabilities, no-new-privileges, CPU/memory/PID limits, bounded tmpfs and a Docker storage quota.
 
 The worker reports READY only when Docker, the configured hardened runtime, a digest-pinned executor image, service/grant secrets, and operator-verified host disk quota are present. The control plane only probes authenticated worker health; it does **not** yet issue grants, fetch trusted workspace snapshots, or dispatch executions. Therefore the public execution API remains disabled. Python policy tests validate request/grant rules but do not prove a live Docker/gVisor host.
+
+## End-to-end approval-gated dispatch path
+
+1. Session owner submits an intent. The API accepts only a registered profile mapped from an exact command string and requires the canonical `/workspace` working directory.
+2. The control plane obtains a signed SHA-256 source snapshot from the Worker. The intent stores this digest, task profile, command fingerprint, and working directory fingerprint.
+3. An authenticated Admin decides the exact pending intent. The approval row copies the immutable source digest and profile; the Admin response exposes both.
+4. The session owner may request execution. The control plane re-fetches the signed source snapshot and requires an exact match with the approved digest.
+5. PostgreSQL atomically consumes the intent, checks the APPROVED decision and owner, inserts a unique grant JTI, and appends an audit event. Intent state transitions are constrained to PENDING → DECIDED → CONSUMED.
+6. The control plane signs a two-minute HMAC grant bound to the approval ID, Admin subject, execution ID, workspace, registered profile, source digest, issuer, audience, and expiry.
+7. The Worker verifies the signature and all grant claims, then atomically consumes the JTI and execution ID in its persistent replay ledger before starting a fresh isolated container.
+8. The control plane persists the worker result or marks the grant UNCERTAIN. Uncertain dispatches are never automatically retried.
+
+The PostgreSQL integration test is opt-in and exercises the persistent approval/grant transaction. The Worker policy tests exercise signature, snapshot and replay validation. Neither test substitutes for a deployed Docker/gVisor Worker and real PostgreSQL service.
