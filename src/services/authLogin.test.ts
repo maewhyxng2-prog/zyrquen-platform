@@ -50,6 +50,7 @@ test('prepareLogin builds PKCE authorization URL with audience', async () => {
   assert.equal(url.searchParams.get('state'), prepared.transaction.state);
   assert.equal(url.searchParams.get('nonce'), prepared.transaction.nonce);
   assert.equal(url.searchParams.get('audience'), 'https://api.zyrquen.example.com');
+  assert.equal(url.searchParams.get('resource'), 'https://api.zyrquen.example.com');
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(prepared.transaction.createdAt, 1000);
 });

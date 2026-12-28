@@ -68,6 +68,7 @@ export async function prepareLogin(
   );
   if (config.audience && config.audience !== config.clientId) {
     authorizationUrl.searchParams.set('audience', config.audience);
+    authorizationUrl.searchParams.set('resource', config.audience);
   }
   return {
     authorizationUrl: authorizationUrl.toString(),
