@@ -1,0 +1,1 @@
+-- Tables are initialized idempotently by server/persistence.ts at startup.
