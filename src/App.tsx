@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
@@ -23,6 +23,7 @@ import { HomeDashboard } from './views/HomeDashboard';
 import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
+import { handleBrowserAuthCallback } from './services/authController';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
 import { WorkspaceView } from './views/WorkspaceView';
@@ -118,6 +119,27 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  const authCallbackStarted = useRef(false);
+  useEffect(() => {
+    if (window.location.pathname !== '/auth/callback' || authCallbackStarted.current) return;
+    authCallbackStarted.current = true;
+    const callbackUrl = window.location.href;
+    handleBrowserAuthCallback(callbackUrl)
+      .then(() => {
+        window.history.replaceState(null, '', '/#/settings');
+        setActiveRoute('settings');
+        notify('เข้าสู่ระบบสำเร็จ');
+      })
+      .catch((error: unknown) => {
+        window.history.replaceState(null, '', '/#/settings');
+        setActiveRoute('settings');
+        notify(
+          'เข้าสู่ระบบไม่สำเร็จ: ' +
+            (error instanceof Error ? error.message : 'AUTH_CALLBACK_FAILED'),
+        );
+      });
+  }, [notify]);
 
   const recordActivity = useCallback(
     (title: string, detail: string, category: ActivityCategory, projectId?: string) => {

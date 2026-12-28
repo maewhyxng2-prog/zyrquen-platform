@@ -1,5 +1,6 @@
 import { fetchWorkspaceStatus, WorkspaceApiError } from '../services/workspaceApi';
 import { fetchAuthConfig, AuthApiError, type AuthConfig } from '../services/authApi';
+import { authSessionStore, startBrowserLogin } from '../services/authController';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences } from '../types/zyrquen';
@@ -33,6 +34,25 @@ export function SettingsView({
   const [backendStatusRetry, setBackendStatusRetry] = useState(0);
   const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
   const [authConfigError, setAuthConfigError] = useState<string | null>(null);
+  const [authSession, setAuthSession] = useState(() => authSessionStore.getState());
+  const [loginPending, setLoginPending] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const handleLogin = async () => {
+    if (!authConfig?.configured || loginPending) return;
+    setLoginPending(true);
+    setLoginError(null);
+    try {
+      const result = await startBrowserLogin();
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setLoginPending(false);
+      setLoginError(error instanceof Error ? error.message : 'AUTH_LOGIN_FAILED');
+    }
+  };
+  const handleLogout = () => {
+    authSessionStore.clear();
+    setAuthSession(authSessionStore.getState());
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -240,6 +260,7 @@ export function SettingsView({
                 setBackendStatusError(null);
                 setAuthConfig(null);
                 setAuthConfigError(null);
+                setAuthSession(authSessionStore.getState());
                 setBackendStatusRetry((value) => value + 1);
               }}
               className="rounded-md border border-[rgba(148,163,184,0.25)] px-2 py-1 text-xs font-semibold text-[#cbd5e1]"
@@ -299,13 +320,39 @@ export function SettingsView({
               {authConfigError ? `ตรวจ Auth config ไม่ได้: ${authConfigError}` : 'กำลังตรวจสอบ Auth config จาก Backend จริง...'}
             </p>
           )}
-          <button
-            type="button"
-            disabled
-            className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {authConfig?.configured ? 'เข้าสู่ระบบ (PKCE ยังไม่เปิดใช้)' : 'เข้าสู่ระบบไม่ได้: Auth ยังไม่พร้อม'}
-          </button>
+          {authSession.authenticated ? (
+            <div className="space-y-2">
+              <p className="text-xs text-emerald-300 break-all">
+                เข้าสู่ระบบแล้ว: {authSession.subject}
+                {authSession.expiresAt
+                  ? ' · หมดอายุ ' + new Date(authSession.expiresAt).toLocaleString('th-TH')
+                  : ''}
+              </p>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1]"
+              >
+                ออกจากระบบ
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!authConfig?.configured || loginPending}
+              onClick={handleLogin}
+              className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loginPending
+                ? 'กำลังตรวจสอบผู้ให้บริการ...'
+                : authConfig?.configured
+                  ? 'เข้าสู่ระบบด้วย OIDC (PKCE)'
+                  : 'เข้าสู่ระบบไม่ได้: Auth ยังไม่พร้อม'}
+            </button>
+          )}
+          {loginError && (
+            <p className="text-xs text-rose-300 break-all">เข้าสู่ระบบไม่สำเร็จ: {loginError}</p>
+          )}
         </div>
         <p className="text-xs text-[#6f7f94]">
           สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
