@@ -63,14 +63,16 @@ terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) =>
   try { const session = await createSession(identity.subject,project); return res.status(201).json({ok:true,...session,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ยังบันทึก Session ลง PostgreSQL ไม่ได้',503); }
 });
-terminal.post('/preflight', (req: Request, res: Response) => {
+terminal.post('/preflight', async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
+  const [persistence,worker]=await Promise.all([persistenceHealth(),workerHealth()]);
+  const status=terminalStatus(authConfigurationStatus().configured,persistence.connected,worker);
   return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
     approved: false, executionAllowed: false,
-    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED'],
-    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
+    blockers: status.blockers,
+    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังต้องมี Admin Approval และ Worker ที่ผ่านการยืนยันก่อน Execute',
   });
 });
 terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => {
