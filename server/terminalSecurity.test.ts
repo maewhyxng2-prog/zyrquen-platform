@@ -22,7 +22,7 @@ test('preflight rejects oversized command and path values', () => {
 });
 
 test('status never grants approval or execution before security dependencies exist', () => {
-  const status = terminalStatus();
+  const status = terminalStatus(false);
   assert.equal(status.approved, false);
   assert.equal(status.executionAllowed, false);
   assert.equal(status.resourceLimitsEnforced, false);

@@ -4,6 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -52,7 +53,7 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus()));
+terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus(authConfigurationStatus().configured)));
 terminal.post('/sessions', (_req: Request, res: Response) =>
   sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'ยังไม่มีระบบยืนยันตัวตนฝั่ง Backend จึงยังเปิด Session ไม่ได้'));
 terminal.post('/preflight', (req: Request, res: Response) => {
@@ -73,6 +74,16 @@ terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 
 app.use('/api/terminal', terminal);
+
+const auth = express.Router();
+auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));
+auth.get('/me', requireAuth(), (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity;
+  const adminConfig = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
+  res.json({ ok: true, subject: identity?.subject, isAdmin: Boolean(identity?.roles.includes(adminConfig)) });
+});
+auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
+app.use('/api/auth', auth);
 app.get('/api/health', (_req: Request, res: Response) =>
   res.json({ ok: true, service: 'zyrquen-control-plane', terminal: 'BLOCKED', executionAllowed: false }));
 

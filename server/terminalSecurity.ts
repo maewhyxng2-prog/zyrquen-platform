@@ -28,11 +28,11 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
   return { valid: true, value: normalized };
 }
 
-export function terminalStatus() {
+export function terminalStatus(authConfigured = false) {
   return {
     ok: true as const,
     controlPlane: 'READY' as const,
-    authentication: 'NOT_CONFIGURED' as const,
+    authentication: authConfigured ? 'CONFIGURED' as const : 'NOT_CONFIGURED' as const,
     worker: 'NOT_CONNECTED' as const,
     execution: 'DISABLED' as const,
     executionAllowed: false as const,
