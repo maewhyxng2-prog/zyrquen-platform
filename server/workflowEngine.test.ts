@@ -91,3 +91,14 @@ test('rollback planner gates restore behind approval', () => {
   assert.deepEqual(steps[2].dependsOn, ['approval']);
   assert.equal(TOOL_REGISTRY['workspace.rollback_file'].readOnly, false);
 });
+
+test('delete and restore planners gate writes behind approval', () => {
+  const del = planWorkflow('delete_workspace_file', { fileId: 'f1' });
+  assert.deepEqual(del.map((s) => s.key), ['read_file', 'approval', 'delete_file']);
+  assert.deepEqual(del[2].dependsOn, ['approval']);
+  const restore = planWorkflow('restore_workspace_file', { fileId: 'f1' });
+  assert.deepEqual(restore.map((s) => s.key), ['approval', 'restore_file']);
+  assert.deepEqual(restore[1].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.delete_file'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.restore_file'].readOnly, false);
+});

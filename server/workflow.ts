@@ -409,6 +409,47 @@ async function executeTool(
     return { fileId: input.fileId, restoredVersionId: target.id,
       beforeSha256: sha256(beforeContent), afterSha256: sha256(restoredContent) };
   }
+  if (toolName === 'workspace.delete_file') {
+    if (!validId(input.fileId)) throw new Error('INVALID_DELETE_INPUT');
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const before = current.rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    await captureFileVersion(subject, projectId, before, toolName, runId);
+    await database().query(
+      'DELETE FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const beforeContent = typeof before.content === 'string' ? before.content : '';
+    return { fileId: input.fileId, deleted: true, beforeSha256: sha256(beforeContent) };
+  }
+  if (toolName === 'workspace.restore_file') {
+    if (!validId(input.fileId)) throw new Error('INVALID_RESTORE_INPUT');
+    if (input.versionId !== undefined && !validId(input.versionId)) {
+      throw new Error('INVALID_RESTORE_INPUT');
+    }
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    if (current.rowCount) throw new Error('FILE_ALREADY_EXISTS');
+    const version = input.versionId
+      ? await database().query(
+          'SELECT * FROM workspace_file_versions WHERE owner_subject=$1 AND file_id=$2 AND id=$3',
+          [subject, input.fileId, input.versionId])
+      : await database().query(
+          'SELECT * FROM workspace_file_versions WHERE owner_subject=$1 AND file_id=$2 ' +
+          'ORDER BY created_at DESC LIMIT 1',
+          [subject, input.fileId]);
+    const target = version.rows[0];
+    if (!target) throw new Error('NO_FILE_VERSION');
+    if (target.project_id !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const restored = { ...target.data, id: input.fileId, projectId,
+      updatedAt: new Date().toISOString(), isDemoData: false };
+    await database().query(
+      'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) VALUES($1,$2,$3,$4,now())',
+      [input.fileId, subject, projectId, restored]);
+    const restoredContent = typeof restored.content === 'string' ? restored.content : '';
+    return { fileId: input.fileId, restored: true, restoredVersionId: target.id,
+      afterSha256: sha256(restoredContent) };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
