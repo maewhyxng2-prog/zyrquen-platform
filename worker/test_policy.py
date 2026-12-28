@@ -81,6 +81,13 @@ class WorkerPolicyTests(unittest.TestCase):
             project.mkdir()
             (project / "source.py").write_text("print('ok')", encoding="utf-8")
             (project / ".env").write_text("TOKEN=secret", encoding="utf-8")
+            dependency_dir = project / "node_modules" / "demo"
+            dependency_dir.mkdir(parents=True)
+            (dependency_dir / "index.js").write_text("module.exports = 1", encoding="utf-8")
+            (project / "link.py").symlink_to("source.py")
+            outside = root / "outside.txt"
+            outside.write_text("outside", encoding="utf-8")
+            (project / "outside-link.txt").symlink_to(outside)
             with patch("worker.app.WORKSPACE_ROOT", root):
                 first = workspace_archive("workspace-01")
                 second = workspace_archive("workspace-01")
@@ -88,6 +95,9 @@ class WorkerPolicyTests(unittest.TestCase):
             with tarfile.open(fileobj=io.BytesIO(first), mode="r:") as archive:
                 self.assertIn("source.py", archive.getnames())
                 self.assertNotIn(".env", archive.getnames())
+                self.assertIn("node_modules/demo/index.js", archive.getnames())
+                self.assertIn("link.py", archive.getnames())
+                self.assertNotIn("outside-link.txt", archive.getnames())
 
 if __name__ == "__main__":
     unittest.main()
