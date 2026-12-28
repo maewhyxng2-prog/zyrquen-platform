@@ -9,6 +9,15 @@ interface SettingsViewProps {
   onRequestResetDemo: () => void;
 }
 
+type WorkspaceReadiness = {
+  ok: boolean;
+  state: 'READY' | 'BLOCKED';
+  authentication: { configured: boolean; state: string };
+  persistence: { configured: boolean; connected: boolean };
+  blockers: string[];
+  dataSource: string;
+};
+
 export function SettingsView({
   preferences,
   onUpdatePreferences,
@@ -16,6 +25,28 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [displayName, setDisplayName] = useState(preferences.displayName);
   const [roleLabel, setRoleLabel] = useState(preferences.roleLabel);
+
+  const [backendStatus, setBackendStatus] = useState<WorkspaceReadiness | null>(null);
+  const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/workspace/status', { cache: 'no-store', signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error(`HTTP_${response.status}`);
+        return response.json() as Promise<WorkspaceReadiness>;
+      })
+      .then((status) => {
+        setBackendStatus(status);
+        setBackendStatusError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setBackendStatus(null);
+        setBackendStatusError(error instanceof Error ? error.message : 'STATUS_UNAVAILABLE');
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     setDisplayName(preferences.displayName);
@@ -167,16 +198,45 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Backend Readiness Note (No fake status or mock server!) */}
-      <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-2.5">
-        <h2 className="text-base font-semibold text-[#edf2f7]">การเชื่อมต่อข้อมูล (Backend Integration)</h2>
-        <p className="text-sm text-[#9aa7b8] leading-relaxed">
-          ขณะนี้ต้นแบบยัง <strong className="font-semibold text-[#edf2f7]">ไม่ได้เชื่อมต่อ Backend หรือฐานข้อมูลภายนอก</strong>{' '}
-          โดยชั้นข้อมูลถูกแยกไว้ใน Repository Layer (<span style={{ fontFamily: 'var(--font-mono)' }} className="text-xs text-[#cbd5e1]">IZyrquenRepository</span>)
-          เพื่อให้เปลี่ยนมาเชื่อมต่อ REST / GraphQL API จริงได้ทันทีหลังสรุปทิศทางผลิตภัณฑ์
-        </p>
+      {/* Live Backend Readiness */}
+      <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะ Backend และฐานข้อมูล</h2>
+          <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
+            {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
+          </span>
+        </div>
+        {backendStatus ? (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="rounded-lg bg-[#080d16] p-3">
+                <p className="text-xs text-[#8796a9]">Authentication</p>
+                <p className="text-sm text-[#edf2f7] mt-1">{backendStatus.authentication.state}</p>
+              </div>
+              <div className="rounded-lg bg-[#080d16] p-3">
+                <p className="text-xs text-[#8796a9]">PostgreSQL</p>
+                <p className="text-sm text-[#edf2f7] mt-1">
+                  {backendStatus.persistence.configured ? (backendStatus.persistence.connected ? 'CONNECTED' : 'NOT_CONNECTED') : 'NOT_CONFIGURED'}
+                </p>
+              </div>
+            </div>
+            <p className="text-xs text-[#9aa7b8]">แหล่งข้อมูลที่ API เตรียมใช้: PostgreSQL · approved: false · executionAllowed: false</p>
+            {backendStatus.blockers.length > 0 && (
+              <ul className="list-disc pl-5 text-xs text-amber-300 space-y-1">
+                {backendStatus.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+              </ul>
+            )}
+            {backendStatus.state === 'READY' && (
+              <p className="text-xs text-emerald-300">Backend และฐานข้อมูลพร้อมตาม health check เท่านั้น ยังไม่ใช่หลักฐานการทดสอบ CRUD จากหน้าเว็บ</p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-[#9aa7b8]">
+            {backendStatusError ? `ตรวจสถานะไม่ได้: ${backendStatusError}` : 'กำลังตรวจสอบสถานะจาก Backend จริง...'}
+          </p>
+        )}
         <p className="text-xs text-[#6f7f94]">
-          โหมดจัดเก็บปัจจุบัน: Local Browser Storage (Demo Data)
+          ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และ API Client ครบถ้วน
         </p>
       </section>
 
