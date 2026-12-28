@@ -10,7 +10,7 @@ import uuid
 from unittest.mock import patch
 from pathlib import Path
 
-from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, replay_db, verify_grant, worker_health
+from worker.app import ExecuteRequest, PROFILES, PROJECT_RE, replay_db, verify_grant, worker_archive, worker_health
 
 class WorkerPolicyTests(unittest.TestCase):
     def test_only_registered_profiles_are_available(self):
@@ -70,6 +70,21 @@ class WorkerPolicyTests(unittest.TestCase):
                 with self.assertRaises(Exception):
                     connection.execute("INSERT INTO used_grants(jti,execution_id,consumed_at) VALUES(?,?,?)", ("jti-1", str(uuid.uuid4()), int(time.time())))
                 connection.close()
+
+    def test_workspace_snapshot_is_deterministic_and_excludes_secrets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            project = root / "workspace-01"
+            project.mkdir()
+            (project / "source.py").write_text("print('ok')", encoding="utf-8")
+            (project / ".env").write_text("TOKEN=secret", encoding="utf-8")
+            with patch("worker.app.WORKSPACE_ROOT", root):
+                first = workspace_archive("workspace-01")
+                second = workspace_archive("workspace-01")
+            self.assertEqual(hashlib.sha256(first).hexdigest(), hashlib.sha256(second).hexdigest())
+            with tarfile.open(fileobj=io.BytesIO(first), mode="r:") as archive:
+                self.assertIn("source.py", archive.getnames())
+                self.assertNotIn(".env", archive.getnames())
 
 if __name__ == "__main__":
     unittest.main()
