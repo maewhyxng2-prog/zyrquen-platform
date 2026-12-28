@@ -1,3 +1,4 @@
+import { HttpJsonTimeoutError, requestJson as requestJsonTransport } from './httpJson';
 import type {
   ResourceLimits,
   RuntimeConnectionState,
@@ -156,15 +157,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function fetchBackendTerminalStatus(
   signal?: AbortSignal
 ): Promise<BackendTerminalStatus> {
-  const response = await fetch('/api/terminal/status', {
-    headers: { Accept: 'application/json' },
-    cache: 'no-store',
-    signal,
-  });
-  if (!response.ok) {
-    throw new Error(`BACKEND_STATUS_HTTP_${response.status}`);
+  try {
+    const result = await requestJsonTransport('/api/terminal/status', { method: 'GET' }, { signal, timeoutMs: 5000 });
+    if (!result.ok) {
+      throw new Error(`BACKEND_STATUS_HTTP_${result.status}`);
+    }
+    return parseBackendTerminalStatus(result.data);
+  } catch (error) {
+    if (error instanceof HttpJsonTimeoutError) throw new Error('BACKEND_STATUS_TIMEOUT');
+    throw error;
   }
-  return parseBackendTerminalStatus(await response.json());
 }
 
 export function parseBackendTerminalStatus(data: unknown): BackendTerminalStatus {
