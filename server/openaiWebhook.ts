@@ -18,6 +18,7 @@ function pools() {
 }
 
 type OpenAIWebhookHeaders = {
+  [key: string]: string | string[] | undefined;
   'webhook-id'?: string | string[];
   'webhook-timestamp'?: string | string[];
   'webhook-signature'?: string | string[];
