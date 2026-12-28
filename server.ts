@@ -59,7 +59,7 @@ terminal.get('/status', async (_req: Request, res: Response) => { const [persist
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
-  if (project && (project.length > 128 || !/^[A-Za-z0-9._:-]+$/.test(project))) return sendBlocked(res,'INVALID_REQUEST','workspaceProjectId ไม่ถูกต้อง',400);
+  if (project && (project.length > 80 || !/^[A-Za-z0-9._:-]+$/.test(project))) return sendBlocked(res,'INVALID_REQUEST','workspaceProjectId ไม่ถูกต้อง',400);
   try { const session = await createSession(identity.subject,project); return res.status(201).json({ok:true,...session,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ยังบันทึก Session ลง PostgreSQL ไม่ได้',503); }
 });
@@ -79,7 +79,7 @@ terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => 
   const validation=validatePreflightInput(req.body);
   if(!validation.valid) return sendBlocked(res,'INVALID_REQUEST',validation.reason,400);
   const input=validation.value, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
-  if(!/^[0-9a-f-]{36}$/i.test(input.sessionId)||!/^[0-9a-f-]{36}$/i.test(input.executionId)||!/^[A-Za-z0-9._:-]{1,128}$/.test(input.workspaceProjectId))
+  if(!/^[0-9a-f-]{36}$/i.test(input.sessionId)||!/^[0-9a-f-]{36}$/i.test(input.executionId)||!/^[A-Za-z0-9._-]{1,80}$/.test(input.workspaceProjectId))
     return sendBlocked(res,'INVALID_REQUEST','Session, Execution หรือ Workspace ID ไม่ถูกต้อง',400);
   const profile=resolveExecutionProfile(input.command);
   if(!profile) return sendBlocked(res,'INVALID_REQUEST','อนุญาตเฉพาะงานที่ลงทะเบียนไว้เท่านั้น',400);
@@ -97,7 +97,7 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
   const b=req.body||{}, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
   const reason=typeof b.reason==='string'?b.reason.trim():'';
   if (![b.sessionId,b.executionId].every((v:any)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v)) ||
-      typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(b.workspaceProjectId) ||
+      typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._-]{1,80}$/.test(b.workspaceProjectId) ||
       typeof b.commandSha256!=='string'||!/^[a-f0-9]{64}$/i.test(b.commandSha256) ||
       !['APPROVED','REJECTED'].includes(b.decision)||reason.length>1000)
     return sendBlocked(res,'INVALID_REQUEST','ข้อมูล Approval ไม่ถูกต้อง',400);
@@ -117,7 +117,7 @@ terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Reques
 });
 terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
   const b=req.body||{}, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
-  if(![b.sessionId,b.executionId].every((v:any)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v))||typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(b.workspaceProjectId))
+  if(![b.sessionId,b.executionId].every((v:any)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v))||typeof b.workspaceProjectId!=='string'||!/^[A-Za-z0-9._-]{1,80}$/.test(b.workspaceProjectId))
     return sendBlocked(res,'INVALID_REQUEST','ข้อมูล Execution ไม่ถูกต้อง',400);
   const grantSecret=process.env.ZYRQUEN_WORKER_GRANT_SECRET?.trim();
   if(!grantSecret||grantSecret.length<32) return sendBlocked(res,'WORKER_NOT_CONFIGURED','ยังไม่ได้ตั้งค่า Worker Grant Secret',503);
