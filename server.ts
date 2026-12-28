@@ -11,6 +11,7 @@ import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
 import workspaceRouter from './server/workspace.ts';
+import workflowRouter from './server/workflow.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -231,6 +232,7 @@ app.get('/api/workspace/status', async (_req: Request, res: Response) => {
   });
 });
 app.use('/api/workspace', workspaceRouter);
+app.use('/api/workflow', workflowRouter);
 
 const auth = express.Router();
 auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));

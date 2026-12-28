@@ -1,0 +1,328 @@
+import express, { type Request, type Response } from 'express';
+import pg from 'pg';
+import { createHash, randomUUID } from 'node:crypto';
+import { requireAdmin, requireAuth } from './auth.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY } from './workflowEngine.ts';
+
+const { Pool } = pg;
+const router = express.Router();
+let pool: pg.Pool | null = null;
+let schemaReady: Promise<void> | null = null;
+type IdentityRequest = Request & { authIdentity?: { subject: string } };
+
+function database(): pg.Pool {
+  if (!process.env.DATABASE_URL?.trim()) throw new Error('DATABASE_NOT_CONFIGURED');
+  if (!pool) {
+    pool = new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 30000,
+      ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}),
+    });
+  }
+  return pool;
+}
+
+async function initializeSchema() {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      await database().query(`
+        CREATE TABLE IF NOT EXISTS workflow_runs (
+          id UUID PRIMARY KEY,
+          owner_subject TEXT NOT NULL,
+          project_id TEXT NOT NULL,
+          goal TEXT NOT NULL,
+          template TEXT NOT NULL,
+          state TEXT NOT NULL,
+          result JSONB,
+          error TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS workflow_runs_owner_created
+          ON workflow_runs(owner_subject, created_at DESC);
+        CREATE TABLE IF NOT EXISTS workflow_steps (
+          id UUID PRIMARY KEY,
+          run_id UUID NOT NULL REFERENCES workflow_runs(id) ON DELETE CASCADE,
+          owner_subject TEXT NOT NULL,
+          step_key TEXT NOT NULL,
+          title TEXT NOT NULL,
+          kind TEXT NOT NULL,
+          tool_name TEXT,
+          input JSONB NOT NULL DEFAULT '{}'::jsonb,
+          depends_on JSONB NOT NULL DEFAULT '[]'::jsonb,
+          state TEXT NOT NULL DEFAULT 'pending',
+          attempts INT NOT NULL DEFAULT 0,
+          output JSONB,
+          error TEXT,
+          approved_by TEXT,
+          decided_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          UNIQUE(run_id, step_key)
+        );
+        CREATE INDEX IF NOT EXISTS workflow_steps_run ON workflow_steps(run_id, created_at);
+      `);
+    })().catch((error) => { schemaReady = null; throw error; });
+  }
+  await schemaReady;
+}
+
+function owner(req: Request): string {
+  const subject = (req as IdentityRequest).authIdentity?.subject;
+  if (!subject) throw new Error('AUTH_IDENTITY_MISSING');
+  return subject;
+}
+function validId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(value);
+}
+function validObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value));
+}
+function blocked(res: Response, code: string, status = 503) {
+  return res.status(status).json({ ok: false, state: 'BLOCKED', code, approved: false, executionAllowed: false });
+}
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+
+async function loadRun(subject: string, runId: string) {
+  const run = await database().query(
+    'SELECT * FROM workflow_runs WHERE owner_subject=$1 AND id=$2', [subject, runId]);
+  if (!run.rowCount) return null;
+  const steps = await database().query(
+    'SELECT * FROM workflow_steps WHERE run_id=$1 ORDER BY created_at, step_key', [runId]);
+  const r = run.rows[0];
+  return {
+    id: r.id, projectId: r.project_id, goal: r.goal, template: r.template,
+    state: r.state, result: r.result, error: r.error,
+    createdAt: r.created_at, updatedAt: r.updated_at,
+    steps: steps.rows.map((s) => ({
+      key: s.step_key, title: s.title, kind: s.kind, toolName: s.tool_name,
+      input: s.input, dependsOn: s.depends_on, state: s.state, attempts: s.attempts,
+      output: s.output, error: s.error, approvedBy: s.approved_by, decidedAt: s.decided_at,
+    })),
+  };
+}
+
+async function syncRunState(subject: string, runId: string) {
+  const loaded = await loadRun(subject, runId);
+  if (!loaded) return null;
+  const state = deriveRunState(loaded.steps);
+  const failed = loaded.steps.find((s) => s.state === 'failed');
+  const result = state === 'succeeded'
+    ? Object.fromEntries(loaded.steps.map((s) => [s.key, s.output])) : loaded.result;
+  await database().query(
+    'UPDATE workflow_runs SET state=$3, result=$4, error=$5, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+    [subject, runId, state, result, failed?.error ?? null]);
+  return loadRun(subject, runId);
+}
+
+async function executeTool(
+  subject: string, projectId: string, toolName: string, input: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (!TOOL_REGISTRY[toolName]) throw new Error('TOOL_NOT_REGISTERED');
+  if (toolName === 'workspace.list_files' || toolName === 'workspace.analyze_files') {
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at DESC LIMIT 500',
+      [subject, projectId]);
+    const files = rows.map((row) => row.data);
+    if (toolName === 'workspace.list_files') {
+      return { fileCount: files.length, files: files.map((f) => ({
+        id: f.id, name: f.name, contentLength: typeof f.content === 'string' ? f.content.length : 0 })) };
+    }
+    const extensions: Record<string, number> = {};
+    let totalChars = 0, todoCount = 0, emptyFiles = 0;
+    for (const f of files) {
+      const name = typeof f.name === 'string' ? f.name : '';
+      const ext = name.includes('.') ? name.split('.').pop()!.toLowerCase() : '(none)';
+      extensions[ext] = (extensions[ext] ?? 0) + 1;
+      const content = typeof f.content === 'string' ? f.content : '';
+      totalChars += content.length;
+      if (!content.trim()) emptyFiles++;
+      todoCount += (content.match(/\b(TODO|FIXME)\b/g) ?? []).length;
+    }
+    return { fileCount: files.length, totalChars, extensions, todoCount, emptyFiles };
+  }
+  if (toolName === 'workspace.write_file') {
+    const fileId = input.fileId, name = input.name, content = input.content;
+    if (!validId(fileId) || typeof name !== 'string' || !name.trim() || name.length > 255 ||
+        typeof content !== 'string' || content.length > 200_000) {
+      throw new Error('INVALID_WRITE_FILE_INPUT');
+    }
+    const folder = ['documents', 'datasets', 'templates', 'notes'].includes(String(input.folder))
+      ? String(input.folder) : 'documents';
+    const ext = name.split('.').pop()?.toLowerCase();
+    const format = ext === 'md' ? 'markdown' : ext === 'json' ? 'json' : ext === 'csv' ? 'csv' : 'text';
+    const existing = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, fileId]);
+    const before = existing.rows[0]?.data;
+    if (before && before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const now = new Date().toISOString();
+    const file = {
+      id: fileId, projectId, name, folder, format,
+      sizeBytes: Buffer.byteLength(content), content,
+      createdAt: before?.createdAt ?? now, updatedAt: now, isDemoData: false,
+    };
+    const result = await database().query(
+      `INSERT INTO workspace_files(id,owner_subject,project_id,data)
+       SELECT $1,$2,p.id,$4 FROM workspace_projects p WHERE p.owner_subject=$2 AND p.id=$3
+       ON CONFLICT(owner_subject,id) DO UPDATE SET project_id=EXCLUDED.project_id,
+         data=EXCLUDED.data, updated_at=now() RETURNING id`,
+      [fileId, subject, projectId, file]);
+    if (!result.rowCount) throw new Error('PROJECT_NOT_FOUND');
+    return {
+      fileId, name, created: !before,
+      beforeSha256: before && typeof before.content === 'string' ? sha256(before.content) : null,
+      afterSha256: sha256(content), sizeBytes: file.sizeBytes,
+    };
+  }
+  throw new Error('TOOL_NOT_IMPLEMENTED');
+}
+
+async function executeRun(subject: string, runId: string) {
+  for (let guard = 0; guard < 20; guard++) {
+    const loaded = await loadRun(subject, runId);
+    if (!loaded) return null;
+    const ready = readyStepKeys(loaded.steps);
+    if (ready.length === 0) return syncRunState(subject, runId);
+    const step = loaded.steps.find((s) => s.key === ready[0])!;
+    if (step.kind === 'approval') {
+      await database().query(
+        "UPDATE workflow_steps SET state='waiting_approval', updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending'",
+        [runId, step.key]);
+      return syncRunState(subject, runId);
+    }
+    const claimed = await database().query(
+      "UPDATE workflow_steps SET state='running', attempts=attempts+1, error=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending' RETURNING id",
+      [runId, step.key]);
+    if (!claimed.rowCount) continue;
+    try {
+      const output = await executeTool(subject, loaded.projectId, String(step.toolName), step.input ?? {});
+      await database().query(
+        "UPDATE workflow_steps SET state='succeeded', output=$3, updated_at=now() WHERE run_id=$1 AND step_key=$2",
+        [runId, step.key, output]);
+    } catch (error) {
+      const code = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
+      await database().query(
+        "UPDATE workflow_steps SET state='failed', error=$3, updated_at=now() WHERE run_id=$1 AND step_key=$2",
+        [runId, step.key, code]);
+      return syncRunState(subject, runId);
+    }
+  }
+  return syncRunState(subject, runId);
+}
+
+router.use(requireAuth());
+router.use(async (_req, res, next) => {
+  try { await initializeSchema(); next(); }
+  catch { blocked(res, 'PERSISTENCE_UNAVAILABLE'); }
+});
+
+router.post('/runs', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const { projectId, goal, template } = req.body ?? {};
+    const input = validObject(req.body?.input) ? req.body.input : {};
+    if (!validId(projectId) || typeof goal !== 'string' || !goal.trim() || goal.length > 500 ||
+        typeof template !== 'string') {
+      return blocked(res, 'INVALID_REQUEST', 400);
+    }
+    let steps;
+    try { steps = planWorkflow(template, input); }
+    catch { return blocked(res, 'UNSUPPORTED_WORKFLOW_TEMPLATE', 400); }
+    const project = await database().query(
+      'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
+    if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
+    const runId = randomUUID();
+    const client = await database().connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state) VALUES($1,$2,$3,$4,$5,$6)',
+        [runId, subject, projectId, goal.trim(), template, 'queued']);
+      for (const step of steps) {
+        await client.query(
+          `INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          [randomUUID(), runId, subject, step.key, step.title, step.kind,
+           step.toolName, step.input, JSON.stringify(step.dependsOn)]);
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
+    const run = req.body?.autoRun === false
+      ? await loadRun(subject, runId) : await executeRun(subject, runId);
+    return res.status(201).json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
+});
+
+router.get('/runs', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const { rows } = await database().query(
+      'SELECT id,project_id,goal,template,state,error,created_at,updated_at FROM workflow_runs WHERE owner_subject=$1 ORDER BY created_at DESC LIMIT 50',
+      [subject]);
+    return res.json({ ok: true, source: 'postgresql', runs: rows, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_LIST_FAILED'); }
+});
+
+router.get('/runs/:runId', async (req, res) => {
+  try {
+    const run = await loadRun(owner(req), req.params.runId);
+    if (!run) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_LOAD_FAILED'); }
+});
+
+router.post('/runs/:runId/resume', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const existing = await loadRun(subject, req.params.runId);
+    if (!existing) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    // Single-node recovery: a step left running by a restart becomes pending again.
+    await database().query(
+      "UPDATE workflow_steps SET state='pending', updated_at=now() WHERE run_id=$1 AND state='running'",
+      [req.params.runId]);
+    const run = await executeRun(subject, req.params.runId);
+    return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_RESUME_FAILED'); }
+});
+
+router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const reset = await database().query(
+      "UPDATE workflow_steps SET state='pending', error=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
+      [req.params.runId, req.params.stepKey, subject]);
+    if (!reset.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_RETRYABLE', 409);
+    const run = await executeRun(subject, req.params.runId);
+    return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_RETRY_FAILED'); }
+});
+
+router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, res) => {
+  try {
+    const subject = owner(req);
+    const decision = req.body?.decision;
+    if (decision !== 'approved' && decision !== 'rejected') {
+      return blocked(res, 'INVALID_REQUEST', 400);
+    }
+    const updated = await database().query(
+      `UPDATE workflow_steps SET state=$4, approved_by=$5, decided_at=now(),
+         output=$6, error=$7, updated_at=now()
+       WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='waiting_approval'
+       RETURNING id`,
+      [req.params.runId, req.params.stepKey, subject,
+       decision === 'approved' ? 'succeeded' : 'failed', subject,
+       { decision, by: subject }, decision === 'approved' ? null : 'APPROVAL_REJECTED']);
+    if (!updated.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_WAITING_APPROVAL', 409);
+    const run = decision === 'approved'
+      ? await executeRun(subject, req.params.runId)
+      : await syncRunState(subject, req.params.runId);
+    return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_DECISION_FAILED'); }
+});
+
+export default router;

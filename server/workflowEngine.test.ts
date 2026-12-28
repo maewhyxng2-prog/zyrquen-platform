@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY } from './workflowEngine.ts';
+
+test('inspect planner chains analyze after list', () => {
+  const steps = planWorkflow('inspect_project');
+  assert.deepEqual(steps.map((s) => s.key), ['list_files', 'analyze_files']);
+  assert.deepEqual(steps[1].dependsOn, ['list_files']);
+  assert.equal(TOOL_REGISTRY[steps[0].toolName!].readOnly, true);
+});
+
+test('write planner puts approval before write tool', () => {
+  const steps = planWorkflow('create_workspace_file', { name: 'README.md', content: 'x' });
+  assert.deepEqual(steps.map((s) => s.key), ['list_files', 'approval', 'write_file']);
+  assert.equal(steps[1].kind, 'approval');
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.write_file'].readOnly, false);
+});
+
+test('unknown template is rejected, not improvised', () => {
+  assert.throws(() => planWorkflow('build_anything'), /UNSUPPORTED_WORKFLOW_TEMPLATE/);
+});
+
+test('ready steps respect dependencies and run state derives from steps', () => {
+  const steps = [
+    { key: 'a', state: 'succeeded' as const, dependsOn: [] },
+    { key: 'b', state: 'pending' as const, dependsOn: ['a'] },
+    { key: 'c', state: 'pending' as const, dependsOn: ['b'] },
+  ];
+  assert.deepEqual(readyStepKeys(steps), ['b']);
+  assert.equal(deriveRunState(steps), 'queued');
+  assert.equal(deriveRunState([{ key: 'a', state: 'waiting_approval', dependsOn: [] }]), 'waiting_approval');
+  assert.equal(deriveRunState([{ key: 'a', state: 'succeeded', dependsOn: [] }]), 'succeeded');
+});
