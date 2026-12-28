@@ -37,10 +37,20 @@ jobs:
         run: npm run lint
       - name: Terminal security tests
         run: npm test
+      - name: Initialize schema as migration owner
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/zyrquen_test
+          DATABASE_MIGRATION_URL: postgresql://postgres:postgres@localhost:5432/zyrquen_test
+        run: npx tsx scripts/ci-init-postgres.ts
+      - name: Create least-privilege runtime database role
+        env:
+          DATABASE_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/zyrquen_test
+        run: node scripts/ci-create-postgres-role.mjs
       - name: Real PostgreSQL persistence integration
         env:
           ZYRQUEN_RUN_PERSISTENCE_INTEGRATION: 'true'
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/zyrquen_test
+          DATABASE_URL: postgresql://zyrquen_app:ci-only-secret@localhost:5432/zyrquen_test
+          DATABASE_MIGRATION_URL: postgresql://postgres:postgres@localhost:5432/zyrquen_test
         run: npx tsx --test server/persistence.integration.test.ts
       - name: Production build
         run: npm run build
