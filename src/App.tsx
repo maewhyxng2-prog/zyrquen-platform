@@ -1,0 +1,743 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog } from './components/common/ConfirmDialog';
+import { Toast, type ToastMessage } from './components/common/Toast';
+import { Sidebar } from './components/layout/Sidebar';
+import { TopHeader } from './components/layout/TopHeader';
+import { CreateProjectModal } from './components/modals/CreateProjectModal';
+import { zyrquenRepository } from './services/storageRepository';
+import type {
+  ActivityCategory,
+  FileFolder,
+  FileFormat,
+  Project,
+  ProjectStatus,
+  ResourceItem,
+  RouteKey,
+  UserPreferences,
+  WorkspaceFile,
+  ZyrquenSnapshot,
+} from './types/zyrquen';
+import { createId } from './utils/formatters';
+import { ActivityView } from './views/ActivityView';
+import { HomeDashboard } from './views/HomeDashboard';
+import { ProjectsView } from './views/ProjectsView';
+import { ResourcesView } from './views/ResourcesView';
+import { SettingsView } from './views/SettingsView';
+import { TerminalView } from './views/TerminalView';
+import { ToolsView } from './views/ToolsView';
+import { WorkspaceView } from './views/WorkspaceView';
+
+const VALID_ROUTES: RouteKey[] = [
+  'home',
+  'projects',
+  'workspace',
+  'terminal',
+  'resources',
+  'tools',
+  'activity',
+  'settings',
+];
+
+function readRouteFromHash(fallback: RouteKey): RouteKey {
+  const hash = window.location.hash.replace(/^#\/?/, '').trim() as RouteKey;
+  return VALID_ROUTES.includes(hash) ? hash : fallback;
+}
+
+export default function App() {
+  const [snapshot, setSnapshot] = useState<ZyrquenSnapshot>(() =>
+    zyrquenRepository.loadSnapshot()
+  );
+
+  const [activeRoute, setActiveRoute] = useState<RouteKey>(() =>
+    readRouteFromHash(snapshot.preferences.defaultRoute)
+  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    () => snapshot.preferences.sidebarCollapsedByDefault
+  );
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(
+    () => snapshot.projects[0]?.id ?? null
+  );
+  const [activeFolder, setActiveFolder] = useState<FileFolder | null>('documents');
+  const [activeFileId, setActiveFileId] = useState<string | null>(
+    () =>
+      snapshot.files.find((f) => f.projectId === snapshot.projects[0]?.id)?.id ??
+      null
+  );
+
+  const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState<Project | null>(null);
+
+  const [confirmState, setConfirmState] = useState<{
+    title: string;
+    description: string;
+    confirmLabel: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+  } | null>(null);
+
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const notify = useCallback((text: string, tone: ToastMessage['tone'] = 'success') => {
+    setToast({ id: createId('toast'), text, tone });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => setToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  // Sync changes to LocalDemoRepository
+  useEffect(() => {
+    zyrquenRepository.saveSnapshot(snapshot);
+  }, [snapshot]);
+
+  // Apply reduce-motion preference cleanly on root html element
+  useEffect(() => {
+    document.documentElement.classList.toggle(
+      'reduce-motion',
+      snapshot.preferences.reduceMotion
+    );
+  }, [snapshot.preferences.reduceMotion]);
+
+  // Keep SPA hash navigation synchronized (zero reload)
+  useEffect(() => {
+    const onHashChange = () => {
+      setActiveRoute(readRouteFromHash(snapshot.preferences.defaultRoute));
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [snapshot.preferences.defaultRoute]);
+
+  const navigate = useCallback((route: RouteKey) => {
+    setActiveRoute(route);
+    if (window.location.hash !== `#/${route}`) {
+      window.history.replaceState(null, '', `#/${route}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const recordActivity = useCallback(
+    (title: string, detail: string, category: ActivityCategory, projectId?: string) => {
+      const entry = {
+        id: createId('act'),
+        title,
+        detail,
+        category,
+        projectId,
+        timestamp: new Date().toISOString(),
+        isDemoData: false,
+      };
+      setSnapshot((prev) => ({
+        ...prev,
+        activities: [entry, ...prev.activities],
+      }));
+    },
+    []
+  );
+
+  const activeProject = useMemo(
+    () => snapshot.projects.find((p) => p.id === activeProjectId) ?? null,
+    [snapshot.projects, activeProjectId]
+  );
+
+  const handleOpenCreateModal = () => {
+    setEditingProject(null);
+    setProjectModalOpen(true);
+  };
+
+  const handleOpenEditModal = (project: Project) => {
+    setEditingProject(project);
+    setProjectModalOpen(true);
+  };
+
+  const handleSubmitProjectModal = (payload: {
+    name: string;
+    description: string;
+    category: string;
+    owner: string;
+    status: ProjectStatus;
+  }) => {
+    const now = new Date().toISOString();
+    if (editingProject) {
+      setSnapshot((prev) => ({
+        ...prev,
+        projects: prev.projects.map((p) =>
+          p.id === editingProject.id ? { ...p, ...payload, updatedAt: now } : p
+        ),
+        activities: [
+          {
+            id: createId('act'),
+            title: `แก้ไขโปรเจกต์ ${payload.name}`,
+            detail: `อัปเดตรายละเอียดและสถานะโปรเจกต์`,
+            category: 'project',
+            projectId: editingProject.id,
+            timestamp: now,
+            isDemoData: false,
+          },
+          ...prev.activities,
+        ],
+      }));
+      notify(`บันทึกการแก้ไขโปรเจกต์ "${payload.name}" แล้ว`);
+      return;
+    }
+
+    const newProjectId = createId('proj');
+    const newProject: Project = {
+      id: newProjectId,
+      ...payload,
+      createdAt: now,
+      updatedAt: now,
+      isDemoData: false,
+    };
+    const starterFile: WorkspaceFile = {
+      id: createId('file'),
+      projectId: newProjectId,
+      name: 'overview.md',
+      folder: 'documents',
+      format: 'markdown',
+      sizeBytes: 1024,
+      createdAt: now,
+      updatedAt: now,
+      isDemoData: false,
+      content: `# ${payload.name}\n\n${payload.description}\n\n## บันทึกเริ่มต้น\n- สร้างเมื่อผ่านต้นแบบ ZYRQUEN\n- แก้ไขหรือเพิ่มไฟล์ได้จากแถบ File Explorer`,
+    };
+
+    setSnapshot((prev) => ({
+      ...prev,
+      projects: [newProject, ...prev.projects],
+      files: [starterFile, ...prev.files],
+      activities: [
+        {
+          id: createId('act'),
+          title: `สร้างโปรเจกต์ ${payload.name}`,
+          detail: `หมวดหมู่: ${payload.category} · พร้อมไฟล์เริ่มต้น overview.md`,
+          category: 'project',
+          projectId: newProjectId,
+          timestamp: now,
+          isDemoData: false,
+        },
+        ...prev.activities,
+      ],
+    }));
+
+    setActiveProjectId(newProjectId);
+    navigate('workspace');
+    notify(`สร้างโปรเจกต์ "${payload.name}" แล้ว`);
+  };
+
+  const handleDuplicateProject = (project: Project) => {
+    const now = new Date().toISOString();
+    const copyId = createId('proj');
+    const copyName = `${project.name} (สำเนา)`;
+    const copiedFiles = snapshot.files
+      .filter((f) => f.projectId === project.id)
+      .map((f) => ({
+        ...f,
+        id: createId('file'),
+        projectId: copyId,
+        createdAt: now,
+        updatedAt: now,
+        isDemoData: false,
+      }));
+
+    setSnapshot((prev) => ({
+      ...prev,
+      projects: [
+        {
+          ...project,
+          id: copyId,
+          name: copyName,
+          status: 'draft',
+          createdAt: now,
+          updatedAt: now,
+          isDemoData: false,
+        },
+        ...prev.projects,
+      ],
+      files: [...copiedFiles, ...prev.files],
+      activities: [
+        {
+          id: createId('act'),
+          title: `สร้างสำเนาโปรเจกต์ ${copyName}`,
+          detail: `คัดลอกพร้อมไฟล์จำนวน ${copiedFiles.length} ไฟล์`,
+          category: 'project',
+          projectId: copyId,
+          timestamp: now,
+          isDemoData: false,
+        },
+        ...prev.activities,
+      ],
+    }));
+    notify(`สร้างสำเนา "${copyName}" แล้ว`);
+  };
+
+  const handleRequestDeleteProject = (project: Project) => {
+    setConfirmState({
+      title: 'ลบโปรเจกต์นี้หรือไม่?',
+      description: `โปรเจกต์ "${project.name}" และไฟล์ทั้งหมดภายในโปรเจกต์จะถูกลบออกจากเบราว์เซอร์นี้`,
+      confirmLabel: 'ลบโปรเจกต์',
+      destructive: true,
+      onConfirm: () => {
+        const now = new Date().toISOString();
+        const remainingProjects = snapshot.projects.filter((p) => p.id !== project.id);
+        if (activeProjectId === project.id) {
+          setActiveProjectId(remainingProjects[0]?.id ?? null);
+        }
+        setSnapshot((prev) => ({
+          ...prev,
+          projects: prev.projects.filter((p) => p.id !== project.id),
+          files: prev.files.filter((f) => f.projectId !== project.id),
+          resources: prev.resources.map((r) =>
+            r.projectId === project.id ? { ...r, projectId: null } : r
+          ),
+          activities: [
+            {
+              id: createId('act'),
+              title: `ลบโปรเจกต์ ${project.name}`,
+              detail: 'นำออกจากพื้นที่ทำงานในเบราว์เซอร์แล้ว',
+              category: 'project',
+              timestamp: now,
+              isDemoData: false,
+            },
+            ...prev.activities,
+          ],
+        }));
+        setConfirmState(null);
+        notify(`ลบโปรเจกต์ "${project.name}" แล้ว`, 'default');
+      },
+    });
+  };
+
+  const handleUpdateProjectInline = (
+    projectId: string,
+    patch: Partial<Pick<Project, 'name' | 'description' | 'status'>>
+  ) => {
+    const now = new Date().toISOString();
+    setSnapshot((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
+        p.id === projectId ? { ...p, ...patch, updatedAt: now } : p
+      ),
+    }));
+    if (patch.status) {
+      const target = snapshot.projects.find((p) => p.id === projectId);
+      recordActivity(
+        `อัปเดตสถานะโปรเจกต์ ${target?.name ?? ''}`,
+        `เปลี่ยนสถานะเรียบร้อยแล้ว`,
+        'project',
+        projectId
+      );
+      notify('อัปเดตสถานะโปรเจกต์แล้ว');
+    }
+  };
+
+  const handleCreateFile = (
+    projectId: string,
+    name: string,
+    folder: FileFolder,
+    format: FileFormat
+  ): WorkspaceFile => {
+    const now = new Date().toISOString();
+    const defaultContent =
+      format === 'json'
+        ? '{\n  "note": "ข้อมูลใหม่ใน Workspace"\n}'
+        : format === 'csv'
+          ? 'คอลัมน์1,คอลัมน์2,หมายเหตุ\nตัวอย่าง A,100,เริ่มต้น'
+          : format === 'checklist'
+            ? 'รายการตรวจสอบใหม่'
+            : `# ${name}\n\nเริ่มพิมพ์รายละเอียดของคุณที่นี่...`;
+
+    const file: WorkspaceFile = {
+      id: createId('file'),
+      projectId,
+      name,
+      folder,
+      format,
+      sizeBytes: Math.max(new Blob([defaultContent]).size, 1024),
+      content: defaultContent,
+      checklist:
+        format === 'checklist'
+          ? [{ id: createId('chk'), text: 'รายการเริ่มต้น', done: false }]
+          : undefined,
+      createdAt: now,
+      updatedAt: now,
+      isDemoData: false,
+    };
+
+    setSnapshot((prev) => ({
+      ...prev,
+      files: [file, ...prev.files],
+      projects: prev.projects.map((p) =>
+        p.id === projectId ? { ...p, updatedAt: now } : p
+      ),
+      activities: [
+        {
+          id: createId('act'),
+          title: `สร้างไฟล์ ${name}`,
+          detail: `สร้างในรูปแบบ ${format.toUpperCase()}`,
+          category: 'file',
+          projectId,
+          timestamp: now,
+          isDemoData: false,
+        },
+        ...prev.activities,
+      ],
+    }));
+    notify(`สร้างไฟล์ "${name}" แล้ว`);
+    return file;
+  };
+
+  const handleUpdateFile = (
+    fileId: string,
+    patch: Partial<Pick<WorkspaceFile, 'name' | 'content' | 'checklist' | 'sizeBytes'>>
+  ) => {
+    const now = new Date().toISOString();
+    setSnapshot((prev) => {
+      const target = prev.files.find((f) => f.id === fileId);
+      return {
+        ...prev,
+        files: prev.files.map((f) =>
+          f.id === fileId ? { ...f, ...patch, updatedAt: now, isDemoData: false } : f
+        ),
+        projects: target
+          ? prev.projects.map((p) =>
+              p.id === target.projectId ? { ...p, updatedAt: now } : p
+            )
+          : prev.projects,
+      };
+    });
+  };
+
+  const handleDuplicateFile = (file: WorkspaceFile): WorkspaceFile => {
+    const now = new Date().toISOString();
+    const copy: WorkspaceFile = {
+      ...file,
+      id: createId('file'),
+      name: `${file.name}-copy`,
+      createdAt: now,
+      updatedAt: now,
+      isDemoData: false,
+      checklist: file.checklist?.map((i) => ({ ...i, id: createId('chk') })),
+    };
+    setSnapshot((prev) => ({
+      ...prev,
+      files: [copy, ...prev.files],
+      activities: [
+        {
+          id: createId('act'),
+          title: `สร้างสำเนาไฟล์ ${copy.name}`,
+          detail: `คัดลอกจาก ${file.name}`,
+          category: 'file',
+          projectId: file.projectId,
+          timestamp: now,
+          isDemoData: false,
+        },
+        ...prev.activities,
+      ],
+    }));
+    notify(`สร้างสำเนาไฟล์ "${copy.name}" แล้ว`);
+    return copy;
+  };
+
+  const handleRequestDeleteFile = (file: WorkspaceFile) => {
+    setConfirmState({
+      title: 'ลบไฟล์นี้หรือไม่?',
+      description: `ไฟล์ "${file.name}" จะถูกลบออกจากโปรเจกต์ในเบราว์เซอร์ของคุณ`,
+      confirmLabel: 'ลบไฟล์',
+      destructive: true,
+      onConfirm: () => {
+        const now = new Date().toISOString();
+        setSnapshot((prev) => ({
+          ...prev,
+          files: prev.files.filter((f) => f.id !== file.id),
+          activities: [
+            {
+              id: createId('act'),
+              title: `ลบไฟล์ ${file.name}`,
+              detail: 'นำออกจาก File Explorer แล้ว',
+              category: 'file',
+              projectId: file.projectId,
+              timestamp: now,
+              isDemoData: false,
+            },
+            ...prev.activities,
+          ],
+        }));
+        setConfirmState(null);
+        notify(`ลบไฟล์ "${file.name}" แล้ว`, 'default');
+      },
+    });
+  };
+
+  const handleAddResource = (
+    payload: Omit<ResourceItem, 'id' | 'addedAt' | 'isDemoData'>
+  ) => {
+    const now = new Date().toISOString();
+    const item: ResourceItem = {
+      ...payload,
+      id: createId('res'),
+      addedAt: now,
+      isDemoData: false,
+    };
+    setSnapshot((prev) => ({
+      ...prev,
+      resources: [item, ...prev.resources],
+      activities: [
+        {
+          id: createId('act'),
+          title: `นำเข้าไฟล์ ${payload.name}`,
+          detail: `เพิ่มใน Data & Resources (เฉพาะข้อมูลตัวอย่างในเครื่อง)`,
+          category: 'resource',
+          projectId: payload.projectId ?? undefined,
+          timestamp: now,
+          isDemoData: false,
+        },
+        ...prev.activities,
+      ],
+    }));
+    notify(`นำเข้า "${payload.name}" เข้าสู่ Data & Resources แล้ว`);
+  };
+
+  const handleAssignResourceProject = (resourceId: string, projectId: string | null) => {
+    setSnapshot((prev) => ({
+      ...prev,
+      resources: prev.resources.map((r) =>
+        r.id === resourceId ? { ...r, projectId } : r
+      ),
+    }));
+    notify('อัปเดตการผูกโปรเจกต์ของทรัพยากรแล้ว');
+  };
+
+  const handleRequestDeleteResource = (resource: ResourceItem) => {
+    setConfirmState({
+      title: 'ลบทรัพยากรนี้หรือไม่?',
+      description: `"${resource.name}" จะถูกลบออกจากคลัง Data & Resources ในเบราว์เซอร์นี้`,
+      confirmLabel: 'ลบทรัพยากร',
+      destructive: true,
+      onConfirm: () => {
+        const now = new Date().toISOString();
+        setSnapshot((prev) => ({
+          ...prev,
+          resources: prev.resources.filter((r) => r.id !== resource.id),
+          activities: [
+            {
+              id: createId('act'),
+              title: `ลบทรัพยากร ${resource.name}`,
+              detail: 'นำออกจาก Data & Resources แล้ว',
+              category: 'resource',
+              timestamp: now,
+              isDemoData: false,
+            },
+            ...prev.activities,
+          ],
+        }));
+        setConfirmState(null);
+        notify(`ลบ "${resource.name}" แล้ว`, 'default');
+      },
+    });
+  };
+
+  const handleUpdatePreferences = (patch: Partial<UserPreferences>) => {
+    setSnapshot((prev) => ({
+      ...prev,
+      preferences: { ...prev.preferences, ...patch },
+    }));
+    if (typeof patch.sidebarCollapsedByDefault === 'boolean') {
+      setSidebarCollapsed(patch.sidebarCollapsedByDefault);
+    }
+    recordActivity('บันทึกการตั้งค่า', 'อัปเดตการตั้งค่าพื้นที่ทำงานในเบราว์เซอร์', 'settings');
+    notify('บันทึกการตั้งค่าเรียบร้อยแล้ว');
+  };
+
+  const handleRequestResetDemo = () => {
+    setConfirmState({
+      title: 'รีเซ็ตข้อมูลตัวอย่างทั้งหมดหรือไม่?',
+      description:
+        'โปรเจกต์ ไฟล์ ทรัพยากร และประวัติกิจกรรมที่แก้ไขในเบราว์เซอร์นี้จะถูกแทนที่ด้วยชุด Demo Data เริ่มต้น',
+      confirmLabel: 'รีเซ็ตข้อมูล',
+      destructive: true,
+      onConfirm: () => {
+        const fresh = zyrquenRepository.resetToDemoSeed();
+        setSnapshot(fresh);
+        setActiveProjectId(fresh.projects[0]?.id ?? null);
+        setSidebarCollapsed(fresh.preferences.sidebarCollapsedByDefault);
+        setConfirmState(null);
+        notify('คืนค่าข้อมูลตัวอย่าง (Demo Data) เรียบร้อยแล้ว');
+      },
+    });
+  };
+
+  const handleOpenWorkspace = (projectId?: string) => {
+    if (projectId) setActiveProjectId(projectId);
+    navigate('workspace');
+  };
+
+  return (
+    <div className="min-h-screen flex bg-[#080d16] text-[#edf2f7]">
+      <Sidebar
+        activeRoute={activeRoute}
+        onNavigate={navigate}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        preferences={snapshot.preferences}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <TopHeader
+          activeRoute={activeRoute}
+          activeProjectName={activeProject?.name}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          onCreateProject={handleOpenCreateModal}
+          onNavigateHome={() => navigate('home')}
+        />
+
+        <div className="flex-1 min-w-0">
+          {activeRoute === 'home' && (
+            <HomeDashboard
+              preferences={snapshot.preferences}
+              projects={snapshot.projects}
+              files={snapshot.files}
+              resources={snapshot.resources}
+              activities={snapshot.activities}
+              onCreateProject={handleOpenCreateModal}
+              onOpenWorkspace={handleOpenWorkspace}
+              onNavigate={navigate}
+              onQuickImportResource={() => navigate('resources')}
+            />
+          )}
+
+          {activeRoute === 'projects' && (
+            <ProjectsView
+              projects={snapshot.projects}
+              files={snapshot.files}
+              onCreateProject={handleOpenCreateModal}
+              onEditProject={handleOpenEditModal}
+              onDuplicateProject={handleDuplicateProject}
+              onRequestDeleteProject={handleRequestDeleteProject}
+              onOpenWorkspace={handleOpenWorkspace}
+            />
+          )}
+
+          {activeRoute === 'workspace' && (
+            <WorkspaceView
+              projects={snapshot.projects}
+              activeProjectId={activeProjectId}
+              files={snapshot.files}
+              activities={snapshot.activities}
+              onSelectProject={(projectId) => {
+                setActiveProjectId(projectId);
+                const firstFile = snapshot.files.find((f) => f.projectId === projectId);
+                setActiveFolder(firstFile?.folder ?? null);
+                setActiveFileId(firstFile?.id ?? null);
+              }}
+              onUpdateProject={handleUpdateProjectInline}
+              onCreateProject={handleOpenCreateModal}
+              onCreateFile={handleCreateFile}
+              onUpdateFile={handleUpdateFile}
+              onDuplicateFile={handleDuplicateFile}
+              onRequestDeleteFile={handleRequestDeleteFile}
+              onRecordActivity={recordActivity}
+              onNotify={(msg) => notify(msg)}
+              externalSelectedFileId={activeFileId}
+              externalActiveFolder={activeFolder}
+              onSelectedFileChange={(fileId, folder) => {
+                setActiveFileId(fileId);
+                if (folder !== undefined) setActiveFolder(folder);
+              }}
+            />
+          )}
+
+          {activeRoute === 'terminal' && (
+            <TerminalView
+              projects={snapshot.projects}
+              activeProjectId={activeProjectId}
+              activeFolder={activeFolder}
+              selectedFileId={activeFileId}
+              files={snapshot.files}
+              onSelectProject={(projectId) => {
+                setActiveProjectId(projectId);
+                const firstFile = snapshot.files.find((f) => f.projectId === projectId);
+                setActiveFolder(firstFile?.folder ?? null);
+                setActiveFileId(firstFile?.id ?? null);
+              }}
+              onSelectWorkingDirectory={(folder, fileId) => {
+                setActiveFolder(folder);
+                if (fileId !== undefined) setActiveFileId(fileId);
+              }}
+              onOpenFileInWorkspace={(projectId, fileId) => {
+                const file = snapshot.files.find((f) => f.id === fileId);
+                setActiveProjectId(projectId);
+                setActiveFolder(file?.folder ?? null);
+                setActiveFileId(fileId);
+                navigate('workspace');
+              }}
+              onRecordActivity={recordActivity}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
+          {activeRoute === 'resources' && (
+            <ResourcesView
+              resources={snapshot.resources}
+              projects={snapshot.projects}
+              onAddResource={handleAddResource}
+              onAssignResourceProject={handleAssignResourceProject}
+              onRequestDeleteResource={handleRequestDeleteResource}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
+          {activeRoute === 'tools' && (
+            <ToolsView
+              onNotify={(msg) => notify(msg)}
+              onLogToolUse={(title, detail) => recordActivity(title, detail, 'tool')}
+            />
+          )}
+
+          {activeRoute === 'activity' && (
+            <ActivityView
+              activities={snapshot.activities}
+              projects={snapshot.projects}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
+          {activeRoute === 'settings' && (
+            <SettingsView
+              preferences={snapshot.preferences}
+              onUpdatePreferences={handleUpdatePreferences}
+              onRequestResetDemo={handleRequestResetDemo}
+            />
+          )}
+        </div>
+      </div>
+
+      <CreateProjectModal
+        open={projectModalOpen}
+        editingProject={editingProject}
+        onClose={() => {
+          setProjectModalOpen(false);
+          setEditingProject(null);
+        }}
+        onSubmit={handleSubmitProjectModal}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        confirmLabel={confirmState?.confirmLabel}
+        destructive={confirmState?.destructive}
+        onConfirm={() => confirmState?.onConfirm()}
+        onCancel={() => setConfirmState(null)}
+      />
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
+  );
+}
