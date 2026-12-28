@@ -29,7 +29,11 @@ function referencedEnvNames(): Set<string> {
   }
   return new Set(
     [...names].filter(
-      (name) => name.startsWith('ZYRQUEN_') || name === 'DATABASE_URL' || name === 'APP_URL',
+      (name) =>
+        name.startsWith('ZYRQUEN_') ||
+        name === 'DATABASE_URL' ||
+        name === 'DATABASE_SSL' ||
+        name === 'APP_URL',
     ),
   );
 }
