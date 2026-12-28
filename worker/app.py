@@ -40,8 +40,8 @@ WORKSPACE_BYTES = 256 * 1024 * 1024
 TIMEOUT_SECONDS = 600
 MAX_FILES = 20000
 MAX_SOURCE_BYTES = WORKSPACE_BYTES
-SECRET_NAMES = {".env", ".env.local", ".env.production", ".npmrc", ".pypirc", "id_rsa", "id_ed25519"}
-SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx")
+SECRET_NAMES = {".env", ".env.local", ".env.production", ".npmrc", ".pypirc", ".netrc", "credentials", "service-account.json", "id_rsa", "id_ed25519", "known_hosts"}
+SECRET_SUFFIXES = (".pem", ".key", ".p12", ".pfx", ".crt", ".cer", ".jks", ".keystore")
 
 class ExecuteRequest(BaseModel):
     executionId: str = Field(min_length=36, max_length=36)
@@ -159,7 +159,7 @@ def workspace_archive(project_id: str) -> bytes:
     with tarfile.open(fileobj=stream, mode="w") as archive:
         for current, directories, names in os.walk(project, followlinks=False):
             current_path = Path(current)
-            directories[:] = sorted(name for name in directories if name not in {".git", ".venv", "__pycache__"} and not (current_path / name).is_symlink())
+            directories[:] = sorted(name for name in directories if name not in {".git", ".venv", "__pycache__", ".ssh", ".aws", ".kube"} and not (current_path / name).is_symlink())
             names.sort()
             for name in names:
                 source = current_path / name
