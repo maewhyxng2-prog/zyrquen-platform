@@ -30,12 +30,13 @@ export function validatePreflightInput(input: unknown): PreflightValidation {
 }
 
 export function terminalStatus(authConfigured = false, persistenceConnected = false, worker?: {state:'NOT_CONFIGURED'|'NOT_CONNECTED'|'CONNECTED'|'LIMITS_INCOMPLETE';isolationVerified:boolean;blockers:string[]}) {
+  const executionReady=authConfigured && persistenceConnected && worker?.isolationVerified===true;
   return {
     ok: true as const,
-    controlPlane: 'BLOCKED' as const,
+    controlPlane: executionReady ? 'APPROVAL_GATED' as const : 'BLOCKED' as const,
     authentication: authConfigured ? 'CONFIGURED' as const : 'NOT_CONFIGURED' as const,
     worker: worker?.state ?? 'NOT_CONNECTED',
-    execution: 'DISABLED' as const,
+    execution: executionReady ? 'APPROVAL_GATED' as const : 'DISABLED' as const,
     executionAllowed: false as const,
     approved: false as const,
     resourceLimitsEnforced: worker?.isolationVerified ?? false,
@@ -43,7 +44,7 @@ export function terminalStatus(authConfigured = false, persistenceConnected = fa
       sessions: authConfigured && persistenceConnected,
       preflight: true,
       approvals: authConfigured && persistenceConnected,
-      execution: false,
+      execution: executionReady,
       cancellation: false,
       stdoutStreaming: false,
       processIsolation: worker?.isolationVerified ?? false,
