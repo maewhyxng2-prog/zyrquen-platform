@@ -48,11 +48,12 @@ class ExecuteRequest(BaseModel):
     workspaceProjectId: str = Field(min_length=1, max_length=80)
     profile: Literal["node-test", "node-build", "python-test"]
     grant: str = Field(min_length=20, max_length=4096)
+    model_config = {"extra": "forbid"}
 
 def require_worker_token(authorization: str | None = Header(default=None)):
     if len(TOKEN) < 32:
         raise HTTPException(status_code=503, detail="WORKER_AUTH_NOT_CONFIGURED")
-    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    supplied = authorization.removeprefix("Bearer ").strip() if authorization and authorization.startswith("Bearer ") else ""
     import hmac
     if not hmac.compare_digest(supplied, TOKEN):
         raise HTTPException(status_code=401, detail="WORKER_AUTH_FAILED")
@@ -116,6 +117,8 @@ def verify_grant(token: str, request: ExecuteRequest, workspace_snapshot_sha256:
     try:
         signature = base64.urlsafe_b64decode(supplied_signature + "=" * (-len(supplied_signature) % 4))
         payload = json.loads(base64.urlsafe_b64decode(encoded + "=" * (-len(encoded) % 4)))
+        if not isinstance(payload, dict):
+            raise ValueError("grant payload must be an object")
     except Exception:
         raise HTTPException(status_code=403, detail="INVALID_APPROVAL_GRANT")
     if not hmac.compare_digest(signature, expected):
