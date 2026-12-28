@@ -1158,9 +1158,14 @@ export function planAgentGoal(
     (input.mode === 'agent' && segments.length >= 1);
   const templates = useSegments
     ? segments.map((s) => s.template) : globalTemplates;
-  const agent = input.mode === 'agent' || templates.length >= 2 || intents.agent;
+  const singleBatch = templates.length === 1 &&
+    templates[0].endsWith('_batch') &&
+    (Array.isArray(input.sourceNames) ||
+     Array.isArray(input.agentStepInputs));
+  const agent = input.mode === 'agent' || templates.length >= 2 ||
+    intents.agent || singleBatch;
   if (!agent) return null;
-  if (templates.length >= 2 ||
+  if (templates.length >= 2 || singleBatch ||
       (input.mode === 'agent' && templates.length >= 1)) {
     if (templates.length > 8) {
       return { template: null, reason: 'AGENT_TOO_MANY_TEMPLATES', input };

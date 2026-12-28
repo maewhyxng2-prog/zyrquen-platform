@@ -390,3 +390,19 @@ test('batch source names extract from goal text', () => {
     'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา INSERTED', {});
   assert.equal(single.sourceNames, undefined);
 });
+
+test('single batch goal routes as agent task', () => {
+  const route = planAgentGoal(
+    'เติมท้ายหลายไฟล์ p12.txt p12b.txt เนื้อหา BATCHED',
+    { agentStepInputs: [{ files: [{ fileId: 'f1' }, { fileId: 'f2' }],
+      fileIds: ['f1', 'f2'] }] });
+  assert.equal(route?.template, 'agent_task');
+  const stepInputs = (route as any).input.agentStepInputs;
+  assert.deepEqual(stepInputs[0].fileIds, ['f1', 'f2']);
+  assert.equal(stepInputs[0].content, 'BATCHED');
+  const missing = planAgentGoal(
+    'เติมท้ายหลายไฟล์ p12.txt p12b.txt เนื้อหา BATCHED', {});
+  assert.equal(missing?.template, null);
+  assert.equal((missing as any).input.agentMissing[0].template,
+    'append_files_batch');
+});
