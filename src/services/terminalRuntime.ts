@@ -164,7 +164,10 @@ export async function fetchBackendTerminalStatus(
   if (!response.ok) {
     throw new Error(`BACKEND_STATUS_HTTP_${response.status}`);
   }
-  const data: unknown = await response.json();
+  return parseBackendTerminalStatus(await response.json());
+}
+
+export function parseBackendTerminalStatus(data: unknown): BackendTerminalStatus {
   if (!isRecord(data)) throw new Error('BACKEND_STATUS_INVALID');
   for (const key of ['controlPlane', 'authentication', 'worker', 'execution'] as const) {
     if (typeof data[key] !== 'string') throw new Error('BACKEND_STATUS_INVALID');

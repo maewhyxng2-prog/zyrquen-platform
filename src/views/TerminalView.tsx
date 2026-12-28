@@ -153,20 +153,35 @@ export function TerminalView({
     runtimeState === 'CONNECTED' && backendStatus?.executionAllowed === true;
 
   useEffect(() => {
-    const controller = new AbortController();
-    fetchBackendTerminalStatus(controller.signal)
-      .then((status) => {
-        setBackendStatus(status);
-        setBackendStatusError(null);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          setBackendStatusError(
-            error instanceof Error ? error.message : 'BACKEND_STATUS_UNAVAILABLE'
-          );
-        }
-      });
-    return () => controller.abort();
+    let cancelled = false;
+    let controller: AbortController | null = null;
+    const refresh = () => {
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      fetchBackendTerminalStatus(current.signal)
+        .then((status) => {
+          if (!cancelled) {
+            setBackendStatus(status);
+            setBackendStatusError(null);
+          }
+        })
+        .catch((error) => {
+          if (!cancelled && !current.signal.aborted) {
+            setBackendStatus(null);
+            setBackendStatusError(
+              error instanceof Error ? error.message : 'BACKEND_STATUS_UNAVAILABLE'
+            );
+          }
+        });
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 10000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      controller?.abort();
+    };
   }, []);
 
   const uiState: TerminalUIState = pendingApproval
