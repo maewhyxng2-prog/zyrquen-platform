@@ -81,7 +81,7 @@ terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => 
   const hashes=executionIntentHashes(input.command,input.cwd,input.workspaceProjectId);
   try {
     const result=await createExecutionIntent({sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,...hashes,ownerSubject:identity.subject});
-    if('error' in result) return sendBlocked(res,result.error,'ไม่สามารถสร้าง Execution Intent ได้',result.error==='SESSION_FORBIDDEN'?403:409);
+    if('error' in result) return sendBlocked(res,result.error ?? 'PERSISTENCE_UNAVAILABLE','ไม่สามารถสร้าง Execution Intent ได้',result.error==='SESSION_FORBIDDEN'?403:409);
     return res.status(201).json({ok:true,...result,...hashes,message:'บันทึกคำขอแล้ว รอ Admin ตัดสินใจ; ยังไม่อนุญาต Execute'});
   } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Execution Intent/Audit ไม่สำเร็จ',503); }
 });
