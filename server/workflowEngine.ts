@@ -884,7 +884,8 @@ export function extractAgentInput(
   set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]
     ?? text.match(/(?:เนื้อหา|ข้อความ|content)\s+([^\s"“”]+)/i)?.[1]);
   if (/หลายไฟล์|\bfiles\b/i.test(text)) {
-    const nameText = text.replace(/["“][^"”]*["”]/g, ' ');
+    const nameText = text.replace(/["“][^"”]*["”]/g, ' ')
+      .split(/(?:เนื้อหา|ข้อความ|\bcontent\b)/i)[0];
     const sourceNames = [...new Set([...nameText.matchAll(
       /[\w-]+(?:\.[\w-]+)*\.[A-Za-z0-9]{1,10}\b/g)].map((m) => m[0]))];
     if (sourceNames.length >= 1 && source.sourceNames === undefined) {
@@ -1222,17 +1223,17 @@ export function planAgentGoal(
           template === 'delete_files_batch') {
         if (!Array.isArray(effective.fileIds) &&
             Array.isArray(effective.files)) {
-          effective.fileIds = (effective.files as unknown[])
+          effective.fileIds = [...new Set((effective.files as unknown[])
             .map((f) => f && typeof f === 'object'
               ? (f as Record<string, unknown>).fileId : f)
             .filter((v): v is string =>
-              typeof v === 'string' && Boolean(v));
+              typeof v === 'string' && Boolean(v)))];
         }
         if (!Array.isArray(effective.files) &&
             Array.isArray(effective.fileIds)) {
-          effective.files = (effective.fileIds as unknown[])
+          effective.files = [...new Set((effective.fileIds as unknown[])
             .filter((v): v is string =>
-              typeof v === 'string' && Boolean(v))
+              typeof v === 'string' && Boolean(v)))]
             .map((fileId) => ({ fileId }));
         }
       }

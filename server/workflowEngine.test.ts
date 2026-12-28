@@ -440,3 +440,21 @@ test('batch source names dedupe and ignore quoted content', () => {
   assert.equal(missing?.template, null);
   assert.ok((missing as any).input.agentMissing[0].fields.includes('content'));
 });
+
+test('batch names ignore unquoted content and ids dedupe', () => {
+  const input = extractAgentInput(
+    'เติมท้ายหลายไฟล์ p12.txt p12b.txt เนื้อหา notes.md', {});
+  assert.deepEqual(input.sourceNames, ['p12.txt', 'p12b.txt']);
+  assert.equal(input.content, 'notes.md');
+  const append = planAgentGoal(
+    'เติมท้ายหลายไฟล์ p12.txt p12b.txt เนื้อหา BATCHED',
+    { agentStepInputs: [{ files: [{ fileId: 'f1' }, { fileId: 'f1' },
+      { fileId: 'f2' }] }] });
+  assert.deepEqual((append as any).input.agentStepInputs[0].fileIds,
+    ['f1', 'f2']);
+  const del = planAgentGoal(
+    'ลบหลายไฟล์ p12.txt p12b.txt',
+    { agentStepInputs: [{ fileIds: ['f1', 'f1', 'f2'] }] });
+  assert.deepEqual((del as any).input.agentStepInputs[0].files,
+    [{ fileId: 'f1' }, { fileId: 'f2' }]);
+});
