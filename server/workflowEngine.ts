@@ -881,7 +881,8 @@ export function extractAgentInput(
   set('targetProjectId', text.match(
     /(?:\btargetProjectId\b|โครงการปลายทาง|ไปโครงการ)\s*[:=]?\s*([\w-]+)/i,
   )?.[1]);
-  set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]);
+  set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]
+    ?? text.match(/(?:เนื้อหา|ข้อความ|content)\s+([^\s"“”]+)/i)?.[1]);
   set('folder', text.match(/(?:โฟลเดอร์|folder)\s+([\w.\-/]+)/i)?.[1]);
   const setNumber = (key: string, value: string | undefined) => {
     if (value && source[key] === undefined) extracted[key] = Number(value);
@@ -1001,7 +1002,8 @@ export function parseAgentSegments(goal: string): AgentSegment[] {
       current += ch;
       continue;
     }
-    const sep = text.slice(i).match(/^\s*(?:แล้วก็|แล้ว|จากนั้น|;|then\s+)/i);
+    const sep = text.slice(i).match(
+      /^\s*(?:แล้วก็|จากนั้นก็|แล้วต่อด้วย|ต่อด้วย|แล้ว|จากนั้น|;|then\s+)/i);
     if (sep && current.trim()) {
       parts.push(current.trim());
       current = '';

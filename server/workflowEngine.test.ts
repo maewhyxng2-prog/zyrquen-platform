@@ -365,3 +365,18 @@ test('agent segment inputs stay isolated and batch files normalize', () => {
   assert.equal((s1?.input as any).files, undefined);
   assert.equal((s2?.input as any).atLine, undefined);
 });
+
+test('unquoted content and extra segment separators plan as agent task', () => {
+  const route = planAgentGoal(
+    'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา INSERTED ต่อด้วยลบหลายไฟล์',
+    { agentStepInputs: [{ fileId: 'f1' },
+      { files: [{ fileId: 'f2' }] }] });
+  assert.equal(route?.template, 'agent_task');
+  const stepInputs = (route as any).input.agentStepInputs;
+  assert.equal(stepInputs[0].content, 'INSERTED');
+  assert.deepEqual(stepInputs[1].fileIds, ['f2']);
+  const route2 = planAgentGoal(
+    'แทรกบรรทัดไฟล์ p12.txt ที่บรรทัด 2 เนื้อหา INSERTED จากนั้นก็ลบหลายไฟล์',
+    { agentStepInputs: [{ fileId: 'f1' }, { fileIds: ['f2'] }] });
+  assert.equal(route2?.template, 'agent_task');
+});
