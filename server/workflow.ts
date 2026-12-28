@@ -2141,12 +2141,16 @@ async function recoverExpiredSteps(subject: string, runId: string) {
 async function recoverStaleRuns() {
   if (!process.env.DATABASE_URL?.trim()) return;
   await initializeSchema();
+  await ensureWorkflowRetrySchema();
   const stale = await database().query(
     "SELECT DISTINCT r.id, r.owner_subject FROM workflow_runs r " +
     "WHERE (r.state='queued' AND r.updated_at < now() - interval '2 minutes') " +
     "OR EXISTS (SELECT 1 FROM workflow_steps s WHERE s.run_id=r.id " +
     "AND s.state='running' " +
     "AND (s.lease_expires_at IS NULL OR s.lease_expires_at < now())) " +
+    "OR EXISTS (SELECT 1 FROM workflow_steps s WHERE s.run_id=r.id " +
+    "AND s.state='pending' AND s.next_retry_at IS NOT NULL " +
+    "AND s.next_retry_at <= now()) " +
     "LIMIT 5");
   for (const row of stale.rows) {
     await recoverExpiredSteps(row.owner_subject, row.id);
@@ -2158,69 +2162,128 @@ const workflowWorkerTimer = setInterval(() => {
 }, 15000) as unknown as { unref?: () => void };
 workflowWorkerTimer.unref?.();
 
+let workflowRetrySchemaReady = false;
+async function ensureWorkflowRetrySchema() {
+  if (workflowRetrySchemaReady) return;
+  await database().query(
+    'ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS next_retry_at TIMESTAMPTZ');
+  workflowRetrySchemaReady = true;
+}
+
+async function executeStep(subject: string, projectId: string, runId: string,
+  step: any, attemptsBefore: number): Promise<string> {
+  const leaseToken = randomUUID();
+  const claimed = await database().query(
+    "UPDATE workflow_steps SET state='running', attempts=attempts+1, error=NULL, " +
+    "lease_owner=$3, lease_expires_at=now() + interval '30 seconds', " +
+    "next_retry_at=NULL, " +
+    "idempotency_key=COALESCE(idempotency_key, $4), updated_at=now() " +
+    "WHERE run_id=$1 AND step_key=$2 AND state='pending' RETURNING id",
+    [runId, step.key, leaseToken, runId + ':' + step.key]);
+  if (!claimed.rowCount) return 'claimed_elsewhere';
+  try {
+    const output = await (async () => {
+      const heartbeat: ReturnType<typeof setInterval> = setInterval(() => {
+        void database().query(
+          "UPDATE workflow_steps SET lease_expires_at=now() + interval '30 seconds' " +
+          "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$3",
+          [runId, step.key, leaseToken]).catch(() => {});
+      }, 10000);
+      (heartbeat as unknown as { unref?: () => void }).unref?.();
+      try {
+        return await executeTool(subject, projectId,
+          String(step.toolName), step.input ?? {}, runId);
+      } finally {
+        clearInterval(heartbeat);
+      }
+    })();
+    const completed = await database().query(
+      "UPDATE workflow_steps SET state='succeeded', output=$3, lease_owner=NULL, " +
+      "lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() " +
+      "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$4",
+      [runId, step.key, output, leaseToken]);
+    if (!completed.rowCount) return 'lease_lost';
+    await recordEvent(subject, runId, 'step_succeeded', step.key, null, {
+      toolName: step.toolName,
+      afterSha256: typeof output.afterSha256 === 'string' ? output.afterSha256 : null,
+    });
+    return 'succeeded';
+  } catch (error) {
+    const code = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
+    const readOnly = TOOL_REGISTRY[String(step.toolName)]?.readOnly === true;
+    const retryable = readOnly && attemptsBefore + 1 < 3 &&
+      !/^(INVALID_|UNSUPPORTED_|APPROVAL_)/.test(code) &&
+      !code.includes('CONFLICT') && !code.includes('REJECTED');
+    if (retryable) {
+      const delaySeconds = attemptsBefore === 0 ? 3 : 6;
+      await database().query(
+        "UPDATE workflow_steps SET state='pending', error=$3, lease_owner=NULL, " +
+        "lease_expires_at=NULL, " +
+        "next_retry_at=now() + ($5 * interval '1 second'), updated_at=now() " +
+        "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$4",
+        [runId, step.key, code, leaseToken, delaySeconds]);
+      await recordEvent(subject, runId, 'step_retry_scheduled', step.key, null,
+        { toolName: step.toolName, error: code, delaySeconds });
+      return 'retry_scheduled';
+    }
+    await database().query(
+      "UPDATE workflow_steps SET state='failed', error=$3, lease_owner=NULL, " +
+      "lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() " +
+      "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$4",
+      [runId, step.key, code, leaseToken]);
+    await recordEvent(subject, runId, 'step_failed', step.key, null,
+      { toolName: step.toolName, error: code });
+    return 'failed';
+  }
+}
+
 async function executeRun(subject: string, runId: string) {
+  await ensureWorkflowRetrySchema();
   for (let guard = 0; guard < 100; guard++) {
     const loaded = await loadRun(subject, runId);
     if (!loaded) return null;
-    const ready = readyStepKeys(loaded.steps);
+    const retryRows = await database().query(
+      "SELECT step_key, attempts, next_retry_at FROM workflow_steps WHERE run_id=$1",
+      [runId]);
+    const retryInfo = new Map<string, any>();
+    for (const row of retryRows.rows) retryInfo.set(row.step_key, row);
+    const nowMs = Date.now();
+    const ready = readyStepKeys(loaded.steps).filter((key) => {
+      const info = retryInfo.get(key);
+      return !info?.next_retry_at ||
+        new Date(info.next_retry_at).getTime() <= nowMs;
+    });
     if (ready.length === 0) return syncRunState(subject, runId);
-    const step = loaded.steps.find((s) => s.key === ready[0])!;
-    if (step.kind === 'approval') {
-      await database().query(
-        "UPDATE workflow_steps SET state='waiting_approval', updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending'",
-        [runId, step.key]);
-      await recordEvent(subject, runId, 'approval_waiting', step.key, null, { title: step.title });
+    const readySteps = ready
+      .map((key) => loaded.steps.find((step: any) => step.key === key))
+      .filter(Boolean);
+    const toolSteps = readySteps.filter((step: any) => step.kind !== 'approval');
+    if (toolSteps.length === 0) {
+      for (const step of readySteps) {
+        await database().query(
+          "UPDATE workflow_steps SET state='waiting_approval', updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending'",
+          [runId, step.key]);
+        await recordEvent(subject, runId, 'approval_waiting', step.key, null,
+          { title: step.title });
+      }
       return syncRunState(subject, runId);
     }
-    const leaseToken = randomUUID();
-    const claimed = await database().query(
-      "UPDATE workflow_steps SET state='running', attempts=attempts+1, error=NULL, " +
-      "lease_owner=$3, lease_expires_at=now() + interval '30 seconds', " +
-      "idempotency_key=COALESCE(idempotency_key, $4), updated_at=now() " +
-      "WHERE run_id=$1 AND step_key=$2 AND state='pending' RETURNING id",
-      [runId, step.key, leaseToken, runId + ':' + step.key]);
-    if (!claimed.rowCount) continue;
-    try {
-      const output = await (async () => {
-        const heartbeat: ReturnType<typeof setInterval> = setInterval(() => {
-          void database().query(
-            "UPDATE workflow_steps SET lease_expires_at=now() + interval '30 seconds' " +
-            "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$3",
-            [runId, step.key, leaseToken]).catch(() => {});
-        }, 10000);
-        (heartbeat as unknown as { unref?: () => void }).unref?.();
-        try {
-          return await executeTool(subject, loaded.projectId,
-            String(step.toolName), step.input ?? {}, runId);
-        } finally {
-          clearInterval(heartbeat);
-        }
-      })();
-      const completed = await database().query(
-        "UPDATE workflow_steps SET state='succeeded', output=$3, lease_owner=NULL, " +
-        "lease_expires_at=NULL, updated_at=now() " +
-        "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$4",
-        [runId, step.key, output, leaseToken]);
-      if (!completed.rowCount) return syncRunState(subject, runId);
-      await recordEvent(subject, runId, 'step_succeeded', step.key, null, {
-        toolName: step.toolName,
-        afterSha256: typeof output.afterSha256 === 'string' ? output.afterSha256 : null,
-      });
-    } catch (error) {
-      const code = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
-      await database().query(
-        "UPDATE workflow_steps SET state='failed', error=$3, lease_owner=NULL, " +
-        "lease_expires_at=NULL, updated_at=now() " +
-        "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$4",
-        [runId, step.key, code, leaseToken]);
-      await recordEvent(subject, runId, 'step_failed', step.key, null,
-        { toolName: step.toolName, error: code });
+    const results: string[] = [];
+    for (let i = 0; i < toolSteps.length; i += 4) {
+      const chunk = toolSteps.slice(i, i + 4);
+      results.push(...await Promise.all(chunk.map((step: any) =>
+        executeStep(subject, loaded.projectId, runId, step,
+          retryInfo.get(step.key)?.attempts ?? 0))));
+    }
+    if (results.includes('failed') || results.includes('lease_lost')) {
+      return syncRunState(subject, runId);
+    }
+    if (results.every((result) => result === 'claimed_elsewhere')) {
       return syncRunState(subject, runId);
     }
   }
   return syncRunState(subject, runId);
 }
-
 async function createWorkflowRun(
   subject: string, projectId: string, goal: string, template: string,
   input: Record<string, unknown>, autoRun: boolean, idempotencyKey: string | null = null,
@@ -2264,7 +2327,7 @@ async function createWorkflowRun(
 
 router.use(requireAuth());
 router.use(async (_req, res, next) => {
-  try { await initializeSchema(); next(); }
+  try { await initializeSchema(); await ensureWorkflowRetrySchema(); next(); }
   catch { blocked(res, 'PERSISTENCE_UNAVAILABLE'); }
 });
 
@@ -2508,7 +2571,7 @@ router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
     if (!existingRun) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
     if (existingRun.state === 'cancelled') return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
     const reset = await database().query(
-      "UPDATE workflow_steps SET state='pending', error=NULL, lease_owner=NULL, lease_expires_at=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
+      "UPDATE workflow_steps SET state='pending', error=NULL, lease_owner=NULL, lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
       [req.params.runId, req.params.stepKey, subject]);
     if (!reset.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_RETRYABLE', 409);
     await recordEvent(subject, req.params.runId, 'step_retry_requested', req.params.stepKey, subject);

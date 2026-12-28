@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
+export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -96,6 +96,19 @@ export function planWorkflow(
   template: string,
   input: Record<string, unknown> = {},
 ): PlannedStep[] {
+  if (template === 'parallel_project_scan') {
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'search_files', title: 'Search workspace files', kind: 'tool',
+        toolName: 'workspace.search_files',
+        input: { query: typeof input.query === 'string' ? input.query : '' },
+        dependsOn: [] },
+      { key: 'analyze_files', title: 'Analyze workspace files', kind: 'tool',
+        toolName: 'workspace.analyze_files', input: {},
+        dependsOn: ['list_files', 'search_files'] },
+    ];
+  }
   if (template === 'inspect_project') {
     return [
       { key: 'list_files', title: 'List workspace files', kind: 'tool',
@@ -561,8 +574,49 @@ export function routeGoal(
   input: Record<string, unknown> = {},
 ): GoalRoute {
   const text = goal.trim();
+  if (/ความสมบูรณ์|integrity|checksum/i.test(text)) {
+    return { template: 'verify_project_integrity', reason: 'GOAL_VERIFY_INTEGRITY', input };
+  }
+  if (/snapshot|สำรอง|backup/i.test(text)) {
+    return { template: 'snapshot_project', reason: 'GOAL_SNAPSHOT_PROJECT', input };
+  }
+  if (/export|ส่งออก|bundle/i.test(text)) {
+    return { template: 'export_project_bundle', reason: 'GOAL_EXPORT_BUNDLE', input };
+  }
+  if (/archive|เก็บถาวร/i.test(text)) {
+    return { template: 'archive_project', reason: 'GOAL_ARCHIVE_PROJECT', input };
+  }
+  if (/สถิติ|analytics|metrics|ตัวชี้วัด/i.test(text)) {
+    return { template: 'project_analytics', reason: 'GOAL_PROJECT_ANALYTICS', input };
+  }
+  if (/โคลน|clone|สำเนาโครงการ/i.test(text)) {
+    if (typeof input.targetProjectId !== 'string' || !input.targetProjectId) {
+      return { template: null, reason: 'CLONE_TARGET_MISSING', input };
+    }
+    return { template: 'clone_project', reason: 'GOAL_CLONE_PROJECT', input };
+  }
   if (/เว็บไซต์|เว็บ|website|landing|static site/i.test(text)) {
     return { template: 'build_static_site', reason: 'GOAL_BUILD_SITE', input };
+  }
+  if (/เติมท้าย|append/i.test(text)) {
+    if (typeof input.fileId !== 'string' || !input.fileId ||
+        typeof input.content !== 'string' || !input.content) {
+      return { template: null, reason: 'APPEND_INPUT_MISSING', input };
+    }
+    return { template: 'append_file_content', reason: 'GOAL_APPEND_FILE', input };
+  }
+  if (/แทนที่|replace/i.test(text)) {
+    if (typeof input.search !== 'string' || !input.search ||
+        typeof input.replace !== 'string') {
+      return { template: null, reason: 'REPLACE_INPUT_MISSING', input };
+    }
+    return { template: 'replace_text_batch', reason: 'GOAL_REPLACE_TEXT', input };
+  }
+  if (/สร้างไฟล์|create file/i.test(text)) {
+    if (typeof input.name !== 'string' || !input.name) {
+      return { template: null, reason: 'CREATE_FILE_INPUT_MISSING', input };
+    }
+    return { template: 'create_workspace_file', reason: 'GOAL_CREATE_FILE', input };
   }
   if (/ตรวจ|เช็ก|เช็ค|validate|validation|check project/i.test(text)) {
     return { template: 'validate_project', reason: 'GOAL_VALIDATE_PROJECT', input };
