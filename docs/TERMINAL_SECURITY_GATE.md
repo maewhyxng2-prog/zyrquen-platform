@@ -7,18 +7,18 @@
 ## Trust boundaries
 
 1. Browser UI is an untrusted request source; frontend command classification and approval display are advisory.
-2. Express control plane validates request shape, applies basic per-process throttling and response security headers. It currently has no authenticated user identity and cannot grant execution.
-3. Admin authority is not integrated. A chat message, browser state, or client-supplied `approved` flag is never an Admin decision.
-4. Isolated worker is not integrated. This application starts no shell or child process.
+2. Express control plane validates request shape, applies basic per-process throttling and response security headers. OIDC/JWKS bearer-token verification is implemented when configured; missing or invalid configuration fails closed.
+3. Admin authority is enforced through a configured OIDC role claim. Admin decisions are persisted only against an owner-created execution intent whose workspace and command fingerprint match.
+4. Isolated worker is not integrated. This application starts no shell or child process. Execution remains disabled.
 
 ## Threats and remaining controls
 
 | Threat | Current control | Remaining requirement |
 |---|---|---|
 | Command injection | No command execution implementation | Worker must use structured argv and `shell:false` |
-| Approval forgery | All execution blocked; API reports `approved:false` | Authenticated Admin decision and signed single-use grant |
-| Cross-user access | Session API disabled | Identity binding and per-resource authorization |
-| Replay/token reuse | No execution token issued | Short TTL, one-time JTI, atomic consume |
+| Approval forgery | OIDC Admin role; durable decision tied to exact owner-created intent; API reports `approved:false` | Signed single-use worker grant and atomic consume |
+| Cross-user access | Session ownership enforced for intent creation; approval listing filters by owner or Admin | Add broader resource authorization tests |
+| Replay/token reuse | Unique execution IDs and one decision per persisted intent; no execution token issued | Short TTL, one-time JTI, atomic consume |
 | Resource exhaustion | 32 KiB JSON limit and per-process request throttle | Shared rate limit and worker-enforced quotas |
 | Path traversal/symlinks | API has no host filesystem access | Canonical path resolution inside per-job workspace |
 | Secret leakage | No command execution or command logging | Redaction and secret-free audit design |
@@ -38,3 +38,12 @@
 - Reject path traversal, symlink escape, oversized requests/output, and disallowed executables.
 - Verify timeout, CPU, memory, disk, PID, network egress, and cancellation from worker host.
 - Verify audit records contain actor, decision, request hash, execution ID, timestamps, and final state without secrets.
+
+## Execution intent lifecycle
+
+- The authenticated session owner submits `POST /api/terminal/intents` with a session ID, execution UUID, workspace project ID, command and working directory.
+- The API stores only SHA-256 fingerprints of the command/workspace tuple and working directory; it does not persist the raw command.
+- The intent is bound to the active session owner and exact workspace. A different user, workspace, command fingerprint, missing intent, or reused execution ID is rejected.
+- An authenticated Admin may decide only the matching pending intent. The decision and audit event are committed in one PostgreSQL transaction.
+- An `APPROVED` decision is governance evidence only. It is not a capability token and never changes `approved:false` / `executionAllowed:false` in the API response.
+- Audit verification checks the previous-hash links, payload hashes for new-format records, and the stored audit head. Legacy records without retained payloads are reported as `PARTIAL`, not fully verified.
