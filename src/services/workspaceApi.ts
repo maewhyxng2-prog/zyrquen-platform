@@ -1,0 +1,157 @@
+type JsonRecord = Record<string, unknown>;
+
+export type WorkspaceStatus = JsonRecord & {
+  ok: boolean;
+  state?: string;
+  code?: string;
+  approved?: boolean;
+  executionAllowed?: boolean;
+};
+
+export interface WorkspaceSnapshot {
+  projects: JsonRecord[];
+  files: JsonRecord[];
+  activities: JsonRecord[];
+  resources: JsonRecord[];
+  preferences: JsonRecord | null;
+}
+
+export class WorkspaceApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+
+  constructor(code: string, status: number, message = code) {
+    super(message);
+    this.name = 'WorkspaceApiError';
+    this.code = code;
+    this.status = status;
+  }
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function parseWorkspaceStatus(data: unknown): WorkspaceStatus {
+  if (!isRecord(data) || typeof data.ok !== 'boolean') {
+    throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+  }
+  for (const key of ['state', 'code'] as const) {
+    if (data[key] !== undefined && typeof data[key] !== 'string') {
+      throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+    }
+  }
+  for (const key of ['approved', 'executionAllowed'] as const) {
+    if (data[key] !== undefined && typeof data[key] !== 'boolean') {
+      throw new WorkspaceApiError('WORKSPACE_STATUS_INVALID', 0);
+    }
+  }
+  return data as WorkspaceStatus;
+}
+
+function parseRecordArray(data: JsonRecord, key: string): JsonRecord[] {
+  const value = data[key];
+  if (!Array.isArray(value) || !value.every(isRecord)) {
+    throw new WorkspaceApiError('WORKSPACE_SNAPSHOT_INVALID', 0);
+  }
+  return value;
+}
+
+export function parseWorkspaceSnapshot(data: unknown): WorkspaceSnapshot {
+  if (!isRecord(data)) {
+    throw new WorkspaceApiError('WORKSPACE_SNAPSHOT_INVALID', 0);
+  }
+  const preferences = data.preferences;
+  if (preferences !== null && !isRecord(preferences)) {
+    throw new WorkspaceApiError('WORKSPACE_SNAPSHOT_INVALID', 0);
+  }
+  return {
+    projects: parseRecordArray(data, 'projects'),
+    files: parseRecordArray(data, 'files'),
+    activities: parseRecordArray(data, 'activities'),
+    resources: parseRecordArray(data, 'resources'),
+    preferences,
+  };
+}
+
+interface RequestOptions {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}
+
+async function requestJson(
+  path: string,
+  init: RequestInit,
+  options: RequestOptions,
+): Promise<unknown> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, options.timeoutMs ?? 5000);
+  const onAbort = () => controller.abort();
+  options.signal?.addEventListener('abort', onAbort, { once: true });
+
+  try {
+    const response = await fetch(path, {
+      ...init,
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+    const data: unknown = await response.json().catch(() => null);
+    if (!response.ok) {
+      const code =
+        isRecord(data) && typeof data.code === 'string'
+          ? data.code
+          : `WORKSPACE_HTTP_${response.status}`;
+      const message =
+        isRecord(data) && typeof data.message === 'string' ? data.message : code;
+      throw new WorkspaceApiError(code, response.status, message);
+    }
+    return data;
+  } catch (error) {
+    if (timedOut) {
+      throw new WorkspaceApiError('WORKSPACE_REQUEST_TIMEOUT', 0);
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+export async function fetchWorkspaceStatus(
+  options: RequestOptions = {},
+): Promise<WorkspaceStatus> {
+  return parseWorkspaceStatus(
+    await requestJson('/api/workspace/status', { method: 'GET' }, options),
+  );
+}
+
+export async function fetchWorkspaceSnapshot(
+  accessToken: string,
+  options: RequestOptions = {},
+): Promise<WorkspaceSnapshot> {
+  if (!accessToken.trim()) {
+    throw new WorkspaceApiError(
+      'AUTH_NOT_CONFIGURED',
+      0,
+      'AUTH_NOT_CONFIGURED: ไม่มี access token สำหรับ Workspace API',
+    );
+  }
+  return parseWorkspaceSnapshot(
+    await requestJson(
+      '/api/workspace/snapshot',
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+      options,
+    ),
+  );
+}
