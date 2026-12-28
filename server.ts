@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
 import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import workspaceRouter from './server/workspace.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -25,7 +26,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Request-Id', randomUUID());
   next();
 });
-app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
+app.use(express.json({ limit: '3mb', strict: true, type: 'application/json' }));
 
 type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
@@ -100,6 +101,8 @@ terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
   sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
 
 app.use('/api/terminal', terminal);
+
+app.use('/api/workspace', workspaceRouter);
 
 const auth = express.Router();
 auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));
