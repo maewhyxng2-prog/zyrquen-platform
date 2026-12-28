@@ -68,6 +68,18 @@ export async function decideApproval(input:{sessionId:string;executionId:string;
  await client.query("UPDATE terminal_execution_intents SET state='DECIDED' WHERE execution_id=$1",[input.executionId]); await appendAudit(client,input.adminSubject,'APPROVAL_'+input.decision,id,{sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,commandSha256:input.commandSha256,workspaceSnapshotSha256:intent.rows[0].workspace_snapshot_sha256,profile:intent.rows[0].profile,reason:input.reason}); await client.query('COMMIT'); return {id,decision:input.decision,workspaceSnapshotSha256:intent.rows[0].workspace_snapshot_sha256,profile:intent.rows[0].profile,approved:(input.decision==='APPROVED'),executionAllowed:false as const};
  } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
 }
+
+export async function listPendingExecutionIntents(limit=100) {
+ await initializePersistence();
+ const result=await db().query("SELECT i.id,i.session_id,i.execution_id,i.owner_subject,i.workspace_project_id,i.command_sha256,i.cwd_sha256,i.workspace_snapshot_sha256,i.profile,i.state,i.created_at FROM terminal_execution_intents i WHERE i.state='PENDING' ORDER BY i.created_at ASC LIMIT $1",[Math.max(1,Math.min(100,limit))]);
+ return result.rows;
+}
+export async function listSessionIntents(sessionId:string,requester:string,isAdmin:boolean) {
+ await initializePersistence();
+ const result=await db().query('SELECT i.id,i.session_id,i.execution_id,i.owner_subject,i.workspace_project_id,i.command_sha256,i.cwd_sha256,i.workspace_snapshot_sha256,i.profile,i.state,i.created_at FROM terminal_execution_intents i JOIN terminal_sessions s ON s.id=i.session_id WHERE i.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY i.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]);
+ return result.rows;
+}
+
 export async function listSessionApprovals(sessionId:string,requester:string,isAdmin:boolean){
  await initializePersistence(); const result=await db().query('SELECT a.id,a.execution_id,a.workspace_project_id,a.command_sha256,a.workspace_snapshot_sha256,a.decision,a.decided_by,a.reason,a.created_at FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY a.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]); return result.rows;
 }
