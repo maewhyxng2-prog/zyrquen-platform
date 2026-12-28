@@ -41,7 +41,7 @@ export async function createExecutionIntent(input:{sessionId:string;executionId:
   await client.query("INSERT INTO terminal_execution_intents(id,session_id,owner_subject,execution_id,workspace_project_id,command_sha256,cwd_sha256,state) VALUES($1,$2,$3,$4,$5,$6,$7,'PENDING')",[id,input.sessionId,input.ownerSubject,input.executionId,input.workspaceProjectId,input.commandSha256,input.cwdSha256]);
   await appendAudit(client,input.ownerSubject,'EXECUTION_INTENT_CREATED',id,{sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,commandSha256:input.commandSha256,cwdSha256:input.cwdSha256});
   await client.query('COMMIT'); return {id,executionId:input.executionId,state:'PENDING' as const,approved:false as const,executionAllowed:false as const};
- } catch(error){await client.query('ROLLBACK');throw error;} finally{client.release();}
+ } catch(error){await client.query('ROLLBACK'); if(error && typeof error==='object' && 'code' in error && error.code==='23505') return {error:'EXECUTION_ID_ALREADY_DECIDED' as const}; throw error;} finally{client.release();}
 }
 
 export async function decideApproval(input:{sessionId:string;executionId:string;workspaceProjectId:string;commandSha256:string;decision:'APPROVED'|'REJECTED';reason:string;adminSubject:string}) {
