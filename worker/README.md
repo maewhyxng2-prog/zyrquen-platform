@@ -29,3 +29,16 @@ python -m unittest worker/test_policy.py
 ```
 
 A passing policy test does not prove Docker, gVisor, or host disk quotas are installed. The authenticated `/health` endpoint is the runtime readiness check.
+
+## Deployment outline
+
+1. On the dedicated VM, install Docker Engine and gVisor. Confirm `docker info` lists `runsc`.
+2. Build and push the executor image, then record its immutable registry digest:
+   `docker build -f worker/Dockerfile.executor -t zyrquen-executor:release worker`.
+3. Build the controller with the Docker socket's numeric group:
+   `docker build --build-arg DOCKER_GID=$(stat -c '%g' /var/run/docker.sock) -f worker/Dockerfile -t zyrquen-worker:release worker`.
+4. Run the controller with the socket, workspace root (read-only), and persistent replay DB mounted. Keep the listener private and terminate TLS at a trusted reverse proxy. Do not publish port 8080 directly to the public internet.
+5. Set `WORKER_EXECUTOR_IMAGE` to the pushed digest, `WORKER_CONTAINER_RUNTIME=runsc`, `WORKER_SHARED_TOKEN`, `WORKER_GRANT_SECRET`, and `WORKER_DISK_QUOTA_VERIFIED=true` only after verifying the actual host quota behavior.
+6. Set the control-plane environment: `ZYRQUEN_WORKER_BASE_URL=https://...`, `ZYRQUEN_WORKER_TOKEN` (same as `WORKER_SHARED_TOKEN`), and `ZYRQUEN_WORKER_GRANT_SECRET` (same as `WORKER_GRANT_SECRET`).
+
+The source code does not deploy this VM, install gVisor, provision PostgreSQL, or verify host quotas on your behalf. Until those runtime steps are completed, the health endpoint stays BLOCKED and the control plane will not dispatch.
