@@ -87,6 +87,9 @@ def worker_health() -> dict:
         blockers.append("HOST_DISK_QUOTA_NOT_VERIFIED")
     if len(TOKEN) < 32:
         blockers.append("WORKER_AUTH_NOT_CONFIGURED")
+    grant_secret_ok = len(GRANT_SECRET) >= 32
+    if not grant_secret_ok:
+        blockers.append("WORKER_GRANT_SECRET_NOT_CONFIGURED")
     resource_limits = {
         "cpu": docker_ok,
         "memory": docker_ok,
@@ -95,7 +98,7 @@ def worker_health() -> dict:
         "network": True,
         "readOnlyRootFs": True,
     }
-    ready = docker_ok and runtime_ok and image_ok and disk_ok and len(TOKEN) >= 32
+    ready = docker_ok and runtime_ok and image_ok and disk_ok and len(TOKEN) >= 32 and grant_secret_ok
     return {
         "state": "READY" if ready else "BLOCKED",
         "runtime": RUNTIME if runtime_ok else None,
@@ -123,14 +126,18 @@ def verify_grant(token: str, request: ExecuteRequest) -> dict:
     if (payload.get("executionId") != str(uuid.UUID(request.executionId)) or
         payload.get("workspaceProjectId") != request.workspaceProjectId or
         payload.get("profile") != request.profile or
-        not isinstance(payload.get("approvalId"), str) or
-        not isinstance(payload.get("approvedBy"), str) or
+        payload.get("issuer") != "zyrquen-control-plane" or
+        payload.get("audience") != "zyrquen-isolated-worker" or
+        payload.get("decision") != "APPROVED" or
+        not isinstance(payload.get("approvalId"), str) or not payload.get("approvalId") or
+        not isinstance(payload.get("approvedBy"), str) or not payload.get("approvedBy") or
         not isinstance(payload.get("jti"), str) or
-        not isinstance(issued, int) or not isinstance(expires, int) or
+        type(issued) is not int or type(expires) is not int or
         issued > now + 30 or expires <= now or expires - issued > 300):
         raise HTTPException(status_code=403, detail="APPROVAL_GRANT_SCOPE_OR_EXPIRY_INVALID")
     try:
         uuid.UUID(payload["jti"])
+        uuid.UUID(payload["approvalId"])
     except Exception:
         raise HTTPException(status_code=403, detail="APPROVAL_GRANT_JTI_INVALID")
     return payload
