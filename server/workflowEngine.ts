@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -35,6 +35,8 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.replace_in_project': { readOnly: false },
   'workspace.copy_file': { readOnly: false },
   'workspace.move_file': { readOnly: false },
+  'workspace.preview_create_batch': { readOnly: true },
+  'workspace.create_files_batch': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -229,6 +231,17 @@ export function planWorkflow(
         dependsOn: ['read_file'] },
       { key: 'move_file', title: 'Move workspace file', kind: 'tool',
         toolName: 'workspace.move_file', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'create_files_batch') {
+    return [
+      { key: 'preview_create_batch', title: 'Preview batch file create', kind: 'tool',
+        toolName: 'workspace.preview_create_batch', input, dependsOn: [] },
+      { key: 'approval', title: 'Approve batch file create', kind: 'approval',
+        toolName: null, input: { files: input.files ?? null },
+        dependsOn: ['preview_create_batch'] },
+      { key: 'create_files_batch', title: 'Create files batch', kind: 'tool',
+        toolName: 'workspace.create_files_batch', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

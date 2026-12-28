@@ -617,6 +617,66 @@ async function executeTool(
     return { fileId: input.fileId, sourceProjectId: projectId, targetProjectId,
       name: newName, sha256: sha256(content) };
   }
+  if (toolName === 'workspace.preview_create_batch' ||
+      toolName === 'workspace.create_files_batch') {
+    const filesRaw: unknown = input.files;
+    if (!Array.isArray(filesRaw) || filesRaw.length === 0 || filesRaw.length > 50) {
+      throw new Error('INVALID_BATCH_CREATE_INPUT');
+    }
+    const planned: Array<{ fileId: string; name: string; content: string }> = [];
+    let totalBytes = 0;
+    for (const raw of filesRaw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_BATCH_CREATE_INPUT');
+      }
+      const item = raw as Record<string, unknown>;
+      const name = typeof item.name === 'string' ? item.name.trim() : '';
+      const content = typeof item.content === 'string' ? item.content : null;
+      if (!validId(item.fileId) || !name || name.length > 255 || name.includes('\0') ||
+          content === null || content.length > 1000000) {
+        throw new Error('INVALID_BATCH_CREATE_INPUT');
+      }
+      totalBytes += content.length;
+      planned.push({ fileId: item.fileId as string, name, content });
+    }
+    if (totalBytes > 2000000) throw new Error('BATCH_CREATE_TOO_LARGE');
+    const conflicts: string[] = [];
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    for (const item of planned) {
+      if (seenIds.has(item.fileId)) conflicts.push('duplicate_id_in_batch:' + item.fileId);
+      if (seenNames.has(item.name)) conflicts.push('duplicate_name_in_batch:' + item.name);
+      seenIds.add(item.fileId);
+      seenNames.add(item.name);
+    }
+    const existing = await database().query(
+      'SELECT id, project_id, data FROM workspace_files ' +
+      'WHERE owner_subject=$1 AND (project_id=$2 OR id = ANY($3))',
+      [subject, projectId, planned.map((item) => item.fileId)]);
+    for (const row of existing.rows) {
+      if (seenIds.has(row.id)) conflicts.push('file_id_exists:' + row.id);
+      const existingName = row.data && typeof row.data.name === 'string' ? row.data.name : null;
+      if (row.project_id === projectId && existingName && seenNames.has(existingName)) {
+        conflicts.push('file_name_exists:' + existingName);
+      }
+    }
+    const summary = planned.map((item) => ({ fileId: item.fileId, name: item.name,
+      bytes: item.content.length, sha256: sha256(item.content) }));
+    if (toolName === 'workspace.preview_create_batch') {
+      return { totalFiles: planned.length, totalBytes, conflicts, files: summary };
+    }
+    if (conflicts.length > 0) throw new Error('BATCH_CREATE_CONFLICT');
+    const now = new Date().toISOString();
+    for (const item of planned) {
+      const data = { id: item.fileId, projectId, name: item.name, content: item.content,
+        createdAt: now, updatedAt: now, isDemoData: false };
+      await database().query(
+        'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+        'VALUES($1,$2,$3,$4,now())',
+        [item.fileId, subject, projectId, data]);
+    }
+    return { totalFiles: planned.length, totalBytes, files: summary };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

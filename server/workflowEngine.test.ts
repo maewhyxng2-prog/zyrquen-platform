@@ -134,3 +134,14 @@ test('move planner gates move behind approval', () => {
   assert.deepEqual(steps[2].dependsOn, ['approval']);
   assert.equal(TOOL_REGISTRY['workspace.move_file'].readOnly, false);
 });
+
+test('batch create planner previews before approval', () => {
+  const steps = planWorkflow('create_files_batch',
+    { files: [{ fileId: 'f1', name: 'A.md', content: 'a' }] });
+  assert.deepEqual(steps.map((s) => s.key),
+    ['preview_create_batch', 'approval', 'create_files_batch']);
+  assert.deepEqual(steps[1].dependsOn, ['preview_create_batch']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_create_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.create_files_batch'].readOnly, false);
+});
