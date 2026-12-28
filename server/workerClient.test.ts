@@ -1,6 +1,7 @@
+import { createHmac } from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readWorkerConfig, workerHealth } from './workerClient.ts';
+import { dispatchWorkerExecution, readWorkerConfig, trustedWorkspaceSnapshot, workerHealth } from './workerClient.ts';
 
 const baseEnv = {
   NODE_ENV: 'production',
@@ -41,4 +42,24 @@ test('worker isolation is accepted only with hardened runtime and every enforced
   const result = await workerHealth(baseEnv, async () => response);
   assert.equal(result.isolationVerified, true);
   assert.equal(result.state, 'CONNECTED');
+});
+
+test('trusted workspace snapshot requires a valid worker HMAC attestation', async () => {
+ const env={...baseEnv,ZYRQUEN_WORKER_GRANT_SECRET:'g'.repeat(48)};
+ const project='workspace-01', hash='a'.repeat(64), issuedAt=Math.floor(Date.now()/1000);
+ const message=`zyrquen-worker-snapshot-v1|${project}|${hash}|${issuedAt}`;
+ const signature=createHmac('sha256',env.ZYRQUEN_WORKER_GRANT_SECRET).update(message).digest('hex');
+ const fetcher:typeof fetch=async()=>new Response(JSON.stringify({workspaceProjectId:project,snapshotSha256:hash,issuedAt,signature}),{status:200,headers:{'content-type':'application/json'}});
+ const result=await trustedWorkspaceSnapshot(project,env,fetcher);
+ assert.equal(result?.snapshotSha256,hash);
+ const invalid:typeof fetch=async()=>new Response(JSON.stringify({workspaceProjectId:project,snapshotSha256:hash,issuedAt,signature:'0'.repeat(64)}),{status:200,headers:{'content-type':'application/json'}});
+ assert.equal(await trustedWorkspaceSnapshot(project,env,invalid),null);
+});
+
+test('worker dispatch validates bounded structured execution results', async () => {
+ const resultBody={executionId:'00000000-0000-4000-8000-000000000001',state:'COMPLETED',exitCode:0,outputBytes:12,outputSha256:'a'.repeat(64),outputIncluded:false};
+ const fetcher:typeof fetch=async()=>new Response(JSON.stringify(resultBody),{status:200,headers:{'content-type':'application/json'}});
+ const result=await dispatchWorkerExecution({executionId:resultBody.executionId,workspaceProjectId:'workspace-01',profile:'node-test',grant:'grant.token'},baseEnv,fetcher);
+ assert.equal(result.state,'COMPLETED');
+ assert.equal(result.outputIncluded,false);
 });
