@@ -318,3 +318,29 @@ test('file batch planners gate writes behind approval', () => {
   assert.equal(plan[1].toolName, 'workspace.preview_append_files_batch');
   assert.equal(plan[4].toolName, 'workspace.append_files_batch');
 });
+
+test('cross-project batch planners gate writes behind approval', () => {
+  assert.deepEqual(planWorkflow('move_files_batch', { moves: [] }).map((s) => s.key),
+    ['preview_move_files_batch', 'approval', 'move_files_batch']);
+  assert.deepEqual(planWorkflow('copy_files_to_project', { copies: [] }).map((s) => s.key),
+    ['preview_copy_files_to_project', 'approval', 'copy_files_to_project']);
+  assert.deepEqual(planWorkflow('replace_text_batch', { replacements: [] }).map((s) => s.key),
+    ['preview_replace_text_batch', 'approval', 'replace_text_batch']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_move_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.move_files_batch'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_copy_files_to_project'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.copy_files_to_project'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_replace_text_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.replace_text_batch'].readOnly, false);
+  const plan = planWorkflow('execute_action_plan', { actions: [
+    { operation: 'replace_text_batch', input: { replacements: [] } },
+    { operation: 'move_files_batch', input: { moves: [] } },
+    { operation: 'copy_files_to_project', input: { copies: [] } },
+  ] });
+  assert.equal(plan[0].toolName, 'workspace.preview_replace_text_batch');
+  assert.equal(plan[4].toolName, 'workspace.replace_text_batch');
+  assert.equal(plan[1].toolName, 'workspace.preview_move_files_batch');
+  assert.equal(plan[5].toolName, 'workspace.move_files_batch');
+  assert.equal(plan[2].toolName, 'workspace.preview_copy_files_to_project');
+  assert.equal(plan[6].toolName, 'workspace.copy_files_to_project');
+});

@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -79,6 +79,12 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.append_files_batch': { readOnly: false },
   'workspace.preview_prepend_files_batch': { readOnly: true },
   'workspace.prepend_files_batch': { readOnly: false },
+  'workspace.preview_move_files_batch': { readOnly: true },
+  'workspace.move_files_batch': { readOnly: false },
+  'workspace.preview_copy_files_to_project': { readOnly: true },
+  'workspace.copy_files_to_project': { readOnly: false },
+  'workspace.preview_replace_text_batch': { readOnly: true },
+  'workspace.replace_text_batch': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -459,6 +465,18 @@ export function planWorkflow(
     return editPlan('preview_prepend_files_batch', 'workspace.preview_prepend_files_batch',
       'prepend_files_batch', 'workspace.prepend_files_batch', 'prepend_files_batch');
   }
+  if (template === 'move_files_batch') {
+    return editPlan('preview_move_files_batch', 'workspace.preview_move_files_batch',
+      'move_files_batch', 'workspace.move_files_batch', 'move_files_batch');
+  }
+  if (template === 'copy_files_to_project') {
+    return editPlan('preview_copy_files_to_project', 'workspace.preview_copy_files_to_project',
+      'copy_files_to_project', 'workspace.copy_files_to_project', 'copy_files_to_project');
+  }
+  if (template === 'replace_text_batch') {
+    return editPlan('preview_replace_text_batch', 'workspace.preview_replace_text_batch',
+      'replace_text_batch', 'workspace.replace_text_batch', 'replace_text_batch');
+  }
   if (template === 'execute_action_plan') {
     const ACTION_PLAN_OPERATIONS: Record<string, { previewTool: string; writeTool: string }> = {
       append_file: { previewTool: 'workspace.preview_append_file',
@@ -483,6 +501,12 @@ export function planWorkflow(
         writeTool: 'workspace.append_files_batch' },
       prepend_files_batch: { previewTool: 'workspace.preview_prepend_files_batch',
         writeTool: 'workspace.prepend_files_batch' },
+      move_files_batch: { previewTool: 'workspace.preview_move_files_batch',
+        writeTool: 'workspace.move_files_batch' },
+      copy_files_to_project: { previewTool: 'workspace.preview_copy_files_to_project',
+        writeTool: 'workspace.copy_files_to_project' },
+      replace_text_batch: { previewTool: 'workspace.preview_replace_text_batch',
+        writeTool: 'workspace.replace_text_batch' },
     };
     const actionsRaw: unknown = input.actions;
     if (!Array.isArray(actionsRaw) || actionsRaw.length === 0 || actionsRaw.length > 20) {
