@@ -13,7 +13,7 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   const executionId = randomUUID();
   const commandSha256 = createHash('sha256').update(JSON.stringify({ command: 'npm test', cwd: '/workspace', workspaceProjectId })).digest('hex');
   const cwdSha256 = createHash('sha256').update('/workspace').digest('hex');
-  const intent = await createExecutionIntent({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, cwdSha256, ownerSubject: owner });
+  const intent = await createExecutionIntent({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, cwdSha256, workspaceSnapshotSha256: 'a'.repeat(64), profile: 'node-test', ownerSubject: owner });
   assert.equal('error' in intent, false);
   const decision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'integration verification only', adminSubject: admin });
   assert.equal('error' in decision, false);
