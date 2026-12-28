@@ -450,6 +450,28 @@ async function executeTool(
     return { fileId: input.fileId, restored: true, restoredVersionId: target.id,
       afterSha256: sha256(restoredContent) };
   }
+  if (toolName === 'workspace.rename_file') {
+    const newName = typeof input.newName === 'string' ? input.newName.trim() : '';
+    if (!validId(input.fileId) || !newName || newName.length > 255 || newName.includes('\0')) {
+      throw new Error('INVALID_RENAME_INPUT');
+    }
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const before = current.rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const duplicate = await database().query(
+      "SELECT id FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 " +
+      "AND data->>'name'=$3 AND id<>$4 LIMIT 1",
+      [subject, projectId, newName, input.fileId]);
+    if (duplicate.rowCount) throw new Error('FILE_NAME_EXISTS');
+    await captureFileVersion(subject, projectId, before, toolName, runId);
+    const next = { ...before, name: newName, updatedAt: new Date().toISOString() };
+    await database().query(
+      'UPDATE workspace_files SET data=$3, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+      [subject, input.fileId, next]);
+    return { fileId: input.fileId, beforeName: before.name ?? null, afterName: newName };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

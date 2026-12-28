@@ -102,3 +102,10 @@ test('delete and restore planners gate writes behind approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.delete_file'].readOnly, false);
   assert.equal(TOOL_REGISTRY['workspace.restore_file'].readOnly, false);
 });
+
+test('rename planner gates rename behind approval', () => {
+  const steps = planWorkflow('rename_workspace_file', { fileId: 'f1', newName: 'NEW.md' });
+  assert.deepEqual(steps.map((s) => s.key), ['read_file', 'approval', 'rename_file']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.rename_file'].readOnly, false);
+});
