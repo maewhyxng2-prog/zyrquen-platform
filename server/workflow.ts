@@ -579,6 +579,44 @@ async function executeTool(
       sourceProjectId: projectId, targetProjectId, name: newName,
       sha256: sha256(content) };
   }
+  if (toolName === 'workspace.move_file') {
+    const targetProjectId = typeof input.targetProjectId === 'string'
+      ? input.targetProjectId : '';
+    if (!validId(input.fileId) || !validId(targetProjectId) ||
+        (input.newName !== undefined && typeof input.newName !== 'string')) {
+      throw new Error('INVALID_MOVE_INPUT');
+    }
+    if (targetProjectId === projectId) throw new Error('MOVE_SAME_PROJECT');
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const before = current.rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const newName = typeof input.newName === 'string' ? input.newName.trim()
+      : (typeof before.name === 'string' ? before.name : '');
+    if (!newName || newName.length > 255 || newName.includes('\0')) {
+      throw new Error('INVALID_MOVE_INPUT');
+    }
+    const targetProject = await database().query(
+      'SELECT id FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, targetProjectId]);
+    if (!targetProject.rowCount) throw new Error('TARGET_PROJECT_NOT_FOUND');
+    const duplicateName = await database().query(
+      "SELECT id FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 " +
+      "AND data->>'name'=$3 AND id<>$4 LIMIT 1",
+      [subject, targetProjectId, newName, input.fileId]);
+    if (duplicateName.rowCount) throw new Error('FILE_NAME_EXISTS');
+    await captureFileVersion(subject, projectId, before, toolName, runId);
+    const moved = { ...before, projectId: targetProjectId, name: newName,
+      updatedAt: new Date().toISOString(), isDemoData: false };
+    await database().query(
+      'UPDATE workspace_files SET project_id=$3, data=$4, updated_at=now() ' +
+      'WHERE owner_subject=$1 AND id=$2',
+      [subject, input.fileId, targetProjectId, moved]);
+    const content = typeof before.content === 'string' ? before.content : '';
+    return { fileId: input.fileId, sourceProjectId: projectId, targetProjectId,
+      name: newName, sha256: sha256(content) };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

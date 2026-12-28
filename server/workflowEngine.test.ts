@@ -126,3 +126,11 @@ test('copy planner gates copy behind approval', () => {
   assert.deepEqual(steps[2].dependsOn, ['approval']);
   assert.equal(TOOL_REGISTRY['workspace.copy_file'].readOnly, false);
 });
+
+test('move planner gates move behind approval', () => {
+  const steps = planWorkflow('move_workspace_file',
+    { fileId: 'f1', targetProjectId: 'p2' });
+  assert.deepEqual(steps.map((s) => s.key), ['read_file', 'approval', 'move_file']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.move_file'].readOnly, false);
+});
