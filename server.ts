@@ -27,7 +27,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '32kb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -82,7 +82,7 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
     return sendBlocked(res,'INVALID_REQUEST','ข้อมูล Approval ไม่ถูกต้อง',400);
   try {
     const result=await decideApproval({sessionId:b.sessionId,executionId:b.executionId,workspaceProjectId:b.workspaceProjectId,commandSha256:b.commandSha256,decision:b.decision,reason,adminSubject:identity.subject});
-    if ('error' in result) return sendBlocked(res,result.error,'Session ไม่พร้อมหรือ Execution ID นี้เคยถูกตัดสินแล้ว',409);
+    if ('error' in result) return sendBlocked(res,result.error ?? 'PERSISTENCE_UNAVAILABLE','Session ไม่พร้อมหรือ Execution ID นี้เคยถูกตัดสินแล้ว',409);
     return res.status(201).json({ok:true,...result,message:'บันทึกคำตัดสิน Admin แล้ว แต่ยังไม่อนุญาต Execute'});
   } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Approval/Audit ไม่สำเร็จ',503); }
 });
