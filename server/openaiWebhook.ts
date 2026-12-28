@@ -49,6 +49,9 @@ async function persistEvent(input: { webhookId: string; eventId: string; eventTy
     payload JSONB NOT NULL,
     received_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
+  const appRole = process.env.DATABASE_APP_ROLE?.trim();
+  if (!appRole || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(appRole)) throw new Error('DATABASE_APP_ROLE_NOT_CONFIGURED');
+  await migration.query('GRANT INSERT ON TABLE openai_webhook_events TO ' + '"' + appRole + '"');
   const result = await app.query(
     'INSERT INTO openai_webhook_events(webhook_id,event_id,event_type,payload) VALUES($1,$2,$3,$4) ON CONFLICT(webhook_id) DO NOTHING RETURNING webhook_id',
     [input.webhookId, input.eventId, input.eventType, input.payload],
