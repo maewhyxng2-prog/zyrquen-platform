@@ -102,6 +102,25 @@ terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
 
 app.use('/api/terminal', terminal);
 
+app.get('/api/workspace/status', async (_req: Request, res: Response) => {
+  const authentication = authConfigurationStatus();
+  const persistence = await persistenceHealth();
+  const blockers = [
+    ...(!authentication.configured ? ['AUTH_NOT_CONFIGURED'] : []),
+    ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : []),
+    ...(persistence.configured && !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
+  ];
+  return res.json({
+    ok: true,
+    state: blockers.length === 0 ? 'READY' : 'BLOCKED',
+    authentication,
+    persistence,
+    blockers,
+    dataSource: 'postgresql',
+    approved: false,
+    executionAllowed: false,
+  });
+});
 app.use('/api/workspace', workspaceRouter);
 
 const auth = express.Router();
