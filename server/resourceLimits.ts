@@ -62,7 +62,7 @@ export function buildPrlimitArgs(
 ): string[] {
   return [
     `--cpu=${policy.cpuSeconds}`,
-    ...(isAndroidRuntime() ? [] : [`--as=${policy.memoryBytes}`]),
+    isAndroidRuntime() ? `--data=${policy.memoryBytes}` : `--as=${policy.memoryBytes}`,
     `--fsize=${policy.fileSizeBytes}`,
     `--nofile=${policy.openFiles}`,
     `--nproc=${policy.processes}`,
@@ -101,6 +101,19 @@ function runProbe(prlimit: string, flag: string, executable: string, args: strin
   });
 }
 
+function runProbeExpectFailure(
+  prlimit: string,
+  flag: string,
+  executable: string,
+  args: string[],
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    execFile(prlimit, [flag, '--', executable, ...args], { timeout: 5000, maxBuffer: 64 * 1024 }, (error) => {
+      resolve(Boolean(error));
+    });
+  });
+}
+
 export async function probeResourceLimits() {
   const prlimit = findExecutableSync('prlimit');
   const truePath = findExecutableSync('true');
@@ -112,7 +125,13 @@ export async function probeResourceLimits() {
     ? {
         cpu: await runProbe(prlimit, `--cpu=${limits.cpuSeconds}`, executable, args),
         memory: isAndroidRuntime()
-          ? false
+          ? (await runProbe(prlimit, `--data=${limits.memoryBytes}`, process.execPath, ['--version']))
+            && (await runProbeExpectFailure(
+              prlimit,
+              '--data=268435456',
+              process.execPath,
+              ['-e', 'Buffer.alloc(400 * 1024 * 1024, 1)'],
+            ))
           : await runProbe(prlimit, `--as=${limits.memoryBytes}`, executable, args),
         fileSize: await runProbe(prlimit, `--fsize=${limits.fileSizeBytes}`, executable, args),
         openFiles: await runProbe(prlimit, `--nofile=${limits.openFiles}`, executable, args),
