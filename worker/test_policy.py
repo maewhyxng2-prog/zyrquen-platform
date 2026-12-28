@@ -42,6 +42,7 @@ class WorkerPolicyTests(unittest.TestCase):
             "executionId": execution_id,
             "workspaceProjectId": "workspace-01",
             "profile": "node-test",
+            "workspaceSnapshotSha256": "a" * 64,
             "jti": str(uuid.uuid4()),
             "issuedAt": int(time.time()),
             "expiresAt": int(time.time()) + 120,
@@ -50,12 +51,13 @@ class WorkerPolicyTests(unittest.TestCase):
         signature = hmac.new(secret.encode(), encoded.encode(), hashlib.sha256).digest()
         token = encoded + "." + base64.urlsafe_b64encode(signature).decode().rstrip("=")
         request = ExecuteRequest(executionId=execution_id, workspaceProjectId="workspace-01", profile="node-test", grant=token)
-        with patch.dict("worker.app.os.environ", {"WORKER_GRANT_SECRET": secret}, clear=False):
-            with patch("worker.app.GRANT_SECRET", secret):
-                self.assertEqual(verify_grant(token, request)["decision"], "APPROVED")
-                wrong_scope = ExecuteRequest(executionId=execution_id, workspaceProjectId="workspace-02", profile="node-test", grant=token)
-                with self.assertRaises(Exception):
-                    verify_grant(token, wrong_scope)
+        with patch("worker.app.GRANT_SECRET", secret):
+            self.assertEqual(verify_grant(token, request, "a" * 64)["decision"], "APPROVED")
+            wrong_scope = ExecuteRequest(executionId=execution_id, workspaceProjectId="workspace-02", profile="node-test", grant=token)
+            with self.assertRaises(Exception):
+                verify_grant(token, wrong_scope, "a" * 64)
+            with self.assertRaises(Exception):
+                verify_grant(token, request, "b" * 64)
 
 if __name__ == "__main__":
     unittest.main()
