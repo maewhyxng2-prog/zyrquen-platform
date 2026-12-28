@@ -108,7 +108,7 @@ def worker_health() -> dict:
         "executionEnabled": ready,
     }
 
-def verify_grant(token: str, request: ExecuteRequest) -> dict:
+def verify_grant(token: str, request: ExecuteRequest, workspace_snapshot_sha256: str) -> dict:
     if len(GRANT_SECRET) < 32 or "." not in token:
         raise HTTPException(status_code=503, detail="WORKER_GRANT_VERIFICATION_NOT_CONFIGURED")
     encoded, supplied_signature = token.split(".", 1)
@@ -126,6 +126,7 @@ def verify_grant(token: str, request: ExecuteRequest) -> dict:
     if (payload.get("executionId") != str(uuid.UUID(request.executionId)) or
         payload.get("workspaceProjectId") != request.workspaceProjectId or
         payload.get("profile") != request.profile or
+        payload.get("workspaceSnapshotSha256") != workspace_snapshot_sha256 or
         payload.get("issuer") != "zyrquen-control-plane" or
         payload.get("audience") != "zyrquen-isolated-worker" or
         payload.get("decision") != "APPROVED" or
@@ -206,11 +207,12 @@ def execute(request: ExecuteRequest, _: None = Depends(require_worker_token)):
     health_state = worker_health()
     if health_state["state"] != "READY":
         raise HTTPException(status_code=503, detail={"code": "WORKER_LIMITS_NOT_VERIFIED", "blockers": health_state["blockers"]})
-    grant = verify_grant(request.grant, request)
     try:
         source_archive = workspace_archive(request.workspaceProjectId)
     except FileNotFoundError:
         raise HTTPException(status_code=404, detail="WORKSPACE_NOT_FOUND")
+    snapshot_sha256 = hashlib.sha256(source_archive).hexdigest()
+    grant = verify_grant(request.grant, request, snapshot_sha256)
 
     connection = replay_db()
     try:
