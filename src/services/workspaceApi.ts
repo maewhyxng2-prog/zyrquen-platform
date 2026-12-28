@@ -155,3 +155,177 @@ export async function fetchWorkspaceSnapshot(
     ),
   );
 }
+
+function requireToken(accessToken: string): string {
+  if (!accessToken.trim()) {
+    throw new WorkspaceApiError(
+      'AUTH_NOT_CONFIGURED',
+      0,
+      'AUTH_NOT_CONFIGURED: ไม่มี access token สำหรับ Workspace API',
+    );
+  }
+  return accessToken;
+}
+
+function requireId(id: string): string {
+  if (!id.trim()) {
+    throw new WorkspaceApiError('WORKSPACE_ID_INVALID', 0);
+  }
+  return encodeURIComponent(id);
+}
+
+function requireBody(body: JsonRecord): JsonRecord {
+  if (!isRecord(body)) {
+    throw new WorkspaceApiError('WORKSPACE_BODY_INVALID', 0);
+  }
+  return body;
+}
+
+function parseWriteResult(data: unknown): JsonRecord {
+  if (data === null) return { ok: true };
+  if (!isRecord(data)) {
+    throw new WorkspaceApiError('WORKSPACE_RESPONSE_INVALID', 0);
+  }
+  return data;
+}
+
+async function authorizedWrite(
+  path: string,
+  accessToken: string,
+  init: RequestInit,
+  options: RequestOptions,
+): Promise<JsonRecord> {
+  return parseWriteResult(
+    await requestJson(
+      path,
+      {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${requireToken(accessToken)}`,
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        },
+      },
+      options,
+    ),
+  );
+}
+
+export async function createWorkspaceProject(
+  accessToken: string,
+  project: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    '/api/workspace/projects',
+    accessToken,
+    { method: 'POST', body: JSON.stringify(requireBody(project)) },
+    options,
+  );
+}
+
+export async function updateWorkspaceProject(
+  accessToken: string,
+  projectId: string,
+  project: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/projects/${requireId(projectId)}`,
+    accessToken,
+    { method: 'PATCH', body: JSON.stringify(requireBody(project)) },
+    options,
+  );
+}
+
+export async function deleteWorkspaceProject(
+  accessToken: string,
+  projectId: string,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/projects/${requireId(projectId)}`,
+    accessToken,
+    { method: 'DELETE' },
+    options,
+  );
+}
+
+export async function saveWorkspaceFile(
+  accessToken: string,
+  fileId: string,
+  file: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/files/${requireId(fileId)}`,
+    accessToken,
+    { method: 'PUT', body: JSON.stringify(requireBody(file)) },
+    options,
+  );
+}
+
+export async function deleteWorkspaceFile(
+  accessToken: string,
+  fileId: string,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/files/${requireId(fileId)}`,
+    accessToken,
+    { method: 'DELETE' },
+    options,
+  );
+}
+
+export async function saveWorkspaceResource(
+  accessToken: string,
+  resourceId: string,
+  resource: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/resources/${requireId(resourceId)}`,
+    accessToken,
+    { method: 'PUT', body: JSON.stringify(requireBody(resource)) },
+    options,
+  );
+}
+
+export async function deleteWorkspaceResource(
+  accessToken: string,
+  resourceId: string,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    `/api/workspace/resources/${requireId(resourceId)}`,
+    accessToken,
+    { method: 'DELETE' },
+    options,
+  );
+}
+
+export async function saveWorkspacePreferences(
+  accessToken: string,
+  preferences: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    '/api/workspace/preferences',
+    accessToken,
+    { method: 'PUT', body: JSON.stringify(requireBody(preferences)) },
+    options,
+  );
+}
+
+export async function createWorkspaceActivity(
+  accessToken: string,
+  activity: JsonRecord,
+  options: RequestOptions = {},
+): Promise<JsonRecord> {
+  return authorizedWrite(
+    '/api/workspace/activities',
+    accessToken,
+    { method: 'POST', body: JSON.stringify(requireBody(activity)) },
+    options,
+  );
+}

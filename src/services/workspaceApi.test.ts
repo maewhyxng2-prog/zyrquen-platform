@@ -78,3 +78,67 @@ test('workspace status maps backend blocked error code', async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+import {
+  createWorkspaceProject,
+  deleteWorkspaceResource,
+  saveWorkspacePreferences,
+} from './workspaceApi';
+
+test('workspace write sends bearer token and JSON body', async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedUrl = '';
+  let capturedInit: RequestInit | undefined;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    capturedUrl = String(input);
+    capturedInit = init;
+    return new Response(JSON.stringify({ ok: true, id: 'p1' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    const result = await createWorkspaceProject('token-1', { id: 'p1', name: 'Alpha' });
+    assert.equal(result.id, 'p1');
+    assert.equal(capturedUrl, '/api/workspace/projects');
+    assert.equal(capturedInit?.method, 'POST');
+    assert.equal(
+      (capturedInit?.headers as Record<string, string>).Authorization,
+      'Bearer token-1',
+    );
+    assert.deepEqual(JSON.parse(String(capturedInit?.body)), { id: 'p1', name: 'Alpha' });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('workspace delete encodes resource id', async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedUrl = '';
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    capturedUrl = String(input);
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    await deleteWorkspaceResource('token-1', 'resource/with space');
+    assert.equal(capturedUrl, '/api/workspace/resources/resource%2Fwith%20space');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('workspace write without token or id fails before request', async () => {
+  await assert.rejects(
+    () => saveWorkspacePreferences('', { theme: 'dark' }),
+    (error: unknown) =>
+      error instanceof WorkspaceApiError && error.code === 'AUTH_NOT_CONFIGURED',
+  );
+  await assert.rejects(
+    () => deleteWorkspaceResource('token-1', ''),
+    (error: unknown) =>
+      error instanceof WorkspaceApiError && error.code === 'WORKSPACE_ID_INVALID',
+  );
+});
