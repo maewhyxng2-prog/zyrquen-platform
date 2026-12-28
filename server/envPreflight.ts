@@ -22,6 +22,18 @@ function isSecureUrl(raw: string): boolean {
   return url.protocol === 'https:' || localHttp;
 }
 
+function isValidDatabaseUrl(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === 'postgres:' || parsed.protocol === 'postgresql:';
+  } catch {
+    // libpq Unix socket form: postgresql://user@/dbname?host=/abs/socket/dir
+    const match = /^postgres(?:ql)?:\/\/([^@\/?#\s]+)@\/([^\/?#\s]+)(?:\?([^#\s]*))?$/.exec(raw);
+    if (!match) return false;
+    const host = new URLSearchParams(match[3] || '').get('host');
+    return Boolean(host && host.startsWith('/'));
+  }
+}
 export function checkEnv(env: EnvRecord): EnvPreflightResult {
   const blockers: string[] = [];
   const warnings: string[] = [];
@@ -50,16 +62,8 @@ export function checkEnv(env: EnvRecord): EnvPreflightResult {
 
   if (!databaseUrl) {
     blockers.push('DATABASE_URL_NOT_CONFIGURED');
-  } else {
-    let parsed: URL | null = null;
-    try {
-      parsed = new URL(databaseUrl);
-    } catch {
-      parsed = null;
-    }
-    if (!parsed || (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:')) {
-      blockers.push('DATABASE_URL_INVALID');
-    }
+  } else if (!isValidDatabaseUrl(databaseUrl)) {
+    blockers.push('DATABASE_URL_INVALID');
   }
 
   if (databaseSsl && databaseSsl !== 'true' && databaseSsl !== 'false') {

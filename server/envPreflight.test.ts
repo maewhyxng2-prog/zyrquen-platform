@@ -56,3 +56,23 @@ test('env preflight allows localhost issuer for local development', () => {
   });
   assert.equal(result.ready, true);
 });
+
+test('env preflight accepts libpq Unix socket DATABASE_URL', () => {
+  const result = checkEnv({
+    ...completeEnv,
+    DATABASE_URL: 'postgresql://zyrquen@/zyrquen?host=/home/user/.zyrquen-pgsock',
+    DATABASE_SSL: 'false',
+  });
+  assert.equal(result.ready, true);
+});
+
+test('env preflight rejects socket DATABASE_URL without absolute host path', () => {
+  for (const databaseUrl of [
+    'postgresql://zyrquen@/zyrquen',
+    'postgresql://zyrquen@/zyrquen?host=relative/path',
+    'postgresql://@/zyrquen?host=/abs/path',
+  ]) {
+    const result = checkEnv({ ...completeEnv, DATABASE_URL: databaseUrl });
+    assert.ok(result.blockers.includes('DATABASE_URL_INVALID'), databaseUrl);
+  }
+});
