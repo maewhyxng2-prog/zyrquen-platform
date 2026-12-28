@@ -1,7 +1,7 @@
 export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site';
 export type StepKind = 'tool' | 'approval';
-export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval';
-export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed';
+export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
+export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
 
 export interface PlannedStep {
   key: string;
@@ -185,6 +185,7 @@ export function deriveRunState(steps: StepSnapshot[]): RunState {
   if (steps.some((s) => s.state === 'waiting_approval')) return 'waiting_approval';
   if (steps.some((s) => s.state === 'failed')) return 'failed';
   if (steps.length > 0 && steps.every((s) => s.state === 'succeeded')) return 'succeeded';
+  if (steps.some((s) => s.state === 'skipped')) return 'cancelled';
   if (steps.some((s) => s.state === 'running')) return 'running';
   return 'queued';
 }

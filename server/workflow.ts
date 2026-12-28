@@ -76,6 +76,10 @@ async function initializeSchema() {
         );
         CREATE INDEX IF NOT EXISTS workflow_events_run_created
           ON workflow_events(run_id, created_at);
+        ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS idempotency_key TEXT;
+        CREATE UNIQUE INDEX IF NOT EXISTS workflow_runs_owner_idempotency
+          ON workflow_runs(owner_subject, idempotency_key)
+          WHERE idempotency_key IS NOT NULL;
       `);
     })().catch((error) => { schemaReady = null; throw error; });
   }
@@ -382,16 +386,23 @@ async function executeRun(subject: string, runId: string) {
 
 async function createWorkflowRun(
   subject: string, projectId: string, goal: string, template: string,
-  input: Record<string, unknown>, autoRun: boolean,
+  input: Record<string, unknown>, autoRun: boolean, idempotencyKey: string | null = null,
 ) {
+  if (idempotencyKey) {
+    const existing = await database().query(
+      'SELECT id FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
+      [subject, idempotencyKey]);
+    if (existing.rowCount) return loadRun(subject, existing.rows[0].id);
+  }
   const steps = planWorkflow(template, input);
   const runId = randomUUID();
   const client = await database().connect();
   try {
     await client.query('BEGIN');
     await client.query(
-      'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state) VALUES($1,$2,$3,$4,$5,$6)',
-      [runId, subject, projectId, goal.trim(), template, 'queued']);
+      'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state,idempotency_key) ' +
+      'VALUES($1,$2,$3,$4,$5,$6,$7)',
+      [runId, subject, projectId, goal.trim(), template, 'queued', idempotencyKey]);
     for (const [stepOrder, step] of steps.entries()) {
       await client.query(
         'INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order) ' +
@@ -430,8 +441,12 @@ router.post('/runs', async (req, res) => {
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
     if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
     void steps;
+    const idempotencyKey = req.body?.idempotencyKey ?? null;
+    if (idempotencyKey !== null && !validId(idempotencyKey)) {
+      return blocked(res, 'INVALID_IDEMPOTENCY_KEY', 400);
+    }
     const run = await createWorkflowRun(
-      subject, projectId, goal, template, input, req.body?.autoRun !== false);
+      subject, projectId, goal, template, input, req.body?.autoRun !== false, idempotencyKey);
     return res.status(201).json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch { return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
 });
@@ -449,8 +464,13 @@ router.post('/goal', async (req, res) => {
     const project = await database().query(
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
     if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
+    const idempotencyKey = req.body?.idempotencyKey ?? null;
+    if (idempotencyKey !== null && !validId(idempotencyKey)) {
+      return blocked(res, 'INVALID_IDEMPOTENCY_KEY', 400);
+    }
     const run = await createWorkflowRun(
-      subject, projectId, goal, route.template, route.input, req.body?.autoRun !== false);
+      subject, projectId, goal, route.template, route.input,
+      req.body?.autoRun !== false, idempotencyKey);
     return res.status(201).json({
       ok: true, source: 'postgresql', routedTemplate: route.template,
       routeReason: route.reason, run, approved: false, executionAllowed: false,
@@ -509,6 +529,24 @@ router.get('/runs/:runId/events', async (req, res) => {
   } catch { return blocked(res, 'WORKFLOW_EVENTS_FAILED'); }
 });
 
+router.post('/runs/:runId/cancel', async (req, res) => {
+  try {
+    const subject = owner(req);
+    const existing = await loadRun(subject, req.params.runId);
+    if (!existing) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    if (['succeeded', 'failed', 'cancelled'].includes(existing.state)) {
+      return blocked(res, 'WORKFLOW_RUN_NOT_CANCELLABLE', 409);
+    }
+    await database().query(
+      "UPDATE workflow_steps SET state='skipped', updated_at=now() " +
+      "WHERE run_id=$1 AND state IN ('pending','waiting_approval')",
+      [req.params.runId]);
+    await recordEvent(subject, req.params.runId, 'run_cancelled', null, subject);
+    const run = await syncRunState(subject, req.params.runId);
+    return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
+  } catch { return blocked(res, 'WORKFLOW_CANCEL_FAILED'); }
+});
+
 router.post('/runs/:runId/resume', async (req, res) => {
   try {
     const subject = owner(req);
@@ -527,6 +565,9 @@ router.post('/runs/:runId/resume', async (req, res) => {
 router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
   try {
     const subject = owner(req);
+    const existingRun = await loadRun(subject, req.params.runId);
+    if (!existingRun) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    if (existingRun.state === 'cancelled') return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
     const reset = await database().query(
       "UPDATE workflow_steps SET state='pending', error=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
       [req.params.runId, req.params.stepKey, subject]);
