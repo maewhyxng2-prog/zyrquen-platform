@@ -809,14 +809,33 @@ export function detectAgentTemplates(text: string): string[] {
     ['replace_text_batch', /แทนที่|replace/i],
     ['create_workspace_file', /สร้างไฟล์|create file/i],
     ['repair_project', /แก้ปัญหา|ซ่อม|repair|fix issues/i],
+    ['patch_workspace_file', /แก้ไขไฟล์|patch file/i],
+    ['rollback_workspace_file', /ย้อนไฟล์|rollback/i],
+    ['delete_files_batch', /ลบหลายไฟล์|delete files/i],
+    ['delete_workspace_file', /ลบไฟล์|delete file/i],
+    ['restore_workspace_file', /กู้ไฟล์|restore file/i],
+    ['rename_workspace_file', /เปลี่ยนชื่อไฟล์|rename file/i],
+    ['replace_in_project', /แทนที่ทั้งโครงการ|replace in project/i],
+    ['copy_workspace_file', /คัดลอกไฟล์|copy file/i],
+    ['move_workspace_file', /ย้ายไฟล์|move file/i],
+    ['create_files_batch', /สร้างหลายไฟล์|create files/i],
+    ['scaffold_workspace_files', /สร้างโครงไฟล์|scaffold/i],
+    ['patch_files_batch', /แก้หลายไฟล์|patch files/i],
+    ['restore_project', /กู้โครงการ|restore project/i],
+    ['update_project_metadata', /แก้ข้อมูลโครงการ|update project/i],
+    ['verify_project_snapshot', /ตรวจ snapshot|verify snapshot/i],
     ['validate_project', /ตรวจ|เช็ก|เช็ค|validate|validation|check project/i],
     ['search_project', /ค้น|search|find/i],
   ];
-  return patterns
+  const found = patterns
     .map(([template, pattern]) => ({ template, index: text.search(pattern) }))
     .filter((x) => x.index >= 0)
     .sort((a, b) => a.index - b.index)
     .map((x) => x.template);
+  if (found.includes('replace_in_project')) {
+    return found.filter((t) => t !== 'replace_text_batch');
+  }
+  return found;
 }
 
 export function planAgentGoal(
@@ -829,6 +848,13 @@ export function planAgentGoal(
   const agent = input.mode === 'agent' || templates.length >= 2 || intents.agent;
   if (!agent) return null;
   if (templates.length >= 2 || (input.mode === 'agent' && templates.length >= 1)) {
+    if (templates.length > 8) {
+      return { template: null, reason: 'AGENT_TOO_MANY_TEMPLATES', input };
+    }
+    const hasFileId = typeof input.fileId === 'string' && Boolean(input.fileId);
+    const hasFind = typeof input.find === 'string' && Boolean(input.find);
+    const hasReplace = typeof input.replace === 'string';
+    const hasFiles = Array.isArray(input.files) && input.files.length > 0;
     const missing: Record<string, boolean> = {
       create_workspace_file: !(typeof input.name === 'string' && input.name),
       search_project: !(typeof input.query === 'string' && input.query),
@@ -837,6 +863,21 @@ export function planAgentGoal(
         typeof input.content === 'string' && input.content),
       replace_text_batch: !(typeof input.search === 'string' && input.search &&
         typeof input.replace === 'string'),
+      patch_workspace_file: !(hasFileId && hasFind && hasReplace),
+      rollback_workspace_file: !hasFileId,
+      delete_workspace_file: !hasFileId,
+      restore_workspace_file: !hasFileId,
+      rename_workspace_file: !(hasFileId && typeof input.newName === 'string' && input.newName),
+      replace_in_project: !(hasFind && hasReplace),
+      copy_workspace_file: !(hasFileId && typeof input.newFileId === 'string' && input.newFileId),
+      move_workspace_file: !(hasFileId && typeof input.targetProjectId === 'string' && input.targetProjectId),
+      create_files_batch: !hasFiles,
+      scaffold_workspace_files: !hasFiles,
+      delete_files_batch: !(Array.isArray(input.fileIds) && input.fileIds.length > 0),
+      patch_files_batch: !(Array.isArray(input.patches) && input.patches.length > 0),
+      update_project_metadata: !(typeof input.name === 'string' && input.name ||
+        typeof input.description === 'string' && input.description ||
+        typeof input.category === 'string' && input.category),
     };
     for (const tpl of templates) {
       if (missing[tpl]) {
@@ -849,11 +890,20 @@ export function planAgentGoal(
     }
     const enriched = { ...input, goalText: text, agentTemplates: templates };
     const steps = planWorkflow('agent_task', enriched);
+    if (steps.length > 40) {
+      return { template: null, reason: 'AGENT_PLAN_TOO_LARGE', input };
+    }
     const agentPlan = steps.map((s) => {
       const m = /^s(\d+)_/.exec(s.key);
+      const readOnly = s.toolName
+        ? TOOL_REGISTRY[s.toolName]?.readOnly ?? null : null;
       return {
         key: s.key, title: s.title, kind: s.kind, toolName: s.toolName,
         template: m ? templates[Number(m[1]) - 1] : 'agent_task',
+        readOnly,
+        risk: s.kind === 'approval' ? 'approval'
+          : readOnly === true ? 'read'
+          : readOnly === false ? 'write' : 'unknown',
       };
     });
     return {
@@ -873,10 +923,17 @@ export function planAgentGoal(
   }
   const enriched = { ...input, goalText: text };
   const steps = planWorkflow('agent_task', enriched);
-  const agentPlan = steps.map((s) => ({
-    key: s.key, title: s.title, kind: s.kind, toolName: s.toolName,
-    template: 'agent_task',
-  }));
+  const agentPlan = steps.map((s) => {
+    const readOnly = s.toolName
+      ? TOOL_REGISTRY[s.toolName]?.readOnly ?? null : null;
+    return {
+      key: s.key, title: s.title, kind: s.kind, toolName: s.toolName,
+      template: 'agent_task', readOnly,
+      risk: s.kind === 'approval' ? 'approval'
+        : readOnly === true ? 'read'
+        : readOnly === false ? 'write' : 'unknown',
+    };
+  });
   return {
     template: 'agent_task',
     reason: 'GOAL_AGENT_TASK',
