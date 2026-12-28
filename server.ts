@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
 import { createExecutionIntent, createSession, decideApproval, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
-import { executionIntentHashes, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
-import { workerHealth } from './server/workerClient.ts';
+import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
+import { trustedWorkspaceSnapshot, workerHealth } from './server/workerClient.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -79,11 +79,15 @@ terminal.post('/intents', requireAuth(), async (req: Request, res: Response) => 
   const input=validation.value, identity=(req as Request & {authIdentity?:{subject:string}}).authIdentity!;
   if(!/^[0-9a-f-]{36}$/i.test(input.sessionId)||!/^[0-9a-f-]{36}$/i.test(input.executionId)||!/^[A-Za-z0-9._:-]{1,128}$/.test(input.workspaceProjectId))
     return sendBlocked(res,'INVALID_REQUEST','Session, Execution หรือ Workspace ID ไม่ถูกต้อง',400);
+  const profile=resolveExecutionProfile(input.command);
+  if(!profile) return sendBlocked(res,'INVALID_REQUEST','อนุญาตเฉพาะงานที่ลงทะเบียนไว้เท่านั้น',400);
+  const snapshot=await trustedWorkspaceSnapshot(input.workspaceProjectId);
+  if(!snapshot) return sendBlocked(res,'WORKER_NOT_CONFIGURED','ยังยืนยัน Workspace Snapshot จาก Worker ที่เชื่อถือไม่ได้',503);
   const hashes=executionIntentHashes(input.command,input.cwd,input.workspaceProjectId);
   try {
-    const result=await createExecutionIntent({sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,...hashes,ownerSubject:identity.subject});
+    const result=await createExecutionIntent({sessionId:input.sessionId,executionId:input.executionId,workspaceProjectId:input.workspaceProjectId,...hashes,workspaceSnapshotSha256:snapshot.snapshotSha256,profile,ownerSubject:identity.subject});
     if('error' in result) return sendBlocked(res,result.error ?? 'PERSISTENCE_UNAVAILABLE','ไม่สามารถสร้าง Execution Intent ได้',result.error==='SESSION_FORBIDDEN'?403:409);
-    return res.status(201).json({ok:true,...result,...hashes,message:'บันทึกคำขอแล้ว รอ Admin ตัดสินใจ; ยังไม่อนุญาต Execute'});
+    return res.status(201).json({ok:true,...result,...hashes,workspaceSnapshotSha256:snapshot.snapshotSha256,profile,message:'บันทึกคำขอและ Workspace Snapshot แล้ว รอ Admin ตัดสินใจ; ยังไม่อนุญาต Execute'});
   } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Execution Intent/Audit ไม่สำเร็จ',503); }
 });
 terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
