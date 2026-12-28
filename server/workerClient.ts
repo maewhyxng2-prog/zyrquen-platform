@@ -65,3 +65,15 @@ export async function trustedWorkspaceSnapshot(projectId:string, env:NodeJS.Proc
   return {workspaceProjectId:projectId,snapshotSha256:hash,issuedAt};
  } catch { return null; }
 }
+
+export interface WorkerExecutionResult { executionId:string; state:'COMPLETED'|'FAILED'; exitCode:number; outputBytes:number; outputSha256:string; outputIncluded:false }
+export async function dispatchWorkerExecution(input:{executionId:string;workspaceProjectId:string;profile:'node-test'|'node-build'|'python-test';grant:string},env:NodeJS.ProcessEnv=process.env,fetcher:typeof fetch=fetch):Promise<WorkerExecutionResult> {
+ const config=readWorkerConfig(env); if(!config) throw new Error('WORKER_NOT_CONFIGURED');
+ const response=await fetcher(new URL('/v1/execute',config.baseUrl),{method:'POST',headers:{authorization:`Bearer ${config.token}`,'content-type':'application/json','accept':'application/json'},body:JSON.stringify(input),redirect:'error',signal:AbortSignal.timeout(630_000)});
+ const raw=await response.text(); if(raw.length>16384) throw new Error('WORKER_RESPONSE_TOO_LARGE');
+ if(!response.ok) throw new Error(`WORKER_HTTP_${response.status}`);
+ if(!response.headers.get('content-type')?.toLowerCase().includes('application/json')) throw new Error('WORKER_INVALID_CONTENT_TYPE');
+ const body=JSON.parse(raw) as Record<string,unknown>;
+ if(body.executionId!==input.executionId||!['COMPLETED','FAILED'].includes(String(body.state))||typeof body.exitCode!=='number'||typeof body.outputBytes!=='number'||typeof body.outputSha256!=='string'||!/^[a-f0-9]{64}$/.test(body.outputSha256)||body.outputIncluded!==false) throw new Error('WORKER_INVALID_EXECUTION_RESULT');
+ return body as unknown as WorkerExecutionResult;
+}
