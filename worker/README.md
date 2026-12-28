@@ -16,9 +16,11 @@ This is a separate, dedicated-host worker service. It must not run in the Expres
 
 - Only registered profiles are accepted: `node-test`, `node-build`, and `python-test`. No user-provided shell string or argv is accepted.
 - Each job uses a fresh container, gVisor runtime, no network, read-only root filesystem, non-root UID, dropped Linux capabilities, no-new-privileges, CPU/memory/PID caps, bounded tmpfs workspaces, and a storage-driver quota.
-- The replay database persists unique execution IDs. Reuse is rejected.
+- Every execute request must carry a short-lived HMAC-signed grant from the control plane. The grant is bound to issuer, audience, `APPROVED` decision, Admin subject, approval ID, execution ID, workspace project, registered profile, and the SHA-256 of the exact source archive. Expiry is capped at five minutes.
+- The replay database atomically consumes both the grant JTI and execution ID. Reuse is rejected, including after worker restart.
+- The source archive excludes `.env*`, private keys, package-manager credentials, symlinks, and special files. Its hash is checked against the signed grant before the container starts.
 - Raw stdout/stderr is not returned to the caller. The response includes exit code, byte count, and SHA-256 only.
-- The control plane currently does not dispatch execution grants to this service. The terminal execution endpoint remains BLOCKED until the control plane implements and verifies a durable, single-use Admin grant flow.
+- The control plane currently does not mint or dispatch execution grants to this service, and does not yet obtain a trusted source snapshot hash for Admin review. The terminal execution endpoint remains BLOCKED until that flow is implemented and verified end-to-end.
 
 ## Local policy tests
 
