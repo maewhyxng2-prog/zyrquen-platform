@@ -259,9 +259,9 @@ export function planWorkflow(
   if (template === 'patch_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file patch', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'patch_file', title: 'Patch workspace file', kind: 'tool',
         toolName: 'workspace.patch_file', input, dependsOn: ['approval'] },
     ];
@@ -339,9 +339,9 @@ export function planWorkflow(
   if (template === 'rollback_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file rollback', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'rollback_file', title: 'Rollback workspace file', kind: 'tool',
         toolName: 'workspace.rollback_file', input, dependsOn: ['approval'] },
     ];
@@ -349,9 +349,9 @@ export function planWorkflow(
   if (template === 'delete_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file delete', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'delete_file', title: 'Delete workspace file', kind: 'tool',
         toolName: 'workspace.delete_file', input, dependsOn: ['approval'] },
     ];
@@ -359,7 +359,7 @@ export function planWorkflow(
   if (template === 'restore_workspace_file') {
     return [
       { key: 'approval', title: 'Approve workspace file restore', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'restore_file', title: 'Restore workspace file', kind: 'tool',
         toolName: 'workspace.restore_file', input, dependsOn: ['approval'] },
     ];
@@ -367,9 +367,9 @@ export function planWorkflow(
   if (template === 'rename_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file rename', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null, newName: input.newName ?? null },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, newName: input.newName ?? null },
         dependsOn: ['read_file'] },
       { key: 'rename_file', title: 'Rename workspace file', kind: 'tool',
         toolName: 'workspace.rename_file', input, dependsOn: ['approval'] },
@@ -392,10 +392,10 @@ export function planWorkflow(
   if (template === 'copy_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file copy', kind: 'approval',
         toolName: null,
-        input: { fileId: input.fileId ?? null, newFileId: input.newFileId ?? null,
+        input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, newFileId: input.newFileId ?? null,
           newName: input.newName ?? null, targetProjectId: input.targetProjectId ?? null },
         dependsOn: ['read_file'] },
       { key: 'copy_file', title: 'Copy workspace file', kind: 'tool',
@@ -405,10 +405,10 @@ export function planWorkflow(
   if (template === 'move_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file move', kind: 'approval',
         toolName: null,
-        input: { fileId: input.fileId ?? null,
+        input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null,
           targetProjectId: input.targetProjectId ?? null, newName: input.newName ?? null },
         dependsOn: ['read_file'] },
       { key: 'move_file', title: 'Move workspace file', kind: 'tool',
@@ -550,7 +550,7 @@ export function planWorkflow(
     { key: previewKey, title: 'Preview ' + operation, kind: 'tool' as const,
       toolName: previewTool, input, dependsOn: [] as string[] },
     { key: 'approval', title: 'Approve ' + operation, kind: 'approval' as const,
-      toolName: null, input: { fileId: input.fileId ?? null, operation },
+      toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, operation },
       dependsOn: [previewKey] },
     { key: writeKey, title: operation, kind: 'tool' as const,
       toolName: writeTool, input, dependsOn: ['approval'] },
@@ -900,7 +900,10 @@ export function agentMissingFields(
   const hasList = (key: string) =>
     Array.isArray(input[key]) && (input[key] as unknown[]).length > 0;
   const fieldOk: Record<string, boolean> = {
-    name: has('name'), query: has('query'), fileId: has('fileId'),
+    name: has('name'), query: has('query'),
+    fileId: has('fileId') ||
+      (templates.includes('create_workspace_file') && has('name') &&
+        input.sourceName === input.name),
     newFileId: has('newFileId'), newName: has('newName'),
     targetProjectId: has('targetProjectId'), content: has('content'),
     find: has('find'), search: has('search'), replace: hasText('replace'),
@@ -953,7 +956,11 @@ export function planAgentGoal(
     if (templates.length > 8) {
       return { template: null, reason: 'AGENT_TOO_MANY_TEMPLATES', input };
     }
-    const hasFileId = typeof input.fileId === 'string' && Boolean(input.fileId);
+    const chainedCreate = templates.includes('create_workspace_file') &&
+      typeof input.name === 'string' && Boolean(input.name) &&
+      input.sourceName === input.name;
+    const hasFileId = (typeof input.fileId === 'string' &&
+      Boolean(input.fileId)) || chainedCreate;
     const hasFind = typeof input.find === 'string' && Boolean(input.find);
     const hasReplace = typeof input.replace === 'string';
     const hasFiles = Array.isArray(input.files) && input.files.length > 0;

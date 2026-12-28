@@ -183,6 +183,30 @@ async function executeTool(
   input: Record<string, unknown>, runId: string,
 ): Promise<Record<string, unknown>> {
   if (!TOOL_REGISTRY[toolName]) throw new Error('TOOL_NOT_REGISTERED');
+  const fileIdTools = new Set([
+    'workspace.read_file', 'workspace.patch_file',
+    'workspace.rollback_file', 'workspace.copy_file',
+    'workspace.move_file', 'workspace.rename_file',
+    'workspace.delete_file', 'workspace.restore_file',
+    'workspace.append_file', 'workspace.prepend_file',
+    'workspace.duplicate_file', 'workspace.delete_lines',
+    'workspace.insert_lines', 'workspace.replace_lines',
+    'workspace.preview_append_file', 'workspace.preview_prepend_file',
+    'workspace.preview_duplicate_file', 'workspace.preview_delete_lines',
+    'workspace.preview_insert_lines', 'workspace.preview_replace_lines',
+  ]);
+  if (fileIdTools.has(toolName) && !validId(input.fileId) &&
+      typeof input.sourceName === 'string' && input.sourceName) {
+    const { rows } = await database().query(
+      `SELECT id FROM workspace_files
+       WHERE owner_subject=$1 AND project_id=$2 AND data->>'name'=$3
+       ORDER BY id LIMIT 5`, [subject, projectId, input.sourceName]);
+    if (rows.length > 1) throw new Error('FILE_NAME_AMBIGUOUS');
+    if (rows.length === 1) {
+      input = { ...input, fileId: rows[0].id,
+        resolvedSourceName: input.sourceName };
+    }
+  }
   if (toolName === 'workspace.list_files' || toolName === 'workspace.analyze_files') {
     const { rows } = await database().query(
       'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at DESC LIMIT 500',
