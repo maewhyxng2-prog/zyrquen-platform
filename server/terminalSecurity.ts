@@ -47,6 +47,6 @@ export function terminalStatus(authConfigured = false) {
       stdoutStreaming: false,
       processIsolation: false,
     },
-    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
+    blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), 'SESSION_STORE_NOT_CONFIGURED', 'APPROVAL_STORE_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
   };
 }

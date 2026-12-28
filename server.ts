@@ -54,8 +54,8 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 const terminal = express.Router();
 terminal.use(rateLimit);
 terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus(authConfigurationStatus().configured)));
-terminal.post('/sessions', (_req: Request, res: Response) =>
-  sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'ยังไม่มีระบบยืนยันตัวตนฝั่ง Backend จึงยังเปิด Session ไม่ได้'));
+terminal.post('/sessions', requireAuth(), (_req: Request, res: Response) =>
+  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ยืนยันตัวตนแล้ว แต่ยังไม่มี Session Store ฝั่ง Backend', 503));
 terminal.post('/preflight', (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
@@ -66,8 +66,8 @@ terminal.post('/preflight', (req: Request, res: Response) => {
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่าจะมี Auth และ Isolated Worker จริง',
   });
 });
-terminal.post('/approvals', (_req: Request, res: Response) =>
-  sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'การอนุมัติต้องมาจาก Admin Identity ที่ยืนยันได้เท่านั้น'));
+terminal.post('/approvals', requireAdmin(), (_req: Request, res: Response) =>
+  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ตรวจสอบ Admin Identity แล้ว แต่ยังไม่มี Approval Store และ Audit Log ถาวร', 503));
 terminal.post('/executions', (_req: Request, res: Response) =>
   sendBlocked(res, 'EXECUTION_DISABLED', 'ปิด Execute แบบ fail-closed: ยังไม่มี Auth, Admin Approval Backend และ Isolated Worker'));
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
