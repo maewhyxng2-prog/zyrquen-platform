@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -33,6 +33,7 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.rename_file': { readOnly: false },
   'workspace.preview_replace': { readOnly: true },
   'workspace.replace_in_project': { readOnly: false },
+  'workspace.copy_file': { readOnly: false },
 };
 
 function escapeHtml(value: string): string {
@@ -201,6 +202,19 @@ export function planWorkflow(
         dependsOn: ['preview_replace'] },
       { key: 'replace_in_project', title: 'Replace in project', kind: 'tool',
         toolName: 'workspace.replace_in_project', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'copy_workspace_file') {
+    return [
+      { key: 'read_file', title: 'Read workspace file', kind: 'tool',
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null }, dependsOn: [] },
+      { key: 'approval', title: 'Approve workspace file copy', kind: 'approval',
+        toolName: null,
+        input: { fileId: input.fileId ?? null, newFileId: input.newFileId ?? null,
+          newName: input.newName ?? null, targetProjectId: input.targetProjectId ?? null },
+        dependsOn: ['read_file'] },
+      { key: 'copy_file', title: 'Copy workspace file', kind: 'tool',
+        toolName: 'workspace.copy_file', input, dependsOn: ['approval'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

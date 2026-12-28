@@ -119,3 +119,10 @@ test('project replace planner previews before approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_replace'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.replace_in_project'].readOnly, false);
 });
+
+test('copy planner gates copy behind approval', () => {
+  const steps = planWorkflow('copy_workspace_file', { fileId: 'f1', newFileId: 'f2' });
+  assert.deepEqual(steps.map((s) => s.key), ['read_file', 'approval', 'copy_file']);
+  assert.deepEqual(steps[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.copy_file'].readOnly, false);
+});

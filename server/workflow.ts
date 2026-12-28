@@ -537,6 +537,48 @@ async function executeTool(
     return { find, replace: replacement, totalMatches, totalFiles: planned.length,
       files: summary };
   }
+  if (toolName === 'workspace.copy_file') {
+    const targetProjectId = typeof input.targetProjectId === 'string'
+      ? input.targetProjectId : projectId;
+    if (!validId(input.fileId) || !validId(input.newFileId) || !validId(targetProjectId) ||
+        (input.targetProjectId !== undefined && typeof input.targetProjectId !== 'string') ||
+        (input.newName !== undefined && typeof input.newName !== 'string')) {
+      throw new Error('INVALID_COPY_INPUT');
+    }
+    const current = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const before = current.rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const newName = typeof input.newName === 'string' ? input.newName.trim()
+      : (typeof before.name === 'string' ? before.name : '');
+    if (!newName || newName.length > 255 || newName.includes('\0')) {
+      throw new Error('INVALID_COPY_INPUT');
+    }
+    const targetProject = await database().query(
+      'SELECT id FROM workspace_projects WHERE owner_subject=$1 AND id=$2',
+      [subject, targetProjectId]);
+    if (!targetProject.rowCount) throw new Error('TARGET_PROJECT_NOT_FOUND');
+    const duplicateId = await database().query(
+      'SELECT id FROM workspace_files WHERE owner_subject=$1 AND id=$2',
+      [subject, input.newFileId]);
+    if (duplicateId.rowCount) throw new Error('FILE_ID_EXISTS');
+    const duplicateName = await database().query(
+      "SELECT id FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 " +
+      "AND data->>'name'=$3 LIMIT 1",
+      [subject, targetProjectId, newName]);
+    if (duplicateName.rowCount) throw new Error('FILE_NAME_EXISTS');
+    const now = new Date().toISOString();
+    const copied = { ...before, id: input.newFileId, projectId: targetProjectId,
+      name: newName, createdAt: now, updatedAt: now, isDemoData: false };
+    await database().query(
+      'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) VALUES($1,$2,$3,$4,now())',
+      [input.newFileId, subject, targetProjectId, copied]);
+    const content = typeof before.content === 'string' ? before.content : '';
+    return { fileId: input.fileId, newFileId: input.newFileId,
+      sourceProjectId: projectId, targetProjectId, name: newName,
+      sha256: sha256(content) };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
