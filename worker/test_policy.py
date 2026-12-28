@@ -2,7 +2,9 @@ import base64
 import hashlib
 import hmac
 import json
+import io
 import os
+import tarfile
 import tempfile
 import time
 import unittest
@@ -24,9 +26,10 @@ class WorkerPolicyTests(unittest.TestCase):
         self.assertFalse(PROJECT_RE.fullmatch("x" * 81))
 
     def test_worker_is_blocked_without_operator_disk_quota_verification(self):
-        with patch("worker.app.TOKEN", "s" * 48), patch("worker.app.GRANT_SECRET", "g" * 48), patch("worker.app.IMAGE", "executor@sha256:" + "a" * 64):
-            with patch("worker.app.docker.from_env", side_effect=Exception("no daemon")):
-                result = worker_health()
+        with patch.dict(os.environ, {"WORKER_DISK_QUOTA_VERIFIED": "false"}, clear=False):
+            with patch("worker.app.TOKEN", "s" * 48), patch("worker.app.GRANT_SECRET", "g" * 48), patch("worker.app.IMAGE", "executor@sha256:" + "a" * 64):
+                with patch("worker.app.docker.from_env", side_effect=Exception("no daemon")):
+                    result = worker_health()
         self.assertEqual(result["state"], "BLOCKED")
         self.assertFalse(result["resourceLimits"]["disk"])
         self.assertIn("HOST_DISK_QUOTA_NOT_VERIFIED", result["blockers"])
