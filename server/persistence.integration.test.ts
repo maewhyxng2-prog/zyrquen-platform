@@ -18,7 +18,7 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   const decision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'integration verification only', adminSubject: admin });
   assert.equal('error' in decision, false);
   if ('error' in decision) return;
-  assert.equal(decision.approved, false);
+  assert.equal(decision.approved, true);
   assert.equal(decision.executionAllowed, false);
   const replay = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'replay attempt', adminSubject: admin });
   assert.equal('error' in replay, true);
