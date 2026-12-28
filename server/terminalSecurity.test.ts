@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { executionIntentHashes, terminalStatus, validatePreflightInput } from './terminalSecurity.ts';
+import { executionIntentHashes, resolveExecutionProfile, terminalStatus, validatePreflightInput } from './terminalSecurity.ts';
 
 test('preflight accepts only complete bounded request shapes', () => {
   const valid = validatePreflightInput({
@@ -36,4 +36,12 @@ test('execution intent hashes bind command, working directory and workspace', ()
  assert.deepEqual(first,executionIntentHashes('npm test','/workspace/app','app'));
  assert.notEqual(first.commandSha256,executionIntentHashes('npm test','/workspace/other','app').commandSha256);
  assert.notEqual(first.commandSha256,executionIntentHashes('npm run build','/workspace/app','app').commandSha256);
+});
+
+test('execution profiles reject arbitrary shell commands', () => {
+ assert.equal(resolveExecutionProfile('npm test'),'node-test');
+ assert.equal(resolveExecutionProfile('npm run build'),'node-build');
+ assert.equal(resolveExecutionProfile('python3 -m pytest -q'),'python-test');
+ assert.equal(resolveExecutionProfile('rm -rf /'),null);
+ assert.equal(resolveExecutionProfile('npm test && whoami'),null);
 });
