@@ -48,7 +48,7 @@ export async function createExecutionIntent(input:{sessionId:string;executionId:
  await initializePersistence(); const client=await db().connect(), id=randomUUID();
  try {
   await client.query('BEGIN');
-  const session=await client.query("SELECT state,owner_subject,workspace_project_id FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
+  const session=await client.query("SELECT state,owner_subject,workspace_project_id FROM terminal_sessions WHERE id=$1",[input.sessionId]);
   if(!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
   if(session.rows[0].owner_subject!==input.ownerSubject) { await client.query('ROLLBACK'); return {error:'SESSION_FORBIDDEN' as const}; }
   if(session.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
@@ -60,7 +60,7 @@ export async function createExecutionIntent(input:{sessionId:string;executionId:
 
 export async function decideApproval(input:{sessionId:string;executionId:string;workspaceProjectId:string;commandSha256:string;decision:'APPROVED'|'REJECTED';reason:string;adminSubject:string}) {
  await initializePersistence(); const client=await db().connect(), id=randomUUID();
- try { await client.query('BEGIN'); const session=await client.query("SELECT id,state,workspace_project_id FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
+ try { await client.query('BEGIN'); const session=await client.query("SELECT id,state,workspace_project_id FROM terminal_sessions WHERE id=$1",[input.sessionId]);
  if (!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
  if (session.rows[0].workspace_project_id !== input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
  const intent=await client.query('SELECT id,workspace_project_id,command_sha256,workspace_snapshot_sha256,profile,state FROM terminal_execution_intents WHERE execution_id=$1 AND session_id=$2 FOR UPDATE',[input.executionId,input.sessionId]); if(!intent.rowCount){await client.query('ROLLBACK');return {error:'EXECUTION_INTENT_NOT_FOUND' as const};} if(intent.rows[0].workspace_project_id!==input.workspaceProjectId || String(intent.rows[0].command_sha256).trim()!==input.commandSha256.toLowerCase()){await client.query('ROLLBACK');return {error:'EXECUTION_INTENT_MISMATCH' as const};} if(intent.rows[0].state!=='PENDING'){await client.query('ROLLBACK');return {error:'EXECUTION_ID_ALREADY_DECIDED' as const};}
@@ -79,7 +79,7 @@ export async function consumeApprovedIntent(input:{sessionId:string;executionId:
  const issuedAt=new Date(), expiresAt=new Date(issuedAt.getTime()+120_000);
  try {
   await client.query('BEGIN');
-  const session=await client.query("SELECT state,owner_subject,workspace_project_id FROM terminal_sessions WHERE id=$1 FOR UPDATE",[input.sessionId]);
+  const session=await client.query("SELECT state,owner_subject,workspace_project_id FROM terminal_sessions WHERE id=$1",[input.sessionId]);
   if(!session.rowCount || session.rows[0].state!=='ACTIVE') { await client.query('ROLLBACK'); return {error:'SESSION_NOT_FOUND_OR_INACTIVE' as const}; }
   if(session.rows[0].owner_subject!==input.ownerSubject) { await client.query('ROLLBACK'); return {error:'SESSION_FORBIDDEN' as const}; }
   if(session.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SCOPE_MISMATCH' as const}; }
@@ -89,7 +89,7 @@ export async function consumeApprovedIntent(input:{sessionId:string;executionId:
   if(String(intent.rows[0].workspace_snapshot_sha256||'').trim()!==input.workspaceSnapshotSha256) { await client.query('ROLLBACK'); return {error:'WORKSPACE_SNAPSHOT_CHANGED' as const}; }
   if(intent.rows[0].state!=='DECIDED') { await client.query('ROLLBACK'); return {error:'EXECUTION_ID_ALREADY_DECIDED' as const}; }
   if(!['node-test','node-build','python-test'].includes(intent.rows[0].profile)) { await client.query('ROLLBACK'); return {error:'EXECUTION_PROFILE_NOT_ALLOWED' as const}; }
-  const approval=await client.query("SELECT id,decision,decided_by,workspace_snapshot_sha256,command_sha256,workspace_project_id FROM terminal_approvals WHERE execution_id=$1 AND session_id=$2 FOR UPDATE",[input.executionId,input.sessionId]);
+  const approval=await client.query("SELECT id,decision,decided_by,workspace_snapshot_sha256,command_sha256,workspace_project_id FROM terminal_approvals WHERE execution_id=$1 AND session_id=$2",[input.executionId,input.sessionId]);
   if(!approval.rowCount || approval.rows[0].decision!=='APPROVED') { await client.query('ROLLBACK'); return {error:'ADMIN_APPROVAL_REQUIRED' as const}; }
   if(String(approval.rows[0].workspace_snapshot_sha256||'').trim()!==input.workspaceSnapshotSha256 || String(approval.rows[0].command_sha256).trim()!==String(intent.rows[0].command_sha256).trim() || approval.rows[0].workspace_project_id!==input.workspaceProjectId) { await client.query('ROLLBACK'); return {error:'EXECUTION_INTENT_MISMATCH' as const}; }
   await client.query("INSERT INTO terminal_execution_grants(id,jti,execution_id,approval_id,owner_subject,state,issued_at,expires_at) VALUES($1,$2,$3,$4,$5,'ISSUED',$6,$7)",[grantId,jti,input.executionId,approval.rows[0].id,input.ownerSubject,issuedAt,expiresAt]);
