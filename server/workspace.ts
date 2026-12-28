@@ -217,10 +217,15 @@ router.put('/resources/:resourceId', async (req, res) => {
   if (!validId(id) || !validObject(resource) || resource.id !== id ||
       typeof resource.name !== 'string' || !resource.name.trim() || resource.name.length > 255 ||
       typeof resource.description !== 'string' || resource.description.length > 2000 ||
-      typeof resource.contentPreview !== 'string' || resource.contentPreview.length > 200_000) {
+      typeof resource.contentPreview !== 'string' || resource.contentPreview.length > 200_000 ||
+      (resource.projectId !== null && resource.projectId !== undefined && !validId(resource.projectId))) {
     return blocked(res, 'INVALID_REQUEST', 'ข้อมูลทรัพยากรไม่ถูกต้อง', 400);
   }
   try {
+    if (validId(resource.projectId)) {
+      const project = await database().query('SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, resource.projectId]);
+      if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 'ไม่พบโปรเจกต์ที่ผูกกับทรัพยากรนี้', 404);
+    }
     const result = await database().query(
       'INSERT INTO workspace_resources(id,owner_subject,data) VALUES($1,$2,$3) ON CONFLICT(owner_subject,id) DO UPDATE SET data=EXCLUDED.data,updated_at=now() RETURNING data',
       [id, subject, resource],
