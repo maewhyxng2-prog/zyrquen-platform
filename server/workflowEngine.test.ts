@@ -32,3 +32,13 @@ test('ready steps respect dependencies and run state derives from steps', () => 
   assert.equal(deriveRunState([{ key: 'a', state: 'waiting_approval', dependsOn: [] }]), 'waiting_approval');
   assert.equal(deriveRunState([{ key: 'a', state: 'succeeded', dependsOn: [] }]), 'succeeded');
 });
+
+test('search planner is read-only and patch planner gates behind approval', () => {
+  const search = planWorkflow('search_project', { query: 'TODO' });
+  assert.deepEqual(search.map((s) => s.key), ['list_files', 'search_files']);
+  assert.equal(TOOL_REGISTRY['workspace.search_files'].readOnly, true);
+  const patch = planWorkflow('patch_workspace_file', { fileId: 'f1', find: 'a', replace: 'b' });
+  assert.deepEqual(patch.map((s) => s.key), ['read_file', 'approval', 'patch_file']);
+  assert.deepEqual(patch[2].dependsOn, ['approval']);
+  assert.equal(TOOL_REGISTRY['workspace.patch_file'].readOnly, false);
+});

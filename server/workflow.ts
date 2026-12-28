@@ -63,6 +63,7 @@ async function initializeSchema() {
           UNIQUE(run_id, step_key)
         );
         CREATE INDEX IF NOT EXISTS workflow_steps_run ON workflow_steps(run_id, created_at);
+        ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS step_order INT NOT NULL DEFAULT 0;
       `);
     })().catch((error) => { schemaReady = null; throw error; });
   }
@@ -90,7 +91,7 @@ async function loadRun(subject: string, runId: string) {
     'SELECT * FROM workflow_runs WHERE owner_subject=$1 AND id=$2', [subject, runId]);
   if (!run.rowCount) return null;
   const steps = await database().query(
-    'SELECT * FROM workflow_steps WHERE run_id=$1 ORDER BY created_at, step_key', [runId]);
+    'SELECT * FROM workflow_steps WHERE run_id=$1 ORDER BY step_order, created_at, step_key', [runId]);
   const r = run.rows[0];
   return {
     id: r.id, projectId: r.project_id, goal: r.goal, template: r.template,
@@ -143,6 +144,41 @@ async function executeTool(
     }
     return { fileCount: files.length, totalChars, extensions, todoCount, emptyFiles };
   }
+  if (toolName === 'workspace.read_file') {
+    if (!validId(input.fileId)) throw new Error('INVALID_READ_FILE_INPUT');
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, input.fileId]);
+    const file = rows[0]?.data;
+    if (!file) throw new Error('FILE_NOT_FOUND');
+    if (file.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const content = typeof file.content === 'string' ? file.content : '';
+    return { fileId: file.id, name: file.name, content, sha256: sha256(content) };
+  }
+  if (toolName === 'workspace.search_files') {
+    const query = input.query;
+    if (typeof query !== 'string' || !query || query.length > 200) {
+      throw new Error('INVALID_SEARCH_INPUT');
+    }
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at DESC LIMIT 500',
+      [subject, projectId]);
+    let totalMatches = 0;
+    const matches = [];
+    for (const row of rows) {
+      const file = row.data;
+      const content = typeof file.content === 'string' ? file.content : '';
+      const lines = [];
+      content.split('\n').forEach((line, index) => {
+        if (line.includes(query) && lines.length < 20) lines.push(index + 1);
+      });
+      const count = content.split(query).length - 1;
+      if (count > 0) {
+        totalMatches += count;
+        matches.push({ fileId: file.id, name: file.name, count, lines });
+      }
+    }
+    return { query, totalMatches, matches };
+  }
   if (toolName === 'workspace.write_file') {
     const fileId = input.fileId, name = input.name, content = input.content;
     if (!validId(fileId) || typeof name !== 'string' || !name.trim() || name.length > 255 ||
@@ -175,6 +211,31 @@ async function executeTool(
       beforeSha256: before && typeof before.content === 'string' ? sha256(before.content) : null,
       afterSha256: sha256(content), sizeBytes: file.sizeBytes,
     };
+  }
+  if (toolName === 'workspace.patch_file') {
+    const fileId = input.fileId, find = input.find, replace = input.replace;
+    if (!validId(fileId) || typeof find !== 'string' || !find || find.length > 50_000 ||
+        typeof replace !== 'string' || replace.length > 50_000) {
+      throw new Error('INVALID_PATCH_INPUT');
+    }
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, fileId]);
+    const before = rows[0]?.data;
+    if (!before) throw new Error('FILE_NOT_FOUND');
+    if (before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+    const content = typeof before.content === 'string' ? before.content : '';
+    const matchCount = content.split(find).length - 1;
+    if (matchCount !== 1) throw new Error('PATCH_MATCH_COUNT_' + matchCount);
+    const nextContent = content.replace(find, replace);
+    if (nextContent.length > 200_000) throw new Error('PATCH_RESULT_TOO_LARGE');
+    const next = { ...before, content: nextContent,
+      sizeBytes: Buffer.byteLength(nextContent), updatedAt: new Date().toISOString() };
+    await database().query(
+      'UPDATE workspace_files SET data=$3, updated_at=now() WHERE owner_subject=$1 AND id=$2',
+      [subject, fileId, next]);
+    return { fileId, name: before.name, matchCount,
+      beforeSha256: sha256(content), afterSha256: sha256(nextContent),
+      removedChars: find.length, addedChars: replace.length };
   }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
@@ -240,12 +301,12 @@ router.post('/runs', async (req, res) => {
       await client.query(
         'INSERT INTO workflow_runs(id,owner_subject,project_id,goal,template,state) VALUES($1,$2,$3,$4,$5,$6)',
         [runId, subject, projectId, goal.trim(), template, 'queued']);
-      for (const step of steps) {
+      for (const [stepOrder, step] of steps.entries()) {
         await client.query(
-          `INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on)
-           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+          `INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order)
+           VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
           [randomUUID(), runId, subject, step.key, step.title, step.kind,
-           step.toolName, step.input, JSON.stringify(step.dependsOn)]);
+           step.toolName, step.input, JSON.stringify(step.dependsOn), stepOrder]);
       }
       await client.query('COMMIT');
     } catch (error) {
