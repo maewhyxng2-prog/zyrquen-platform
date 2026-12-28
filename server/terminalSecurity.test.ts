@@ -45,3 +45,12 @@ test('execution profiles reject arbitrary shell commands', () => {
  assert.equal(resolveExecutionProfile('rm -rf /'),null);
  assert.equal(resolveExecutionProfile('npm test && whoami'),null);
 });
+
+test('execution readiness remains approval-gated even when dependencies verify', () => {
+ const status=terminalStatus(true,true,{state:'CONNECTED',isolationVerified:true,blockers:[]});
+ assert.equal(status.controlPlane,'APPROVAL_GATED');
+ assert.equal(status.execution,'APPROVAL_GATED');
+ assert.equal(status.capabilities.execution,true);
+ assert.equal(status.executionAllowed,false);
+ assert.equal(status.approved,false);
+});
