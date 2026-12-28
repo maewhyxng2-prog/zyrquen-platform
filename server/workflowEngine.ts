@@ -884,8 +884,9 @@ export function extractAgentInput(
   set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]
     ?? text.match(/(?:เนื้อหา|ข้อความ|content)\s+([^\s"“”]+)/i)?.[1]);
   if (/หลายไฟล์|\bfiles\b/i.test(text)) {
-    const sourceNames = [...text.matchAll(
-      /[\w-]+(?:\.[\w-]+)*\.[A-Za-z0-9]{1,10}\b/g)].map((m) => m[0]);
+    const nameText = text.replace(/["“][^"”]*["”]/g, ' ');
+    const sourceNames = [...new Set([...nameText.matchAll(
+      /[\w-]+(?:\.[\w-]+)*\.[A-Za-z0-9]{1,10}\b/g)].map((m) => m[0]))];
     if (sourceNames.length >= 1 && source.sourceNames === undefined) {
       extracted.sourceNames = sourceNames;
     }
@@ -1060,8 +1061,8 @@ export function agentMissingFields(
     update_files_batch: ['files'],
     rename_files_batch: ['files'],
     copy_files_batch: ['files'],
-    append_files_batch: ['files'],
-    prepend_files_batch: ['files'],
+    append_files_batch: ['files', 'content'],
+    prepend_files_batch: ['files', 'content'],
     move_files_batch: ['files', 'targetProjectId'],
     copy_files_to_project: ['files', 'targetProjectId'],
   };
