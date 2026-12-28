@@ -76,7 +76,7 @@ export async function listPendingExecutionIntents(limit=100) {
 }
 export async function listSessionIntents(sessionId:string,requester:string,isAdmin:boolean) {
  await initializePersistence();
- const result=await db().query('SELECT i.id,i.session_id,i.execution_id,i.owner_subject,i.workspace_project_id,i.command_sha256,i.cwd_sha256,i.workspace_snapshot_sha256,i.profile,i.state,i.created_at FROM terminal_execution_intents i JOIN terminal_sessions s ON s.id=i.session_id WHERE i.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY i.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]);
+ const result=await db().query('SELECT i.id,i.session_id,i.execution_id,i.owner_subject,i.workspace_project_id,i.command_sha256,i.cwd_sha256,i.workspace_snapshot_sha256,i.profile,i.state,i.created_at AS intent_created_at,a.decision AS admin_decision,a.decided_by,a.reason,a.created_at AS decision_at FROM terminal_execution_intents i JOIN terminal_sessions s ON s.id=i.session_id LEFT JOIN terminal_approvals a ON a.execution_id=i.execution_id WHERE i.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY i.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]);
  return result.rows;
 }
 
