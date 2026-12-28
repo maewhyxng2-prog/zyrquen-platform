@@ -15,6 +15,10 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   const cwdSha256 = createHash('sha256').update('/workspace').digest('hex');
   const intent = await createExecutionIntent({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, cwdSha256, workspaceSnapshotSha256: 'a'.repeat(64), profile: 'node-test', ownerSubject: owner });
   assert.equal('error' in intent, false);
+  const crossUserIntent = await createExecutionIntent({ sessionId: session.id, executionId: randomUUID(), workspaceProjectId, commandSha256, cwdSha256, workspaceSnapshotSha256: 'a'.repeat(64), profile: 'node-test', ownerSubject: 'not-the-owner' });
+  assert.equal('error' in crossUserIntent, true);
+  const wrongCommandDecision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256: 'f'.repeat(64), decision: 'APPROVED', reason: 'wrong hash', adminSubject: admin });
+  assert.equal('error' in wrongCommandDecision, true);
   const decision = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'integration verification only', adminSubject: admin });
   assert.equal('error' in decision, false);
   if ('error' in decision) return;
@@ -22,7 +26,9 @@ test('PostgreSQL persists owner-bound intents, Admin decisions and verifiable ap
   assert.equal(decision.executionAllowed, false);
   const replay = await decideApproval({ sessionId: session.id, executionId, workspaceProjectId, commandSha256, decision: 'APPROVED', reason: 'replay attempt', adminSubject: admin });
   assert.equal('error' in replay, true);
-  const consumed = await consumeApprovedIntent({ sessionId: session.id, executionId, workspaceProjectId, ownerSubject: owner, workspaceSnapshotSha256: 'a'.repeat(64) });
+  const changedSnapshot = await consumeApprovedIntent({ sessionId: session.id, executionId, workspaceProjectId, ownerSubject: owner, workspaceSnapshotSha256: 'c'.repeat(64) });
+  assert.equal('error' in changedSnapshot, true);
+    const consumed = await consumeApprovedIntent({ sessionId: session.id, executionId, workspaceProjectId, ownerSubject: owner, workspaceSnapshotSha256: 'a'.repeat(64) });
   if ('error' in consumed) assert.fail(`consumeApprovedIntent error: ${consumed.error}`);
   assert.equal(consumed.profile, 'node-test');
   const replayGrant = await consumeApprovedIntent({ sessionId: session.id, executionId, workspaceProjectId, ownerSubject: owner, workspaceSnapshotSha256: 'a'.repeat(64) });
