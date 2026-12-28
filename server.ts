@@ -4,6 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -12,7 +13,7 @@ const port = Number(process.env.PORT || 3000);
 
 app.disable('x-powered-by');
 app.disable('etag');
-app.use((req: Request, res: Response, next: NextFunction) => {
+app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -51,26 +52,12 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', (_req: Request, res: Response) => {
-  res.json({
-    ok: true, controlPlane: 'READY', authentication: 'NOT_CONFIGURED',
-    worker: 'NOT_CONNECTED', execution: 'DISABLED', executionAllowed: false,
-    approved: false, resourceLimitsEnforced: false,
-    capabilities: { sessions: false, preflight: true, approvals: false, execution: false, cancellation: false, stdoutStreaming: false, processIsolation: false },
-    blockers: ['AUTH_NOT_CONFIGURED', 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
-  });
-});
+terminal.get('/status', (_req: Request, res: Response) => res.json(terminalStatus()));
 terminal.post('/sessions', (_req: Request, res: Response) =>
   sendBlocked(res, 'AUTH_NOT_CONFIGURED', 'ยังไม่มีระบบยืนยันตัวตนฝั่ง Backend จึงยังเปิด Session ไม่ได้'));
 terminal.post('/preflight', (req: Request, res: Response) => {
-  const body = req.body as Record<string, unknown> | undefined;
-  const required = ['sessionId', 'executionId', 'workspaceProjectId', 'command', 'cwd'];
-  if (!body || required.some((key) => typeof body[key] !== 'string' || !(body[key] as string).trim())) {
-    return sendBlocked(res, 'INVALID_REQUEST', 'ข้อมูล preflight ไม่ครบหรือรูปแบบไม่ถูกต้อง', 400);
-  }
-  if ((body.command as string).length > 4096 || (body.cwd as string).length > 1024) {
-    return sendBlocked(res, 'INVALID_REQUEST', 'คำสั่งหรือ path ยาวเกินขีดจำกัด', 400);
-  }
+  const validation = validatePreflightInput(req.body);
+  if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
   return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
     approved: false, executionAllowed: false,
