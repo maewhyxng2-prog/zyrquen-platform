@@ -114,7 +114,7 @@ terminal.get('/intents/pending', requireAdmin(), async (_req: Request, res: Resp
 });
 terminal.get('/sessions/:sessionId/intents', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
-  try { const intents=await listSessionIntents(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:false,executionAllowed:false}))}); }
+  try { const intents=await listSessionIntents(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,intents:intents.map(intent=>({...intent,approved:intent.admin_decision==='APPROVED',executionAllowed:false}))}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Execution Intent ไม่สำเร็จ',503); }
 });
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
