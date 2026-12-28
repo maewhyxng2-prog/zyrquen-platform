@@ -17,11 +17,17 @@ function pools() {
   return { app: appPool, migration: migrationPool };
 }
 
-export function verifyOpenAIWebhookSignature(rawBody: Buffer, headers: Pick<Request['headers'], 'webhook-id' | 'webhook-timestamp' | 'webhook-signature'>, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
+type OpenAIWebhookHeaders = {
+  'webhook-id'?: string | string[];
+  'webhook-timestamp'?: string | string[];
+  'webhook-signature'?: string | string[];
+};
+
+export function verifyOpenAIWebhookSignature(rawBody: Buffer, headers: OpenAIWebhookHeaders, secret: string, nowSeconds = Math.floor(Date.now() / 1000)): boolean {
   const id = headers['webhook-id'];
   const timestamp = headers['webhook-timestamp'];
   const signatureHeader = headers['webhook-signature'];
-  if (typeof id !== 'string' || !id || typeof timestamp !== 'string' || !/^\d{1,12}$/.test(timestamp) || typeof signatureHeader !== 'string') return false;
+  if (typeof id !== 'string' || !id || typeof timestamp !== 'string' || !/^\\d{1,12}$/.test(timestamp) || typeof signatureHeader !== 'string') return false;
   const ts = Number(timestamp);
   if (!Number.isSafeInteger(ts) || Math.abs(nowSeconds - ts) > TIMESTAMP_TOLERANCE_SECONDS) return false;
   if (!secret.startsWith('whsec_')) return false;
@@ -71,7 +77,7 @@ router.post('/', express.raw({ type: 'application/json', limit: MAX_BODY_BYTES }
     event = parsed as Record<string, unknown>;
   } catch { return res.status(400).json({ ok: false, code: 'INVALID_WEBHOOK_EVENT' }); }
   const webhookId = req.headers['webhook-id'] as string;
-  if (typeof event.id !== 'string' || typeof event.type !== 'string' || !event.id || !/^safety\.[a-z0-9_.-]+$/.test(event.type)) {
+  if (typeof event.id !== 'string' || typeof event.type !== 'string' || !event.id || !/^safety\\.[a-z0-9_.-]+$/.test(event.type)) {
     return res.status(400).json({ ok: false, code: 'UNSUPPORTED_WEBHOOK_EVENT' });
   }
   try {
