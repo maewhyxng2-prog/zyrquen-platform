@@ -79,7 +79,8 @@ export async function verifyAuditChain() {
    let payload: any;
    try { payload=JSON.parse(event.hash_payload); } catch { return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_PAYLOAD_INVALID' as const }; }
    const calculated=createHash('sha256').update(event.hash_payload).digest('hex');
-   const columnsMatch=payload.eventId===event.event_id && payload.actor===event.actor_subject && payload.type===event.event_type && payload.target===event.target_id && payload.previous===String(event.previous_hash).trim() && new Date(payload.createdAt).toISOString()===new Date(event.created_at).toISOString() && stableAuditJson(payload.details)===stableAuditJson(event.details);
+   const payloadTime=typeof payload.createdAt==='string'?new Date(payload.createdAt).getTime():Number.NaN;
+   const columnsMatch=payload.eventId===event.event_id && payload.actor===event.actor_subject && payload.type===event.event_type && payload.target===event.target_id && payload.previous===String(event.previous_hash).trim() && Number.isFinite(payloadTime) && payloadTime===new Date(event.created_at).getTime() && stableAuditJson(payload.details)===stableAuditJson(event.details);
    if (calculated !== String(event.event_hash).trim() || !columnsMatch) return { valid:false, state:'BROKEN' as const, events:events.rowCount, checkedPayloads, legacyUnverified, reason:'AUDIT_PAYLOAD_HASH_MISMATCH' as const };
    checkedPayloads += 1;
   } else legacyUnverified += 1;
