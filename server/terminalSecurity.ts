@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 export interface PreflightInput {
   sessionId: string;
   executionId: string;
@@ -49,4 +50,10 @@ export function terminalStatus(authConfigured = false, persistenceConfigured = f
     },
     blockers: [...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']), ...(persistenceConfigured ? [] : ['PERSISTENCE_NOT_CONFIGURED']), 'ISOLATED_WORKER_NOT_CONFIGURED', 'RESOURCE_LIMITS_NOT_ENFORCED'],
   };
+}
+
+export function executionIntentHashes(command:string,cwd:string,workspaceProjectId:string) {
+ const commandSha256=createHash('sha256').update(JSON.stringify({command,cwd,workspaceProjectId})).digest('hex');
+ const cwdSha256=createHash('sha256').update(cwd).digest('hex');
+ return {commandSha256,cwdSha256};
 }
