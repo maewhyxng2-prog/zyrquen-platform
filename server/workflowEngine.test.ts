@@ -295,3 +295,26 @@ test('action plan planner previews all actions before one approval', () => {
     { operation: 'append_file', input: 'not-an-object' },
   ] }), /INVALID_ACTION_PLAN/);
 });
+
+test('file batch planners gate writes behind approval', () => {
+  assert.deepEqual(planWorkflow('copy_files_batch', { copies: [] }).map((s) => s.key),
+    ['preview_copy_files_batch', 'approval', 'copy_files_batch']);
+  assert.deepEqual(planWorkflow('append_files_batch', { fileIds: [] }).map((s) => s.key),
+    ['preview_append_files_batch', 'approval', 'append_files_batch']);
+  assert.deepEqual(planWorkflow('prepend_files_batch', { fileIds: [] }).map((s) => s.key),
+    ['preview_prepend_files_batch', 'approval', 'prepend_files_batch']);
+  assert.equal(TOOL_REGISTRY['workspace.preview_copy_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.copy_files_batch'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_append_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.append_files_batch'].readOnly, false);
+  assert.equal(TOOL_REGISTRY['workspace.preview_prepend_files_batch'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.prepend_files_batch'].readOnly, false);
+  const plan = planWorkflow('execute_action_plan', { actions: [
+    { operation: 'copy_files_batch', input: { copies: [] } },
+    { operation: 'append_files_batch', input: { fileIds: [], content: 'x' } },
+  ] });
+  assert.equal(plan[0].toolName, 'workspace.preview_copy_files_batch');
+  assert.equal(plan[3].toolName, 'workspace.copy_files_batch');
+  assert.equal(plan[1].toolName, 'workspace.preview_append_files_batch');
+  assert.equal(plan[4].toolName, 'workspace.append_files_batch');
+});

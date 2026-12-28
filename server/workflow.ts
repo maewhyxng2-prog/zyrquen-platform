@@ -1675,6 +1675,171 @@ async function executeTool(
     }
     throw new Error('TOOL_NOT_IMPLEMENTED');
   }
+  if ([
+    'workspace.preview_copy_files_batch', 'workspace.copy_files_batch',
+    'workspace.preview_append_files_batch', 'workspace.append_files_batch',
+    'workspace.preview_prepend_files_batch', 'workspace.prepend_files_batch',
+  ].includes(toolName)) {
+    const isPreview = toolName.startsWith('workspace.preview_');
+    const operation = toolName.replace('workspace.preview_', '').replace('workspace.', '');
+    const expectedSnapshot: unknown = input.expectedSnapshotSha256;
+    if (expectedSnapshot !== undefined &&
+        (typeof expectedSnapshot !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSnapshot))) {
+      throw new Error('INVALID_FILE_BATCH_INPUT');
+    }
+    const rowsResult = await database().query(
+      'SELECT id, project_id, data FROM workspace_files ' +
+      'WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+      [subject, projectId]);
+    const rows: any[] = rowsResult.rows;
+    const byId = new Map<string, any>();
+    for (const row of rows) byId.set(row.id, row);
+    const textOf = (row: any): string | null =>
+      row.data && typeof row.data.content === 'string' ? row.data.content as string : null;
+    const nameOf = (row: any): string =>
+      row.data && typeof row.data.name === 'string' ? row.data.name as string : '';
+    const manifest = [...rows]
+      .sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)))
+      .map((row: any) => {
+        const content = textOf(row) ?? '';
+        return { fileId: row.id, name: nameOf(row), bytes: content.length,
+          sha256: sha256(content) };
+      });
+    const currentSnapshotSha256 = sha256(JSON.stringify(manifest));
+    const conflicts: string[] = [];
+    if (typeof expectedSnapshot === 'string' &&
+        expectedSnapshot !== currentSnapshotSha256) {
+      conflicts.push('snapshot_mismatch');
+    }
+
+    if (operation === 'copy_files_batch') {
+      const copiesRaw: unknown = input.copies;
+      if (!Array.isArray(copiesRaw) || copiesRaw.length === 0 || copiesRaw.length > 50) {
+        throw new Error('INVALID_FILE_BATCH_INPUT');
+      }
+      const planned: Array<{ row: any; fileId: string; newFileId: string;
+        newName: string; content: string }> = [];
+      const seenTargets = new Set<string>();
+      const seenNames = new Set<string>();
+      for (const raw of copiesRaw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new Error('INVALID_FILE_BATCH_INPUT');
+        }
+        const item = raw as Record<string, unknown>;
+        const newName = typeof item.newName === 'string' ? item.newName.trim() : '';
+        if (!validId(item.fileId) || !validId(item.newFileId) || !newName ||
+            newName.length > 255 || newName.includes('\0')) {
+          throw new Error('INVALID_FILE_BATCH_INPUT');
+        }
+        const fileId = item.fileId as string;
+        const newFileId = item.newFileId as string;
+        if (seenTargets.has(newFileId)) conflicts.push('duplicate_target_id:' + newFileId);
+        if (seenNames.has(newName)) conflicts.push('duplicate_target_name:' + newName);
+        seenTargets.add(newFileId);
+        seenNames.add(newName);
+        const row = byId.get(fileId);
+        if (!row) {
+          conflicts.push('file_not_in_project:' + fileId);
+          continue;
+        }
+        const content = textOf(row);
+        if (content === null) {
+          conflicts.push('non_text_file:' + fileId);
+          continue;
+        }
+        planned.push({ row, fileId, newFileId, newName, content });
+      }
+      const targetIds = planned.map((item) => item.newFileId);
+      if (targetIds.length > 0) {
+        const existing = await database().query(
+          'SELECT id, project_id, data FROM workspace_files ' +
+          'WHERE owner_subject=$1 AND (project_id=$2 OR id = ANY($3))',
+          [subject, projectId, targetIds]);
+        for (const row of existing.rows) {
+          if (seenTargets.has(row.id)) conflicts.push('target_id_exists:' + row.id);
+          const existingName = nameOf(row);
+          if (row.project_id === projectId && seenNames.has(existingName)) {
+            conflicts.push('target_name_exists:' + existingName);
+          }
+        }
+      }
+      const summary = { operation, currentSnapshotSha256, totalFiles: planned.length,
+        files: planned.map((item) => ({ sourceFileId: item.fileId,
+          targetFileId: item.newFileId, targetName: item.newName,
+          bytes: item.content.length, sha256: sha256(item.content) })),
+        conflicts };
+      if (isPreview) return summary;
+      if (conflicts.length > 0) throw new Error('FILE_BATCH_CONFLICT');
+      const now = new Date().toISOString();
+      for (const item of planned) {
+        const data = { ...item.row.data, id: item.newFileId, projectId,
+          name: item.newName, content: item.content, createdAt: now, updatedAt: now,
+          isDemoData: false };
+        await database().query(
+          'INSERT INTO workspace_files(id,owner_subject,project_id,data,updated_at) ' +
+          'VALUES($1,$2,$3,$4,now())',
+          [item.newFileId, subject, projectId, data]);
+      }
+      return summary;
+    }
+
+    if (operation === 'append_files_batch' || operation === 'prepend_files_batch') {
+      const fileIdsRaw: unknown = input.fileIds;
+      const contentRaw: unknown = input.content;
+      if (!Array.isArray(fileIdsRaw) || fileIdsRaw.length === 0 ||
+          fileIdsRaw.length > 50 || typeof contentRaw !== 'string' ||
+          !contentRaw || contentRaw.length > 10000) {
+        throw new Error('INVALID_FILE_BATCH_INPUT');
+      }
+      const editContent = contentRaw as string;
+      const planned: Array<{ row: any; fileId: string; name: string;
+        nextContent: string }> = [];
+      const seen = new Set<string>();
+      for (const rawId of fileIdsRaw) {
+        if (!validId(rawId)) throw new Error('INVALID_FILE_BATCH_INPUT');
+        const fileId = rawId as string;
+        if (seen.has(fileId)) {
+          conflicts.push('duplicate_id_in_batch:' + fileId);
+          continue;
+        }
+        seen.add(fileId);
+        const row = byId.get(fileId);
+        if (!row) {
+          conflicts.push('file_not_in_project:' + fileId);
+          continue;
+        }
+        const content = textOf(row);
+        if (content === null) {
+          conflicts.push('non_text_file:' + fileId);
+          continue;
+        }
+        const nextContent = operation === 'append_files_batch'
+          ? content + editContent : editContent + content;
+        if (nextContent.length > 1000000) conflicts.push('result_too_large:' + fileId);
+        planned.push({ row, fileId, name: nameOf(row), nextContent });
+      }
+      const summary = { operation, currentSnapshotSha256, totalFiles: planned.length,
+        files: planned.map((item) => ({ fileId: item.fileId, name: item.name,
+          beforeSha256: sha256(textOf(item.row) ?? ''),
+          afterSha256: sha256(item.nextContent) })),
+        conflicts };
+      if (isPreview) return summary;
+      if (conflicts.length > 0) throw new Error('FILE_BATCH_CONFLICT');
+      for (const item of planned) {
+        await captureFileVersion(subject, projectId, item.row.data, toolName, runId);
+      }
+      const now = new Date().toISOString();
+      for (const item of planned) {
+        const next = { ...item.row.data, content: item.nextContent, updatedAt: now };
+        await database().query(
+          'UPDATE workspace_files SET data=$3, updated_at=now() ' +
+          'WHERE owner_subject=$1 AND id=$2',
+          [subject, item.fileId, next]);
+      }
+      return summary;
+    }
+    throw new Error('TOOL_NOT_IMPLEMENTED');
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 
