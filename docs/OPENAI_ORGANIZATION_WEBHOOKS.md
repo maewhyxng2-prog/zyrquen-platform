@@ -5,7 +5,8 @@ The receiver is mounted at `POST /api/integrations/openai/webhooks` and must rec
 Required Railway environment:
 - `OPENAI_WEBHOOK_SECRET`: the signing secret returned once when the Organization webhook endpoint is created. Store it only as a Railway secret; never commit or paste it into chat.
 - `DATABASE_URL`: runtime PostgreSQL connection.
-- `DATABASE_MIGRATION_URL`: migration-owner PostgreSQL connection with permission to create the `openai_webhook_events` table. Keep the runtime database role least-privileged.
+- `DATABASE_MIGRATION_URL`: migration-owner PostgreSQL connection with permission to create the `openai_webhook_events` table and grant table privileges.
+- `DATABASE_APP_ROLE`: exact PostgreSQL runtime role name; the migration connection grants this role `INSERT` only on the webhook table.
 
 The webhook is an audit/notification intake only. It does not approve requests, grant execution, or trigger Worker actions. Responses always report `approved: false` and `executionAllowed: false`.
 
