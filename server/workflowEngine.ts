@@ -840,7 +840,7 @@ export function extractAgentInput(
     /(?:เปลี่ยนชื่อ(?:ไฟล์)?เป็น|ชื่อใหม่เป็น|ชื่อเป็น|rename(?: file)? to)\s+([\w.\-/]+)/i,
   )?.[1]);
   set('sourceName', text.match(
-    /(?:คัดลอกไฟล์|เปลี่ยนชื่อไฟล์|ลบไฟล์|กู้ไฟล์|ย้ายไฟล์|อ่านไฟล์|แก้ไขไฟล์|ย้อนไฟล์|เติมท้ายไฟล์|ต่อท้ายไฟล์|เติมหัวไฟล์|ทำซ้ำไฟล์|append file|prepend file|duplicate file|copy file|rename file|delete file|restore file|move file|read file|patch file|rollback file)\s+([\w.\-/]+)/i,
+    /(?:คัดลอกไฟล์|เปลี่ยนชื่อไฟล์|ลบไฟล์|กู้ไฟล์|ย้ายไฟล์|อ่านไฟล์|แก้ไขไฟล์|ย้อนไฟล์|เติมท้ายไฟล์|ต่อท้ายไฟล์|เติมหัวไฟล์|แทรกบรรทัดไฟล์|แทนที่บรรทัดไฟล์|ลบบรรทัดไฟล์|ทำซ้ำไฟล์|append file|prepend file|insert lines in file|replace lines in file|delete lines in file|duplicate file|copy file|rename file|delete file|restore file|move file|read file|patch file|rollback file)\s+([\w.\-/]+)/i,
   )?.[1]);
   const quotedReplace = text.match(
     /(?:แทนที่(?:ทั้งโครงการ)?|replace)\s+["“](.+?)["”]\s+(?:ด้วย|with)\s+["“](.+?)["”]/i,
@@ -866,6 +866,19 @@ export function extractAgentInput(
   )?.[1]);
   set('content', text.match(/(?:เนื้อหา|ข้อความ|content)\s*["“](.+?)["”]/s)?.[1]);
   set('folder', text.match(/(?:โฟลเดอร์|folder)\s+([\w.\-/]+)/i)?.[1]);
+  const setNumber = (key: string, value: string | undefined) => {
+    if (value && source[key] === undefined) extracted[key] = Number(value);
+  };
+  const atLineMatch = text.match(/(?:ที่บรรทัด|บรรทัดที่|at line)\s*(\d+)/i);
+  setNumber('atLine', atLineMatch?.[1]);
+  const rangeMatch = text.match(/(?:บรรทัด|lines?)\s*(\d+)\s*(?:ถึง|-|to)\s*(\d+)/i);
+  if (rangeMatch) {
+    setNumber('startLine', rangeMatch[1]);
+    setNumber('endLine', rangeMatch[2]);
+  } else if (atLineMatch && /ลบบรรทัด|แทนที่บรรทัด|delete lines|replace lines/i.test(text)) {
+    setNumber('startLine', atLineMatch[1]);
+    setNumber('endLine', atLineMatch[1]);
+  }
   return { ...source, ...extracted, agentExtracted: Object.keys(extracted) };
 }
 
@@ -878,6 +891,16 @@ export function detectAgentTemplates(text: string): string[] {
     ['project_analytics', /สถิติ|analytics|metrics|ตัวชี้วัด/i],
     ['clone_project', /โคลน|clone|สำเนาโครงการ/i],
     ['build_static_site', /เว็บไซต์|เว็บ|website|landing|static site/i],
+    ['copy_files_to_project', /คัดลอกหลายไฟล์ไปโครงการ|copy files to project/i],
+    ['update_files_batch', /อัปเดตหลายไฟล์|update files/i],
+    ['rename_files_batch', /เปลี่ยนชื่อหลายไฟล์|rename files/i],
+    ['copy_files_batch', /คัดลอกหลายไฟล์|copy files/i],
+    ['append_files_batch', /เติมท้ายหลายไฟล์|ต่อท้ายหลายไฟล์|append files/i],
+    ['prepend_files_batch', /เติมหัวหลายไฟล์|prepend files/i],
+    ['move_files_batch', /ย้ายหลายไฟล์|move files/i],
+    ['insert_file_lines', /แทรกบรรทัด|insert lines/i],
+    ['replace_file_lines', /แทนที่บรรทัด|replace lines/i],
+    ['delete_file_lines', /ลบบรรทัด|delete lines/i],
     ['append_file_content', /เติมท้าย|ต่อท้าย|append/i],
     ['prepend_file_content', /เติมหัว|prepend/i],
     ['replace_text_batch', /แทนที่|replace/i],
@@ -912,7 +935,19 @@ export function detectAgentTemplates(text: string): string[] {
       result.includes('patch_workspace_file')) {
     result = result.filter((t) => t !== 'replace_text_batch');
     }
-  if (result.includes('verify_project_snapshot')) {
+  if (result.includes('copy_files_to_project')) {
+      result = result.filter((t) => t !== 'copy_files_batch' && t !== 'copy_workspace_file');
+    }
+    if (result.includes('append_files_batch')) {
+      result = result.filter((t) => t !== 'append_file_content');
+    }
+    if (result.includes('prepend_files_batch')) {
+      result = result.filter((t) => t !== 'prepend_file_content');
+    }
+    if (result.includes('replace_file_lines')) {
+      result = result.filter((t) => t !== 'replace_text_batch');
+    }
+    if (result.includes('verify_project_snapshot')) {
       result = result.filter((t) =>
       t !== 'snapshot_project' && t !== 'validate_project');
     }
@@ -993,6 +1028,16 @@ export function agentMissingFields(
     scaffold_workspace_files: ['files'],
     delete_files_batch: ['fileIds'],
     patch_files_batch: ['patches'],
+    insert_file_lines: ['fileId', 'atLine', 'content'],
+    replace_file_lines: ['fileId', 'startLine', 'endLine', 'content'],
+    delete_file_lines: ['fileId', 'startLine', 'endLine'],
+    update_files_batch: ['files'],
+    rename_files_batch: ['files'],
+    copy_files_batch: ['files'],
+    append_files_batch: ['files'],
+    prepend_files_batch: ['files'],
+    move_files_batch: ['files', 'targetProjectId'],
+    copy_files_to_project: ['files', 'targetProjectId'],
   };
   const createdNames = new Set<string>();
   const deletedNames = new Set<string>();
@@ -1014,10 +1059,13 @@ export function agentMissingFields(
         Boolean(template === 'restore_workspace_file' && sourceName &&
           deletedNames.has(sourceName)),
       newFileId: has('newFileId'), newName: has('newName'),
-      targetProjectId: has('targetProjectId'), content: has('content'),
+      targetProjectId: has('targetProjectId'), content: has('content') || (template === 'replace_file_lines' && hasText('content')),
       find: has('find'), search: has('search'), replace: hasText('replace'),
       files: hasList('files'), fileIds: hasList('fileIds'),
       patches: hasList('patches'),
+      atLine: typeof effective.atLine === 'number',
+      startLine: typeof effective.startLine === 'number',
+      endLine: typeof effective.endLine === 'number',
     };
     if (template === 'update_project_metadata') {
       if (!has('name') && !has('description') && !has('category')) {
@@ -1046,6 +1094,15 @@ export function agentMissingFields(
     if (template === 'rename_workspace_file' && has('newName')) {
       if (sourceName) createdNames.delete(sourceName);
       createdNames.add(effective.newName as string);
+    }
+    if ((template === 'rename_files_batch' || template === 'copy_files_batch') &&
+        Array.isArray(effective.files)) {
+      for (const file of effective.files as unknown[]) {
+        if (file && typeof file === 'object' &&
+            typeof (file as Record<string, unknown>).newName === 'string') {
+          createdNames.add((file as Record<string, unknown>).newName as string);
+        }
+      }
     }
     if (template === 'delete_workspace_file' && sourceName) {
       createdNames.delete(sourceName);
@@ -1091,7 +1148,7 @@ export function planAgentGoal(
     const scopedKeys = ['name', 'content', 'sourceName', 'newName',
       'newFileId', 'fileId', 'find', 'replace', 'search', 'query',
       'targetProjectId', 'folder', 'files', 'fileIds', 'patches',
-      'description', 'category'];
+      'description', 'category', 'atLine', 'startLine', 'endLine'];
     const stepInputs = templates.map((template, idx) => {
       const segmentInput = useSegments
         ? segments[idx].input : extractAgentInput(text, {});
@@ -1109,7 +1166,7 @@ export function planAgentGoal(
             'rollback_workspace_file', 'delete_workspace_file',
             'restore_workspace_file', 'rename_workspace_file',
             'copy_workspace_file', 'duplicate_file',
-            'move_workspace_file'].includes(template)) continue;
+            'move_workspace_file', 'insert_file_lines', 'replace_file_lines', 'delete_file_lines'].includes(template)) continue;
         if (effective[key] === undefined && input[key] !== undefined &&
             !extractedKeys.has(key)) {
           effective[key] = input[key];
