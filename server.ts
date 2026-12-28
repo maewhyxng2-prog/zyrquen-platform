@@ -9,6 +9,7 @@ import { createSession, decideApproval, databaseConfigured, listSessionApprovals
 import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
+import { probeResourceLimits } from './server/resourceLimits.ts';
 import workspaceRouter from './server/workspace.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -64,9 +65,18 @@ async function getIsolationStatus() {
   return value;
 }
 
+let resourceLimitsCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeResourceLimits>> } | null = null;
+async function getResourceLimitsStatus() {
+  const now = Date.now();
+  if (resourceLimitsCache && resourceLimitsCache.expiresAt > now) return resourceLimitsCache.value;
+  const value = await probeResourceLimits();
+  resourceLimitsCache = { value, expiresAt: now + 30_000 };
+  return value;
+}
+
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation] = await Promise.all([persistenceHealth(), getIsolationStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation), persistence, isolation }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits), persistence, isolation, resourceLimits }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -89,7 +99,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
       return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
     }
   const persistence = await persistenceHealth();
-    const isolation = await getIsolationStatus();
+    const [isolation, resourceLimits] = await Promise.all([getIsolationStatus(), getResourceLimitsStatus()]);
     const blockers = [
       ...(authConfigurationStatus().configured ? [] : ['AUTH_NOT_CONFIGURED']),
       ...(!persistence.configured
@@ -99,7 +109,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
           : []),
       ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
       ...isolation.blockers,
-      'RESOURCE_LIMITS_NOT_ENFORCED',
+      ...resourceLimits.blockers,
     ];
     return res.status(200).json({
     ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
@@ -115,7 +125,8 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
       : { validated: false, reason: 'WORKSPACE_ROOT_NOT_CONFIGURED' },
     blockers,
     isolation,
-    commandSha256: executionRequestSha256(validation.value),
+    resourceLimits,
+      commandSha256: executionRequestSha256(validation.value),
     message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });
@@ -152,13 +163,13 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
   if (workerPolicy && !workerPolicy.valid) {
     return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
   }
-  const [persistence, isolation] = await Promise.all([persistenceHealth(), getIsolationStatus()]);
+  const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]);
   const commandSha256 = executionRequestSha256(validation.value);
   const blockers: string[] = [
     ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
     ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
     ...isolation.blockers,
-    'RESOURCE_LIMITS_NOT_ENFORCED',
+    ...resourceLimits.blockers,
   ];
   let approvalVerified = false;
   let approvalError: string | null = null;
@@ -191,6 +202,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
     commandSha256,
     blockers,
     isolation,
+    resourceLimits,
     persistence,
   });
 });

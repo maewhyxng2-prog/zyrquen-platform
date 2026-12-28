@@ -88,3 +88,17 @@ test('execution request hash binds command and cwd', () => {
   assert.notEqual(executionRequestSha256(base), executionRequestSha256({ ...base, command: 'npm run build' }));
   assert.notEqual(executionRequestSha256(base), executionRequestSha256({ ...base, executionId: '33333333-3333-4333-8333-333333333333' }));
 });
+
+test('status surfaces resource limit blockers without granting execution', () => {
+  const status = terminalStatus(
+    true,
+    { configured: true, connected: true },
+    { isolationReady: true, backend: 'bubblewrap', blockers: [] },
+    { resourceLimitsReady: false, backend: 'none', blockers: ['RESOURCE_LIMIT_BACKEND_NOT_FOUND'] },
+  );
+  assert.equal(status.resourceLimitsEnforced, false);
+  assert.equal(status.capabilities.resourceLimits, false);
+  assert.equal(status.executionAllowed, false);
+  assert.ok(status.blockers.includes('RESOURCE_LIMIT_BACKEND_NOT_FOUND'));
+  assert.ok(!status.blockers.includes('RESOURCE_LIMITS_NOT_ENFORCED'));
+});

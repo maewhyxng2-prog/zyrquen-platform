@@ -53,10 +53,17 @@ export interface IsolationStatus {
   blockers: string[];
 }
 
+export interface ResourceLimitsStatus {
+  resourceLimitsReady: boolean;
+  backend: string;
+  blockers: string[];
+}
+
 export function terminalStatus(
   authConfigured = false,
   persistence: PersistenceStatus = { configured: false, connected: false },
-  isolation?: IsolationStatus
+  isolation?: IsolationStatus,
+  resourceLimits?: ResourceLimitsStatus
 ) {
   return {
     ok: true as const,
@@ -66,8 +73,9 @@ export function terminalStatus(
     execution: 'DISABLED' as const,
     executionAllowed: false as const,
     approved: false as const,
-    resourceLimitsEnforced: false as const,
+    resourceLimitsEnforced: resourceLimits?.resourceLimitsReady ?? false,
     isolation: isolation ?? { isolationReady: false, backend: 'unknown', blockers: ['ISOLATION_NOT_PROVEN'] },
+    resourceLimits: resourceLimits ?? { resourceLimitsReady: false, backend: 'unknown', blockers: ['RESOURCE_LIMITS_NOT_PROVEN'] },
     capabilities: {
       sessions: authConfigured && persistence.connected,
       preflight: true,
@@ -76,6 +84,7 @@ export function terminalStatus(
       cancellation: false,
       stdoutStreaming: false,
       processIsolation: isolation?.isolationReady ?? false,
+      resourceLimits: resourceLimits?.resourceLimitsReady ?? false,
     },
     blockers: [
       ...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']),
@@ -85,7 +94,7 @@ export function terminalStatus(
           ? ['PERSISTENCE_NOT_CONNECTED']
           : []),
       ...(isolation ? isolation.blockers : ['ISOLATED_WORKER_NOT_CONFIGURED']),
-      'RESOURCE_LIMITS_NOT_ENFORCED',
+      ...(resourceLimits ? resourceLimits.blockers : ['RESOURCE_LIMITS_NOT_ENFORCED']),
     ],
   };
 }

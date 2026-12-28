@@ -3,6 +3,7 @@ import type { Readable } from 'node:stream';
 import type { NormalizedWorkerJob } from './workerPolicy.ts';
 import { parseCommand } from './commandPolicy.ts';
 export { ALLOWED_EXECUTABLES, parseCommand, type CommandParse } from './commandPolicy.ts';
+import { buildPrlimitArgs, DEFAULT_RESOURCE_LIMITS, findExecutableSync } from './resourceLimits.ts';
 
 const KILL_GRACE_MS = 500;
 
@@ -50,11 +51,33 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
 
   const env: NodeJS.ProcessEnv = { ...job.env };
   if (!env.PATH && process.env.PATH) env.PATH = process.env.PATH;
+  const isTermux = Boolean(
+    process.env.TERMUX_VERSION || process.env.PREFIX?.includes('com.termux'),
+  );
+  if (isTermux) {
+    for (const key of ['LD_PRELOAD', 'LD_LIBRARY_PATH'] as const) {
+      if (!env[key] && process.env[key]) env[key] = process.env[key];
+    }
+  }
 
   return new Promise((resolve) => {
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
-      child = spawn(parsed.executable, parsed.args, {
+      const prlimit = findExecutableSync('prlimit');
+      if (!prlimit) return rejected(startedAt, 'RESOURCE_LIMITS_NOT_ENFORCED');
+      const executablePath = parsed.executable.includes('/')
+        ? parsed.executable
+        : findExecutableSync(parsed.executable);
+      if (!executablePath) return rejected(startedAt, 'EXECUTABLE_NOT_FOUND');
+      const limitedArgs = buildPrlimitArgs(
+        {
+          ...DEFAULT_RESOURCE_LIMITS,
+          cpuSeconds: Math.max(1, Math.ceil(job.timeoutMs / 1000) + 2),
+        },
+        executablePath,
+        parsed.args,
+      );
+      child = spawn(prlimit, limitedArgs, {
         cwd: job.cwd,
         env,
         shell: false,
