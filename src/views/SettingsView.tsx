@@ -1,4 +1,5 @@
 import { fetchWorkspaceStatus, WorkspaceApiError } from '../services/workspaceApi';
+import { fetchAuthConfig, AuthApiError, type AuthConfig } from '../services/authApi';
 import { useEffect, useState, type FormEvent } from 'react';
 import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences } from '../types/zyrquen';
@@ -30,6 +31,8 @@ export function SettingsView({
   const [backendStatus, setBackendStatus] = useState<WorkspaceReadiness | null>(null);
   const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
   const [backendStatusRetry, setBackendStatusRetry] = useState(0);
+  const [authConfig, setAuthConfig] = useState<AuthConfig | null>(null);
+  const [authConfigError, setAuthConfigError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,6 +51,25 @@ export function SettingsView({
           error instanceof WorkspaceApiError
             ? error.code
             : error instanceof Error ? error.message : 'STATUS_UNAVAILABLE',
+        );
+      });
+    return () => controller.abort();
+  }, [backendStatusRetry]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchAuthConfig({ signal: controller.signal })
+      .then((config) => {
+        setAuthConfig(config);
+        setAuthConfigError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        setAuthConfig(null);
+        setAuthConfigError(
+          error instanceof AuthApiError
+            ? error.code
+            : error instanceof Error ? error.message : 'AUTH_CONFIG_UNAVAILABLE',
         );
       });
     return () => controller.abort();
@@ -216,6 +238,8 @@ export function SettingsView({
               onClick={() => {
                 setBackendStatus(null);
                 setBackendStatusError(null);
+                setAuthConfig(null);
+                setAuthConfigError(null);
                 setBackendStatusRetry((value) => value + 1);
               }}
               className="rounded-md border border-[rgba(148,163,184,0.25)] px-2 py-1 text-xs font-semibold text-[#cbd5e1]"
@@ -253,6 +277,36 @@ export function SettingsView({
             {backendStatusError ? `ตรวจสถานะไม่ได้: ${backendStatusError}` : 'กำลังตรวจสอบสถานะจาก Backend จริง...'}
           </p>
         )}
+        <div className="rounded-lg border border-[rgba(148,163,184,0.14)] p-3 space-y-2">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-[#edf2f7]">การเข้าสู่ระบบ</h3>
+            <span className={`text-xs font-semibold ${authConfig?.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
+              {authConfig?.state ?? (authConfigError ? 'UNVERIFIED' : 'CHECKING')}
+            </span>
+          </div>
+          {authConfig?.configured ? (
+            <div className="text-xs text-[#9aa7b8] space-y-1 break-all">
+              <p>Issuer: {authConfig.issuer}</p>
+              <p>Client: {authConfig.clientId}</p>
+              <p>Scopes: {authConfig.scopes.join(' ')}</p>
+            </div>
+          ) : authConfig ? (
+            <ul className="list-disc pl-5 text-xs text-amber-300 space-y-1">
+              {authConfig.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}
+            </ul>
+          ) : (
+            <p className="text-sm text-[#9aa7b8]">
+              {authConfigError ? `ตรวจ Auth config ไม่ได้: ${authConfigError}` : 'กำลังตรวจสอบ Auth config จาก Backend จริง...'}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled
+            className="w-full sm:w-auto rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-2 text-xs font-semibold text-[#cbd5e1] disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {authConfig?.configured ? 'เข้าสู่ระบบ (PKCE ยังไม่เปิดใช้)' : 'เข้าสู่ระบบไม่ได้: Auth ยังไม่พร้อม'}
+          </button>
+        </div>
         <p className="text-xs text-[#6f7f94]">
           สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
         </p>
