@@ -78,9 +78,13 @@ test('goal router maps Thai and English goals without inventing missing input', 
   assert.equal(routeGoal('ดูโปรเจกต์นี้').template, 'inspect_project');
 });
 
-test('skipped steps derive a cancelled run', () => {
+test('condition-skipped steps do not cancel a succeeded run', () => {
   assert.equal(deriveRunState([
     { key: 'a', state: 'succeeded', dependsOn: [] },
+    { key: 'b', state: 'skipped', dependsOn: ['a'] },
+  ]), 'succeeded');
+  assert.equal(deriveRunState([
+    { key: 'a', state: 'skipped', dependsOn: [] },
     { key: 'b', state: 'skipped', dependsOn: ['a'] },
   ]), 'cancelled');
 });
