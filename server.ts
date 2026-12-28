@@ -183,7 +183,7 @@ if (isProduction) {
 }
 
 const server = app.listen(port, '0.0.0.0', () => {
-  process.stdout.write(`ZYRQUEN server listening on 0.0.0.0:${port}; terminal execution is fail-closed.\\n`);
+  process.stdout.write(`ZYRQUEN server listening on 0.0.0.0:${port}; terminal execution requires verified Worker health and Admin approval.\\n`);
 });
 function shutdown(signal: string) {
   process.stdout.write(`Received ${signal}; shutting down.\\n`);
