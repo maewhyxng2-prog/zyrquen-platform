@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth } from './server/auth.ts';
-import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth } from './server/persistence.ts';
+import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain } from './server/persistence.ts';
 import { terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -86,6 +86,7 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
     return res.status(201).json({ok:true,...result,message:'บันทึกคำตัดสิน Admin แล้ว แต่ยังไม่อนุญาต Execute'});
   } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','บันทึก Approval/Audit ไม่สำเร็จ',503); }
 });
+terminal.get('/audit/verify', requireAdmin(), async (_req: Request, res: Response) => { try { const audit = await verifyAuditChain(); return res.status(audit.valid ? 200 : 503).json({ ok:audit.valid, audit, approved:false, executionAllowed:false }); } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ตรวจสอบ Audit Store ไม่สำเร็จ',503); } });
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
   const adminRole=process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim()||'admin';
