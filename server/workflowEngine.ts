@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'conditional_project_scan' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
+export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'conditional_project_scan' | 'agent_task' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -107,6 +107,47 @@ export function planWorkflow(
   template: string,
   input: Record<string, unknown> = {},
 ): PlannedStep[] {
+  if (template === 'agent_task') {
+    const goalText = typeof input.goalText === 'string' ? input.goalText : '';
+    const intents = detectAgentIntents(goalText, input);
+    const query = typeof input.query === 'string' ? input.query : '';
+    const steps: PlannedStep[] = [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'analyze_files', title: 'Analyze workspace files', kind: 'tool',
+        toolName: 'workspace.analyze_files', input: {}, dependsOn: ['list_files'],
+        condition: { stepKey: 'list_files', path: 'fileCount',
+          operator: 'gt', value: 0 } },
+      { key: 'validate_before', title: 'Validate project before agent actions',
+        kind: 'tool', toolName: 'workspace.validate_files', input: {},
+        dependsOn: ['list_files'] },
+    ];
+    const hasSearch = intents.search && Boolean(query);
+    if (hasSearch) {
+      steps.push({ key: 'search_files', title: 'Search workspace files',
+        kind: 'tool', toolName: 'workspace.search_files', input: { query },
+        dependsOn: ['list_files'] });
+    }
+    if (intents.write) {
+      const files = agentWriteFiles(input);
+      if (!files) throw new Error('AGENT_CREATE_INPUT_MISSING');
+      steps.push({
+        key: 'approval',
+        title: 'Approve writing ' + files.map((f) => f.name).join(', '),
+        kind: 'approval', toolName: null,
+        input: { action: 'write_files', files: files.map((f) => f.name) },
+        dependsOn: ['validate_before', ...(hasSearch ? ['search_files'] : [])],
+      });
+      steps.push({ key: 'write_files', title: 'Write agent files', kind: 'tool',
+        toolName: 'workspace.write_files', input: { files },
+        dependsOn: ['approval'] });
+      steps.push({ key: 'validate_after',
+        title: 'Validate project after agent write', kind: 'tool',
+        toolName: 'workspace.validate_files', input: {},
+        dependsOn: ['write_files'] });
+    }
+    return steps;
+  }
   if (template === 'conditional_project_scan') {
     const query = typeof input.query === 'string' && input.query ? input.query : 'base';
     return [
@@ -655,6 +696,76 @@ export function routeGoal(
     return { template: 'search_project', reason: 'GOAL_SEARCH_PROJECT', input };
   }
   return { template: 'inspect_project', reason: 'GOAL_INSPECT_DEFAULT', input };
+}
+
+function detectAgentIntents(
+  text: string,
+  input: Record<string, unknown>,
+) {
+  const create = /สร้างไฟล์|เขียนไฟล์|create file|write file/i.test(text);
+  const search = /ค้นหา|ค้น|search|find/i.test(text);
+  const validate = /ตรวจ|เช็ก|เช็ค|validate|validation|check/i.test(text);
+  const hasFiles = Array.isArray(input.files) && input.files.length > 0;
+  const hasSingle = typeof input.name === 'string' && Boolean(input.name) &&
+    typeof input.content === 'string' && Boolean(input.content);
+  const write = create || hasFiles || hasSingle;
+  const count = [write, search, validate].filter(Boolean).length;
+  const agent = input.mode === 'agent' || count >= 2;
+  return { create, search, validate, write, count, agent };
+}
+
+function agentWriteFiles(
+  input: Record<string, unknown>,
+): { fileId: string; name: string; content: string }[] | null {
+  if (Array.isArray(input.files) && input.files.length > 0) {
+    const files = [];
+    for (const item of input.files) {
+      if (!item || typeof item !== 'object') return null;
+      const file = item as Record<string, unknown>;
+      if (typeof file.fileId !== 'string' || !file.fileId ||
+          typeof file.name !== 'string' || !file.name ||
+          typeof file.content !== 'string') return null;
+      files.push({ fileId: file.fileId, name: file.name, content: file.content });
+    }
+    return files;
+  }
+  if (typeof input.name === 'string' && input.name &&
+      typeof input.content === 'string' && input.content) {
+    const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'file';
+    const fileId = typeof input.fileId === 'string' && input.fileId
+      ? input.fileId : `agent-${slug}`;
+    return [{ fileId, name: input.name, content: input.content }];
+  }
+  return null;
+}
+
+export function planAgentGoal(
+  goal: string,
+  input: Record<string, unknown> = {},
+): GoalRoute | null {
+  const text = goal.trim();
+  const intents = detectAgentIntents(text, input);
+  if (!intents.agent) return null;
+  if (intents.create && !agentWriteFiles(input)) {
+    return { template: null, reason: 'AGENT_CREATE_INPUT_MISSING', input };
+  }
+  if (intents.search && !(typeof input.query === 'string' && input.query)) {
+    return { template: null, reason: 'AGENT_SEARCH_QUERY_MISSING', input };
+  }
+  if (!intents.write && !intents.search && !intents.validate) {
+    return { template: null, reason: 'AGENT_GOAL_UNSUPPORTED', input };
+  }
+  const enriched = { ...input, goalText: text };
+  const steps = planWorkflow('agent_task', enriched);
+  const agentPlan = steps.map((s) => ({
+    key: s.key, title: s.title, kind: s.kind, toolName: s.toolName,
+  }));
+  return {
+    template: 'agent_task',
+    reason: 'GOAL_AGENT_TASK',
+    input: { ...enriched, agentPlan },
+  };
 }
 
 export function evaluateCondition(

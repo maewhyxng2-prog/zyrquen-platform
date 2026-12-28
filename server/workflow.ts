@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -2413,7 +2413,8 @@ router.post('/goal', async (req, res) => {
     if (!validId(projectId) || typeof goal !== 'string' || !goal.trim() || goal.length > 500) {
       return blocked(res, 'INVALID_REQUEST', 400);
     }
-    const route = routeGoal(goal, input);
+    const agentRoute = planAgentGoal(goal, input);
+    const route = agentRoute ?? routeGoal(goal, input);
     if (!route.template) return blocked(res, route.reason, 400);
     const project = await database().query(
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
@@ -2427,9 +2428,28 @@ router.post('/goal', async (req, res) => {
       req.body?.autoRun !== false, idempotencyKey);
     return res.status(201).json({
       ok: true, source: 'postgresql', routedTemplate: route.template,
-      routeReason: route.reason, run, approved: false, executionAllowed: false,
+      routeReason: route.reason, agentPlan: route.input.agentPlan ?? null, run, approved: false, executionAllowed: false,
     });
   } catch { return blocked(res, 'WORKFLOW_GOAL_FAILED'); }
+});
+
+router.post('/agent/plan', async (req, res) => {
+  try {
+    const { goal } = req.body ?? {};
+    const input = validObject(req.body?.input) ? req.body.input : {};
+    if (typeof goal !== 'string' || !goal.trim() || goal.length > 500) {
+      return blocked(res, 'INVALID_REQUEST', 400);
+    }
+    const route = planAgentGoal(goal, { ...input, mode: 'agent' });
+    if (!route?.template) {
+      return blocked(res, route?.reason ?? 'AGENT_GOAL_UNSUPPORTED', 400);
+    }
+    return res.json({
+      ok: true, source: 'postgresql', routedTemplate: route.template,
+      routeReason: route.reason, agentPlan: route.input.agentPlan ?? null,
+      approved: false, executionAllowed: false,
+    });
+  } catch { return blocked(res, 'AGENT_PLAN_FAILED'); }
 });
 
 router.get('/runs', async (req, res) => {
