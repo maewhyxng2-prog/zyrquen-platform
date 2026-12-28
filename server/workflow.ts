@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -2480,6 +2480,37 @@ router.post('/runs', async (req, res) => {
   } catch { return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
 });
 
+async function resolveAgentGoalInput(
+  subject: string, projectId: string, goal: string,
+  input: Record<string, unknown>,
+): Promise<{ input: Record<string, unknown>;
+  ambiguous?: { id: string; name: string }[] }> {
+  const extracted = extractAgentInput(goal, input);
+  let resolved = { ...input };
+  const sourceName = typeof extracted.sourceName === 'string'
+    ? extracted.sourceName : '';
+  if (!resolved.fileId && sourceName) {
+    const { rows } = await database().query(
+      `SELECT id, data->>'name' AS name FROM workspace_files
+       WHERE owner_subject=$1 AND project_id=$2 AND data->>'name'=$3
+       ORDER BY id LIMIT 5`, [subject, projectId, sourceName]);
+    if (rows.length > 1) return { input: resolved, ambiguous: rows };
+    if (rows.length === 1) {
+      resolved = { ...resolved, fileId: rows[0].id,
+        resolvedSourceName: sourceName };
+    }
+  }
+  const newName = typeof extracted.newName === 'string'
+    ? extracted.newName : '';
+  if (!resolved.newFileId && newName &&
+      /คัดลอกไฟล์|copy file/i.test(goal)) {
+    const slug = newName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'copy';
+    resolved = { ...resolved,
+      newFileId: `${projectId}-${slug}`.slice(0, 80) };
+  }
+  return { input: resolved };
+}
 router.post('/goal', async (req, res) => {
   try {
     const subject = owner(req);
@@ -2488,8 +2519,19 @@ router.post('/goal', async (req, res) => {
     if (!validId(projectId) || typeof goal !== 'string' || !goal.trim() || goal.length > 500) {
       return blocked(res, 'INVALID_REQUEST', 400);
     }
-    const agentRoute = planAgentGoal(goal, input);
-    const route = agentRoute ?? routeGoal(goal, input);
+    const resolvedGoal = await resolveAgentGoalInput(
+      subject, projectId, goal, input);
+    if (resolvedGoal.ambiguous?.length) {
+      return res.status(422).json({
+        ok: false, source: 'postgresql',
+        error: 'AGENT_FILE_NAME_AMBIGUOUS', needsInput: true,
+        missing: [{ template: 'agent', fields: ['fileId'] }],
+        candidates: resolvedGoal.ambiguous,
+        approved: false, executionAllowed: false,
+      });
+    }
+    const agentRoute = planAgentGoal(goal, resolvedGoal.input);
+    const route = agentRoute ?? routeGoal(goal, resolvedGoal.input);
     if (!route.template) {
       const missing = Array.isArray(route.input?.agentMissing)
         ? route.input.agentMissing : [];
@@ -2523,12 +2565,27 @@ router.post('/goal', async (req, res) => {
 
 router.post('/agent/plan', async (req, res) => {
   try {
-    const { goal } = req.body ?? {};
+    const { goal, projectId } = req.body ?? {};
     const input = validObject(req.body?.input) ? req.body.input : {};
     if (typeof goal !== 'string' || !goal.trim() || goal.length > 500) {
       return blocked(res, 'INVALID_REQUEST', 400);
     }
-    const route = planAgentGoal(goal, { ...input, mode: 'agent' });
+    let planInput = input;
+    if (typeof projectId === 'string' && validId(projectId)) {
+      const resolvedPlan = await resolveAgentGoalInput(
+        owner(req), projectId, goal, input);
+      if (resolvedPlan.ambiguous?.length) {
+        return res.status(422).json({
+          ok: false, source: 'postgresql',
+          error: 'AGENT_FILE_NAME_AMBIGUOUS', needsInput: true,
+          missing: [{ template: 'agent', fields: ['fileId'] }],
+          candidates: resolvedPlan.ambiguous,
+          approved: false, executionAllowed: false,
+        });
+      }
+      planInput = resolvedPlan.input;
+    }
+    const route = planAgentGoal(goal, { ...planInput, mode: 'agent' });
     if (!route?.template) {
       const missing = Array.isArray(route?.input?.agentMissing)
         ? route.input.agentMissing : [];

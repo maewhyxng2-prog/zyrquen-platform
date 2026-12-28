@@ -816,7 +816,12 @@ export function extractAgentInput(
     /(?:สร้างไฟล์|create file)\s+([\w.\-/]+)/i,
   )?.[1]);
   set('newName', text.match(
+    /(?:เปลี่ยนชื่อไฟล์\s+[\w.\-/]+\s+เป็น|rename file\s+[\w.\-/]+\s+to)\s+([\w.\-/]+)/i,
+  )?.[1] ?? text.match(
     /(?:เปลี่ยนชื่อ(?:ไฟล์)?เป็น|ชื่อใหม่เป็น|ชื่อเป็น|rename(?: file)? to)\s+([\w.\-/]+)/i,
+  )?.[1]);
+  set('sourceName', text.match(
+    /(?:คัดลอกไฟล์|เปลี่ยนชื่อไฟล์|ลบไฟล์|กู้ไฟล์|ย้ายไฟล์|อ่านไฟล์|แก้ไขไฟล์|ย้อนไฟล์|copy file|rename file|delete file|restore file|move file|read file|patch file|rollback file)\s+([\w.\-/]+)/i,
   )?.[1]);
   const quotedReplace = text.match(
     /(?:แทนที่(?:ทั้งโครงการ)?|replace)\s+["“](.+?)["”]\s+(?:ด้วย|with)\s+["“](.+?)["”]/i,
