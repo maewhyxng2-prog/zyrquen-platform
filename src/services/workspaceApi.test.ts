@@ -155,3 +155,18 @@ test('workspace status parser rejects bad blockers and data source', () => {
       error instanceof WorkspaceApiError && error.code === 'WORKSPACE_STATUS_INVALID',
   );
 });
+
+test('workspace snapshot parser accepts null preferences but rejects scalar preferences', () => {
+  const base = {
+    projects: [],
+    files: [],
+    activities: [],
+    resources: [],
+    preferences: null,
+  };
+  assert.equal(parseWorkspaceSnapshot(base).preferences, null);
+  assert.throws(
+    () => parseWorkspaceSnapshot({ ...base, preferences: 'bad' }),
+    /WORKSPACE_SNAPSHOT_INVALID/,
+  );
+});
