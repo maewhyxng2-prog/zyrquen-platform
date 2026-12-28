@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed';
@@ -25,6 +25,8 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.read_file': { readOnly: true },
   'workspace.search_files': { readOnly: true },
   'workspace.patch_file': { readOnly: false },
+  'workspace.write_files': { readOnly: false },
+  'workspace.validate_files': { readOnly: true },
 };
 
 export function planWorkflow(
@@ -65,6 +67,27 @@ export function planWorkflow(
         toolName: null, input: { fileId: input.fileId ?? null }, dependsOn: ['read_file'] },
       { key: 'patch_file', title: 'Patch workspace file', kind: 'tool',
         toolName: 'workspace.patch_file', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'scaffold_workspace_files') {
+    const files = Array.isArray(input.files) ? input.files : [];
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'approval', title: 'Approve workspace file scaffold', kind: 'approval',
+        toolName: null,
+        input: { fileNames: files.map((f) => (f && typeof f === 'object' ? f.name ?? null : null)) },
+        dependsOn: ['list_files'] },
+      { key: 'write_files', title: 'Write workspace files', kind: 'tool',
+        toolName: 'workspace.write_files', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'validate_project') {
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'validate_files', title: 'Validate workspace files', kind: 'tool',
+        toolName: 'workspace.validate_files', input: {}, dependsOn: ['list_files'] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

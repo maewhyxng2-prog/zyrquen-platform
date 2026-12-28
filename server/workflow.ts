@@ -237,6 +237,84 @@ async function executeTool(
       beforeSha256: sha256(content), afterSha256: sha256(nextContent),
       removedChars: find.length, addedChars: replace.length };
   }
+  if (toolName === 'workspace.validate_files') {
+    const { rows } = await database().query(
+      'SELECT data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY updated_at DESC LIMIT 500',
+      [subject, projectId]);
+    const issues = [];
+    const nameCounts = new Map();
+    for (const row of rows) {
+      const name = typeof row.data.name === 'string' ? row.data.name : '';
+      nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+    }
+    for (const row of rows) {
+      const file = row.data;
+      const content = typeof file.content === 'string' ? file.content : '';
+      if (!content.trim()) issues.push({ fileId: file.id, name: file.name, code: 'EMPTY_FILE' });
+      if ((file.format === 'json' || String(file.name).toLowerCase().endsWith('.json')) && content.trim()) {
+        try { JSON.parse(content); }
+        catch { issues.push({ fileId: file.id, name: file.name, code: 'INVALID_JSON' }); }
+      }
+      if ((nameCounts.get(file.name) ?? 0) > 1) {
+        issues.push({ fileId: file.id, name: file.name, code: 'DUPLICATE_NAME' });
+      }
+    }
+    return { fileCount: rows.length, issueCount: issues.length, valid: issues.length === 0, issues };
+  }
+  if (toolName === 'workspace.write_files') {
+    const files = input.files;
+    if (!Array.isArray(files) || files.length < 1 || files.length > 20) {
+      throw new Error('INVALID_WRITE_FILES_INPUT');
+    }
+    const seenIds = new Set(), seenNames = new Set(), prepared = [];
+    for (const item of files) {
+      if (!validObject(item) || !validId(item.fileId) ||
+          typeof item.name !== 'string' || !item.name.trim() || item.name.length > 255 ||
+          typeof item.content !== 'string' || item.content.length > 200_000) {
+        throw new Error('INVALID_WRITE_FILES_INPUT');
+      }
+      if (seenIds.has(item.fileId) || seenNames.has(item.name)) {
+        throw new Error('DUPLICATE_SCAFFOLD_FILE');
+      }
+      seenIds.add(item.fileId); seenNames.add(item.name);
+      const existing = await database().query(
+        'SELECT data FROM workspace_files WHERE owner_subject=$1 AND id=$2', [subject, item.fileId]);
+      const before = existing.rows[0]?.data;
+      if (before && before.projectId !== projectId) throw new Error('FILE_PROJECT_MISMATCH');
+      const ext = item.name.split('.').pop()?.toLowerCase();
+      const now = new Date().toISOString();
+      prepared.push({ before, file: {
+        id: item.fileId, projectId, name: item.name,
+        folder: ['documents', 'datasets', 'templates', 'notes'].includes(String(item.folder))
+          ? String(item.folder) : 'documents',
+        format: ext === 'md' ? 'markdown' : ext === 'json' ? 'json' : ext === 'csv' ? 'csv' : 'text',
+        sizeBytes: Buffer.byteLength(item.content), content: item.content,
+        createdAt: before?.createdAt ?? now, updatedAt: now, isDemoData: false,
+      } });
+    }
+    const client = await database().connect();
+    try {
+      await client.query('BEGIN');
+      for (const { file } of prepared) {
+        const result = await client.query(
+          'INSERT INTO workspace_files(id,owner_subject,project_id,data) ' +
+          'SELECT $1,$2,p.id,$4 FROM workspace_projects p WHERE p.owner_subject=$2 AND p.id=$3 ' +
+          'ON CONFLICT(owner_subject,id) DO UPDATE SET project_id=EXCLUDED.project_id, ' +
+          'data=EXCLUDED.data, updated_at=now() RETURNING id',
+          [file.id, subject, projectId, file]);
+        if (!result.rowCount) throw new Error('PROJECT_NOT_FOUND');
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
+    return { fileCount: prepared.length, files: prepared.map(({ before, file }) => ({
+      fileId: file.id, name: file.name, created: !before,
+      beforeSha256: before && typeof before.content === 'string' ? sha256(before.content) : null,
+      afterSha256: sha256(file.content), sizeBytes: file.sizeBytes,
+    })) };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

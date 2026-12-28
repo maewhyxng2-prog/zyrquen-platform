@@ -42,3 +42,15 @@ test('search planner is read-only and patch planner gates behind approval', () =
   assert.deepEqual(patch[2].dependsOn, ['approval']);
   assert.equal(TOOL_REGISTRY['workspace.patch_file'].readOnly, false);
 });
+
+test('scaffold gates batch write and validate stays read-only', () => {
+  const scaffold = planWorkflow('scaffold_workspace_files', {
+    files: [{ fileId: 'a', name: 'a.md', content: 'x' }],
+  });
+  assert.deepEqual(scaffold.map((s) => s.key), ['list_files', 'approval', 'write_files']);
+  assert.deepEqual(scaffold[2].dependsOn, ['approval']);
+  const validate = planWorkflow('validate_project');
+  assert.deepEqual(validate.map((s) => s.key), ['list_files', 'validate_files']);
+  assert.equal(TOOL_REGISTRY['workspace.validate_files'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.write_files'].readOnly, false);
+});
