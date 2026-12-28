@@ -1,7 +1,15 @@
-export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
+export type WorkflowTemplate = 'inspect_project' | 'parallel_project_scan' | 'conditional_project_scan' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot' | 'clone_project' | 'patch_files_batch' | 'export_project_bundle' | 'import_project_bundle' | 'archive_project' | 'restore_project' | 'update_project_metadata' | 'project_analytics' | 'verify_project_integrity' | 'diff_project_bundle' | 'restore_project_bundle' | 'append_file_content' | 'prepend_file_content' | 'insert_file_lines' | 'replace_file_lines' | 'delete_file_lines' | 'duplicate_file' | 'update_files_batch' | 'rename_files_batch' | 'execute_action_plan' | 'copy_files_batch' | 'append_files_batch' | 'prepend_files_batch' | 'move_files_batch' | 'copy_files_to_project' | 'replace_text_batch';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
+
+export interface StepCondition {
+  stepKey: string;
+  path: string;
+  operator: 'equals' | 'not_equals' | 'truthy' | 'falsy' |
+    'gt' | 'gte' | 'lt' | 'lte' | 'contains';
+  value?: unknown;
+}
 
 export interface PlannedStep {
   key: string;
@@ -10,12 +18,15 @@ export interface PlannedStep {
   toolName: string | null;
   input: Record<string, unknown>;
   dependsOn: string[];
+  condition?: StepCondition | null;
 }
 
 export interface StepSnapshot {
   key: string;
   state: StepState;
   dependsOn: string[];
+  output?: unknown;
+  condition?: StepCondition | null;
 }
 
 export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
@@ -96,6 +107,22 @@ export function planWorkflow(
   template: string,
   input: Record<string, unknown> = {},
 ): PlannedStep[] {
+  if (template === 'conditional_project_scan') {
+    const query = typeof input.query === 'string' && input.query ? input.query : 'base';
+    return [
+      { key: 'list_files', title: 'List workspace files', kind: 'tool',
+        toolName: 'workspace.list_files', input: {}, dependsOn: [] },
+      { key: 'analyze_files', title: 'Analyze workspace files', kind: 'tool',
+        toolName: 'workspace.analyze_files', input: {}, dependsOn: ['list_files'],
+        condition: { stepKey: 'list_files', path: 'fileCount',
+          operator: 'gt', value: 0 } },
+      { key: 'search_files', title: 'Search workspace files', kind: 'tool',
+        toolName: 'workspace.search_files', input: { query },
+        dependsOn: ['list_files'],
+        condition: { stepKey: 'list_files', path: 'fileCount',
+          operator: 'equals', value: 0 } },
+    ];
+  }
   if (template === 'parallel_project_scan') {
     return [
       { key: 'list_files', title: 'List workspace files', kind: 'tool',
@@ -630,19 +657,54 @@ export function routeGoal(
   return { template: 'inspect_project', reason: 'GOAL_INSPECT_DEFAULT', input };
 }
 
+export function evaluateCondition(
+  condition: StepCondition,
+  steps: StepSnapshot[],
+): boolean {
+  const source = steps.find((s) => s.key === condition.stepKey);
+  if (!source || source.state !== 'succeeded') return false;
+  let value: unknown = source.output;
+  for (const part of condition.path.split('.')) {
+    if (!value || typeof value !== 'object') { value = undefined; break; }
+    value = (value as Record<string, unknown>)[part];
+  }
+  switch (condition.operator) {
+    case 'equals': return value === condition.value;
+    case 'not_equals': return value !== condition.value;
+    case 'truthy': return Boolean(value);
+    case 'falsy': return !value;
+    case 'gt': return typeof value === 'number' &&
+      typeof condition.value === 'number' && value > condition.value;
+    case 'gte': return typeof value === 'number' &&
+      typeof condition.value === 'number' && value >= condition.value;
+    case 'lt': return typeof value === 'number' &&
+      typeof condition.value === 'number' && value < condition.value;
+    case 'lte': return typeof value === 'number' &&
+      typeof condition.value === 'number' && value <= condition.value;
+    case 'contains': return typeof value === 'string' &&
+      typeof condition.value === 'string' && value.includes(condition.value);
+    default: return false;
+  }
+}
+
 export function readyStepKeys(steps: StepSnapshot[]): string[] {
   const byKey = new Map(steps.map((s) => [s.key, s]));
   return steps
     .filter((s) => s.state === 'pending')
-    .filter((s) => s.dependsOn.every((dep) => byKey.get(dep)?.state === 'succeeded'))
+    .filter((s) => s.dependsOn.every((dep) => {
+      const state = byKey.get(dep)?.state;
+      return state === 'succeeded' || state === 'skipped';
+    }))
     .map((s) => s.key);
 }
 
 export function deriveRunState(steps: StepSnapshot[]): RunState {
   if (steps.some((s) => s.state === 'waiting_approval')) return 'waiting_approval';
   if (steps.some((s) => s.state === 'failed')) return 'failed';
-  if (steps.length > 0 && steps.every((s) => s.state === 'succeeded')) return 'succeeded';
-  if (steps.some((s) => s.state === 'skipped')) return 'cancelled';
+  if (steps.length > 0 && steps.every((s) =>
+      s.state === 'succeeded' || s.state === 'skipped')) {
+    return steps.some((s) => s.state === 'succeeded') ? 'succeeded' : 'cancelled';
+  }
   if (steps.some((s) => s.state === 'running')) return 'running';
   return 'queued';
 }

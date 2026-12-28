@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, routeGoal, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -153,11 +153,13 @@ async function loadRun(subject: string, runId: string) {
   return {
     id: r.id, projectId: r.project_id, goal: r.goal, template: r.template,
     state: r.state, result: r.result, error: r.error,
+    cancelRequested: r.cancel_requested === true,
     createdAt: r.created_at, updatedAt: r.updated_at,
     steps: steps.rows.map((s) => ({
       key: s.step_key, title: s.title, kind: s.kind, toolName: s.tool_name,
       input: s.input, dependsOn: s.depends_on, state: s.state, attempts: s.attempts,
       output: s.output, error: s.error, approvedBy: s.approved_by, decidedAt: s.decided_at,
+      condition: s.condition ?? null,
     })),
   };
 }
@@ -165,7 +167,8 @@ async function loadRun(subject: string, runId: string) {
 async function syncRunState(subject: string, runId: string) {
   const loaded = await loadRun(subject, runId);
   if (!loaded) return null;
-  const state = deriveRunState(loaded.steps);
+  const state = loaded.cancelRequested || loaded.state === 'cancelled'
+    ? 'cancelled' : deriveRunState(loaded.steps);
   const failed = loaded.steps.find((s) => s.state === 'failed');
   const result = state === 'succeeded'
     ? Object.fromEntries(loaded.steps.map((s) => [s.key, s.output])) : loaded.result;
@@ -2167,6 +2170,11 @@ async function ensureWorkflowRetrySchema() {
   if (workflowRetrySchemaReady) return;
   await database().query(
     'ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS next_retry_at TIMESTAMPTZ');
+  await database().query(
+    'ALTER TABLE workflow_steps ADD COLUMN IF NOT EXISTS condition JSONB');
+  await database().query(
+    'ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS ' +
+    'cancel_requested BOOLEAN NOT NULL DEFAULT false');
   workflowRetrySchemaReady = true;
 }
 
@@ -2237,7 +2245,7 @@ async function executeStep(subject: string, projectId: string, runId: string,
   }
 }
 
-async function executeRun(subject: string, runId: string) {
+async function executeRunLocked(subject: string, runId: string) {
   await ensureWorkflowRetrySchema();
   for (let guard = 0; guard < 100; guard++) {
     const loaded = await loadRun(subject, runId);
@@ -2247,6 +2255,27 @@ async function executeRun(subject: string, runId: string) {
       [runId]);
     const retryInfo = new Map<string, any>();
     for (const row of retryRows.rows) retryInfo.set(row.step_key, row);
+    let skippedByCondition = false;
+    for (const step of loaded.steps) {
+      if (step.state !== 'pending' || !step.condition) continue;
+      const depsDone = step.dependsOn.every((dep: string) => {
+        const depState = loaded.steps.find((x: any) => x.key === dep)?.state;
+        return depState === 'succeeded' || depState === 'skipped';
+      });
+      if (!depsDone) continue;
+      if (evaluateCondition(step.condition, loaded.steps)) continue;
+      const skipped = await database().query(
+        "UPDATE workflow_steps SET state='skipped', error='CONDITION_NOT_MET', " +
+        "updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending' " +
+        "RETURNING id",
+        [runId, step.key]);
+      if (skipped.rowCount) {
+        await recordEvent(subject, runId, 'step_skipped_condition', step.key, null,
+          { condition: step.condition });
+        skippedByCondition = true;
+      }
+    }
+    if (skippedByCondition) continue;
     const nowMs = Date.now();
     const ready = readyStepKeys(loaded.steps).filter((key) => {
       const info = retryInfo.get(key);
@@ -2284,6 +2313,23 @@ async function executeRun(subject: string, runId: string) {
   }
   return syncRunState(subject, runId);
 }
+async function executeRun(subject: string, runId: string) {
+  const client = await database().connect();
+  let locked = false;
+  try {
+    const lock = await client.query(
+      'SELECT pg_try_advisory_lock(hashtext($1)) AS locked', [runId]);
+    locked = lock.rows[0]?.locked === true;
+    if (!locked) return loadRun(subject, runId);
+    return await executeRunLocked(subject, runId);
+  } finally {
+    if (locked) {
+      await client.query('SELECT pg_advisory_unlock(hashtext($1))', [runId])
+        .catch(() => {});
+    }
+    client.release();
+  }
+}
 async function createWorkflowRun(
   subject: string, projectId: string, goal: string, template: string,
   input: Record<string, unknown>, autoRun: boolean, idempotencyKey: string | null = null,
@@ -2294,6 +2340,7 @@ async function createWorkflowRun(
       [subject, idempotencyKey]);
     if (existing.rowCount) return loadRun(subject, existing.rows[0].id);
   }
+  await ensureWorkflowRetrySchema();
   const steps = planWorkflow(template, input);
   const runId = randomUUID();
   const client = await database().connect();
@@ -2305,10 +2352,11 @@ async function createWorkflowRun(
       [runId, subject, projectId, goal.trim(), template, 'queued', idempotencyKey]);
     for (const [stepOrder, step] of steps.entries()) {
       await client.query(
-        'INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order) ' +
-        'VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+        'INSERT INTO workflow_steps(id,run_id,owner_subject,step_key,title,kind,tool_name,input,depends_on,step_order,condition) ' +
+        'VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
         [randomUUID(), runId, subject, step.key, step.title, step.kind,
-         step.toolName, step.input, JSON.stringify(step.dependsOn), stepOrder]);
+         step.toolName, step.input, JSON.stringify(step.dependsOn), stepOrder,
+         step.condition ?? null]);
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -2543,6 +2591,9 @@ router.post('/runs/:runId/cancel', async (req, res) => {
     await database().query(
       "UPDATE workflow_steps SET state='skipped', updated_at=now() " +
       "WHERE run_id=$1 AND state IN ('pending','waiting_approval')",
+      [req.params.runId]);
+    await database().query(
+      'UPDATE workflow_runs SET cancel_requested=true, updated_at=now() WHERE id=$1',
       [req.params.runId]);
     await recordEvent(subject, req.params.runId, 'run_cancelled', null, subject);
     const run = await syncRunState(subject, req.params.runId);
