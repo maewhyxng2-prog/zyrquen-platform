@@ -726,6 +726,71 @@ async function executeTool(
       [subject, projectId, planned.map((item) => item.fileId)]);
     return { totalFiles: planned.length, deleted: true, files: summary };
   }
+  if (toolName === 'workspace.snapshot_project' ||
+      toolName === 'workspace.verify_snapshot') {
+    const result = await database().query(
+      'SELECT id, data FROM workspace_files WHERE owner_subject=$1 AND project_id=$2 ORDER BY id',
+      [subject, projectId]);
+    const manifest = result.rows.map((row: any) => {
+      const content = row.data && typeof row.data.content === 'string' ? row.data.content : null;
+      if (content === null) throw new Error('SNAPSHOT_NON_TEXT_FILE');
+      return { fileId: row.id,
+        name: row.data && typeof row.data.name === 'string' ? row.data.name : '',
+        bytes: content.length, sha256: sha256(content) };
+    });
+    const snapshotSha256 = sha256(JSON.stringify(manifest));
+    if (toolName === 'workspace.snapshot_project') {
+      return { projectId, totalFiles: manifest.length,
+        totalBytes: manifest.reduce((sum: number, item: any) => sum + item.bytes, 0),
+        snapshotSha256, manifest };
+    }
+    const manifestRaw: unknown = input.manifest;
+    if (!Array.isArray(manifestRaw) || manifestRaw.length > 500 ||
+        (input.requireMatch !== undefined && typeof input.requireMatch !== 'boolean')) {
+      throw new Error('INVALID_SNAPSHOT_INPUT');
+    }
+    const expected: Array<{ fileId: string; name: string; bytes: number; sha256: string }> = [];
+    const expectedIds = new Set<string>();
+    for (const raw of manifestRaw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new Error('INVALID_SNAPSHOT_INPUT');
+      }
+      const item = raw as Record<string, unknown>;
+      if (!validId(item.fileId) || typeof item.name !== 'string' ||
+          typeof item.bytes !== 'number' || !Number.isInteger(item.bytes) || item.bytes < 0 ||
+          typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256) ||
+          expectedIds.has(item.fileId as string)) {
+        throw new Error('INVALID_SNAPSHOT_INPUT');
+      }
+      expectedIds.add(item.fileId as string);
+      expected.push({ fileId: item.fileId as string, name: item.name,
+        bytes: item.bytes, sha256: item.sha256 });
+    }
+    expected.sort((a, b) => a.fileId.localeCompare(b.fileId));
+    const currentById = new Map(manifest.map((item: any) => [item.fileId, item]));
+    const expectedById = new Map(expected.map((item) => [item.fileId, item]));
+    const added = manifest.filter((item: any) => !expectedById.has(item.fileId))
+      .map((item: any) => item.fileId);
+    const removed = expected.filter((item) => !currentById.has(item.fileId))
+      .map((item) => item.fileId);
+    const changed: string[] = [];
+    let unchanged = 0;
+    for (const item of expected) {
+      const current = currentById.get(item.fileId);
+      if (!current) continue;
+      if (current.name !== item.name || current.bytes !== item.bytes ||
+          current.sha256 !== item.sha256) {
+        changed.push(item.fileId);
+      } else {
+        unchanged += 1;
+      }
+    }
+    const matches = added.length === 0 && removed.length === 0 && changed.length === 0;
+    if (input.requireMatch === true && !matches) throw new Error('SNAPSHOT_MISMATCH');
+    return { projectId, matches, snapshotSha256,
+      expectedSnapshotSha256: sha256(JSON.stringify(expected)),
+      added, removed, changed, unchanged, manifest };
+  }
   throw new Error('TOOL_NOT_IMPLEMENTED');
 }
 

@@ -1,4 +1,4 @@
-export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch';
+export type WorkflowTemplate = 'inspect_project' | 'create_workspace_file' | 'search_project' | 'patch_workspace_file' | 'scaffold_workspace_files' | 'validate_project' | 'build_static_site' | 'rollback_workspace_file' | 'delete_workspace_file' | 'restore_workspace_file' | 'rename_workspace_file' | 'replace_in_project' | 'copy_workspace_file' | 'move_workspace_file' | 'create_files_batch' | 'delete_files_batch' | 'snapshot_project' | 'verify_project_snapshot';
 export type StepKind = 'tool' | 'approval';
 export type StepState = 'pending' | 'running' | 'succeeded' | 'failed' | 'waiting_approval' | 'skipped';
 export type RunState = 'queued' | 'running' | 'waiting_approval' | 'succeeded' | 'failed' | 'cancelled';
@@ -39,6 +39,8 @@ export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
   'workspace.create_files_batch': { readOnly: false },
   'workspace.preview_delete_batch': { readOnly: true },
   'workspace.delete_files_batch': { readOnly: false },
+  'workspace.snapshot_project': { readOnly: true },
+  'workspace.verify_snapshot': { readOnly: true },
 };
 
 function escapeHtml(value: string): string {
@@ -255,6 +257,18 @@ export function planWorkflow(
         dependsOn: ['preview_delete_batch'] },
       { key: 'delete_files_batch', title: 'Delete files batch', kind: 'tool',
         toolName: 'workspace.delete_files_batch', input, dependsOn: ['approval'] },
+    ];
+  }
+  if (template === 'snapshot_project') {
+    return [
+      { key: 'snapshot_project', title: 'Snapshot project', kind: 'tool',
+        toolName: 'workspace.snapshot_project', input, dependsOn: [] },
+    ];
+  }
+  if (template === 'verify_project_snapshot') {
+    return [
+      { key: 'verify_snapshot', title: 'Verify project snapshot', kind: 'tool',
+        toolName: 'workspace.verify_snapshot', input, dependsOn: [] },
     ];
   }
   throw new Error('UNSUPPORTED_WORKFLOW_TEMPLATE');

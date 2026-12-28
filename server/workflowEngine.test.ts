@@ -155,3 +155,12 @@ test('batch delete planner previews before approval', () => {
   assert.equal(TOOL_REGISTRY['workspace.preview_delete_batch'].readOnly, true);
   assert.equal(TOOL_REGISTRY['workspace.delete_files_batch'].readOnly, false);
 });
+
+test('snapshot planners are read-only single steps', () => {
+  const snapshot = planWorkflow('snapshot_project', {});
+  assert.deepEqual(snapshot.map((s) => s.key), ['snapshot_project']);
+  const verify = planWorkflow('verify_project_snapshot', { manifest: [] });
+  assert.deepEqual(verify.map((s) => s.key), ['verify_snapshot']);
+  assert.equal(TOOL_REGISTRY['workspace.snapshot_project'].readOnly, true);
+  assert.equal(TOOL_REGISTRY['workspace.verify_snapshot'].readOnly, true);
+});
