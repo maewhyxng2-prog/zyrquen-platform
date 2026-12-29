@@ -901,3 +901,99 @@ test('priority and retry fields stay in range', () => {
   assert.equal(validateAgentStepShape(
     { priority: 'high', maxRetries: 3, delayMs: 1000 }, t), null);
 });
+
+
+test('tool name validation blocks terminal tools', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { toolName: 'terminal.exec' }, t)?.invalidCode, 'AGENT_TOOL_BLOCKED');
+  assert.equal(validateAgentStepShape(
+    { toolName: 'shell' }, t)?.invalidCode, 'AGENT_TOOL_INVALID');
+  assert.equal(validateAgentStepShape(
+    { tool: 'Bad Tool!' }, t)?.invalidCode, 'AGENT_TOOL_INVALID');
+  assert.equal(validateAgentStepShape(
+    { toolName: 'workspace.append_file' }, t), null);
+});
+
+test('template validation blocks terminal templates', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { template: 'terminal_exec' }, t)?.invalidCode, 'AGENT_TOOL_BLOCKED');
+  assert.equal(validateAgentStepShape(
+    { template: 'Bad Template!' }, t)?.invalidCode,
+    'AGENT_TEMPLATE_INVALID');
+  assert.equal(validateAgentStepShape(
+    { template: 'execute_action_plan' }, t), null);
+});
+
+test('actions tool names reject blocked tools', () => {
+  const t = 'execute_action_plan';
+  assert.equal(validateAgentStepShape({ actions:
+    [{ toolName: 'terminal.exec', input: {} }] }, t)?.invalidCode,
+    'AGENT_ACTIONS_INVALID');
+  assert.equal(validateAgentStepShape({ actions:
+    [{ toolName: 'workspace.read_file', input: { fileId: 'f1' } }] },
+    t), null);
+});
+
+test('tool arguments must be plain objects', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { arguments: [1, 2] }, t)?.invalidCode, 'AGENT_TOOL_INPUT_INVALID');
+  assert.equal(validateAgentStepShape(
+    { toolInput: 'bad' }, t)?.invalidCode, 'AGENT_TOOL_INPUT_INVALID');
+  assert.equal(validateAgentStepShape(
+    { arguments: { fileId: 'f1' } }, t), null);
+});
+
+test('tool arguments reject excessive depth', () => {
+  const t = 'append_files_batch';
+  const deep = { a: { b: { c: { d: { e: { f: 1 } } } } } };
+  assert.equal(validateAgentStepShape(
+    { arguments: deep }, t)?.invalidCode, 'AGENT_TOOL_INPUT_TOO_DEEP');
+  assert.equal(validateAgentStepShape(
+    { arguments: { a: { b: 1 } } }, t), null);
+});
+
+test('version and etag fields validate shape', () => {
+  const t = 'patch_workspace_file';
+  assert.equal(validateAgentStepShape(
+    { expectedVersion: -1 }, t)?.invalidCode, 'AGENT_VERSION_INVALID');
+  assert.equal(validateAgentStepShape(
+    { etag: 'bad etag!' }, t)?.invalidCode, 'AGENT_VERSION_INVALID');
+  assert.equal(validateAgentStepShape(
+    { expectedVersion: 3, etag: 'abc-123' }, t), null);
+});
+
+test('checksum fields must match hex length', () => {
+  const t = 'verify_project_snapshot';
+  assert.equal(validateAgentStepShape(
+    { md5: 'bad' }, t)?.invalidCode, 'AGENT_CHECKSUM_INVALID');
+  assert.equal(validateAgentStepShape(
+    { sha512: 'a'.repeat(64) }, t)?.invalidCode,
+    'AGENT_CHECKSUM_INVALID');
+  assert.equal(validateAgentStepShape(
+    { md5: 'a'.repeat(32), sha1: 'b'.repeat(40) }, t), null);
+});
+
+test('extension fields validate shape', () => {
+  const t = 'create_files_batch';
+  assert.equal(validateAgentStepShape(
+    { extension: '../txt' }, t)?.invalidCode, 'AGENT_EXTENSION_INVALID');
+  assert.equal(validateAgentStepShape(
+    { fileExtension: 'tar.gz!' }, t)?.invalidCode,
+    'AGENT_EXTENSION_INVALID');
+  assert.equal(validateAgentStepShape({ extension: '.txt' }, t), null);
+});
+
+test('idempotency key validates shape', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { idempotencyKey: 'short' }, t)?.invalidCode,
+    'AGENT_IDEMPOTENCY_KEY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { idempotencyKey: 'bad key with spaces' }, t)?.invalidCode,
+    'AGENT_IDEMPOTENCY_KEY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { idempotencyKey: 'run-123:step-1' }, t), null);
+});

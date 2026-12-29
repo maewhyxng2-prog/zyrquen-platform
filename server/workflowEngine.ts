@@ -1622,8 +1622,10 @@ export function validateAgentStepShape(
       if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
       const rec = item as Record<string, unknown>;
       if (rec.toolName !== undefined &&
-          (typeof rec.toolName !== 'string' || !rec.toolName.trim() ||
-           rec.toolName.length > 120)) return true;
+          (typeof rec.toolName !== 'string' ||
+           !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(rec.toolName) ||
+           ['terminal', 'shell', 'exec', 'process', 'system']
+             .includes(rec.toolName.split('.')[0]))) return true;
       if (rec.template !== undefined &&
           (typeof rec.template !== 'string' || !rec.template.trim() ||
            rec.template.length > 120)) return true;
@@ -1803,6 +1805,104 @@ export function validateAgentStepShape(
         !Number.isInteger(value) || value < 0 || value > 300000)) {
       return { invalidCode: 'AGENT_RETRY_INVALID', invalidNames: [field] };
     }
+  }
+  for (const field of ['toolName', 'tool']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' ||
+        !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(value)) {
+      return { invalidCode: 'AGENT_TOOL_INVALID', invalidNames: [field] };
+    }
+    if (['terminal', 'shell', 'exec', 'process', 'system']
+        .includes(value.split('.')[0])) {
+      return { invalidCode: 'AGENT_TOOL_BLOCKED', invalidNames: [field] };
+    }
+  }
+  if (step.template !== undefined &&
+      (typeof step.template !== 'string' ||
+       !/^[a-z][a-z0-9_]{2,63}$/.test(step.template))) {
+    return { invalidCode: 'AGENT_TEMPLATE_INVALID',
+      invalidNames: ['template'] };
+  }
+  if (typeof step.template === 'string' &&
+      /(^|_)(terminal|shell|exec|process)(_|$)/.test(step.template)) {
+    return { invalidCode: 'AGENT_TOOL_BLOCKED',
+      invalidNames: ['template'] };
+  }
+  for (const field of ['arguments', 'args', 'params', 'options',
+      'toolInput', 'toolArgs']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.keys(value).length > 50) {
+      return { invalidCode: 'AGENT_TOOL_INPUT_INVALID',
+        invalidNames: [field] };
+    }
+    let totalKeys = 0;
+    let tooDeep = false;
+    const stack = [[value, 1]];
+    while (stack.length > 0) {
+      const [node, depth] = stack.pop();
+      if (depth > 5) { tooDeep = true; break; }
+      if (node && typeof node === 'object') {
+        const entries = Array.isArray(node)
+          ? node.map((item, index) => [String(index), item])
+          : Object.entries(node);
+        totalKeys += entries.length;
+        if (totalKeys > 200) { tooDeep = true; break; }
+        for (const [, item] of entries) {
+          if (item && typeof item === 'object') {
+            stack.push([item, depth + 1]);
+          }
+        }
+      }
+    }
+    if (tooDeep) {
+      return { invalidCode: 'AGENT_TOOL_INPUT_TOO_DEEP',
+        invalidNames: [field] };
+    }
+  }
+  for (const field of ['expectedVersion', 'version', 'revision']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'number' ||
+        !Number.isInteger(value) || value < 0 || value > 1000000000)) {
+      return { invalidCode: 'AGENT_VERSION_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  for (const field of ['etag', 'ifMatch']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        value.length > 128 ||
+        !/^[A-Za-z0-9._~+\/-]+$/.test(value))) {
+      return { invalidCode: 'AGENT_VERSION_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  for (const [field, length] of [['md5', 32], ['sha1', 40],
+      ['sha512', 128]]) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        value.length !== length || !/^[a-f0-9]+$/i.test(value))) {
+      return { invalidCode: 'AGENT_CHECKSUM_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  for (const field of ['extension', 'fileExtension']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        !/^\.?[a-z0-9]{1,16}$/i.test(value))) {
+      return { invalidCode: 'AGENT_EXTENSION_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  if (step.idempotencyKey !== undefined &&
+      (typeof step.idempotencyKey !== 'string' ||
+       step.idempotencyKey.length < 8 ||
+       step.idempotencyKey.length > 128 ||
+       !/^[A-Za-z0-9._:-]+$/.test(step.idempotencyKey))) {
+    return { invalidCode: 'AGENT_IDEMPOTENCY_KEY_INVALID',
+      invalidNames: ['idempotencyKey'] };
   }
   return null;
 }
