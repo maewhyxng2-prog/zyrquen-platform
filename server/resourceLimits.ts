@@ -102,7 +102,7 @@ function runProbe(prlimit: string, flag: string, executable: string, args: strin
 }
 
 export function didProcessFailForResourceLimit(
-  error: { code?: string | number; signal?: string | null } | null,
+  error: { code?: string | number | null; signal?: string | null } | null,
 ): boolean {
   if (!error) return false;
   // A numeric exit code or terminating signal proves the child ran and failed.
