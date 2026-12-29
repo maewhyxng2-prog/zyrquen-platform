@@ -32,6 +32,26 @@ test('isolation evaluation rejects namespaces without filesystem proof', () => {
   assert.deepEqual(result.blockers, ['FILESYSTEM_ISOLATION_NOT_PROVEN']);
 });
 
+test('isolation evaluation rejects a missing user namespace even when other gates pass', () => {
+  const result = evaluateIsolation({
+    backend: 'unshare',
+    filesystemIsolation: true,
+    namespaces: { user: false, network: true, pid: true, mount: true },
+  });
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.blockers, ['USER_NAMESPACE_NOT_PROVEN']);
+});
+
+test('isolation evaluation rejects a missing mount namespace even when filesystem is claimed', () => {
+  const result = evaluateIsolation({
+    backend: 'unshare',
+    filesystemIsolation: true,
+    namespaces: { user: true, network: true, pid: true, mount: false },
+  });
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.blockers, ['MOUNT_NAMESPACE_NOT_PROVEN']);
+});
+
 test('isolation evaluation accepts proven bubblewrap isolation', () => {
   const result = evaluateIsolation({
     backend: 'bubblewrap',
