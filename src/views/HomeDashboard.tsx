@@ -154,7 +154,7 @@ export function HomeDashboard({
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[rgba(148,163,184,0.12)]">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs text-[#8796a9]">
-            พื้นที่ทำงานต้นแบบ · แสดงข้อมูลตัวอย่าง (Demo Data) · ยังไม่ได้เชื่อมต่อ Backend
+            พื้นที่ทำงานส่วนกลางของคุณ
           </p>
           <h1
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#edf2f7]"
@@ -163,8 +163,8 @@ export function HomeDashboard({
             ยินดีต้อนรับ, {preferences.displayName}
           </h1>
           <p className="text-sm sm:text-[15px] text-[#9aa7b8] leading-relaxed">
-            ภาพรวมโปรเจกต์ พื้นที่จัดเก็บข้อมูล ทรัพยากร และกิจกรรมล่าสุดภายใน ZYRQUEN
-            ทุกการแก้ไขในต้นแบบนี้บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น
+            โปรเจกต์ของฉัน พื้นที่จัดเก็บข้อมูล ทรัพยากร และกิจกรรมล่าสุดภายใน ZYRQUEN
+            จัดการโปรเจกต์ ไฟล์ งาน และเครื่องมือจากพื้นที่เดียว
           </p>
         </div>
 
@@ -214,7 +214,7 @@ export function HomeDashboard({
           className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#8796a9]">พื้นที่จัดเก็บข้อมูล (Demo)</p>
+            <p className="text-xs text-[#8796a9]">พื้นที่จัดเก็บข้อมูล</p>
             <HardDrive className="w-4 h-4 text-[#6f7f94]" aria-hidden="true" />
           </div>
           <p
@@ -274,7 +274,7 @@ export function HomeDashboard({
 
       {/* Main 2-Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Projects Overview + Quick Actions */}
+        {/* Left Column: Projects Overview + ทางลัด */}
         <div className="lg:col-span-7 space-y-6">
           {/* Project Overview Table/List */}
           <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
