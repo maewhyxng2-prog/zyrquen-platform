@@ -788,7 +788,7 @@ test('status boolean and numeric fields validate shape', () => {
 });
 
 test('step input rejects too many keys', () => {
-  const step = {};
+  const step: Record<string, number> = {};
   for (let i = 0; i < 51; i++) step['k' + i] = i;
   assert.equal(validateAgentStepShape(step,
     'append_files_batch')?.invalidCode, 'AGENT_STEP_INPUT_TOO_LARGE');

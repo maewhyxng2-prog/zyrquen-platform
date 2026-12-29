@@ -295,9 +295,9 @@ export function planWorkflow(
   if (template === 'patch_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file patch', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'patch_file', title: 'Patch workspace file', kind: 'tool',
         toolName: 'workspace.patch_file', input, dependsOn: ['approval'] },
     ];
@@ -375,9 +375,9 @@ export function planWorkflow(
   if (template === 'rollback_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file rollback', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'rollback_file', title: 'Rollback workspace file', kind: 'tool',
         toolName: 'workspace.rollback_file', input, dependsOn: ['approval'] },
     ];
@@ -385,9 +385,9 @@ export function planWorkflow(
   if (template === 'delete_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file delete', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: ['read_file'] },
       { key: 'delete_file', title: 'Delete workspace file', kind: 'tool',
         toolName: 'workspace.delete_file', input, dependsOn: ['approval'] },
     ];
@@ -395,7 +395,7 @@ export function planWorkflow(
   if (template === 'restore_workspace_file') {
     return [
       { key: 'approval', title: 'Approve workspace file restore', kind: 'approval',
-        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'restore_file', title: 'Restore workspace file', kind: 'tool',
         toolName: 'workspace.restore_file', input, dependsOn: ['approval'] },
     ];
@@ -403,7 +403,7 @@ export function planWorkflow(
   if (template === 'rename_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file rename', kind: 'approval',
         toolName: null, input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, newName: input.newName ?? null },
         dependsOn: ['read_file'] },
@@ -428,7 +428,7 @@ export function planWorkflow(
   if (template === 'copy_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file copy', kind: 'approval',
         toolName: null,
         input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, newFileId: input.newFileId ?? null,
@@ -441,7 +441,7 @@ export function planWorkflow(
   if (template === 'move_workspace_file') {
     return [
       { key: 'read_file', title: 'Read workspace file', kind: 'tool',
-        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
+        toolName: 'workspace.read_file', input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null }, dependsOn: [] },
       { key: 'approval', title: 'Approve workspace file move', kind: 'approval',
         toolName: null,
         input: { fileId: input.fileId ?? null, sourceName: input.sourceName ?? null,
@@ -1840,9 +1840,9 @@ export function validateAgentStepShape(
     }
     let totalKeys = 0;
     let tooDeep = false;
-    const stack = [[value, 1]];
+    const stack: Array<[unknown, number]> = [[value, 1]];
     while (stack.length > 0) {
-      const [node, depth] = stack.pop();
+      const [node, depth] = stack.pop() as [unknown, number];
       if (depth > 5) { tooDeep = true; break; }
       if (node && typeof node === 'object') {
         const entries = Array.isArray(node)
@@ -1879,8 +1879,7 @@ export function validateAgentStepShape(
         invalidNames: [field] };
     }
   }
-  for (const [field, length] of [['md5', 32], ['sha1', 40],
-      ['sha512', 128]]) {
+  for (const [field, length] of [['md5', 32], ['sha1', 40], ['sha512', 128]] as const) {
     const value = step[field];
     if (value !== undefined && (typeof value !== 'string' ||
         value.length !== length || !/^[a-f0-9]+$/i.test(value))) {

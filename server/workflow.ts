@@ -2488,6 +2488,7 @@ async function executeRunLocked(subject: string, runId: string) {
     const toolSteps = readySteps.filter((step: any) => step.kind !== 'approval');
     if (toolSteps.length === 0) {
       for (const step of readySteps) {
+        if (!step) continue;
         await database().query(
           "UPDATE workflow_steps SET state='waiting_approval', updated_at=now() WHERE run_id=$1 AND step_key=$2 AND state='pending'",
           [runId, step.key]);
@@ -2535,9 +2536,16 @@ async function createWorkflowRun(
 ) {
   if (idempotencyKey) {
     const existing = await database().query(
-      'SELECT id FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
+      'SELECT id, project_id, goal, template FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
       [subject, idempotencyKey]);
-    if (existing.rowCount) return loadRun(subject, existing.rows[0].id);
+    if (existing.rowCount) {
+      const row = existing.rows[0];
+      if (row.project_id !== projectId || row.goal !== goal.trim() ||
+          row.template !== template) {
+        throw new Error('IDEMPOTENCY_KEY_REUSED');
+      }
+      return loadRun(subject, row.id);
+    }
   }
   await ensureWorkflowRetrySchema();
   const steps = planWorkflow(template, input);
@@ -2562,9 +2570,16 @@ async function createWorkflowRun(
     await client.query('ROLLBACK');
     if ((error as { code?: string }).code === '23505' && idempotencyKey) {
       const existing = await database().query(
-        'SELECT id FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
+        'SELECT id, project_id, goal, template FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
         [subject, idempotencyKey]);
-      if (existing.rowCount) return loadRun(subject, existing.rows[0].id);
+      if (existing.rowCount) {
+        const row = existing.rows[0];
+        if (row.project_id !== projectId || row.goal !== goal.trim() ||
+            row.template !== template) {
+          throw new Error('IDEMPOTENCY_KEY_REUSED');
+        }
+        return loadRun(subject, row.id);
+      }
     }
     throw error;
   } finally { client.release(); }
@@ -2589,7 +2604,7 @@ router.post('/runs', async (req, res) => {
     }
     let steps;
     try { steps = planWorkflow(template, input); }
-    catch { return blocked(res, 'UNSUPPORTED_WORKFLOW_TEMPLATE', 400); }
+    catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'UNSUPPORTED_WORKFLOW_TEMPLATE', 400); }
     const project = await database().query(
       'SELECT 1 FROM workspace_projects WHERE owner_subject=$1 AND id=$2', [subject, projectId]);
     if (!project.rowCount) return blocked(res, 'PROJECT_NOT_FOUND', 404);
@@ -2598,10 +2613,22 @@ router.post('/runs', async (req, res) => {
     if (idempotencyKey !== null && !validId(idempotencyKey)) {
       return blocked(res, 'INVALID_IDEMPOTENCY_KEY', 400);
     }
+    if (idempotencyKey) {
+      const existingKey = await database().query(
+        'SELECT project_id, goal, template FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
+        [subject, idempotencyKey]);
+      if (existingKey.rowCount) {
+        const row = existingKey.rows[0];
+        if (row.project_id !== projectId ||
+            row.goal !== String(goal).trim() || row.template !== template) {
+          return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409);
+        }
+      }
+    }
     const run = await createWorkflowRun(
       subject, projectId, goal, template, input, req.body?.autoRun !== false, idempotencyKey);
     return res.status(201).json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_CREATE_FAILED'); }
 });
 
 async function resolveAgentGoalInput(
@@ -2836,10 +2863,10 @@ router.post('/goal', async (req, res) => {
         ? route.input.agentMissing : [];
       if (missing.length) {
         return res.status(422).json({
-          ok: false, source: 'postgresql', error: route.reason,
+          ok: false, source: 'postgresql', error: route?.reason ?? 'AGENT_GOAL_UNSUPPORTED',
           needsInput: true, missing,
-          extracted: route.input.agentExtracted ?? [],
-          templates: route.input.agentTemplates ?? [],
+          extracted: route?.input.agentExtracted ?? [],
+          templates: route?.input.agentTemplates ?? [],
           approved: false, executionAllowed: false,
         });
       }
@@ -2852,6 +2879,19 @@ router.post('/goal', async (req, res) => {
     if (idempotencyKey !== null && !validId(idempotencyKey)) {
       return blocked(res, 'INVALID_IDEMPOTENCY_KEY', 400);
     }
+    if (idempotencyKey) {
+      const existingKey = await database().query(
+        'SELECT project_id, goal, template FROM workflow_runs WHERE owner_subject=$1 AND idempotency_key=$2',
+        [subject, idempotencyKey]);
+      if (existingKey.rowCount) {
+        const row = existingKey.rows[0];
+        if (row.project_id !== projectId ||
+            row.goal !== String(goal).trim() ||
+            row.template !== route.template) {
+          return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409);
+        }
+      }
+    }
     const run = await createWorkflowRun(
       subject, projectId, goal, route.template, route.input,
       req.body?.autoRun !== false, idempotencyKey);
@@ -2859,7 +2899,7 @@ router.post('/goal', async (req, res) => {
       ok: true, source: 'postgresql', routedTemplate: route.template,
       routeReason: route.reason, agentPlan: route.input.agentPlan ?? null, run, approved: false, executionAllowed: false,
     });
-  } catch { return blocked(res, 'WORKFLOW_GOAL_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_GOAL_FAILED'); }
 });
 
 router.post('/agent/plan', async (req, res) => {
@@ -2909,10 +2949,10 @@ router.post('/agent/plan', async (req, res) => {
         ? route.input.agentMissing : [];
       if (missing.length) {
         return res.status(422).json({
-          ok: false, source: 'postgresql', error: route.reason,
+          ok: false, source: 'postgresql', error: route?.reason ?? 'AGENT_GOAL_UNSUPPORTED',
           needsInput: true, missing,
-          extracted: route.input.agentExtracted ?? [],
-          templates: route.input.agentTemplates ?? [],
+          extracted: route?.input.agentExtracted ?? [],
+          templates: route?.input.agentTemplates ?? [],
           approved: false, executionAllowed: false,
         });
       }
@@ -2923,7 +2963,7 @@ router.post('/agent/plan', async (req, res) => {
       routeReason: route.reason, agentPlan: route.input.agentPlan ?? null,
       approved: false, executionAllowed: false,
     });
-  } catch { return blocked(res, 'AGENT_PLAN_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'AGENT_PLAN_FAILED'); }
 });
 
 router.get('/runs', async (req, res) => {
@@ -2967,7 +3007,7 @@ router.get('/runs', async (req, res) => {
       steps: { total: row.step_count, succeeded: row.succeeded_count,
         failed: row.failed_count, waitingApproval: row.waiting_count },
     })), approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_RUNS_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_RUNS_FAILED'); }
 });
 
 router.get('/runs/:runId', async (req, res) => {
@@ -2975,7 +3015,7 @@ router.get('/runs/:runId', async (req, res) => {
     const run = await loadRun(owner(req), req.params.runId);
     if (!run) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_LOAD_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_LOAD_FAILED'); }
 });
 
 router.get('/file-versions/:fileId', async (req, res) => {
@@ -2991,7 +3031,7 @@ router.get('/file-versions/:fileId', async (req, res) => {
       contentSha256: row.content_sha256, sourceTool: row.source_tool,
       runId: row.run_id, createdAt: row.created_at,
     })), approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'FILE_VERSIONS_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'FILE_VERSIONS_FAILED'); }
 });
 
 router.get('/projects/:projectId/status', async (req, res) => {
@@ -3038,7 +3078,7 @@ router.get('/projects/:projectId/status', async (req, res) => {
       activeRuns: active.rows[0].n,
       latestRun, blockers,
       approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'PROJECT_STATUS_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'PROJECT_STATUS_FAILED'); }
 });
 
 router.get('/approvals', async (req, res) => {
@@ -3055,7 +3095,7 @@ router.get('/approvals', async (req, res) => {
       runId: row.run_id, projectId: row.project_id, goal: row.goal, template: row.template,
       stepKey: row.step_key, title: row.title, input: row.input, createdAt: row.created_at,
     })), approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_APPROVALS_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_APPROVALS_FAILED'); }
 });
 
 router.get('/runs/:runId/events', async (req, res) => {
@@ -3071,7 +3111,7 @@ router.get('/runs/:runId/events', async (req, res) => {
       type: row.event_type, stepKey: row.step_key, actor: row.actor_subject,
       detail: row.detail, createdAt: row.created_at,
     })), approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_EVENTS_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_EVENTS_FAILED'); }
 });
 
 router.post('/runs/:runId/cancel', async (req, res) => {
@@ -3092,7 +3132,7 @@ router.post('/runs/:runId/cancel', async (req, res) => {
     await recordEvent(subject, req.params.runId, 'run_cancelled', null, subject);
     const run = await syncRunState(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_CANCEL_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_CANCEL_FAILED'); }
 });
 
 router.post('/runs/:runId/resume', async (req, res) => {
@@ -3109,7 +3149,7 @@ router.post('/runs/:runId/resume', async (req, res) => {
     await recordEvent(subject, req.params.runId, 'run_resume_requested', null, subject);
     const run = await executeRun(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_RESUME_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_RESUME_FAILED'); }
 });
 
 router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
@@ -3125,7 +3165,7 @@ router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
     await recordEvent(subject, req.params.runId, 'step_retry_requested', req.params.stepKey, subject);
     const run = await executeRun(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_RETRY_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_RETRY_FAILED'); }
 });
 
 router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, res) => {
@@ -3159,7 +3199,7 @@ router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, 
       ? await executeRun(runOwner, req.params.runId)
       : await syncRunState(runOwner, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
-  } catch { return blocked(res, 'WORKFLOW_DECISION_FAILED'); }
+  } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_DECISION_FAILED'); }
 });
 
 export default router;
