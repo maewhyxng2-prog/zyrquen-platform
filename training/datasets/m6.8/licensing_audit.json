@@ -1,0 +1,12 @@
+{
+  "external_copyrighted_text_copied": false,
+  "quarantined_tasks_blocked": 5,
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:55:21.710819Z",
+  "verified_task_count_by_license": {
+    "CC0-1.0": 21,
+    "IETF Trust Simplified BSD License (RFC 5378 / TLP)": 47,
+    "Repository-Internal (Read-Only Probe)": 6,
+    "W3C Software and Document License": 6
+  }
+}

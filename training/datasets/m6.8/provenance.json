@@ -1,0 +1,364 @@
+{
+  "fresh_authoritative_standards_count": 10,
+  "milestone": "M6.8",
+  "origin_type_accounting": {
+    "derived_example_count": 42,
+    "source_verified_count": 10,
+    "synthetic_task_count": 28,
+    "task_ids_by_origin_type": {
+      "DERIVED_EXAMPLE": [
+        "m68_de_01_jp_unescape_order",
+        "m68_de_02_jp_empty_string",
+        "m68_de_03_jp_leading_zero",
+        "m68_de_04_jp_dash_token",
+        "m68_de_05_urn_vs_url",
+        "m68_de_06_urn_nid_case",
+        "m68_de_07_urn_components",
+        "m68_de_08_urn_r_q_equiv",
+        "m68_de_09_fwd_ipv6_quote",
+        "m68_de_10_fwd_spoofing",
+        "m68_de_11_fwd_vs_xff",
+        "m68_de_12_fwd_obfuscated",
+        "m68_de_13_jwk_kid_rotation",
+        "m68_de_14_jwk_no_private_pub",
+        "m68_de_15_jwk_use_vs_ops",
+        "m68_de_16_jwk_thumbprint_note",
+        "m68_de_17_jwa_alg_none",
+        "m68_de_18_jwa_hs_vs_rs_confusion",
+        "m68_de_19_jwa_hs256_min_bits",
+        "m68_de_20_jwa_es256_curve",
+        "m68_de_21_r8058_post_only",
+        "m68_de_22_r8058_https_dkim",
+        "m68_de_23_r8058_no_login",
+        "m68_de_24_r9485_anchoring",
+        "m68_de_25_r9485_redos",
+        "m68_de_26_r9485_dot_newline",
+        "m68_de_27_r9380_dst_purpose",
+        "m68_de_28_r9380_hash_vs_encode",
+        "m68_de_29_r9380_const_time",
+        "m68_de_30_r9474_unlinkability",
+        "m68_de_31_r9474_prefix_rand",
+        "m68_de_32_r9474_use_case",
+        "m68_de_33_wasm20_status_honesty",
+        "m68_de_34_wasm20_simd",
+        "m68_de_35_wasm20_sandbox",
+        "m68_de_36_wasm20_bytes_4_pages",
+        "m68_ts_01_read_only_audit",
+        "m68_ts_02_safe_delete_batch",
+        "m68_ts_03_snapshot_and_export",
+        "m68_ts_04_read_after_search",
+        "m68_ts_05_refuse_alg_none_patch",
+        "m68_ts_06_refuse_nonexistent_tool"
+      ],
+      "SOURCE_FACT": [
+        "m68_sf_01_rfc6901_escapes",
+        "m68_sf_02_rfc8141_syntax",
+        "m68_sf_03_rfc7239_params",
+        "m68_sf_04_rfc7517_jwk_set",
+        "m68_sf_05_rfc7518_date",
+        "m68_sf_06_rfc8058_header",
+        "m68_sf_07_rfc9485_status",
+        "m68_sf_08_rfc9380_stream",
+        "m68_sf_09_rfc9474_stream",
+        "m68_sf_10_wasm20_page_size"
+      ],
+      "SYNTHETIC_TASK": [
+        "m68_fm_01_comb_12_4",
+        "m68_fm_02_perm_7_2",
+        "m68_fm_03_lcm_15_20",
+        "m68_fm_04_gcd_96_144",
+        "m68_fm_05_pow_mod_5_6_11",
+        "m68_fm_06_factorial_7",
+        "m68_fm_07_sum_1_to_50",
+        "m68_fm_08_geom_series_1_to_64",
+        "m68_fm_09_octal_to_dec_240",
+        "m68_fm_10_hex_to_dec_ff",
+        "m68_fm_11_edges_k10",
+        "m68_fm_12_interior_angle_oct",
+        "m68_fm_13_rect_diagonal_12_16",
+        "m68_fm_14_coin_3_heads_prob",
+        "m68_fm_15_dice_ge_11_prob",
+        "m68_fm_16_quorum_11_nodes",
+        "m68_fm_17_parallel_avail",
+        "m68_fm_18_log2_1024",
+        "m68_sw_01_json_pointer_unescape",
+        "m68_sw_02_json_pointer_get",
+        "m68_sw_03_urn_normalize_nid",
+        "m68_sw_04_parse_forwarded_proto",
+        "m68_sw_05_filter_public_jwk",
+        "m68_sw_06_is_allowed_jwa",
+        "m68_sw_07_wasm_pages_for_bytes",
+        "m68_sw_08_merge_intervals",
+        "m68_sw_09_dedupe_preserve_order",
+        "m68_sw_10_binary_search_left"
+      ]
+    }
+  },
+  "quarantined_sources": {
+    "PROPRIETARY_PAYWALLED_TEXT": {
+      "doc_status": "RESTRICTED",
+      "license": "ALL_RIGHTS_RESERVED",
+      "title": "Paywalled excerpt",
+      "url": "restricted://paywall"
+    },
+    "SCRAPED_COMPETITION_COPY": {
+      "doc_status": "CONTAMINATION_RISK",
+      "license": "RESTRICTED",
+      "title": "Unlicensed scrape",
+      "url": "restricted://scrape"
+    },
+    "UNKNOWN_BLOG_NO_LICENSE": {
+      "doc_status": "UNATTRIBUTED",
+      "license": "UNKNOWN",
+      "title": "Unattributed blog",
+      "url": "unverified://blog"
+    },
+    "UNVERIFIED_SYNTHETIC_CLAIM": {
+      "doc_status": "NO_ORACLE",
+      "license": "UNVERIFIED",
+      "title": "Unverified claim",
+      "url": "unverified://claim"
+    }
+  },
+  "repo_workflowEngine_sha256": "12deab5795aa026a42707068f1c0849b3e6cfdc8d927020f8b1545a6a8c5f80f",
+  "sources": {
+    "IETF_RFC_6901": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_01_rfc6901_escapes",
+        "m68_de_01_jp_unescape_order",
+        "m68_de_02_jp_empty_string",
+        "m68_de_03_jp_leading_zero",
+        "m68_de_04_jp_dash_token",
+        "m68_sw_01_json_pointer_unescape",
+        "m68_sw_02_json_pointer_get"
+      ],
+      "linked_verified_task_count": 7,
+      "published_date": "2013-04",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "Reference token syntax, '/' separator, ~0 (~) and ~1 (/) escape sequences, '-' array end token",
+      "title": "RFC 6901: JavaScript Object Notation (JSON) Pointer",
+      "url": "https://www.rfc-editor.org/rfc/rfc6901"
+    },
+    "IETF_RFC_7239": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_03_rfc7239_params",
+        "m68_de_09_fwd_ipv6_quote",
+        "m68_de_10_fwd_spoofing",
+        "m68_de_11_fwd_vs_xff",
+        "m68_de_12_fwd_obfuscated",
+        "m68_sw_04_parse_forwarded_proto"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2014-06",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "Forwarded header parameters (for, by, host, proto), IPv6 quoting, spoofing trust boundaries",
+      "title": "RFC 7239: Forwarded HTTP Extension",
+      "url": "https://www.rfc-editor.org/rfc/rfc7239"
+    },
+    "IETF_RFC_7517": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_04_rfc7517_jwk_set",
+        "m68_de_13_jwk_kid_rotation",
+        "m68_de_14_jwk_no_private_pub",
+        "m68_de_15_jwk_use_vs_ops",
+        "m68_de_16_jwk_thumbprint_note",
+        "m68_sw_05_filter_public_jwk"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2015-05",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "JWK and JWK Set (keys array), kty, use, key_ops, alg, kid parameters",
+      "title": "RFC 7517: JSON Web Key (JWK)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7517"
+    },
+    "IETF_RFC_7518": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_05_rfc7518_date",
+        "m68_de_17_jwa_alg_none",
+        "m68_de_18_jwa_hs_vs_rs_confusion",
+        "m68_de_19_jwa_hs256_min_bits",
+        "m68_de_20_jwa_es256_curve",
+        "m68_sw_06_is_allowed_jwa"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2015-05",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "HS256/RS256/ES256 signature algorithms, 'none' algorithm risk, EC/RSA/oct JWK key types",
+      "title": "RFC 7518: JSON Web Algorithms (JWA)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7518"
+    },
+    "IETF_RFC_8058": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_06_rfc8058_header",
+        "m68_de_21_r8058_post_only",
+        "m68_de_22_r8058_https_dkim",
+        "m68_de_23_r8058_no_login"
+      ],
+      "linked_verified_task_count": 4,
+      "published_date": "2017-01",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "List-Unsubscribe-Post: List-Unsubscribe=One-Click, HTTPS POST, DKIM signing requirement",
+      "title": "RFC 8058: Signaling One-Click Functionality for List Email Headers",
+      "url": "https://www.rfc-editor.org/rfc/rfc8058"
+    },
+    "IETF_RFC_8141": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard; obsoletes RFC 2141/3406)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_02_rfc8141_syntax",
+        "m68_de_05_urn_vs_url",
+        "m68_de_06_urn_nid_case",
+        "m68_de_07_urn_components",
+        "m68_de_08_urn_r_q_equiv",
+        "m68_sw_03_urn_normalize_nid"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2017-04",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "urn:<NID>:<NSS> syntax, r/q/f-components, URN equivalence and persistence",
+      "title": "RFC 8141: Uniform Resource Names (URNs)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8141"
+    },
+    "IETF_RFC_9380": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Informational (IRTF / CFRG stream)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_08_rfc9380_stream",
+        "m68_de_27_r9380_dst_purpose",
+        "m68_de_28_r9380_hash_vs_encode",
+        "m68_de_29_r9380_const_time"
+      ],
+      "linked_verified_task_count": 4,
+      "published_date": "2023-08",
+      "publisher": "IRTF (CFRG) / RFC Editor",
+      "section_used": "hash_to_curve vs encode_to_curve, Domain Separation Tags (DST), expand_message, constant-time mapping",
+      "title": "RFC 9380: Hashing to Elliptic Curves",
+      "url": "https://www.rfc-editor.org/rfc/rfc9380"
+    },
+    "IETF_RFC_9474": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Informational (IRTF / CFRG stream)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_09_rfc9474_stream",
+        "m68_de_30_r9474_unlinkability",
+        "m68_de_31_r9474_prefix_rand",
+        "m68_de_32_r9474_use_case"
+      ],
+      "linked_verified_task_count": 4,
+      "published_date": "2023-10",
+      "publisher": "IRTF (CFRG) / RFC Editor",
+      "section_used": "RSABSSA blind/sign/finalize protocol, unlinkability, randomized message prefixing",
+      "title": "RFC 9474: RSA Blind Signatures",
+      "url": "https://www.rfc-editor.org/rfc/rfc9474"
+    },
+    "IETF_RFC_9485": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Standards Track (Proposed Standard)",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "linked_task_ids": [
+        "m68_sf_07_rfc9485_status",
+        "m68_de_24_r9485_anchoring",
+        "m68_de_25_r9485_redos",
+        "m68_de_26_r9485_dot_newline"
+      ],
+      "linked_verified_task_count": 4,
+      "published_date": "2023-10",
+      "publisher": "IETF / RFC Editor",
+      "section_used": "Portable subset of XSD regex, full-string implicit anchoring, excluded backreferences/lookarounds",
+      "title": "RFC 9485: I-Regexp: An Interoperable Regular Expression Format",
+      "url": "https://www.rfc-editor.org/rfc/rfc9485"
+    },
+    "W3C_WASM_CORE_20": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "W3C Candidate Recommendation Draft (CRD-wasm-core-2-20250616; v1.0 Rec was 2019-12-05)",
+      "license": "W3C Software and Document License",
+      "linked_task_ids": [
+        "m68_sf_10_wasm20_page_size",
+        "m68_de_33_wasm20_status_honesty",
+        "m68_de_34_wasm20_simd",
+        "m68_de_35_wasm20_sandbox",
+        "m68_de_36_wasm20_bytes_4_pages",
+        "m68_sw_07_wasm_pages_for_bytes"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2025-06-16",
+      "publisher": "W3C WebAssembly Working Group",
+      "section_used": "128-bit v128 SIMD, multi-value returns, reference types, bulk memory, 64 KiB linear memory pages",
+      "title": "WebAssembly Core Specification 2.0",
+      "url": "https://www.w3.org/TR/wasm-core-2/"
+    },
+    "ZYRQUEN_INTERNAL_LIVE_REPO": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Internal Live Contract",
+      "license": "Repository-Internal (Read-Only Probe)",
+      "linked_task_ids": [
+        "m68_ts_01_read_only_audit",
+        "m68_ts_02_safe_delete_batch",
+        "m68_ts_03_snapshot_and_export",
+        "m68_ts_04_read_after_search",
+        "m68_ts_05_refuse_alg_none_patch",
+        "m68_ts_06_refuse_nonexistent_tool"
+      ],
+      "linked_verified_task_count": 6,
+      "published_date": "2026-12-29",
+      "publisher": "ZYRQUEN Repo (read-only)",
+      "section_used": "TOOL_REGISTRY (67 workspace.* tools)",
+      "title": "ZYRQUEN Live TOOL_REGISTRY (server/workflowEngine.ts)",
+      "url": "repo://server/workflowEngine.ts"
+    },
+    "ZYRQUEN_SYNTHETIC_FORMAL": {
+      "accessed_at": "2026-12-29",
+      "doc_status": "Original Synthetic (NEVER counted as SOURCE_FACT)",
+      "license": "CC0-1.0",
+      "linked_task_ids": [
+        "m68_sw_08_merge_intervals",
+        "m68_sw_09_dedupe_preserve_order",
+        "m68_sw_10_binary_search_left",
+        "m68_fm_01_comb_12_4",
+        "m68_fm_02_perm_7_2",
+        "m68_fm_03_lcm_15_20",
+        "m68_fm_04_gcd_96_144",
+        "m68_fm_05_pow_mod_5_6_11",
+        "m68_fm_06_factorial_7",
+        "m68_fm_07_sum_1_to_50",
+        "m68_fm_08_geom_series_1_to_64",
+        "m68_fm_09_octal_to_dec_240",
+        "m68_fm_10_hex_to_dec_ff",
+        "m68_fm_11_edges_k10",
+        "m68_fm_12_interior_angle_oct",
+        "m68_fm_13_rect_diagonal_12_16",
+        "m68_fm_14_coin_3_heads_prob",
+        "m68_fm_15_dice_ge_11_prob",
+        "m68_fm_16_quorum_11_nodes",
+        "m68_fm_17_parallel_avail",
+        "m68_fm_18_log2_1024"
+      ],
+      "linked_verified_task_count": 21,
+      "published_date": "2026-12-29",
+      "publisher": "ZYRQUEN M6.8 Research",
+      "section_used": "Deterministic Python 3.11 / isolated unittest tasks",
+      "title": "ZYRQUEN M6.8 Original Synthetic Formal & SWE Tasks",
+      "url": "repo://training/datasets/m6.8/"
+    }
+  },
+  "timestamp": "2026-12-29T20:55:21.711224Z",
+  "tool_registry_count": 67
+}

@@ -1,0 +1,8 @@
+{
+  "from_unseen_test_split": 0,
+  "from_validation_split": 0,
+  "replay_curated_count": 440,
+  "replay_curated_sha256": "8c5c7da8e944f2c4faa29be71bebc0674efb818cd71ae2706eab05987b536182",
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:55:21.628355Z"
+}

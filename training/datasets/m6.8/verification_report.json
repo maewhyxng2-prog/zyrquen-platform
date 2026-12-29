@@ -1,0 +1,11 @@
+{
+  "candidates_total": 80,
+  "cumulative_validation_status": "PASS",
+  "deliberate_failed_rejected_all": true,
+  "failed_candidates_unexpected": 0,
+  "milestone": "M6.8",
+  "new_validation_status": "PASS",
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:55:21.712126Z",
+  "verified_new_unique": 80
+}
