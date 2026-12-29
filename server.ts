@@ -5,13 +5,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig, type AuthenticatedIdentity } from './server/auth.ts';
-import { claimApproval, createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { claimApproval, createSession, decideApproval, databaseConfigured, finishExecutionControl, isExecutionCancellationRequested, listSessionApprovals, persistenceHealth, registerExecutionControl, requestExecutionCancellation, verifyAuditChain, verifyApproval } from './server/persistence.ts';
 import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
 import { runWorkerJob } from './server/workerRunner.ts';
-import { cancelProcess } from './server/processRegistry.ts';
+import { signalLocalProcess } from './server/processRegistry.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
 
@@ -197,9 +197,15 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       });
     }
     try {
+      await registerExecutionControl(validation.value.executionId, identity.subject);
       const execution = await runWorkerJob(workerPolicy.value, {
         executionId: validation.value.executionId,
         ownerSubject: identity.subject,
+        isCancellationRequested: () => isExecutionCancellationRequested(validation.value.executionId),
+        onFinished: (status) => finishExecutionControl(
+          validation.value.executionId,
+          status === 'CANCELLED' ? 'CANCELLED' : status === 'COMPLETED' ? 'COMPLETED' : 'FAILED',
+        ),
       });
       return res.status(200).json({
         ok: true, state: execution.status, code: 'EXECUTED',
@@ -251,13 +257,13 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
     persistence,
   });
 });
-terminal.post('/executions/:executionId/stop', requireAuth(), (req: Request, res: Response) => {
+terminal.post('/executions/:executionId/stop', requireAuth(), async (req: Request, res: Response) => {
   if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
     return sendBlocked(res, 'INVALID_REQUEST', 'Execution ID ไม่ถูกต้อง', 400);
   }
   const identity = (req as Request & { authIdentity?: AuthenticatedIdentity }).authIdentity!;
   const adminRole = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
-  const result = cancelProcess(
+  const result = await requestExecutionCancellation(
     req.params.executionId,
     identity.subject,
     identity.roles.includes(adminRole),
@@ -269,6 +275,7 @@ terminal.post('/executions/:executionId/stop', requireAuth(), (req: Request, res
     return sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'ไม่มีสิทธิ์ยกเลิก Execution นี้', 403);
   }
   if (result === 'ALREADY_STOPPING') {
+    signalLocalProcess(req.params.executionId);
     return res.status(202).json({
       ok: true,
       state: 'CANCELLING',
@@ -278,6 +285,10 @@ terminal.post('/executions/:executionId/stop', requireAuth(), (req: Request, res
       executionAllowed: false,
     });
   }
+  if (result === 'COMPLETED') {
+    return sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'Execution จบไปแล้วและยกเลิกไม่ได้', 409);
+  }
+  signalLocalProcess(req.params.executionId);
   return res.status(202).json({
     ok: true,
     state: 'CANCELLING',

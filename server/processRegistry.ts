@@ -41,6 +41,16 @@ export function cancelProcess(
   return 'CANCELLATION_REQUESTED';
 }
 
+export function signalLocalProcess(executionId: string): boolean {
+  const active = activeProcesses.get(executionId);
+  if (!active) return false;
+  if (!active.stopping) {
+    active.stopping = true;
+    active.cancel();
+  }
+  return true;
+}
+
 export function activeProcessCount(): number {
   return activeProcesses.size;
 }

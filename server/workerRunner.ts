@@ -179,7 +179,10 @@ export async function runWorkerJob(
     if (context?.isCancellationRequested) {
       cancellationPoll = setInterval(() => {
         void context.isCancellationRequested!().then((requested) => {
-          if (requested && !settled) { cancelled = true; terminate(); }
+          if (requested && !settled) {
+            cancelled = true;
+            terminate();
+          }
         }).catch(() => undefined);
       }, 250);
       cancellationPoll.unref?.();
@@ -200,7 +203,9 @@ export async function runWorkerJob(
       const finalStatus = cancelled ? 'CANCELLED' : status;
       void Promise.resolve(context?.onFinished?.(finalStatus)).catch(() => undefined);
       resolve({
-        status: finalStatus, exitCode, signal,
+        status: finalStatus,
+        exitCode,
+        signal,
         stdout: Buffer.concat(stdoutChunks).toString('utf8'),
         stderr: Buffer.concat(stderrChunks).toString('utf8'),
         outputBytes, truncated, durationMs: Date.now() - startedAt,
