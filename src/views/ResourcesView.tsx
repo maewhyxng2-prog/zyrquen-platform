@@ -80,7 +80,7 @@ export function ResourcesView({
         category: inferredCategory,
         format: ext,
         sizeBytes: file.size || 1024,
-        description: 'ไฟล์ที่นำเข้าจากเครื่องในโหมดต้นแบบ (เก็บเฉพาะข้อมูลเมตาและตัวอย่างข้อความในเบราว์เซอร์)',
+        description: 'ไฟล์ที่นำเข้าจากเครื่องนี้ (เก็บเฉพาะข้อมูลเมตาและตัวอย่างข้อความในเบราว์เซอร์)',
         projectId: projects[0]?.id ?? null,
         contentPreview: preview,
       });
@@ -102,7 +102,7 @@ export function ResourcesView({
       reader.readAsText(file);
     } else {
       finishImport(
-        `นำเข้าข้อมูลเมตาแล้ว: ${file.name} (${formatBytes(file.size)}) — โหมดต้นแบบยังไม่อัปโหลดไฟล์ไปยังเซิร์ฟเวอร์`
+        `นำเข้าข้อมูลเมตาแล้ว: ${file.name} (${formatBytes(file.size)}) — โหมดเครื่องนี้ยังไม่อัปโหลดไฟล์ไปยังเซิร์ฟเวอร์`
       );
     }
 
@@ -126,10 +126,10 @@ export function ResourcesView({
             className="text-2xl font-semibold text-[#edf2f7]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Data & Resources
+            คลังข้อมูลและทรัพยากร
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            คลังไฟล์และเทมเพลตตัวอย่าง · {resources.length} รายการ · ขนาดรวม {formatBytes(totalSize)} (ไม่ส่งออกไปยังเซิร์ฟเวอร์)
+            รายการข้อมูลในพื้นที่นี้ · {resources.length} รายการ · {formatBytes(totalSize)} · การนำเข้าไฟล์ยังจัดเก็บเฉพาะข้อมูลเมตาในเบราว์เซอร์
           </p>
         </div>
 
@@ -240,7 +240,6 @@ export function ResourcesView({
                         <p className="text-xs text-[#6f7f94] mt-0.5 truncate">
                           {getResourceCategoryLabel(item.category)} · {item.format}
                           {linkedProject ? ` · ${linkedProject.name}` : ' · ยังไม่ผูกโปรเจกต์'}
-                          {item.isDemoData ? ' · Demo Data' : ''}
                         </p>
                       </div>
                     </div>
@@ -273,7 +272,6 @@ export function ResourcesView({
                   <p className="text-xs text-[#6f7f94]">
                     {getResourceCategoryLabel(selectedResource.category)} ·{' '}
                     {selectedResource.format}
-                    {selectedResource.isDemoData ? ' · Demo Data' : ''}
                   </p>
                   <h2 className="text-base font-semibold text-[#edf2f7] mt-1 break-words">
                     {selectedResource.name}

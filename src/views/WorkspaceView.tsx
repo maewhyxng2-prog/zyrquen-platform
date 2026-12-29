@@ -570,7 +570,6 @@ export function WorkspaceView({
               </p>
               <p className="text-[11px] text-[#6f7f94] mt-1 tabular-nums">
                 {formatThaiDateTime(entry.timestamp)}
-                {entry.isDemoData ? ' · Demo Data' : ''}
               </p>
             </div>
           ))}
@@ -616,7 +615,6 @@ export function WorkspaceView({
 
           <span className="text-xs text-[#6f7f94] truncate hidden xl:inline">
             {activeProject.category} · {projectFiles.length} ไฟล์
-            {activeProject.isDemoData ? ' · Demo Data' : ''}
           </span>
         </div>
 
@@ -726,7 +724,6 @@ export function WorkspaceView({
                     </h2>
                     <span className="text-[11px] text-[#6f7f94] shrink-0">
                       {getFolderLabel(activeFile.folder)}
-                      {activeFile.isDemoData ? ' · Demo Data' : ''}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#6f7f94] mt-0.5 tabular-nums">

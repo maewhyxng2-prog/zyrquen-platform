@@ -16,12 +16,57 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Type-check
         run: npm run lint
       - name: Terminal security tests
         run: npm test
       - name: Production build
         run: npm run build
+
+  isolation-proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install bubblewrap
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap
+          if [ -f /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          id
+          bwrap --version
+          cat /proc/sys/user/max_user_namespaces
+      - name: Prove bubblewrap isolation
+        run: |
+          ./node_modules/.bin/tsx server/workerIsolationProbe.ts | tee /tmp/isolation-probe.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open('/tmp/isolation-probe.json'))
+          assert report['backend'] == 'bubblewrap', report
+          assert report['filesystemIsolation'] is True, report
+          assert all(report['namespaces'].values()), report
+          assert report['isolationReady'] is True, report
+          assert report['blockers'] == [], report
+          print('ISOLATION_PROOF_OK')
+          PY
+      - name: Prove resource limits
+        run: |
+          ./node_modules/.bin/tsx server/resourceLimitsProbe.ts | tee /tmp/resource-probe.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open('/tmp/resource-probe.json'))
+          assert report['backend'] == 'prlimit', report
+          assert all(report['proven'].values()), report
+          assert report['resourceLimitsReady'] is True, report
+          assert report['blockers'] == [], report
+          print('RESOURCE_LIMIT_PROOF_OK')
+          PY

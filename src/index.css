@@ -98,3 +98,62 @@ html.reduce-motion *::after {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
+
+
+/* ZYRQUEN workspace polish: restrained surfaces, readable mobile controls. */
+@layer base {
+  html, body, #root {
+    min-height: 100%;
+  }
+
+  body {
+    background-image: radial-gradient(ellipse at 50% -18%, rgba(61, 103, 153, 0.12), transparent 58%);
+    background-attachment: fixed;
+  }
+
+  button, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input, select, textarea {
+    color-scheme: dark;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: #718096;
+    opacity: 1;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: rgba(122, 167, 217, 0.28);
+    color: #f1f5f9;
+  }
+}
+
+@layer components {
+  .workspace-page-title {
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  .workspace-panel {
+    background: linear-gradient(145deg, rgba(18, 29, 46, 0.96), rgba(12, 19, 31, 0.98));
+    border: 1px solid rgba(148, 163, 184, 0.13);
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background-attachment: scroll;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+}

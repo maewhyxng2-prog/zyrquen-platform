@@ -9,14 +9,12 @@ import { authSessionStore, startBrowserLogin } from '../services/authController'
 import { loadRemoteWorkspace } from '../services/remoteWorkspace';
 import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
 import { useEffect, useState, type FormEvent } from 'react';
-import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences, ZyrquenSnapshot } from '../types/zyrquen';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
 
 interface SettingsViewProps {
   preferences: UserPreferences;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
-  onRequestResetDemo: () => void;
   onRemoteWorkspaceLoaded?: (snapshot: ZyrquenSnapshot) => void;
 }
 
@@ -32,7 +30,6 @@ type WorkspaceReadiness = {
 export function SettingsView({
   preferences,
   onUpdatePreferences,
-  onRequestResetDemo,
   onRemoteWorkspaceLoaded,
 }: SettingsViewProps) {
   const [displayName, setDisplayName] = useState(preferences.displayName);
@@ -148,7 +145,7 @@ export function SettingsView({
   const handleSaveProfile = (event: FormEvent) => {
     event.preventDefault();
     onUpdatePreferences({
-      displayName: displayName.trim() || 'ผู้ใช้งานต้นแบบ',
+      displayName: displayName.trim() || 'ผู้ใช้งาน',
       roleLabel: roleLabel.trim() || 'Product Workspace',
     });
   };
@@ -160,10 +157,10 @@ export function SettingsView({
           className="text-2xl font-semibold text-[#edf2f7]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Settings
+          ตั้งค่า
         </h1>
         <p className="text-sm text-[#8796a9]">
-          ปรับแต่งการทำงานของต้นแบบ ZYRQUEN (บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+          กำหนดค่าพื้นที่ทำงาน บัญชี และตรวจสอบสถานะการเชื่อมต่อ · ค่าปรับแต่งบันทึกในเบราว์เซอร์นี้
         </p>
       </div>
 
@@ -173,7 +170,7 @@ export function SettingsView({
         className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-4"
       >
         <div>
-          <h2 className="text-base font-semibold text-[#edf2f7]">ข้อมูลโปรไฟล์ในพื้นที่ทำงาน</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">โปรไฟล์</h2>
           <p className="text-xs text-[#6f7f94] mt-0.5">แสดงในหน้า Dashboard และส่วนล่างของ Sidebar</p>
         </div>
 
@@ -217,7 +214,7 @@ export function SettingsView({
       {/* Workspace Behavior */}
       <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-[#edf2f7]">พฤติกรรมการแสดงผล</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">การแสดงผล</h2>
           <p className="text-xs text-[#6f7f94] mt-0.5">การเปลี่ยนแปลงจะมีผลทันที</p>
         </div>
 
@@ -293,7 +290,7 @@ export function SettingsView({
       {/* Live Backend Readiness */}
       <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะ Backend และฐานข้อมูล</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะระบบและฐานข้อมูล</h2>
           <div className="flex shrink-0 items-center gap-2">
             <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
               {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
@@ -345,7 +342,7 @@ export function SettingsView({
         )}
         <div className="rounded-lg border border-[rgba(148,163,184,0.14)] p-3 space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-[#edf2f7]">การเข้าสู่ระบบ</h3>
+            <h3 className="text-sm font-semibold text-[#edf2f7]">บัญชีและการเข้าสู่ระบบ</h3>
             <span className={`text-xs font-semibold ${authConfig?.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
               {authConfig?.state ?? (authConfigError ? 'UNVERIFIED' : 'CHECKING')}
             </span>
@@ -416,26 +413,8 @@ export function SettingsView({
           )}
         </div>
         <p className="text-xs text-[#6f7f94]">
-          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
+          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังเป็นข้อมูลว่างในเบราว์เซอร์นี้ จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
         </p>
-      </section>
-
-      {/* Reset Demo Data */}
-      <section className="rounded-xl bg-[#0e1522] border border-[#d97373]/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold text-[#edf2f7]">รีเซ็ตข้อมูลตัวอย่าง (Demo Data)</h2>
-          <p className="text-xs text-[#9aa7b8] mt-1">
-            ล้างการแก้ไขทั้งหมดในเบราว์เซอร์นี้ และคืนค่าข้อมูลโปรเจกต์/ไฟล์กลับเป็นชุดเริ่มต้น
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRequestResetDemo}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#d97373]/40 text-[#d97373] hover:bg-[#d97373]/12 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>รีเซ็ตข้อมูล</span>
-        </button>
       </section>
     </div>
   );

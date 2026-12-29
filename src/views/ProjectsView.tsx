@@ -66,7 +66,7 @@ export function ProjectsView({
             โปรเจกต์ทั้งหมด
           </h1>
           <p className="text-sm text-[#8796a9] mt-1">
-            รายการที่มีป้าย Demo Data เป็นข้อมูลตัวอย่าง · ทั้งหมด {projects.length} โปรเจกต์
+            จัดการและติดตามโปรเจกต์ทั้งหมด · {projects.length} โปรเจกต์
           </p>
         </div>
 
@@ -194,7 +194,6 @@ export function ProjectsView({
                         </p>
                         <p className="text-[11px] text-[#5c6b7e] mt-0.5">
                           ผู้รับผิดชอบ: {project.owner}
-                          {project.isDemoData ? ' · Demo Data' : ''}
                         </p>
                       </button>
                     </td>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Database,
@@ -10,6 +10,7 @@ import {
   Upload,
   Wrench,
 } from 'lucide-react';
+import { fetchWorkspaceStatus, type WorkspaceStatus } from '../services/workspaceApi';
 import type {
   ActivityEntry,
   Project,
@@ -53,6 +54,53 @@ export function HomeDashboard({
   onQuickImportResource,
 }: HomeDashboardProps) {
   const [projectFilter, setProjectFilter] = useState<'all' | ProjectStatus>('all');
+  const [backendStatus, setBackendStatus] = useState<WorkspaceStatus | null>(null);
+  const [backendStatusLoading, setBackendStatusLoading] = useState(true);
+  const [backendStatusError, setBackendStatusError] = useState(false);
+
+  // Show real backend health; never infer connectivity from local browser data.
+  useEffect(() => {
+    let cancelled = false;
+    let inFlight = false;
+    let controller: AbortController | null = null;
+
+    const refresh = async () => {
+      if (inFlight || document.hidden) return;
+      inFlight = true;
+      const current = new AbortController();
+      controller = current;
+      try {
+        const status = await fetchWorkspaceStatus({ signal: current.signal, timeoutMs: 5000 });
+        if (!cancelled) {
+          setBackendStatus(status);
+          setBackendStatusError(false);
+        }
+      } catch {
+        if (!cancelled) setBackendStatusError(true);
+      } finally {
+        inFlight = false;
+        if (controller === current) controller = null;
+        if (!cancelled) setBackendStatusLoading(false);
+      }
+    };
+
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onVisibilityChange);
+    window.addEventListener('focus', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+      controller?.abort();
+    };
+  }, []);
 
   const projectStats = useMemo(() => {
     const active = projects.filter((p) => p.status === 'active').length;
@@ -154,7 +202,7 @@ export function HomeDashboard({
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[rgba(148,163,184,0.12)]">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs text-[#8796a9]">
-            พื้นที่ทำงานต้นแบบ · แสดงข้อมูลตัวอย่าง (Demo Data) · ยังไม่ได้เชื่อมต่อ Backend
+            พื้นที่ทำงาน ZYRQUEN · ข้อมูลจริงในเครื่องนี้ · เชื่อม Backend เมื่อเข้าสู่ระบบ
           </p>
           <h1
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#edf2f7]"
@@ -164,7 +212,7 @@ export function HomeDashboard({
           </h1>
           <p className="text-sm sm:text-[15px] text-[#9aa7b8] leading-relaxed">
             ภาพรวมโปรเจกต์ พื้นที่จัดเก็บข้อมูล ทรัพยากร และกิจกรรมล่าสุดภายใน ZYRQUEN
-            ทุกการแก้ไขในต้นแบบนี้บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น
+            การแก้ไขในโหมดเครื่องนี้บันทึกไว้ในเบราว์เซอร์ของคุณ และซิงก์เมื่อเชื่อมต่อ Backend
           </p>
         </div>
 
@@ -185,6 +233,60 @@ export function HomeDashboard({
             <Plus className="w-4 h-4" />
             <span>สร้างโปรเจกต์ใหม่</span>
           </button>
+        </div>
+      </section>
+
+      <section
+        aria-label="สถานะการเชื่อมต่อ Backend"
+        className="rounded-xl border border-[rgba(148,163,184,0.16)] bg-[linear-gradient(115deg,rgba(19,34,54,0.92),rgba(14,21,34,0.96))] px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <div className="flex items-start gap-3 min-w-0">
+          <span
+            className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${
+              backendStatusError
+                ? 'bg-[#d97373]'
+                : backendStatus?.ok
+                  ? 'bg-[#64b891]'
+                  : 'bg-[#d4a35d]'
+            }`}
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-[#edf2f7]">
+              {backendStatusLoading
+                ? 'กำลังตรวจสอบ Backend'
+                : backendStatusError
+                  ? 'ยังเชื่อมต่อ Backend ไม่ได้'
+                  : backendStatus?.ok
+                    ? 'เชื่อมต่อ Backend แล้ว'
+                    : 'Backend ตอบกลับว่ามีข้อจำกัด'}
+            </p>
+            <p className="text-xs text-[#9aa7b8] mt-1 leading-relaxed">
+              {backendStatusError
+                ? 'ตรวจสอบการเชื่อมต่อเครือข่ายหรือสถานะเซิร์ฟเวอร์'
+                : backendStatus?.dataSource
+                  ? `แหล่งข้อมูล: ${
+                      backendStatus.dataSource === 'postgresql'
+                        ? 'PostgreSQL'
+                        : backendStatus.dataSource
+                    } · สถานะ: ${backendStatus.state ?? 'ไม่ระบุ'}`
+                  : 'กำลังอ่านสถานะจากเซิร์ฟเวอร์จริง'}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 sm:justify-end shrink-0">
+          <span className="rounded-md border border-[rgba(212,163,93,0.25)] bg-[rgba(212,163,93,0.08)] px-2.5 py-1.5 text-[11px] font-medium text-[#d9b77e]">
+            {backendStatus?.executionAllowed === true && backendStatus?.approved === true
+              ? 'Execute ผ่าน Gate'
+              : 'Execute ปิดอยู่เพื่อความปลอดภัย'}
+          </span>
+          <span className="text-[11px] text-[#6f7f94]">
+            {backendStatus?.blockers?.length
+              ? `เงื่อนไขค้าง ${backendStatus.blockers.length}`
+              : backendStatusError
+                ? 'ไม่ทราบสถานะ'
+                : 'ตรวจอัตโนมัติ'}
+          </span>
         </div>
       </section>
 
@@ -214,7 +316,7 @@ export function HomeDashboard({
           className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#8796a9]">พื้นที่จัดเก็บข้อมูล (Demo)</p>
+            <p className="text-xs text-[#8796a9]">พื้นที่จัดเก็บข้อมูล</p>
             <HardDrive className="w-4 h-4 text-[#6f7f94]" aria-hidden="true" />
           </div>
           <p
@@ -274,7 +376,7 @@ export function HomeDashboard({
 
       {/* Main 2-Column Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Projects Overview + Quick Actions */}
+        {/* Left Column: Projects Overview + ทางลัด */}
         <div className="lg:col-span-7 space-y-6">
           {/* Project Overview Table/List */}
           <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
@@ -345,7 +447,6 @@ export function HomeDashboard({
                         </p>
                         <p className="text-xs text-[#6f7f94] mt-0.5 truncate">
                           {project.category} · {project.owner} · {fileCount} ไฟล์
-                          {project.isDemoData ? ' · Demo Data' : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-4 text-xs shrink-0 tabular-nums">
@@ -494,7 +595,6 @@ export function HomeDashboard({
                     </p>
                     <p className="text-[11px] text-[#6f7f94] mt-1 tabular-nums">
                       {formatThaiDateTime(entry.timestamp)}
-                      {entry.isDemoData ? ' · Demo Data' : ''}
                     </p>
                   </div>
                 ))}

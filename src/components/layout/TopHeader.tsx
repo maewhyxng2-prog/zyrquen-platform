@@ -22,7 +22,7 @@ export function TopHeader({
   const pageTitle = currentItem?.label ?? 'หน้าหลัก';
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-[#080d16]/90 backdrop-blur-md border-b border-[rgba(148,163,184,0.12)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+    <header className="sticky top-0 z-30 h-14 bg-[#0b111d]/95 backdrop-blur-md border-b border-[rgba(148,163,184,0.12)] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -53,7 +53,7 @@ export function TopHeader({
           <span className="text-[#4f5d70] hidden sm:inline" aria-hidden="true">
             /
           </span>
-          <span className="text-[#edf2f7] font-medium whitespace-nowrap truncate">
+          <span className="text-[#edf2f7] font-semibold whitespace-nowrap truncate">
             {pageTitle}
           </span>
           {(activeRoute === 'workspace' || activeRoute === 'terminal') && activeProjectName && (

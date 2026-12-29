@@ -39,7 +39,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
           escapeCell(getActivityCategoryLabel(entry.category)),
           escapeCell(entry.title),
           escapeCell(entry.detail),
-          escapeCell(entry.isDemoData ? 'Demo Data' : 'Session Action'),
+          escapeCell(entry.isDemoData ? 'Legacy' : 'Session Action'),
         ].join(',')
       ),
     ];
@@ -59,10 +59,10 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
             className="text-2xl font-semibold text-[#edf2f7]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Activity & Results
+            กิจกรรมและผลลัพธ์
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            รวมประวัติกิจกรรมและการบันทึกผลลัพธ์ · ทั้งหมด {activities.length} รายการ (รายการที่ระบุ Demo Data เป็นข้อมูลตัวอย่าง)
+            ประวัติการทำงานและผลลัพธ์ที่บันทึกไว้ · {activities.length} รายการ
           </p>
         </div>
 
@@ -151,7 +151,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
                     <p className="text-[11px] text-[#6f7f94]">
                       {getActivityCategoryLabel(entry.category)}
                       {linkedProject ? ` · ${linkedProject.name}` : ''}
-                      {entry.isDemoData ? ' · Demo Data' : ' · การกระทำในเบราว์เซอร์นี้'}
+                      {' · การกระทำในเบราว์เซอร์นี้'}
                     </p>
                   </div>
                   <span className="text-xs text-[#6f7f94] whitespace-nowrap shrink-0 tabular-nums">

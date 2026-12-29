@@ -2,11 +2,13 @@ export type RouteKey =
   | 'home'
   | 'projects'
   | 'workspace'
+  | 'agent'
   | 'terminal'
   | 'resources'
   | 'tools'
   | 'activity'
-  | 'settings';
+  | 'settings'
+  | 'system';
 
 export type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed';
 

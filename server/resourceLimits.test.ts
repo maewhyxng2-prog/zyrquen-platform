@@ -1,25 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildPrlimitArgs,
   DEFAULT_RESOURCE_LIMITS,
   evaluateResourceLimits,
   isAndroidRuntime,
+  isStressFailureProven,
+  probeResourceLimits,
 } from './resourceLimits.ts';
-
-test('prlimit args bind every resource limit before the executable', () => {
-  const args = buildPrlimitArgs(DEFAULT_RESOURCE_LIMITS, 'node', ['-v']);
-  assert.deepEqual(args.slice(-3), ['--', 'node', '-v']);
-  assert.ok(args.some((arg) => arg.startsWith('--cpu=')));
-  if (isAndroidRuntime()) {
-    assert.ok(!args.some((arg) => arg.startsWith('--as=')));
-  } else {
-    assert.ok(args.some((arg) => arg.startsWith('--as=')));
-  }
-  assert.ok(args.some((arg) => arg.startsWith('--fsize=')));
-  assert.ok(args.some((arg) => arg.startsWith('--nofile=')));
-  assert.ok(args.some((arg) => arg.startsWith('--nproc=')));
-});
 
 test('resource limit evaluation fails closed without prlimit', () => {
   const report = evaluateResourceLimits({
@@ -47,4 +34,46 @@ test('android runtime detection uses Termux markers', () => {
   assert.equal(isAndroidRuntime('linux', { TERMUX_VERSION: '0.118.0' }), true);
   assert.equal(isAndroidRuntime('linux', { PREFIX: '/data/data/com.termux/files/usr' }), true);
   assert.equal(isAndroidRuntime('linux', {}), false);
+});
+
+
+
+test('stress proof requires start marker, no done marker, and exact evidence', () => {
+  const base = { ok: false, code: 1, signal: null, stdout: 'START\n', stderr: '', durationMs: 10 };
+  assert.equal(
+    isStressFailureProven({ ...base, stderr: 'MemoryError' }, /MemoryError/),
+    true,
+  );
+  assert.equal(
+    isStressFailureProven({ ...base, stdout: 'START\nDONE\n', stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+  assert.equal(isStressFailureProven({ ...base, stderr: 'SyntaxError' }, /MemoryError/), false);
+  assert.equal(
+    isStressFailureProven({ ...base, stdout: '', stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+  assert.equal(
+    isStressFailureProven({ ...base, ok: true, code: 0, stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+});
+
+test('runtime probe proves limits only through bounded stress failures', async () => {
+  const report = await probeResourceLimits();
+  const values = Object.values(report.proven);
+  assert.equal(
+    report.resourceLimitsReady,
+    Boolean(report.executables.prlimit) && values.every(Boolean),
+  );
+  assert.equal(report.blockers.length === 0, report.resourceLimitsReady);
+  if (typeof process.getuid === 'function' && process.getuid() === 0) {
+    assert.deepEqual(report.proven, {
+      cpu: false,
+      memory: false,
+      fileSize: false,
+      openFiles: false,
+      processes: false,
+    });
+  }
 });

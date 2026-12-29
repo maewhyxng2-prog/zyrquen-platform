@@ -84,7 +84,7 @@ export function CreateProjectModal({
       name: trimmed,
       description: description.trim() || 'โปรเจกต์ใหม่ที่สร้างในพื้นที่ทำงาน ZYRQUEN',
       category,
-      owner: owner.trim() || 'ผู้ใช้งานต้นแบบ',
+      owner: owner.trim() || 'ผู้ใช้งาน',
       status,
     });
     onClose();

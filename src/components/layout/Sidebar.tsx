@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   Activity,
+  Bot,
   Database,
   FolderKanban,
   Home,
@@ -8,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Gauge,
   TerminalSquare,
   Wrench,
   X,
@@ -24,12 +26,14 @@ export interface NavItemConfig {
 export const NAV_ITEMS: NavItemConfig[] = [
   { key: 'home', label: 'หน้าหลัก', icon: Home },
   { key: 'projects', label: 'โปรเจกต์', icon: FolderKanban },
-  { key: 'workspace', label: 'Workspace', icon: LayoutPanelLeft },
-  { key: 'terminal', label: 'Terminal', icon: TerminalSquare },
-  { key: 'resources', label: 'Data & Resources', icon: Database },
-  { key: 'tools', label: 'Tools', icon: Wrench },
-  { key: 'activity', label: 'Activity & Results', icon: Activity },
-  { key: 'settings', label: 'Settings', icon: Settings },
+  { key: 'workspace', label: 'พื้นที่ทำงาน', icon: LayoutPanelLeft },
+  { key: 'agent', label: 'เวิร์กโฟลว์ Agent', icon: Bot },
+  { key: 'terminal', label: 'เทอร์มินัล', icon: TerminalSquare },
+  { key: 'resources', label: 'คลังข้อมูล', icon: Database },
+  { key: 'tools', label: 'เครื่องมือ', icon: Wrench },
+  { key: 'activity', label: 'กิจกรรมและผลลัพธ์', icon: Activity },
+  { key: 'system', label: 'สถานะระบบ', icon: Gauge },
+  { key: 'settings', label: 'ตั้งค่า', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -156,7 +160,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => handleSelect('settings')}
-            title={collapsed ? `${preferences.displayName} · ข้อมูลตัวอย่าง` : undefined}
+            title={collapsed ? `${preferences.displayName || 'ผู้ใช้งาน'} · ${preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}` : undefined}
             className={`w-full flex items-center rounded-lg hover:bg-[#131c2c] transition-colors ${
               collapsed ? 'justify-center p-1.5' : 'gap-3 px-2.5 py-2 text-left'
             }`}
@@ -167,10 +171,10 @@ export function Sidebar({
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium text-[#edf2f7] truncate">
-                  {preferences.displayName}
+                  {preferences.displayName || 'ผู้ใช้งาน'}
                 </p>
                 <p className="text-[11px] text-[#6f7f94] truncate">
-                  ต้นแบบ UI · Demo Data
+                  {preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}
                 </p>
               </div>
             )}
@@ -254,10 +258,10 @@ export function Sidebar({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[#edf2f7] truncate">
-                  {preferences.displayName}
+                  {preferences.displayName || 'ผู้ใช้งาน'}
                 </p>
                 <p className="text-xs text-[#6f7f94] truncate">
-                  ต้นแบบ UI · Demo Data
+                  {preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}
                 </p>
               </div>
             </button>

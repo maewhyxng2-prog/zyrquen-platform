@@ -23,6 +23,7 @@ import { HomeDashboard } from './views/HomeDashboard';
 import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
+import { SystemCenterView } from './views/SystemCenterView';
 import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
 import { loadRemoteWorkspace } from './services/remoteWorkspace';
 import { fetchWorkspaceSnapshot, saveWorkspacePreferences } from './services/workspaceApi';
@@ -35,17 +36,20 @@ import {
 } from './services/workspaceSync';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
+import { AgentWorkflowView } from './views/AgentWorkflowView';
 import { WorkspaceView } from './views/WorkspaceView';
 
 const VALID_ROUTES: RouteKey[] = [
   'home',
   'projects',
   'workspace',
+  'agent',
   'terminal',
   'resources',
   'tools',
   'activity',
   'settings',
+  'system',
 ];
 
 function readRouteFromHash(fallback: RouteKey): RouteKey {
@@ -65,7 +69,7 @@ export default function App() {
     () => snapshot.preferences.sidebarCollapsedByDefault
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [dataMode, setDataMode] = useState<'local-demo' | 'remote'>('local-demo');
+  const [dataMode, setDataMode] = useState<'local' | 'remote'>('local');
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   const lastSyncedSnapshotRef = useRef<ZyrquenSnapshot | null>(null);
@@ -105,9 +109,9 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Sync changes to LocalDemoRepository
+  // Sync changes to LocalRepository
   useEffect(() => {
-    if (dataMode === 'local-demo') {
+    if (dataMode === 'local') {
       zyrquenRepository.saveSnapshot(snapshot);
     }
   }, [snapshot, dataMode]);
@@ -328,7 +332,7 @@ export default function App() {
       createdAt: now,
       updatedAt: now,
       isDemoData: false,
-      content: `# ${payload.name}\n\n${payload.description}\n\n## บันทึกเริ่มต้น\n- สร้างเมื่อผ่านต้นแบบ ZYRQUEN\n- แก้ไขหรือเพิ่มไฟล์ได้จากแถบ File Explorer`,
+      content: `# ${payload.name}\n\n${payload.description}\n\n## บันทึกเริ่มต้น\n- สร้างในพื้นที่ทำงาน ZYRQUEN\n- แก้ไขหรือเพิ่มไฟล์ได้จากแถบ File Explorer`,
     };
 
     setSnapshot((prev) => ({
@@ -678,23 +682,6 @@ export default function App() {
     notify('บันทึกการตั้งค่าเรียบร้อยแล้ว');
   };
 
-  const handleRequestResetDemo = () => {
-    setConfirmState({
-      title: 'รีเซ็ตข้อมูลตัวอย่างทั้งหมดหรือไม่?',
-      description:
-        'โปรเจกต์ ไฟล์ ทรัพยากร และประวัติกิจกรรมที่แก้ไขในเบราว์เซอร์นี้จะถูกแทนที่ด้วยชุด Demo Data เริ่มต้น',
-      confirmLabel: 'รีเซ็ตข้อมูล',
-      destructive: true,
-      onConfirm: () => {
-        const fresh = zyrquenRepository.resetToDemoSeed();
-        setSnapshot(fresh);
-        setActiveProjectId(fresh.projects[0]?.id ?? null);
-        setSidebarCollapsed(fresh.preferences.sidebarCollapsedByDefault);
-        setConfirmState(null);
-        notify('คืนค่าข้อมูลตัวอย่าง (Demo Data) เรียบร้อยแล้ว');
-      },
-    });
-  };
 
   const handleOpenWorkspace = (projectId?: string) => {
     if (projectId) setActiveProjectId(projectId);
@@ -807,6 +794,16 @@ export default function App() {
             />
           )}
 
+          {activeRoute === 'agent' && (
+            <AgentWorkflowView
+              projects={snapshot.projects}
+              files={snapshot.files}
+              dataMode={dataMode}
+              getAccessToken={() => authSessionStore.getAccessToken()}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
           {activeRoute === 'resources' && (
             <ResourcesView
               resources={snapshot.resources}
@@ -833,11 +830,12 @@ export default function App() {
             />
           )}
 
+          {activeRoute === 'system' && <SystemCenterView />}
+
           {activeRoute === 'settings' && (
             <SettingsView
               preferences={snapshot.preferences}
               onUpdatePreferences={handleUpdatePreferences}
-              onRequestResetDemo={handleRequestResetDemo}
               onRemoteWorkspaceLoaded={handleRemoteWorkspaceLoaded}
             />
           )}
