@@ -3,7 +3,8 @@ import type { Readable } from 'node:stream';
 import type { NormalizedWorkerJob } from './workerPolicy.ts';
 import { parseCommand } from './commandPolicy.ts';
 export { ALLOWED_EXECUTABLES, parseCommand, type CommandParse } from './commandPolicy.ts';
-import { buildPrlimitArgs, DEFAULT_RESOURCE_LIMITS, findExecutableSync } from './resourceLimits.ts';
+import { buildPrlimitArgs, DEFAULT_RESOURCE_LIMITS, findExecutableSync, probeResourceLimits } from './resourceLimits.ts';
+import { probeIsolation } from './workerIsolation.ts';
 
 const KILL_GRACE_MS = 500;
 
@@ -49,6 +50,16 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
   const parsed = parseCommand(job.command);
   if (!parsed.valid) return rejected(startedAt, parsed.reason);
 
+  // Policy flags are not enforcement. Refuse to spawn until the actual host
+  // proves every required isolation and resource-limit control.
+  const [isolation, resources] = await Promise.all([
+    probeIsolation(),
+    probeResourceLimits(),
+  ]);
+  if (!isolation.isolationReady || !resources.resourceLimitsReady) {
+    return rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN');
+  }
+
   const env: NodeJS.ProcessEnv = { ...job.env };
   if (!env.PATH && process.env.PATH) env.PATH = process.env.PATH;
   const isTermux = Boolean(
@@ -64,11 +75,17 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
       const prlimit = findExecutableSync('prlimit');
-      if (!prlimit) return rejected(startedAt, 'RESOURCE_LIMITS_NOT_ENFORCED');
+      if (!prlimit) {
+        resolve(rejected(startedAt, 'RESOURCE_LIMITS_NOT_ENFORCED'));
+        return;
+      }
       const executablePath = parsed.executable.includes('/')
         ? parsed.executable
         : findExecutableSync(parsed.executable);
-      if (!executablePath) return rejected(startedAt, 'EXECUTABLE_NOT_FOUND');
+      if (!executablePath) {
+        resolve(rejected(startedAt, 'EXECUTABLE_NOT_FOUND'));
+        return;
+      }
       const limitedArgs = buildPrlimitArgs(
         {
           ...DEFAULT_RESOURCE_LIMITS,
