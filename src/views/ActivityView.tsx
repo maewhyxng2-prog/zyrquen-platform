@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { ChevronDown, Download, Filter, Search, X } from 'lucide-react';
 import type { ActivityCategory, ActivityEntry, Project } from '../types/zyrquen';
 import {
   formatThaiDateTime,
@@ -13,21 +13,42 @@ interface ActivityViewProps {
   onNotify: (message: string) => void;
 }
 
+const CATEGORY_OPTIONS: ReadonlyArray<{ value: 'all' | ActivityCategory; label: string }> = [
+  { value: 'all', label: 'ทุกหมวดหมู่' },
+  { value: 'project', label: 'โปรเจกต์' },
+  { value: 'file', label: 'ไฟล์' },
+  { value: 'resource', label: 'ทรัพยากร' },
+  { value: 'tool', label: 'เครื่องมือ' },
+  { value: 'settings', label: 'การตั้งค่า' },
+];
+
 export function ActivityView({ activities, projects, onNotify }: ActivityViewProps) {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ActivityCategory>('all');
+
+  const projectNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of projects) map.set(p.id, p.name);
+    return map;
+  }, [projects]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return activities.filter((entry) => {
       if (categoryFilter !== 'all' && entry.category !== categoryFilter) return false;
       if (!q) return true;
+      const projectName = entry.projectId ? projectNameById.get(entry.projectId) ?? '' : '';
+      const categoryLabel = getActivityCategoryLabel(entry.category);
       return (
         entry.title.toLowerCase().includes(q) ||
-        entry.detail.toLowerCase().includes(q)
+        entry.detail.toLowerCase().includes(q) ||
+        projectName.toLowerCase().includes(q) ||
+        categoryLabel.toLowerCase().includes(q)
       );
     });
-  }, [activities, query, categoryFilter]);
+  }, [activities, query, categoryFilter, projectNameById]);
+
+  const hasActiveFilters = query.trim().length > 0 || categoryFilter !== 'all';
 
   const handleExportCsv = () => {
     const escapeCell = (val: string) => `"${val.replace(/"/g, '""')}"`;
@@ -62,7 +83,9 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
             กิจกรรมและผลลัพธ์
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            ประวัติการทำงานและผลลัพธ์ที่บันทึกไว้ · {activities.length} รายการ
+            {hasActiveFilters
+              ? `แสดง ${filtered.length} จาก ${activities.length} รายการ`
+              : `ประวัติการทำงานและผลลัพธ์ที่บันทึกไว้ · ${activities.length} รายการ`}
           </p>
         </div>
 
@@ -76,7 +99,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="relative flex-1 max-w-md">
           <Search
             className="w-4 h-4 text-[#6f7f94] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -86,36 +109,58 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหากิจกรรมหรือรายละเอียด"
+            placeholder="ค้นหากิจกรรม รายละเอียด หรือชื่อโปรเจกต์"
             aria-label="ค้นหากิจกรรม"
-            className="w-full h-10 pl-9 pr-3 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] text-sm text-[#edf2f7] placeholder:text-[#6f7f94] focus:border-[#7aa7d9] focus:outline-none"
+            className="w-full h-10 pl-9 pr-9 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] text-sm text-[#edf2f7] placeholder:text-[#6f7f94] focus:border-[#7aa7d9] focus:outline-none transition-colors"
           />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="ล้างคำค้นหา"
+              className="w-7 h-7 rounded-md flex items-center justify-center text-[#6f7f94] hover:text-[#edf2f7] hover:bg-[#1a2438] absolute right-1.5 top-1/2 -translate-y-1/2 transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-x-auto max-w-full">
-          {(
-            [
-              { key: 'all', label: 'ทั้งหมด' },
-              { key: 'project', label: 'โปรเจกต์' },
-              { key: 'file', label: 'ไฟล์' },
-              { key: 'resource', label: 'ทรัพยากร' },
-              { key: 'tool', label: 'เครื่องมือ' },
-              { key: 'settings', label: 'การตั้งค่า' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => setCategoryFilter(tab.key)}
-              className={`px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer ${
-                categoryFilter === tab.key
-                  ? 'bg-[#7aa7d9]/16 text-[#edf2f7]'
-                  : 'text-[#8796a9] hover:text-[#edf2f7]'
-              }`}
+        <div className="flex items-center gap-2.5 sm:ml-auto">
+          <div className="relative min-w-[180px] flex-1 sm:flex-none">
+            <Filter
+              className="w-4 h-4 text-[#6f7f94] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value as 'all' | ActivityCategory)}
+              aria-label="กรองตามหมวดหมู่"
+              className="w-full h-10 pl-9 pr-9 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] hover:border-[rgba(148,163,184,0.28)] text-sm text-[#edf2f7] focus:border-[#7aa7d9] focus:outline-none appearance-none transition-colors cursor-pointer"
             >
-              {tab.label}
+              {CATEGORY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value} className="bg-[#0e1522] text-[#edf2f7]">
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className="w-4 h-4 text-[#6f7f94] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+          </div>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                setCategoryFilter('all');
+              }}
+              className="h-10 px-3 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] hover:border-[#7aa7d9]/40 text-xs font-medium text-[#9aa7b8] hover:text-[#edf2f7] transition-colors whitespace-nowrap cursor-pointer"
+            >
+              ล้างตัวกรอง
             </button>
-          ))}
+          )}
         </div>
       </div>
 

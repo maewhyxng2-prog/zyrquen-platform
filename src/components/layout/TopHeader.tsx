@@ -4,6 +4,7 @@ import {
   ChevronDown,
   FileText,
   FolderKanban,
+  Keyboard,
   Menu,
   Plus,
   Search,
@@ -35,6 +36,7 @@ interface TopHeaderProps {
   onCreateProject: () => void;
   onNavigate: (route: RouteKey) => void;
   onOpenWorkspace: (projectId?: string) => void;
+  onOpenShortcuts?: () => void;
 }
 
 export function TopHeader({
@@ -50,6 +52,7 @@ export function TopHeader({
   onCreateProject,
   onNavigate,
   onOpenWorkspace,
+  onOpenShortcuts,
 }: TopHeaderProps) {
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -325,6 +328,18 @@ export function TopHeader({
           <span className={`w-2.5 h-2.5 rounded-full ${statusDot} shrink-0`} aria-hidden="true" />
           <span>{statusLabel}</span>
         </button>
+
+        {onOpenShortcuts && (
+          <button
+            type="button"
+            onClick={onOpenShortcuts}
+            className="hidden sm:inline-flex w-9 h-9 rounded-xl items-center justify-center text-[#c7d0ee] hover:text-white hover:bg-[#161d36] transition-colors cursor-pointer"
+            aria-label="เปิดคีย์ลัดแป้นพิมพ์ (?)"
+            title="คีย์ลัดแป้นพิมพ์ (?)"
+          >
+            <Keyboard className="w-[18px] h-[18px]" />
+          </button>
+        )}
 
         {/* Notifications / Recent Activity Dropdown */}
         <div ref={notifRef} className="relative">

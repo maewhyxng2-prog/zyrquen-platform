@@ -5,6 +5,7 @@ import { Toast, type ToastMessage } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
 import { TopHeader } from './components/layout/TopHeader';
 import { CreateProjectModal } from './components/modals/CreateProjectModal';
+import { KeyboardShortcutsModal } from './components/modals/KeyboardShortcutsModal';
 import { zyrquenRepository } from './services/storageRepository';
 import type {
   ActivityCategory,
@@ -102,6 +103,7 @@ export default function App() {
   } | null>(null);
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
 
   const [confirmState, setConfirmState] = useState<{
@@ -251,6 +253,103 @@ export default function App() {
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  // Global keyboard shortcuts ('?', 'N', and 'G' + key quick-navigation chords)
+  const pendingNavChordRef = useRef(false);
+  const navChordTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const clearChord = () => {
+      pendingNavChordRef.current = false;
+      if (navChordTimerRef.current !== null) {
+        window.clearTimeout(navChordTimerRef.current);
+        navChordTimerRef.current = null;
+      }
+    };
+
+    const isEditableTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      const tag = target.tagName;
+      return (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        target.isContentEditable ||
+        Boolean(target.closest('[contenteditable="true"]'))
+      );
+    };
+
+    const NAV_CHORD_MAP: Record<string, RouteKey> = {
+      h: 'home',
+      p: 'projects',
+      w: 'workspace',
+      a: 'agent',
+      t: 'terminal',
+      r: 'resources',
+      o: 'tools',
+      c: 'activity',
+      d: 'datasets',
+      y: 'system',
+      s: 'settings',
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) {
+        clearChord();
+        return;
+      }
+      if (isEditableTarget(event.target)) {
+        clearChord();
+        return;
+      }
+
+      if (event.key === '?') {
+        event.preventDefault();
+        clearChord();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
+
+      // Skip navigation/creation shortcuts while another modal is open
+      if (shortcutsOpen || projectModalOpen || confirmState) {
+        clearChord();
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+
+      if (pendingNavChordRef.current) {
+        clearChord();
+        const targetRoute = NAV_CHORD_MAP[key];
+        if (targetRoute) {
+          event.preventDefault();
+          navigate(targetRoute);
+        }
+        return;
+      }
+
+      if (key === 'g' && !event.shiftKey) {
+        pendingNavChordRef.current = true;
+        navChordTimerRef.current = window.setTimeout(() => {
+          pendingNavChordRef.current = false;
+          navChordTimerRef.current = null;
+        }, 900);
+        return;
+      }
+
+      if (key === 'n' && !event.shiftKey) {
+        event.preventDefault();
+        setEditingProject(null);
+        setProjectModalOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      clearChord();
+    };
+  }, [navigate, shortcutsOpen, projectModalOpen, confirmState]);
 
   const authCallbackStarted = useRef(false);
   useEffect(() => {
@@ -783,6 +882,7 @@ export default function App() {
           onCreateProject={handleOpenCreateModal}
           onNavigate={navigate}
           onOpenWorkspace={handleOpenWorkspace}
+          onOpenShortcuts={() => setShortcutsOpen(true)}
         />
 
         <div className="flex-1 min-w-0">
@@ -995,6 +1095,11 @@ export default function App() {
           setEditingProject(null);
         }}
         onSubmit={handleSubmitProjectModal}
+      />
+
+      <KeyboardShortcutsModal
+        open={shortcutsOpen}
+        onClose={() => setShortcutsOpen(false)}
       />
 
       <ConfirmDialog

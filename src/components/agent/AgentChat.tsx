@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } f
 import {
   AlertTriangle,
   Bot,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Clock,
   Command,
+  Copy,
   FileText,
   Paperclip,
   Play,
@@ -288,9 +290,19 @@ export function AgentChat({
   const [shortcutCategory, setShortcutCategory] = useState<'all' | ShortcutCategory>('all');
   const [slashIndex, setSlashIndex] = useState(0);
   const [previewDraftId, setPreviewDraftId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const copyResetTimerRef = useRef<number | null>(null);
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const composerInputRef = useRef<HTMLInputElement | null>(null);
   const localFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (projectId && realProjects.some((p) => p.id === projectId)) return;
@@ -489,6 +501,51 @@ export function AgentChat({
   const toggleDetails = useCallback((id: string) => {
     setExpandedDetails((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
+
+  const handleCopyText = useCallback(
+    async (key: string, text: string, successLabel = 'คัดลอกข้อความแล้ว') => {
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch {
+        copied = false;
+      }
+
+      if (!copied) {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          textarea.style.pointerEvents = 'none';
+          document.body.appendChild(textarea);
+          textarea.select();
+          copied = document.execCommand('copy');
+          document.body.removeChild(textarea);
+        } catch {
+          copied = false;
+        }
+      }
+
+      if (copied) {
+        setCopiedKey(key);
+        if (copyResetTimerRef.current !== null) {
+          window.clearTimeout(copyResetTimerRef.current);
+        }
+        copyResetTimerRef.current = window.setTimeout(() => {
+          setCopiedKey((current) => (current === key ? null : current));
+        }, 2000);
+        onNotify(successLabel);
+      } else {
+        onNotify('คัดลอกไม่สำเร็จ');
+      }
+    },
+    [onNotify],
+  );
 
   const handleLoadRun = useCallback(
     async (runId: string) => {
@@ -1477,12 +1534,43 @@ export function AgentChat({
                           )}
                         </button>
                         {isExpanded && (
-                          <pre
-                            className="mt-1.5 max-h-48 overflow-auto rounded-lg bg-[#050812] p-2.5 text-[10px] text-[#cbd5e1]"
-                            style={{ fontFamily: 'var(--font-mono)' }}
-                          >
-                            {msg.details}
-                          </pre>
+                          <div className="relative mt-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopyText(
+                                  `${msg.id}:details`,
+                                  msg.details!,
+                                  'คัดลอกรายละเอียด JSON แล้ว',
+                                )
+                              }
+                              aria-label="คัดลอกรายละเอียดทางเทคนิค"
+                              title="คัดลอกรายละเอียดทางเทคนิค"
+                              className={`absolute top-1.5 right-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+                                copiedKey === `${msg.id}:details`
+                                  ? 'border-emerald-400/40 bg-emerald-950/70 text-emerald-300'
+                                  : 'border-[rgba(148,163,214,0.22)] bg-[#0f1428]/90 text-[#cbd5e1] hover:border-[#7c5cff]/50 hover:text-white'
+                              }`}
+                            >
+                              {copiedKey === `${msg.id}:details` ? (
+                                <>
+                                  <Check className="w-2.5 h-2.5" />
+                                  <span>คัดลอกแล้ว</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-2.5 h-2.5" />
+                                  <span>คัดลอก JSON</span>
+                                </>
+                              )}
+                            </button>
+                            <pre
+                              className="max-h-48 overflow-auto rounded-lg bg-[#050812] p-2.5 pr-24 text-[10px] text-[#cbd5e1]"
+                              style={{ fontFamily: 'var(--font-mono)' }}
+                            >
+                              {msg.details}
+                            </pre>
+                          </div>
                         )}
                       </div>
                     )}
@@ -1501,15 +1589,26 @@ export function AgentChat({
                       {!isUser && (
                         <button
                           type="button"
-                          onClick={() => {
-                            void navigator.clipboard
-                              ?.writeText(msg.text)
-                              .then(() => onNotify('คัดลอกข้อความแล้ว'))
-                              .catch(() => onNotify('คัดลอกไม่สำเร็จ'));
-                          }}
-                          className="text-[10px] text-[#7f8cb0] hover:text-[#eef2ff] cursor-pointer"
+                          onClick={() => void handleCopyText(msg.id, msg.text, 'คัดลอกคำตอบแล้ว')}
+                          aria-label={copiedKey === msg.id ? 'คัดลอกคำตอบแล้ว' : 'คัดลอกคำตอบ'}
+                          title={copiedKey === msg.id ? 'คัดลอกแล้ว' : 'คัดลอกคำตอบ'}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10.5px] font-medium transition-colors cursor-pointer shrink-0 ${
+                            copiedKey === msg.id
+                              ? 'border-emerald-400/40 bg-emerald-950/45 text-emerald-300'
+                              : 'border-[rgba(148,163,214,0.2)] bg-[#0b1022] text-[#a1abc7] hover:border-[#7c5cff]/55 hover:text-[#eef2ff]'
+                          }`}
                         >
-                          คัดลอก
+                          {copiedKey === msg.id ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>คัดลอกแล้ว</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>คัดลอก</span>
+                            </>
+                          )}
                         </button>
                       )}
                     </div>
