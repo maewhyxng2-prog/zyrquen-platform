@@ -1,0 +1,27 @@
+{
+  "cumulative_verified_count": 144,
+  "cumulative_verified_sha256": "c132147fa8159f97ecde72d061ef179fcabd20c91162263370cbca2ed612ade0",
+  "missing_ledger_entries": [],
+  "non_verified_ledger_entries": [],
+  "per_task_summary_count": 144,
+  "python_determinism_recheck": {
+    "failed_count": 0,
+    "failed_tasks": [],
+    "passed": 96,
+    "total": 96
+  },
+  "repo_contract_drift_recheck": {
+    "drift_count": 0,
+    "drift_errors": [],
+    "passed": 48,
+    "total": 48
+  },
+  "source_counts": {
+    "curated_python_executable_suite": 48,
+    "curated_python_executable_suite_m531": 48,
+    "zyrquen_local_repo_read_only": 24,
+    "zyrquen_local_repo_read_only_m531": 24
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:17:54.697102Z"
+}

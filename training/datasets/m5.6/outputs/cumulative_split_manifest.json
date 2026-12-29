@@ -1,0 +1,31 @@
+{
+  "baseline_held_out_moved_to_train": [],
+  "leakage_errors": [],
+  "seed": 42,
+  "splits": {
+    "replay": {
+      "count": 75,
+      "path": "training/datasets/m5.6/outputs/splits/replay.jsonl",
+      "sha256": "e6fde86e7eb59fd127b58c4cc9b115dc22b5e7c0886b5e9f246cb14d19b277be"
+    },
+    "train": {
+      "count": 325,
+      "path": "training/datasets/m5.6/outputs/splits/train.jsonl",
+      "sha256": "cf28dcd0f5e9180258cbff872093a33e17b0faa5bbb360f967fa057dd214060d"
+    },
+    "unseen_test": {
+      "count": 50,
+      "path": "training/datasets/m5.6/outputs/splits/unseen_test.jsonl",
+      "sha256": "8b0b810476e120ed0e0a0dd7a9790b04c4b33f4498c9cfc773539e79fb708a93"
+    },
+    "validation": {
+      "count": 50,
+      "path": "training/datasets/m5.6/outputs/splits/validation.jsonl",
+      "sha256": "8b164a124291ca5c7111b361408b5d2defd182d702e2fc697d866321a512312a"
+    }
+  },
+  "status": "PASS",
+  "strategy": "baseline_pinned_m55_plus_deterministic_m52_expansion_split",
+  "timestamp": "2026-12-29T18:38:06.712057Z",
+  "total_count": 500
+}

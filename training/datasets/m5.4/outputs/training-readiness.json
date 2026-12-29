@@ -1,0 +1,103 @@
+{
+  "checkpoint_compatibility": {
+    "reason": "NO_EXISTING_CHECKPOINT_FOUND_ON_DISK",
+    "status": "BLOCKED"
+  },
+  "cross_family_85m_to_1b_compatibility": {
+    "compatible": false,
+    "error_count": 8,
+    "sample_errors": [
+      "COMPATIBILITY_FAMILY_MISMATCH:zyrquen-native-v1->zyrquen-native-v2",
+      "ARCH_MISMATCH:num_layers:12!=24",
+      "ARCH_MISMATCH:hidden_size:768!=2048",
+      "ARCH_MISMATCH:num_attention_heads:12!=16",
+      "ARCH_MISMATCH:num_key_value_heads:12!=8"
+    ]
+  },
+  "dataset_readiness": "PASS",
+  "dataset_scale_vs_goal": {
+    "shortfall": 356,
+    "target": 500,
+    "verified": 144
+  },
+  "discovered_disk_artifacts": {
+    "model_code_py": [],
+    "tokenizers": [],
+    "weights_or_checkpoints": []
+  },
+  "model_code_compatibility": {
+    "reason": "NO_PYTORCH_MODEL_DEFINITION_FOUND_ON_DISK",
+    "status": "BLOCKED"
+  },
+  "model_evaluation_status": "NOT RUN",
+  "model_training_execution": "NOT RUN",
+  "native_1b_check": {
+    "blockers": [
+      "MISSING_PACKAGE:torch",
+      "GPU_CUDA_UNAVAILABLE"
+    ],
+    "compatibility_family": "zyrquen-native-v2",
+    "config_sha256": "6cfa3faf7d36788a4644e97a9959dfb293c731817269ae1aa05385f95a917447",
+    "effective_batch_size": 32,
+    "model_id": "zyrquen-native-1b-target",
+    "resolved_precision": "fp32",
+    "status": "BLOCKED"
+  },
+  "native_85m_check": {
+    "blockers": [
+      "MISSING_PACKAGE:torch",
+      "GPU_CUDA_UNAVAILABLE"
+    ],
+    "compatibility_family": "zyrquen-native-v1",
+    "config_sha256": "84186143b8d131756be84aa60c738909d99a86c6a6b0bc25caf99f1b9be0dfdd",
+    "dataset_check_status": "PASS",
+    "effective_batch_size": 32,
+    "model_id": "zyrquen-native-85m",
+    "resolved_precision": "fp32",
+    "status": "BLOCKED"
+  },
+  "optimizer_compatibility": {
+    "config_optimizer_85m": "adamw",
+    "config_scheduler_85m": "cosine",
+    "reason": "NO_CHECKPOINT_OR_PYTORCH_RUNTIME_TO_VERIFY_STATE_DICT",
+    "status": "UNVERIFIED"
+  },
+  "overall_training_status": "BLOCKED",
+  "remaining_blockers": [
+    "MISSING_PACKAGE:torch",
+    "MISSING_PACKAGE:numpy",
+    "MISSING_PACKAGE:safetensors",
+    "MISSING_PACKAGE:tokenizers",
+    "MISSING_PACKAGE:transformers",
+    "GPU_CUDA_UNAVAILABLE",
+    "NO_EXISTING_85M_CHECKPOINT",
+    "NO_EXISTING_TOKENIZER",
+    "NO_PYTORCH_MODEL_IMPLEMENTATION",
+    "DATASET_BELOW_500_TARGET:144/500"
+  ],
+  "runtime": {
+    "bf16_supported": false,
+    "cpu_count": 4,
+    "cuda_available": false,
+    "fp16_supported": false,
+    "gpu_count": 0,
+    "gpu_names": [],
+    "machine": "x86_64",
+    "packages": {
+      "numpy": false,
+      "safetensors": false,
+      "tokenizers": false,
+      "torch": false,
+      "transformers": false
+    },
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+    "python_version": "3.11.2",
+    "timestamp": "2026-12-29T18:17:58.367730Z",
+    "torch_version": null
+  },
+  "timestamp": "2026-12-29T18:17:54.697102Z",
+  "tokenizer_compatibility": {
+    "reason": "NO_EXISTING_TOKENIZER_FOUND_ON_DISK",
+    "status": "BLOCKED"
+  }
+}

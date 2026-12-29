@@ -1,0 +1,98 @@
+{
+  "background_only": true,
+  "baseline_verifications": {
+    "m52_21": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 21,
+      "verified": 21
+    },
+    "m531_34": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 34,
+      "verified": 34
+    },
+    "m53_22": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 22,
+      "verified": 22
+    }
+  },
+  "category_distribution": {
+    "python_bug_diagnosis_and_repair": 32,
+    "python_function_implementation": 28,
+    "regression_prevention": 16,
+    "repository_level_code_repair": 20,
+    "tool_selection_and_planning": 14,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14
+  },
+  "category_errors": [],
+  "cumulative_dataset": {
+    "path": "training/datasets/m5.3.1/outputs/cumulative_verified.jsonl",
+    "sha256": "c132147fa8159f97ecde72d061ef179fcabd20c91162263370cbca2ed612ade0",
+    "total_verified": 144,
+    "validator_invalid": 0,
+    "validator_valid": 144
+  },
+  "duplicate_audit": {
+    "dropped_at_085_threshold": 0,
+    "near_dup_pairs_ge_060": 0,
+    "near_dup_pairs_ge_070": 0,
+    "sample_pairs_ge_060": []
+  },
+  "length_stats_chars": {
+    "prompt": {
+      "max": 1115,
+      "mean": 347.17,
+      "median": 276.0,
+      "min": 155,
+      "p95": 728
+    },
+    "target": {
+      "max": 767,
+      "mean": 284.58,
+      "median": 238.5,
+      "min": 58,
+      "p95": 627
+    }
+  },
+  "m52_task_type_distribution": {
+    "python_bug_repair": 41,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 20,
+    "test_failure_diagnosis": 27,
+    "tool_use_planning": 14,
+    "verification_recovery": 14
+  },
+  "milestone": "M5.4",
+  "production_integration": false,
+  "recommended_next_batch_toward_500": {
+    "current_verified": 144,
+    "recommended_sources": [
+      "Multi-file Python bug-fix & unittest suites with real git diff provenance (e.g., curated permissive-license repos run inside isolated sandbox).",
+      "Repository-level TypeScript/Express & React bug-diagnosis tasks extracted from real server/*.test.ts and workflowEngine.ts edge cases (still 100+ unused lines/contracts).",
+      "Real tool-use & recovery traces generated once bwrap isolation, OIDC, PostgreSQL, and Android toolchain are provisioned (resolving the currently quarantined infra tasks).",
+      "Balance priority: tool_use_planning (14) and verification_recovery (14) and regression_prevention (16) currently have the fewest examples."
+    ],
+    "remaining": 356,
+    "target": 500
+  },
+  "statuses": {
+    "category_consistency": "PASS",
+    "duplicate_audit_085": "PASS",
+    "immutable_baselines": "PASS",
+    "model_training": "NOT RUN",
+    "provenance_and_determinism": "PASS",
+    "replay_integrity": "PASS",
+    "split_integrity": "PASS",
+    "structural_validity": "PASS",
+    "training_readiness": "BLOCKED"
+  },
+  "timestamp": "2026-12-29T18:17:54.697102Z"
+}

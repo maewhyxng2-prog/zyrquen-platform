@@ -1,0 +1,97 @@
+{
+  "background_only": true,
+  "baseline_held_out_moved_to_train": [],
+  "baseline_verified_preserved": 239,
+  "counts_by_category_cumulative": {
+    "error_handling_test_diagnosis": 60,
+    "multifile_python_repair": 35,
+    "python_bug_diagnosis_and_repair": 50,
+    "python_function_implementation": 28,
+    "regression_prevention": 48,
+    "repository_level_code_repair": 37,
+    "security_boundary_secret_filtering": 25,
+    "tool_authorization_approval": 27,
+    "tool_selection_and_planning": 14,
+    "tool_use_planning": 22,
+    "typescript_repository_repair": 15,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14,
+    "verification_recovery": 77,
+    "workflow_orchestration": 28
+  },
+  "counts_by_category_new": {
+    "error_handling_test_diagnosis": 60,
+    "multifile_python_repair": 35,
+    "regression_prevention": 16,
+    "security_boundary_secret_filtering": 25,
+    "tool_authorization_approval": 27,
+    "typescript_repository_repair": 15,
+    "verification_recovery": 55,
+    "workflow_orchestration": 28
+  },
+  "counts_by_m52_task_type_cumulative": {
+    "python_bug_repair": 87,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 106,
+    "test_failure_diagnosis": 97,
+    "tool_use_planning": 91,
+    "verification_recovery": 91
+  },
+  "counts_by_m52_task_type_new": {
+    "python_bug_repair": 16,
+    "repo_analysis_repair": 75,
+    "test_failure_diagnosis": 60,
+    "tool_use_planning": 55,
+    "verification_recovery": 55
+  },
+  "cumulative_failed_rejected_count": 24,
+  "cumulative_split_counts": {
+    "replay": 75,
+    "train": 325,
+    "unseen_test": 50,
+    "validation": 50
+  },
+  "cumulative_unverified_quarantined_count": 20,
+  "cumulative_verified_unique_count": 500,
+  "dataset_hashes": {
+    "cumulative_failed.jsonl": "284109cd41a0f5e6f0b7fc12564e06909f8bc659570450269352994dc9524bbf",
+    "cumulative_unverified.jsonl": "5527f6f9e3f305645bbf8eaa897e8426a2cdac16f68861d555a634bb8c3b3a7b",
+    "cumulative_verified.jsonl": "3f1202a77520a8973a7682fec8c62a524d4f6f4c52677508498fb9f2a4be0461",
+    "new_failed.jsonl": "70f49b88b442f7025860c4082940abbb7ed44086de4f6e2f01ad9fb0816cf1b7",
+    "new_unverified.jsonl": "cd653445a3de2db8f4974fe540be5ffbce9a5253448183042c516524be4fd587",
+    "new_verified.jsonl": "357ad458ec5a65bce4b856cdc9fe03973333e94905b3bf790e2701c72126fa02",
+    "replay/replay_curated.jsonl": "1bb825a824a3d3b65768f73a8699403196485dac5e15b8c0bce7376c35cd6a07",
+    "splits/replay.jsonl": "e6fde86e7eb59fd127b58c4cc9b115dc22b5e7c0886b5e9f246cb14d19b277be",
+    "splits/train.jsonl": "cf28dcd0f5e9180258cbff872093a33e17b0faa5bbb360f967fa057dd214060d",
+    "splits/unseen_test.jsonl": "8b0b810476e120ed0e0a0dd7a9790b04c4b33f4498c9cfc773539e79fb708a93",
+    "splits/validation.jsonl": "8b164a124291ca5c7111b361408b5d2defd182d702e2fc697d866321a512312a",
+    "verification-ledger.jsonl": "da7c87a5cda3d97d5e8e335be9908291fa559945c3098a46848ab664181a2051"
+  },
+  "duplicates_dropped": 0,
+  "milestone": "M5.6",
+  "new_failed_rejected_count": 8,
+  "new_unverified_quarantined_count": 6,
+  "new_verified_unique_count": 261,
+  "production_integration": false,
+  "remaining_shortfall": 0,
+  "replay_audit_status": "PASS",
+  "replay_composition": {
+    "from_replay_holdout_split": 20,
+    "from_train_split": 80,
+    "from_unseen_test_split": 0,
+    "from_validation_split": 0
+  },
+  "split_leakage_errors": [],
+  "statuses": {
+    "cumulative_validation": "PASS",
+    "immutable_baselines": "PASS",
+    "model_training": "NOT RUN",
+    "new_validation": "PASS",
+    "replay_integrity": "PASS",
+    "split_integrity": "PASS",
+    "target_500_verified_tasks": "PASS",
+    "training_readiness": "BLOCKED"
+  },
+  "target_goal": 500,
+  "timestamp": "2026-12-29T18:38:06.769159Z"
+}

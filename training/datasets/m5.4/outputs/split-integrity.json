@@ -1,0 +1,48 @@
+{
+  "actual_counts": {
+    "replay": 22,
+    "train": 94,
+    "unseen_test": 14,
+    "validation": 14
+  },
+  "baseline_held_out_moved_to_train": [],
+  "cross_split_leakage_errors": [],
+  "expected_counts": {
+    "replay": 22,
+    "train": 94,
+    "unseen_test": 14,
+    "validation": 14
+  },
+  "manifest_hash_mismatches": [],
+  "semantic_contamination_scan": {
+    "train_vs_unseen_test": {
+      "flagged_count": 0,
+      "flagged_pairs": [],
+      "max_pair": [
+        "m531_pydiag_001",
+        "m53_pydiag_006"
+      ],
+      "max_prompt_jaccard": 0.2202,
+      "threshold": 0.5
+    },
+    "train_vs_validation": {
+      "flagged_count": 0,
+      "flagged_pairs": [],
+      "max_pair": [
+        "m531_pybug_005",
+        "m531_pybug_007"
+      ],
+      "max_prompt_jaccard": 0.0909,
+      "threshold": 0.5
+    }
+  },
+  "split_sha256s": {
+    "replay": "5a59efb83f1bf8891b19505526cb2feaaaf21db62ddf0072247a0ec8ef3bc2fd",
+    "train": "ca0048fd39dd603b24141c54745c07498b620749355df20a00a7f1b1b71ce6a1",
+    "unseen_test": "069fde56207f89f0c5cfd210c8be0c43ddf6c25d393d11f9be420d5a093e2c0b",
+    "validation": "ee2398634298ed8913683a75a3fd00df865b4434810fa5208bcb5a659f0f6931"
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:17:54.697102Z",
+  "total_count": 144
+}

@@ -1,0 +1,81 @@
+{
+  "background_only": true,
+  "baseline_held_out_moved_to_train": [],
+  "baseline_verified_preserved": 144,
+  "counts_by_category_cumulative": {
+    "python_bug_diagnosis_and_repair": 50,
+    "python_function_implementation": 28,
+    "regression_prevention": 32,
+    "repository_level_code_repair": 37,
+    "tool_selection_and_planning": 14,
+    "tool_use_planning": 22,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14,
+    "verification_recovery": 22
+  },
+  "counts_by_m52_task_type_cumulative": {
+    "python_bug_repair": 71,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 31,
+    "test_failure_diagnosis": 37,
+    "tool_use_planning": 36,
+    "verification_recovery": 36
+  },
+  "counts_by_m52_task_type_new": {
+    "python_bug_repair": 30,
+    "repo_analysis_repair": 11,
+    "test_failure_diagnosis": 10,
+    "tool_use_planning": 22,
+    "verification_recovery": 22
+  },
+  "cumulative_failed_rejected_count": 16,
+  "cumulative_split_counts": {
+    "replay": 36,
+    "train": 155,
+    "unseen_test": 24,
+    "validation": 24
+  },
+  "cumulative_unverified_quarantined_count": 14,
+  "cumulative_verified_unique_count": 239,
+  "dataset_hashes": {
+    "cumulative_failed.jsonl": "935da27e75a0e5416ee253cca6b3fb91a60ad18f749ee08a6d72ea9673d1ab28",
+    "cumulative_unverified.jsonl": "8b4037215e73e5dbe884030ad3bcabc3861ab5ccb504af9b83901a0e251deb95",
+    "cumulative_verified.jsonl": "44f0ba0a99e0d7a115e31ca62a910d7a0a17e872fcc27b0f8c29dd5f023ea37e",
+    "new_failed.jsonl": "d352bd4dca0c2ef38dad0c7bc0737cb98f1578b11e592f766cc89baaff155f50",
+    "new_unverified.jsonl": "40ad232cbba8948f7c2e773a6329a12cbf06575184321aaae0c17ef1ac54d120",
+    "new_verified.jsonl": "80f5bd1db2f614df3f4e296a4b7e23bcc30a41c36c1bbb761668bc7638eff38a",
+    "replay/replay_curated.jsonl": "a831de25006fd9d8dd27c5eb378ed147554b334462d8711fbed99631911969bd",
+    "splits/replay.jsonl": "06fa35eec6b60cb5fde1c167887aa051c289bdf52160f509e5b8812e798d8b4c",
+    "splits/train.jsonl": "ad10e524b9e622fab1679b134be65762bd5768f7209fd89354eddd4279e3f8d9",
+    "splits/unseen_test.jsonl": "358a3d891349070c1759ef33fcc0a1bbbd091849c592dbbc276431556ac25629",
+    "splits/validation.jsonl": "24bf7838951d0bd8a093155c365c89021f6b5cf01a5ab9974e2c198c9d874865",
+    "verification-ledger.jsonl": "46fe8fde2bad5c7c4d3eafd3d14935f3d648fa600e2aa268974aadbb343bcb70"
+  },
+  "duplicates_dropped": 0,
+  "milestone": "M5.5",
+  "new_failed_rejected_count": 7,
+  "new_unverified_quarantined_count": 5,
+  "new_verified_unique_count": 95,
+  "production_integration": false,
+  "remaining_shortfall": 261,
+  "replay_audit_status": "PASS",
+  "replay_composition": {
+    "from_replay_holdout_split": 14,
+    "from_train_split": 46,
+    "from_unseen_test_split": 0,
+    "from_validation_split": 0
+  },
+  "split_leakage_errors": [],
+  "statuses": {
+    "cumulative_validation": "PASS",
+    "immutable_baselines": "PASS",
+    "model_training": "NOT RUN",
+    "new_validation": "PASS",
+    "replay_integrity": "PASS",
+    "split_integrity": "PASS",
+    "target_500_verified_tasks": "BLOCKED",
+    "training_readiness": "BLOCKED"
+  },
+  "target_goal": 500,
+  "timestamp": "2026-12-29T18:27:18.891005Z"
+}

@@ -1,0 +1,35 @@
+{
+  "composition": {
+    "from_replay_holdout_split": 9,
+    "from_train_split": 31,
+    "from_unseen_test_split": 0,
+    "from_validation_split": 0,
+    "strict_subset_of_train_union_replay_holdout": true
+  },
+  "counts_by_7_categories": {
+    "python_bug_diagnosis_and_repair": 5,
+    "python_function_implementation": 7,
+    "regression_prevention": 6,
+    "repository_level_code_repair": 7,
+    "tool_selection_and_planning": 6,
+    "unit_test_failure_diagnosis": 3,
+    "verification_and_recovery_reasoning": 6
+  },
+  "counts_by_m52_task_type": {
+    "python_bug_repair": 7,
+    "python_code_gen": 7,
+    "repo_analysis_repair": 7,
+    "test_failure_diagnosis": 7,
+    "tool_use_planning": 6,
+    "verification_recovery": 6
+  },
+  "partition_purpose_note": {
+    "replay/replay_curated.jsonl": "Stratified 40-task continual-training replay buffer sampled across train (31) and replay holdout (9) to balance task types while strictly excluding validation (0) and unseen_test (0).",
+    "splits/replay.jsonl": "Disjoint 22-task holdout partition reserved strictly for continual-learning retention measurement and replay sourcing (never overlaps train/validation/unseen_test)."
+  },
+  "replay_curated_path": "training/datasets/m5.3.1/outputs/replay/replay_curated.jsonl",
+  "replay_curated_sha256": "844d786a32d634f801dc04721ccd06d75c8eedb7073e91d10c7bd03283e579e1",
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:17:54.697102Z",
+  "total_curated_count": 40
+}

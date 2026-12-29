@@ -1,0 +1,13 @@
+{
+  "baseline_verified_count": 239,
+  "external_unlicensed_code_copied": false,
+  "git_directory_present": false,
+  "license_file_present": false,
+  "milestone": "M5.6",
+  "repository_license_field": "UNSPECIFIED",
+  "repository_name": "zyrquen-platform",
+  "revision_identifier_strategy": "file_sha256_digests_no_git_dir",
+  "source_policy": "All M5.6 tasks are original tasks derived solely from the user's imported workspace (read-only) and original isolated Python 3.11 mini-packages verified by reproducible tests.",
+  "target_goal": 500,
+  "timestamp": "2026-12-29T18:37:55.873499Z"
+}
