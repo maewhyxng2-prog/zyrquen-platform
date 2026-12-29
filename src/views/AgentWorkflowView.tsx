@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   cancelWorkflowRun,
-  decideWorkflowApproval,
   listWorkflowApprovals,
   listWorkflowRunEvents,
   listWorkflowRuns,
@@ -186,19 +185,8 @@ export function AgentWorkflowView({
               className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#0b1220] px-3 py-2 text-sm">
               <span>{approval.title ?? approval.toolName ?? approval.stepKey}
                 {' · '}{approval.runId.slice(0, 8)}</span>
-              <span className="flex gap-2">
-                <button type="button" className={buttonClass} disabled={busy}
-                  onClick={() => void runAction(async () => {
-                    await decideWorkflowApproval(requireToken(),
-                      approval.runId, approval.stepKey, 'approved');
-                    onNotify('อนุมัติแล้ว');
-                  })}>อนุมัติ</button>
-                <button type="button" className={buttonClass} disabled={busy}
-                  onClick={() => void runAction(async () => {
-                    await decideWorkflowApproval(requireToken(),
-                      approval.runId, approval.stepKey, 'rejected');
-                    onNotify('ปฏิเสธแล้ว');
-                  })}>ปฏิเสธ</button>
+              <span className="rounded-md border border-amber-400/30 bg-amber-950/20 px-2.5 py-1 text-xs text-amber-200">
+                รอผู้ดูแลตัดสินใจ
               </span>
             </li>
           ))}
