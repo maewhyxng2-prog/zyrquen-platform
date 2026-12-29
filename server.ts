@@ -10,7 +10,7 @@ import { executionRequestSha256, terminalStatus, validatePreflightInput } from '
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
-import { getExecutionSnapshot, runWorkerJob, stopWorkerExecution } from './server/workerRunner.ts';
+import { getExecutionSnapshot, getWorkerRuntimeMetrics, runWorkerJob, stopWorkerExecution } from './server/workerRunner.ts';
 import { inspectWorkspaceEvidence, redactCommandSecrets } from './server/terminalEvidence.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
@@ -19,6 +19,7 @@ import {
   applyApprovedPlan,
   createWorkspaceFileWithSnapshot,
   deleteWorkspaceFileWithSnapshot,
+  getSnapshotDiff,
   listSnapshots,
   listWorkspaceFiles,
   listWorkspaces,
@@ -98,26 +99,42 @@ function rateLimit(req: Request, res: Response, next: NextFunction) {
 }
 
 let isolationCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeIsolation>> } | null = null;
+let isolationInFlight: Promise<Awaited<ReturnType<typeof probeIsolation>>> | null = null;
 async function getIsolationStatus() {
   const now = Date.now();
   if (isolationCache && isolationCache.expiresAt > now) return isolationCache.value;
-  const value = await probeIsolation();
-  isolationCache = { value, expiresAt: now + 30_000 };
-  return value;
+  if (isolationInFlight) return isolationInFlight;
+  isolationInFlight = probeIsolation()
+    .then((value) => {
+      isolationCache = { value, expiresAt: Date.now() + 30_000 };
+      return value;
+    })
+    .finally(() => {
+      isolationInFlight = null;
+    });
+  return isolationInFlight;
 }
 
 let resourceLimitsCache: { expiresAt: number; value: Awaited<ReturnType<typeof probeResourceLimits>> } | null = null;
+let resourceLimitsInFlight: Promise<Awaited<ReturnType<typeof probeResourceLimits>>> | null = null;
 async function getResourceLimitsStatus() {
   const now = Date.now();
   if (resourceLimitsCache && resourceLimitsCache.expiresAt > now) return resourceLimitsCache.value;
-  const value = await probeResourceLimits();
-  resourceLimitsCache = { value, expiresAt: now + 30_000 };
-  return value;
+  if (resourceLimitsInFlight) return resourceLimitsInFlight;
+  resourceLimitsInFlight = probeResourceLimits()
+    .then((value) => {
+      resourceLimitsCache = { value, expiresAt: Date.now() + 30_000 };
+      return value;
+    })
+    .finally(() => {
+      resourceLimitsInFlight = null;
+    });
+  return resourceLimitsInFlight;
 }
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits, Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim())), persistence, isolation, resourceLimits }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits, Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim())), persistence, isolation, resourceLimits, metrics: getWorkerRuntimeMetrics() }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -295,7 +312,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       });
       const eventType = execution.status === 'COMPLETED'
         ? 'EXECUTION_COMPLETED'
-        : execution.status === 'STOPPED'
+        : execution.status === 'STOPPED' || execution.status === 'CANCELLED'
           ? 'EXECUTION_STOPPED'
           : 'EXECUTION_FAILED';
       await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
@@ -441,10 +458,12 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       streamClosed = true;
     }
   };
-  req.on('close', () => {
-    streamClosed = true;
-    if (!executionFinished) {
-      void stopWorkerExecution(validation.value.executionId, identity.subject, true, 500);
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      streamClosed = true;
+      if (!executionFinished) {
+        void stopWorkerExecution(validation.value.executionId, identity.subject, true, 500);
+      }
     }
   });
 
@@ -480,7 +499,7 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
     executionFinished = true;
     const eventType = execution.status === 'COMPLETED'
       ? 'EXECUTION_COMPLETED'
-      : execution.status === 'STOPPED'
+      : execution.status === 'STOPPED' || execution.status === 'CANCELLED'
         ? 'EXECUTION_STOPPED'
         : 'EXECUTION_FAILED';
     await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
@@ -719,6 +738,17 @@ appBuilderRouter.get('/workspaces/:workspaceId/files', async (req: Request, res:
   } catch (err) {
     const code = err instanceof Error ? err.message : 'LIST_FILES_FAILED';
     res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/snapshots/:snapshotId/diff', async (req: Request, res: Response) => {
+  try {
+    const result = await getSnapshotDiff(req.params.workspaceId, req.params.snapshotId);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'DIFF_READ_FAILED';
+    const status = code === 'WORKSPACE_NOT_FOUND' || code === 'DIFF_NOT_FOUND' ? 404 : 400;
+    res.status(status).json({ ok: false, code });
   }
 });
 

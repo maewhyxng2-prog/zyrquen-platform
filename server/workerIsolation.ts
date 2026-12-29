@@ -233,15 +233,10 @@ export async function probeIsolation(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<IsolationReport> {
   const pathValue = env.PATH ?? '';
-  const [bubblewrap, unshare, proot, cat, id, touch, readlinkTool] = await Promise.all([
-    findExecutable('bwrap', pathValue),
-    findExecutable('unshare', pathValue),
-    findExecutable('proot', pathValue),
-    findExecutable('cat', pathValue),
-    findExecutable('id', pathValue),
-    findExecutable('touch', pathValue),
-    findExecutable('readlink', pathValue),
-  ]);
+  const hostUid =
+    typeof process.getuid === 'function' ? process.getuid() : null;
+
+  const bubblewrap = await findExecutable('bwrap', pathValue);
 
   const namespaces: IsolationNamespaces = {
     user: false,
@@ -250,17 +245,28 @@ export async function probeIsolation(
     mount: false,
   };
   let filesystemIsolation = false;
-
-  const hostUid =
-    typeof process.getuid === 'function' ? process.getuid() : null;
+  let unshare: string | null = null;
+  let proot: string | null = null;
 
   // The runner only ever spawns through bubblewrap, so only bubblewrap can
-  // prove isolation. A root server cannot use the rootless uid mapping, so
-  // its proof is rejected outright.
-  if (bubblewrap && cat && id && touch && readlinkTool && hostUid !== null && hostUid !== 0) {
-    let tempRoot: string | null = null;
-    try {
-      tempRoot = await mkdtemp(path.join(os.tmpdir(), 'zyrquen-isolation-'));
+  // prove isolation. Short-circuit before resolving auxiliary tools when
+  // bubblewrap is absent or running as root.
+  if (bubblewrap && hostUid !== null && hostUid !== 0) {
+    const [unshareBin, prootBin, cat, id, touch, readlinkTool] = await Promise.all([
+      findExecutable('unshare', pathValue),
+      findExecutable('proot', pathValue),
+      findExecutable('cat', pathValue),
+      findExecutable('id', pathValue),
+      findExecutable('touch', pathValue),
+      findExecutable('readlink', pathValue),
+    ]);
+    unshare = unshareBin;
+    proot = prootBin;
+
+    if (cat && id && touch && readlinkTool) {
+      let tempRoot: string | null = null;
+      try {
+        tempRoot = await mkdtemp(path.join(os.tmpdir(), 'zyrquen-isolation-'));
       const workspace = path.join(tempRoot, 'workspace');
       await mkdir(workspace);
       const sentinelPath = path.join(tempRoot, 'sentinel.txt');
@@ -340,6 +346,7 @@ export async function probeIsolation(
       if (tempRoot) {
         await rm(tempRoot, { recursive: true, force: true }).catch(() => undefined);
       }
+    }
     }
   }
 

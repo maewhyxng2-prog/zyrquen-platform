@@ -118,12 +118,20 @@ function runGitReadOnly(
   });
 }
 
-async function collectFileDigests(
+const HASH_CONCURRENCY = 6;
+
+interface DiscoveredFile {
+  relPath: string;
+  fileReal: string;
+  sizeBytes: number;
+}
+
+async function discoverWorkspaceFiles(
   rootReal: string,
   targetReal: string,
   currentDir: string,
   depth: number,
-  out: WorkspaceFileDigest[],
+  out: DiscoveredFile[],
 ): Promise<boolean> {
   if (depth > MAX_DEPTH || out.length >= MAX_EVIDENCE_FILES) return out.length >= MAX_EVIDENCE_FILES;
   let entries;
@@ -147,7 +155,7 @@ async function collectFileDigests(
     if (info.isSymbolicLink()) continue;
     if (info.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) continue;
-      if (await collectFileDigests(rootReal, targetReal, fullPath, depth + 1, out)) {
+      if (await discoverWorkspaceFiles(rootReal, targetReal, fullPath, depth + 1, out)) {
         truncated = true;
       }
       continue;
@@ -161,28 +169,57 @@ async function collectFileDigests(
     }
     if (!isInsideRoot(rootReal, fileReal)) continue;
     const relPath = path.relative(targetReal, fileReal).split(path.sep).join('/');
-    if (info.size > MAX_FILE_BYTES_FOR_HASH) {
-      out.push({
-        path: relPath,
-        sizeBytes: info.size,
-        sha256: null,
-        skippedReason: 'FILE_TOO_LARGE',
-      });
-      continue;
-    }
-    try {
-      const content = await readFile(fileReal);
-      const hash = createHash('sha256').update(content).digest('hex');
-      out.push({ path: relPath, sizeBytes: info.size, sha256: hash });
-    } catch {
-      out.push({
-        path: relPath,
-        sizeBytes: info.size,
-        sha256: null,
-        skippedReason: 'READ_FAILED',
-      });
-    }
+    out.push({ relPath, fileReal, sizeBytes: info.size });
   }
+  return truncated;
+}
+
+async function collectFileDigests(
+  rootReal: string,
+  targetReal: string,
+  currentDir: string,
+  depth: number,
+  out: WorkspaceFileDigest[],
+): Promise<boolean> {
+  const discovered: DiscoveredFile[] = [];
+  const truncated = await discoverWorkspaceFiles(rootReal, targetReal, currentDir, depth, discovered);
+  const results = new Array<WorkspaceFileDigest>(discovered.length);
+  let cursor = 0;
+
+  const workers = Array.from(
+    { length: Math.min(HASH_CONCURRENCY, discovered.length) },
+    async () => {
+      for (;;) {
+        const index = cursor;
+        cursor += 1;
+        if (index >= discovered.length) return;
+        const item = discovered[index];
+        if (item.sizeBytes > MAX_FILE_BYTES_FOR_HASH) {
+          results[index] = {
+            path: item.relPath,
+            sizeBytes: item.sizeBytes,
+            sha256: null,
+            skippedReason: 'FILE_TOO_LARGE',
+          };
+          continue;
+        }
+        try {
+          const content = await readFile(item.fileReal);
+          const hash = createHash('sha256').update(content).digest('hex');
+          results[index] = { path: item.relPath, sizeBytes: item.sizeBytes, sha256: hash };
+        } catch {
+          results[index] = {
+            path: item.relPath,
+            sizeBytes: item.sizeBytes,
+            sha256: null,
+            skippedReason: 'READ_FAILED',
+          };
+        }
+      }
+    },
+  );
+  await Promise.all(workers);
+  out.push(...results);
   return truncated;
 }
 

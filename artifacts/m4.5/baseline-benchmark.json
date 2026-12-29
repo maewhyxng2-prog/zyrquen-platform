@@ -1,58 +1,49 @@
 {
-  "node": "v22.23.4",
+  "phase": "baseline",
+  "generatedAt": "2026-12-29T17:36:49.912Z",
+  "node": "v22.24.0",
+  "uid": 1000,
   "isolation": {
-    "n": 5,
-    "min": 2.5092570000001615,
-    "median": 2.961281999999983,
-    "mean": 3.3263385999999797,
-    "max": 5.552359999999993
+    "n": 10,
+    "minMs": 1.175,
+    "medianMs": 1.677,
+    "meanMs": 1.848,
+    "maxMs": 3.633
   },
   "resources": {
-    "n": 5,
-    "min": 0.0015169999999216088,
-    "median": 0.0016319999999723223,
-    "mean": 203.12747279999996,
-    "max": 1015.631008
+    "n": 10,
+    "minMs": 0.001,
+    "medianMs": 0.001,
+    "meanMs": 104.559,
+    "maxMs": 1045.579
   },
-  "worker": {
-    "samples": [
-      {
-        "ms": 2.9965310000000045,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0
-      },
-      {
-        "ms": 2.5328700000000026,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0
-      },
-      {
-        "ms": 2.72395900000015,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0
-      },
-      {
-        "ms": 3.5935400000000755,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0
-      },
-      {
-        "ms": 2.57793300000003,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0
-      }
-    ],
+  "workerFailClosed": {
+    "status": "REJECTED",
+    "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+    "outputBytes": 0,
+    "latency": {
+      "n": 10,
+      "minMs": 1.276,
+      "medianMs": 2.024,
+      "meanMs": 1.944,
+      "maxMs": 2.732
+    }
+  },
+  "evidenceIo": {
+    "files": 40,
+    "bytesPerFile": 65536,
+    "totalBytes": 2621440,
     "latency": {
       "n": 5,
-      "min": 2.5328700000000026,
-      "median": 2.72395900000015,
-      "mean": 2.8849666000000527,
-      "max": 3.5935400000000755
+      "minMs": 25.078,
+      "medianMs": 31.406,
+      "meanMs": 33.454,
+      "maxMs": 46.503
     }
+  },
+  "memory": {
+    "rssStartMB": 98.75,
+    "rssEndMB": 109.4,
+    "heapDeltaMB": 0.74
   }
 }

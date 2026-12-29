@@ -88,6 +88,17 @@ interface TerminalViewProps {
 }
 
 const FOLDERS: FileFolder[] = ['documents', 'datasets', 'templates', 'notes'];
+const MAX_TERMINAL_ENTRIES = 300;
+const MAX_COMMAND_HISTORY = 200;
+const MAX_ENTRY_OUTPUT_CHARS = 262_144;
+const OUTPUT_TRUNCATION_MARKER = '…[Output เกินขีดจำกัดหน้าจอ ตัดส่วนต้นเพื่อลดการใช้หน่วยความจำ]…\n';
+
+function appendOutputBounded(current: string, chunk: string): string {
+  const combined = current + chunk;
+  if (combined.length <= MAX_ENTRY_OUTPUT_CHARS) return combined;
+  const keep = MAX_ENTRY_OUTPUT_CHARS - OUTPUT_TRUNCATION_MARKER.length;
+  return OUTPUT_TRUNCATION_MARKER + combined.slice(combined.length - keep);
+}
 
 export function TerminalView({
   projects,
@@ -174,7 +185,7 @@ export function TerminalView({
     let controller: AbortController | null = null;
 
     const refresh = () => {
-      if (inFlight || document.hidden) return;
+      if (inFlight || document.hidden || activeExecutionIdRef.current) return;
       inFlight = true;
       const current = new AbortController();
       controller = current;
@@ -202,7 +213,7 @@ export function TerminalView({
     };
 
     refresh();
-    const timer = window.setInterval(refresh, 10_000);
+    const timer = window.setInterval(refresh, 15_000);
     const onVisibilityChange = () => {
       if (!document.hidden) refresh();
     };
@@ -239,20 +250,26 @@ export function TerminalView({
   }, [onNotify, compact]);
 
   const pushEntryAndHistory = (entry: TerminalEntry) => {
-    setEntries((prev) => [...prev, entry]);
-    setCommandHistory((prev) => [
-      ...prev,
-      {
-        id: createId('hist'),
-        command: entry.command,
-        wasRedacted: entry.wasRedacted,
-        cwd: entry.cwd,
-        runtime: entry.runtime,
-        riskLevel: entry.riskLevel,
-        executionState: entry.executionState,
-        timestamp: entry.timestamp,
-      },
-    ]);
+    setEntries((prev) => {
+      const next = [...prev, entry];
+      return next.length > MAX_TERMINAL_ENTRIES ? next.slice(next.length - MAX_TERMINAL_ENTRIES) : next;
+    });
+    setCommandHistory((prev) => {
+      const next = [
+        ...prev,
+        {
+          id: createId('hist'),
+          command: entry.command,
+          wasRedacted: entry.wasRedacted,
+          cwd: entry.cwd,
+          runtime: entry.runtime,
+          riskLevel: entry.riskLevel,
+          executionState: entry.executionState,
+          timestamp: entry.timestamp,
+        },
+      ];
+      return next.length > MAX_COMMAND_HISTORY ? next.slice(next.length - MAX_COMMAND_HISTORY) : next;
+    });
   };
 
   const pushSystemEntry = (
@@ -675,6 +692,33 @@ export function TerminalView({
       setEntries((prev) => prev.map((e) => (e.id === entryId ? updater(e) : e)));
     };
 
+    let pendingStdout = '';
+    let pendingStderr = '';
+    let rafHandle: number | null = null;
+    const flushPendingChunks = () => {
+      if (rafHandle !== null) {
+        window.cancelAnimationFrame(rafHandle);
+        rafHandle = null;
+      }
+      if (!pendingStdout && !pendingStderr) return;
+      const outChunk = pendingStdout;
+      const errChunk = pendingStderr;
+      pendingStdout = '';
+      pendingStderr = '';
+      patchEntry((e) => ({
+        ...e,
+        stdout: outChunk ? appendOutputBounded(e.stdout, outChunk) : e.stdout,
+        stderr: errChunk ? appendOutputBounded(e.stderr, errChunk) : e.stderr,
+      }));
+    };
+    const scheduleChunkFlush = () => {
+      if (rafHandle !== null) return;
+      rafHandle = window.requestAnimationFrame(() => {
+        rafHandle = null;
+        flushPendingChunks();
+      });
+    };
+
     try {
       const result = await executeTerminalCommandStream(
         token,
@@ -695,20 +739,19 @@ export function TerminalView({
             patchEntry((e) => ({ ...e, executionState: 'RUNNING', startedAt: info.startedAt }));
           },
           onChunk: (chunk) => {
-            patchEntry((e) => ({
-              ...e,
-              stdout: chunk.stream === 'stdout' ? e.stdout + chunk.text : e.stdout,
-              stderr: chunk.stream === 'stderr' ? e.stderr + chunk.text : e.stderr,
-            }));
+            if (chunk.stream === 'stdout') pendingStdout += chunk.text;
+            else pendingStderr += chunk.text;
+            scheduleChunkFlush();
           },
         },
         { signal: controller.signal },
       );
 
+      flushPendingChunks();
       const finalState: TerminalExecutionState =
         result.status === 'COMPLETED'
           ? 'COMPLETED'
-          : result.status === 'STOPPED'
+          : result.status === 'STOPPED' || result.status === 'CANCELLED'
             ? 'STOPPED'
             : 'FAILED';
       const notes = [
@@ -724,8 +767,8 @@ export function TerminalView({
       patchEntry((e) => ({
         ...e,
         executionState: finalState,
-        stdout: result.stdout,
-        stderr: [result.stderr, notes].filter(Boolean).join('\n'),
+        stdout: appendOutputBounded('', result.stdout),
+        stderr: appendOutputBounded('', [result.stderr, notes].filter(Boolean).join('\n')),
         exitCode: result.exitCode,
         endedAt: new Date().toISOString(),
         durationMs: result.durationMs,
@@ -740,6 +783,7 @@ export function TerminalView({
         item.workspaceProjectId,
       );
     } catch (error) {
+      flushPendingChunks();
       const code = error instanceof TerminalApiError ? error.code : 'EXECUTION_STREAM_FAILED';
       const message = error instanceof Error ? error.message : code;
       const finalState: TerminalExecutionState =
@@ -748,10 +792,14 @@ export function TerminalView({
       patchEntry((e) => ({
         ...e,
         executionState: finalState,
-        stderr: [e.stderr, `การดำเนินการไม่สมบูรณ์ (${code}): ${message}`].filter(Boolean).join('\n'),
+        stderr: appendOutputBounded(e.stderr, `${e.stderr ? '\n' : ''}การดำเนินการไม่สมบูรณ์ (${code}): ${message}`),
         endedAt: new Date().toISOString(),
       }));
+      setCommandHistory((prev) =>
+        prev.map((h) => (h.timestamp === startedAt ? { ...h, executionState: finalState } : h))
+      );
     } finally {
+      flushPendingChunks();
       activeExecutionIdRef.current = null;
       abortControllerRef.current = null;
       setStopping(false);

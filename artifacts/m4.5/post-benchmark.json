@@ -1,65 +1,63 @@
 {
-  "generatedAt": "2026-12-29T17:04:50.717Z",
-  "node": "v22.23.4",
-  "workspace": "/tmp/m445-workspace",
+  "phase": "post",
+  "generatedAt": "2026-12-29T17:38:33.858Z",
+  "node": "v22.24.0",
+  "uid": 1000,
   "isolation": {
-    "n": 5,
-    "minMs": 2.500699000000168,
-    "medianMs": 2.960305999999946,
-    "meanMs": 3.3082564000000674,
-    "maxMs": 5.528303000000022
+    "n": 10,
+    "minMs": 0.742,
+    "medianMs": 0.982,
+    "meanMs": 1.261,
+    "maxMs": 3.56
   },
   "resources": {
-    "n": 5,
-    "minMs": 0.0024940000000697182,
-    "medianMs": 0.0026250000000800355,
-    "meanMs": 203.33056060000004,
-    "maxMs": 1016.6424160000001
+    "n": 10,
+    "minMs": 0.001,
+    "medianMs": 0.001,
+    "meanMs": 104.449,
+    "maxMs": 1044.467
   },
-  "worker": {
-    "samples": [
-      {
-        "latencyMs": 3.1755909999999403,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0,
-        "truncated": false
-      },
-      {
-        "latencyMs": 2.5429629999998724,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0,
-        "truncated": false
-      },
-      {
-        "latencyMs": 2.7435279999999693,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0,
-        "truncated": false
-      },
-      {
-        "latencyMs": 3.5439400000000205,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0,
-        "truncated": false
-      },
-      {
-        "latencyMs": 2.5864910000000236,
-        "status": "REJECTED",
-        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
-        "outputBytes": 0,
-        "truncated": false
-      }
-    ],
+  "workerFailClosed": {
+    "status": "REJECTED",
+    "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+    "outputBytes": 0,
+    "coldMs": 1.813,
+    "warmMedianMs": 0.007,
+    "latency": {
+      "n": 10,
+      "minMs": 0.005,
+      "medianMs": 0.008,
+      "meanMs": 0.192,
+      "maxMs": 1.813
+    },
+    "readinessCache": {
+      "hits": 9,
+      "misses": 1,
+      "warm": true,
+      "ready": false
+    }
+  },
+  "evidenceIo": {
+    "files": 40,
+    "bytesPerFile": 65536,
+    "totalBytes": 2621440,
+    "throughputMBps": 97.16,
     "latency": {
       "n": 5,
-      "minMs": 2.5429629999998724,
-      "medianMs": 2.7435279999999693,
-      "meanMs": 2.9185025999999654,
-      "maxMs": 3.5439400000000205
+      "minMs": 24.096,
+      "medianMs": 25.731,
+      "meanMs": 27.838,
+      "maxMs": 37.754
     }
+  },
+  "processRegistry": {
+    "ops": 100,
+    "totalMs": 0.859,
+    "avgUsPerCycle": 8.59
+  },
+  "memory": {
+    "rssStartMB": 101.65,
+    "rssEndMB": 111.77,
+    "heapDeltaMB": 0.46
   }
 }

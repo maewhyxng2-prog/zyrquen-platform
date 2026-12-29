@@ -301,6 +301,24 @@ export function rollbackSandboxSnapshot(
   });
 }
 
+export function fetchSnapshotDiff(
+  workspaceId: string,
+  snapshotId: string,
+): Promise<{
+  ok: true;
+  workspaceId: string;
+  snapshotId: string;
+  reason?: string;
+  planId?: string;
+  appliedAt: string;
+  actor?: string;
+  diffs: FileDiffEntry[];
+}> {
+  return jsonRequest(
+    `/api/app-builder/workspaces/${encodeURIComponent(workspaceId)}/snapshots/${encodeURIComponent(snapshotId)}/diff`,
+  );
+}
+
 export function verifySandboxCode(workspaceId: string): Promise<WorkspaceVerifyReport> {
   return jsonRequest<WorkspaceVerifyReport>(
     `/api/app-builder/workspaces/${encodeURIComponent(workspaceId)}/verify`,

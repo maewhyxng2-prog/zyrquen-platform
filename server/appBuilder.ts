@@ -706,13 +706,13 @@ export async function applyApprovedPlan(input: {
 
 export async function listWorkspaceFiles(workspaceIdRaw: string): Promise<WorkspaceFileRecord[]> {
   const wsReal = await resolveWorkspaceDir(workspaceIdRaw, false);
-  const results: WorkspaceFileRecord[] = [];
+  const discovered: Array<{ full: string; rel: string }> = [];
 
   async function walk(dir: string, relBase: string) {
-    if (results.length >= MAX_FILES_LIST) return;
+    if (discovered.length >= MAX_FILES_LIST) return;
     const entries = await fs.readdir(dir, { withFileTypes: true });
     for (const entry of entries) {
-      if (results.length >= MAX_FILES_LIST) break;
+      if (discovered.length >= MAX_FILES_LIST) break;
       if (entry.name === '.zyrquen' || entry.name === 'node_modules' || entry.name === 'dist') {
         continue;
       }
@@ -722,19 +722,32 @@ export async function listWorkspaceFiles(workspaceIdRaw: string): Promise<Worksp
       if (entry.isDirectory()) {
         await walk(full, rel);
       } else if (entry.isFile()) {
-        const buf = await fs.readFile(full);
-        const st = await fs.stat(full);
-        results.push({
-          path: rel,
-          bytes: buf.length,
-          sha256: sha256Buffer(buf),
-          updatedAt: st.mtime.toISOString(),
-        });
+        discovered.push({ full, rel });
       }
     }
   }
 
   await walk(wsReal, '');
+  const results = new Array<WorkspaceFileRecord>(discovered.length);
+  let cursor = 0;
+  const concurrency = Math.min(6, discovered.length);
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      for (;;) {
+        const index = cursor;
+        cursor += 1;
+        if (index >= discovered.length) return;
+        const { full, rel } = discovered[index];
+        const [buf, st] = await Promise.all([fs.readFile(full), fs.stat(full)]);
+        results[index] = {
+          path: rel,
+          bytes: buf.length,
+          sha256: sha256Buffer(buf),
+          updatedAt: st.mtime.toISOString(),
+        };
+      }
+    }),
+  );
   return results.sort((a, b) => a.path.localeCompare(b.path));
 }
 
@@ -920,19 +933,28 @@ export async function listSnapshots(workspaceIdRaw: string): Promise<SnapshotMan
   const wsReal = await resolveWorkspaceDir(workspaceIdRaw, false);
   const snapsRoot = path.join(wsReal, '.zyrquen', 'snapshots');
   const entries = await fs.readdir(snapsRoot, { withFileTypes: true }).catch(() => []);
+  const dirs = entries.filter((entry) => entry.isDirectory());
   const list: SnapshotManifest[] = [];
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const raw = await fs
-      .readFile(path.join(snapsRoot, entry.name, 'manifest.json'), 'utf8')
-      .catch(() => null);
-    if (!raw) continue;
-    try {
-      list.push(JSON.parse(raw) as SnapshotManifest);
-    } catch {
-      // skip corrupt manifest
-    }
-  }
+  let cursor = 0;
+  const concurrency = Math.min(6, dirs.length);
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      for (;;) {
+        const index = cursor;
+        cursor += 1;
+        if (index >= dirs.length) return;
+        const raw = await fs
+          .readFile(path.join(snapsRoot, dirs[index].name, 'manifest.json'), 'utf8')
+          .catch(() => null);
+        if (!raw) continue;
+        try {
+          list.push(JSON.parse(raw) as SnapshotManifest);
+        } catch {
+          // skip corrupt manifest
+        }
+      }
+    }),
+  );
   return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -994,3 +1016,40 @@ export async function rollbackSnapshot(
   const files = await listWorkspaceFiles(workspaceId);
   return { snapshotId: manifest.snapshotId, restored, removed, files };
 }
+
+export async function getSnapshotDiff(
+  workspaceIdRaw: string,
+  snapshotIdRaw: string,
+): Promise<{
+  snapshotId: string;
+  reason?: string;
+  planId?: string;
+  appliedAt: string;
+  actor?: string;
+  diffs: FileDiffEntry[];
+}> {
+  const workspaceId = validateWorkspaceId(workspaceIdRaw);
+  if (!SNAPSHOT_ID_RE.test(snapshotIdRaw)) throw new Error('INVALID_SNAPSHOT_ID');
+  const wsReal = await resolveWorkspaceDir(workspaceId, false);
+  const diffPath = path.join(wsReal, '.zyrquen', 'diffs', `${snapshotIdRaw}.json`);
+  const raw = await fs.readFile(diffPath, 'utf8').catch(() => {
+    throw new Error('DIFF_NOT_FOUND');
+  });
+  const parsed = JSON.parse(raw) as {
+    snapshotId?: string;
+    reason?: string;
+    planId?: string;
+    appliedAt?: string;
+    actor?: string;
+    diffs?: FileDiffEntry[];
+  };
+  return {
+    snapshotId: parsed.snapshotId ?? snapshotIdRaw,
+    ...(parsed.reason ? { reason: parsed.reason } : {}),
+    ...(parsed.planId ? { planId: parsed.planId } : {}),
+    appliedAt: parsed.appliedAt ?? new Date(0).toISOString(),
+    ...(parsed.actor ? { actor: parsed.actor } : {}),
+    diffs: Array.isArray(parsed.diffs) ? parsed.diffs : [],
+  };
+}
+
