@@ -1,0 +1,139 @@
+{
+  "quarantined_source_categories": {
+    "PROPRIETARY_PAYWALLED_TEXT": {
+      "license": "ALL_RIGHTS_RESERVED",
+      "title": "Paywalled textbook excerpt",
+      "url": "restricted://paywall"
+    },
+    "SCRAPED_COMPETITION_COPY": {
+      "license": "RESTRICTED",
+      "title": "Unlicensed competition scrape",
+      "url": "restricted://scrape"
+    },
+    "UNKNOWN_BLOG_NO_LICENSE": {
+      "license": "UNKNOWN",
+      "title": "Unattributed blog snippet",
+      "url": "unverified://blog"
+    },
+    "UNVERIFIED_SYNTHETIC_CLAIM": {
+      "license": "UNVERIFIED",
+      "title": "Unverified generated claim",
+      "url": "unverified://claim"
+    }
+  },
+  "timestamp": "2026-12-29T19:31:19.488117Z",
+  "verified_sources": {
+    "IETF_RFC_4291_8200": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 4291 (IPv6 Addressing) & RFC 8200 (IPv6 Specification)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8200",
+      "usage": "Paraphrased :: compression, fe80::/10, ::1, and source-only fragmentation (PMTUD)."
+    },
+    "IETF_RFC_6265BIS": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF HTTPbis Working Group",
+      "title": "RFC 6265bis: Cookies — HTTP State Management Mechanism",
+      "url": "https://datatracker.ietf.org/doc/draft-ietf-httpbis-rfc6265bis/",
+      "usage": "Paraphrased __Host-/__Secure- prefixes, SameSite Strict/Lax/None, Secure, HttpOnly."
+    },
+    "IETF_RFC_7489": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 7489: DMARC (Email Authentication & Identifier Alignment)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7489",
+      "usage": "Paraphrased SPF/DKIM alignment, relaxed vs strict mode, and header From matching."
+    },
+    "IETF_RFC_9000": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 9000: QUIC — A UDP-Based Multiplexed and Secure Transport",
+      "url": "https://www.rfc-editor.org/rfc/rfc9000",
+      "usage": "Paraphrased CID migration, 3x anti-amplification limit, strictly increasing packet numbers."
+    },
+    "IETF_RFC_9112": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 9112: HTTP/1.1 (STD 99)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9112",
+      "usage": "Paraphrased chunked encoding, CL/TE conflict rules, smuggling defense, and Host header."
+    },
+    "IETF_RFC_9293": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 9293: Transmission Control Protocol (TCP) (STD 7)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9293",
+      "usage": "Paraphrased TIME_WAIT 2*MSL, rwnd/cwnd, 3 duplicate ACKs fast retransmit, slow start."
+    },
+    "IETF_RFC_9457": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 9457: Problem Details for HTTP APIs",
+      "url": "https://www.rfc-editor.org/rfc/rfc9457",
+      "usage": "Paraphrased application/problem+json and standard members (type, title, status, detail, instance)."
+    },
+    "NIST_CODATA_2022": {
+      "accessed_at": "2026-12-29",
+      "license": "Public Domain (US Government Work, 17 U.S.C. 105)",
+      "publisher": "National Institute of Standards and Technology (US Gov)",
+      "title": "NIST CODATA 2022 Fundamental Physical Constants",
+      "url": "https://physics.nist.gov/cuu/Constants/",
+      "usage": "Exact SI defining constants and physical law calculations."
+    },
+    "NIST_FIPS_180_4_202": {
+      "accessed_at": "2026-12-29",
+      "license": "Public Domain (US Government Work, 17 U.S.C. 105)",
+      "publisher": "National Institute of Standards and Technology (US Gov)",
+      "title": "FIPS 180-4 (SHA-2) & FIPS 202 (SHA-3 / Keccak)",
+      "url": "https://csrc.nist.gov/publications/detail/fips/202/final",
+      "usage": "Paraphrased Merkle-Damgard length extension vs Keccak sponge capacity immunity."
+    },
+    "NIST_SP_800_38D": {
+      "accessed_at": "2026-12-29",
+      "license": "Public Domain (US Government Work, 17 U.S.C. 105)",
+      "publisher": "National Institute of Standards and Technology (US Gov)",
+      "title": "NIST SP 800-38D: Recommendation for Block Cipher Modes — Galois/Counter Mode (GCM)",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-38d/final",
+      "usage": "Paraphrased 96-bit IV, nonce reuse failure, GHASH, and authentication tag lengths."
+    },
+    "W3C_CSP_L3": {
+      "accessed_at": "2026-12-29",
+      "license": "W3C Software and Document Notice and License",
+      "publisher": "W3C Web Application Security Working Group",
+      "title": "W3C Content Security Policy Level 3",
+      "url": "https://www.w3.org/TR/CSP3/",
+      "usage": "Paraphrased strict-dynamic, nonces, hashes, frame-ancestors, and Report-Only mode."
+    },
+    "WHATWG_FETCH_CORS": {
+      "accessed_at": "2026-12-29",
+      "license": "CC-BY-4.0",
+      "publisher": "WHATWG / W3C Reference",
+      "title": "Fetch Living Standard — CORS Protocol",
+      "url": "https://fetch.spec.whatwg.org/#http-cors-protocol",
+      "usage": "Paraphrased preflight OPTIONS, credentials wildcard ban, and Vary: Origin."
+    },
+    "WIKIPEDIA_OPEN_SCIENCE": {
+      "accessed_at": "2026-12-29",
+      "license": "CC-BY-SA-4.0",
+      "publisher": "Wikimedia Foundation Contributors",
+      "title": "Wikipedia Open Science, Math & Computer Science Reference Facts",
+      "url": "https://en.wikipedia.org/wiki/Main_Page",
+      "usage": "Standard physics, chemistry, biology, economics, systems theory, and discrete math facts."
+    },
+    "ZYRQUEN_SYNTHETIC_FORMAL": {
+      "accessed_at": "2026-12-29",
+      "license": "CC0-1.0 (Original Formal Problems)",
+      "publisher": "ZYRQUEN M6.3 Research Curation",
+      "title": "ZYRQUEN M6.3 Original Formal, Algorithmic, SWE, Security & Reasoning Tasks",
+      "url": "repo://training/datasets/m6.3/",
+      "usage": "Original non-template problems verified independently by Python 3.11."
+    }
+  }
+}

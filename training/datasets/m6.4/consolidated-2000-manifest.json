@@ -1,0 +1,41 @@
+{
+  "artifact_sha256s": {
+    "cumulative_failed.jsonl": "e2c61c4196809a17dee97c0deb94e9183ae214334a134f1e856199c9f9acf4f5",
+    "cumulative_quarantined.jsonl": "e02bc7034796c3a075034639aaa9597ba0440e0acdad3d0dd2913563cc3fdbe6",
+    "cumulative_unverified.jsonl": "9b53c75cb1479443a5a0fc5dd8d0e075375fecf2ec4b103d7d16352a99b46974",
+    "cumulative_verified.jsonl": "d75ef99bc5c0e488c28b2192eee932ceec90ef1eeea72cd5228ce64cd1ae8333",
+    "m64_extended_verified.jsonl": "0d5c222dc44ce485eaaf04439ff08ee8ae46980119057b8a0a894b04ef6cb233",
+    "new_failed.jsonl": "ecace65af6e46b4f68a444f4f4a20a504611a7a5b4aa2bf0325bfbee1e9e4fb8",
+    "new_quarantined.jsonl": "f53ca01584528b85093678758ecf3e3803f5e77ffef1cad772c7876f91b02652",
+    "new_unverified.jsonl": "dcc486499f67404751f31db022852e54b6c5abbfa8fc8a02a1a0ceb30d3d74d1",
+    "new_verified.jsonl": "31e68214cbaca77059effe2fc683c3926b17845ec1387fa7df56e21fae31ec27",
+    "replay/replay_curated.jsonl": "579c3020d4f288a216d0bef448f4cc07b422d9d7fda7d7aab04f53866f88cab0",
+    "verification-ledger.jsonl": "c83b6e0c7989434a3f29e35d6bad00d70a33d8c2fa5b8e729464b03743c13e8d"
+  },
+  "cumulative_buckets": {
+    "FAILED": 118,
+    "QUARANTINED": 48,
+    "UNVERIFIED": 64,
+    "VERIFIED": 2000
+  },
+  "cumulative_verified": 2000,
+  "expansion_batch": "m6.4",
+  "immutable_baselines_referenced": [
+    "m5.2",
+    "m5.3",
+    "m5.3.1",
+    "m5.4",
+    "m5.5",
+    "m5.6",
+    "m6.0",
+    "m6.1",
+    "m6.2",
+    "m6.3"
+  ],
+  "manifest_id": "ZYRQUEN-CONSOLIDATED-2000-M6.4",
+  "overwrites_any_baseline": false,
+  "ready_for_continuous_m65_plus": true,
+  "target_2000_status": "PASS",
+  "target_initial_milestone": 2000,
+  "timestamp": "2026-12-29T19:43:52.741811Z"
+}

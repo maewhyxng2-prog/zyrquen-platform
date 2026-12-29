@@ -1,0 +1,52 @@
+{
+  "balance_max": 24,
+  "balance_min": 24,
+  "cumulative_by_domain": {
+    "abstract_reasoning": 56,
+    "baseline_m52_m60_swe": 840,
+    "complex_instruction_following": 68,
+    "decision_under_constraints": 68,
+    "general_reasoning": 68,
+    "knowledge_comprehension": 68,
+    "logical_math_reasoning": 68,
+    "multi_step_planning": 68,
+    "multi_step_problem_solving": 56,
+    "research_synthesis": 68,
+    "scientific_reasoning": 68,
+    "security_authorization_reasoning": 36,
+    "software_engineering_debugging": 36,
+    "tool_selection_agent_planning": 44,
+    "verification_error_recovery": 12
+  },
+  "domains_expected": [
+    "general_reasoning",
+    "abstract_reasoning",
+    "logical_math_reasoning",
+    "scientific_reasoning",
+    "knowledge_comprehension",
+    "research_synthesis",
+    "security_authorization_reasoning",
+    "software_engineering_debugging",
+    "multi_step_planning",
+    "decision_under_constraints",
+    "complex_instruction_following",
+    "multi_step_problem_solving"
+  ],
+  "missing_domains": [],
+  "new_by_domain": {
+    "abstract_reasoning": 24,
+    "complex_instruction_following": 24,
+    "decision_under_constraints": 24,
+    "general_reasoning": 24,
+    "knowledge_comprehension": 24,
+    "logical_math_reasoning": 24,
+    "multi_step_planning": 24,
+    "multi_step_problem_solving": 24,
+    "research_synthesis": 24,
+    "scientific_reasoning": 24,
+    "security_authorization_reasoning": 24,
+    "software_engineering_debugging": 24
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:31:19.476115Z"
+}

@@ -1,0 +1,116 @@
+{
+  "balance_max": 32,
+  "balance_min": 31,
+  "cumulative_by_difficulty": {
+    "easy": 493,
+    "expert": 10,
+    "hard": 279,
+    "medium": 718,
+    "unspecified_baseline": 500
+  },
+  "cumulative_by_domain": {
+    "abstract_reasoning": 88,
+    "baseline_m52_m60_swe": 840,
+    "complex_instruction_following": 99,
+    "decision_under_constraints": 68,
+    "distributed_systems_algorithms": 31,
+    "general_reasoning": 100,
+    "knowledge_comprehension": 99,
+    "logical_math_reasoning": 100,
+    "multi_step_planning": 68,
+    "multi_step_planning_decisions": 31,
+    "multi_step_problem_solving": 56,
+    "research_methodology_synthesis": 31,
+    "research_synthesis": 68,
+    "scientific_reasoning": 100,
+    "security_authorization_reasoning": 36,
+    "security_privacy_authz": 31,
+    "software_engineering_debugging": 67,
+    "tool_selection_agent_planning": 75,
+    "verification_error_recovery": 12
+  },
+  "cumulative_by_kind": {
+    "baseline_m52_m60_swe": 840,
+    "factual_knowledge": 99,
+    "reasoning": 994,
+    "software_engineering": 67
+  },
+  "cumulative_by_task_type": {
+    "python_bug_repair": 182,
+    "python_code_gen": 29,
+    "repo_analysis_repair": 200,
+    "test_failure_diagnosis": 209,
+    "tool_use_planning": 366,
+    "verification_recovery": 1014
+  },
+  "domains_expected": [
+    "general_reasoning",
+    "abstract_reasoning",
+    "logical_math_reasoning",
+    "scientific_reasoning",
+    "knowledge_comprehension",
+    "research_methodology_synthesis",
+    "multi_step_planning_decisions",
+    "complex_instruction_following",
+    "tool_selection_agent_planning",
+    "software_engineering_debugging",
+    "security_privacy_authz",
+    "distributed_systems_algorithms"
+  ],
+  "milestone": "M6.4",
+  "missing_domains": [],
+  "new_by_difficulty": {
+    "easy": 144,
+    "hard": 64,
+    "medium": 168
+  },
+  "new_by_domain": {
+    "abstract_reasoning": 32,
+    "complex_instruction_following": 31,
+    "distributed_systems_algorithms": 31,
+    "general_reasoning": 32,
+    "knowledge_comprehension": 31,
+    "logical_math_reasoning": 32,
+    "multi_step_planning_decisions": 31,
+    "research_methodology_synthesis": 31,
+    "scientific_reasoning": 32,
+    "security_privacy_authz": 31,
+    "software_engineering_debugging": 31,
+    "tool_selection_agent_planning": 31
+  },
+  "new_by_kind": {
+    "factual_knowledge": 31,
+    "reasoning": 314,
+    "software_engineering": 31
+  },
+  "new_by_origin_type": {
+    "derived_example": 200,
+    "source_fact": 49,
+    "synthetic_task": 127
+  },
+  "new_by_task_type": {
+    "python_bug_repair": 31,
+    "tool_use_planning": 45,
+    "verification_recovery": 300
+  },
+  "size_and_tokens": {
+    "cumulative_2000_verified": {
+      "approx_regex_subtokens": 220150,
+      "approx_whitespace_tokens": 109344,
+      "prompt_utf8_bytes": 589405,
+      "record_count": 2000,
+      "target_utf8_bytes": 314310,
+      "total_utf8_bytes": 903715
+    },
+    "new_m64_verified": {
+      "approx_regex_subtokens": 34270,
+      "approx_whitespace_tokens": 19566,
+      "prompt_utf8_bytes": 98788,
+      "record_count": 376,
+      "target_utf8_bytes": 54893,
+      "total_utf8_bytes": 153681
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:43:52.561643Z"
+}

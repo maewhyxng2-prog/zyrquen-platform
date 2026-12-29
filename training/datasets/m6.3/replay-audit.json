@@ -1,0 +1,22 @@
+{
+  "composition": {
+    "from_replay_holdout_split": 56,
+    "from_train_split": 224,
+    "from_unseen_test_split": 0,
+    "from_validation_split": 0
+  },
+  "counts_by_task_type": {
+    "python_bug_repair": 52,
+    "python_code_gen": 24,
+    "repo_analysis_repair": 51,
+    "test_failure_diagnosis": 51,
+    "tool_use_planning": 51,
+    "verification_recovery": 51
+  },
+  "leakage_errors": [],
+  "replay_curated_count": 280,
+  "replay_curated_sha256": "71840e35cfd34df418deeeabe2ca08b0afd3edf9f1a43a091dfa1ea646e5e5b7",
+  "replay_holdout_count": 244,
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:31:19.474829Z"
+}

@@ -1,0 +1,20 @@
+{
+  "artifact_sha256s": {
+    "cumulative_verified.jsonl": "d77088cdf27dd8164abdbb46bed81b50251e7ee73a35b12e481ce5a07a0d9b86",
+    "m63_extended_verified.jsonl": "f0cef195029a0c78af0ce5e5e86462f3288966a6eb11889f53c96acd28ada135",
+    "new_failed.jsonl": "d843cd842420f8b7feba1dd4ea5f7799b30ff25b71b44308202a89bec47f7a93",
+    "new_quarantined.jsonl": "cd9cb14687c06443f578f3ab790bf94fdefe646869119425ce830947f26e0add",
+    "new_unverified.jsonl": "c9b863bfb8892fc8b5f278e7c8d9481860a6088e920a7dff3be7d7ed096247b0",
+    "new_verified.jsonl": "71f50f2287d117c5a3b9fead4e4d8607c788ce598514af84c2e7faa138d66050",
+    "replay/replay_curated.jsonl": "71840e35cfd34df418deeeabe2ca08b0afd3edf9f1a43a091dfa1ea646e5e5b7",
+    "verification-ledger.jsonl": "d356895ec659a863af30fefd530f03b6a22db5d00673b40f53667aea80535f72"
+  },
+  "external_copyrighted_text_copied": false,
+  "milestone": "M6.3",
+  "new_standards_count": 11,
+  "python_version": "3.11.2",
+  "research_assistant": "AI Studio Research-Led General Intelligence Acquisition (Batch M6.3)",
+  "timestamp": "2026-12-29T19:31:19.629402Z",
+  "verification_authority": "Independent Python 3.11 verifiers (reused M6.2) + isolated Python 3.11 (-I -B) unittest runner",
+  "zero_filler_policy": "STRICT (zero renaming or number-swap variations)"
+}

@@ -1,0 +1,10 @@
+{
+  "dataset_file": "/app/applet/training/datasets/m6.4/new_verified.jsonl",
+  "dataset_sha256": "31e68214cbaca77059effe2fc683c3926b17845ec1387fa7df56e21fae31ec27",
+  "invalid_count": 0,
+  "invalid_examples": [],
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:43:50.646536Z",
+  "total_count": 376,
+  "valid_count": 376
+}

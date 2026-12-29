@@ -1,0 +1,14 @@
+{
+  "allowed_task_types_unchanged": [
+    "python_bug_repair",
+    "python_code_gen",
+    "repo_analysis_repair",
+    "test_failure_diagnosis",
+    "tool_use_planning",
+    "verification_recovery"
+  ],
+  "domain_metadata_location": "tags (domain:*, kind:*, diff:*, src:*, milestone:m6.3) + m63_extended_verified.jsonl + verification-ledger.jsonl",
+  "immutable_schema_path": "training/datasets/manifests/dataset-schema.json",
+  "schema_modified": false,
+  "timestamp": "2026-12-29T19:31:19.488884Z"
+}
