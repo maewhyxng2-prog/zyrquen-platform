@@ -1,0 +1,76 @@
+{
+  "baseline_held_out_moved_to_train": [],
+  "disclosure": "Historical immutable M5.6-only pairs >=0.85 (48 total across val/unseen) remain transparently disclosed and untouched.",
+  "leakage_errors": [],
+  "seed": 65,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "immutable_baseline_only_pairs_ge_0_85": 48,
+      "m65_max_jaccard": 0.6471,
+      "m65_max_pair": [
+        "m64_sc_32_stefan_temp_power_ratio",
+        "m65_ms_12_stefan_boltzmann_power_ratio"
+      ],
+      "m65_pairs_ge_0_85": 0,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_0_85": 48
+    },
+    "train_vs_validation": {
+      "immutable_baseline_only_pairs_ge_0_85": 0,
+      "m65_max_jaccard": 0.7419,
+      "m65_max_pair": [
+        "m65_ga_18_tower_of_hanoi_6",
+        "m63_ab_17_tower_of_hanoi_6"
+      ],
+      "m65_pairs_ge_0_85": 0,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_0_85": 0
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 300,
+      "cumulative_count": 358,
+      "expansion_count": 58,
+      "path": "training/datasets/m6.5/splits/replay.jsonl",
+      "sha256": "86dbf4cfcb7ecc5d68fa72bf099939728dd65bb33d6b00fd1947f3fdc96b974a",
+      "size_bytes": 396782
+    },
+    "train": {
+      "baseline_count": 1300,
+      "cumulative_count": 1550,
+      "expansion_count": 250,
+      "path": "training/datasets/m6.5/splits/train.jsonl",
+      "sha256": "22737dee1ac9ca90194205ca36c46ae8c1a4792b8b2c10d298d781a4782894c7",
+      "size_bytes": 1739164
+    },
+    "unseen_test": {
+      "baseline_count": 200,
+      "cumulative_count": 238,
+      "expansion_count": 38,
+      "path": "training/datasets/m6.5/splits/unseen_test.jsonl",
+      "sha256": "97971748a817654d65ece13864ce06c1106f217ce85689ae81575adcad6e2b76",
+      "size_bytes": 265205
+    },
+    "validation": {
+      "baseline_count": 200,
+      "cumulative_count": 238,
+      "expansion_count": 38,
+      "path": "training/datasets/m6.5/splits/validation.jsonl",
+      "sha256": "94a5ba0a4a837e2f69faa2227a9a2f2dc64c3ba766bc87cd697fa20cd670d12e",
+      "size_bytes": 261753
+    }
+  },
+  "status": "PASS",
+  "strategy": "baseline_pinned_m64_plus_proportional_65_15_10_10_expansion_split",
+  "timestamp": "2026-12-29T19:58:05.194162Z",
+  "total_cumulative": 2384
+}

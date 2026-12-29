@@ -1,0 +1,145 @@
+{
+  "balance_max": 24,
+  "balance_min": 24,
+  "cumulative_by_difficulty": {
+    "easy": 684,
+    "expert": 10,
+    "hard": 318,
+    "medium": 872,
+    "unspecified_baseline": 500
+  },
+  "cumulative_by_domain": {
+    "abstract_reasoning": 88,
+    "agent_planning_tool_selection": 24,
+    "algorithms_computational_thinking": 24,
+    "baseline_m52_m60_swe": 840,
+    "complex_instruction_following": 99,
+    "cross_domain_reasoning": 24,
+    "cybersecurity_privacy": 24,
+    "databases_data_consistency": 24,
+    "decision_under_constraints": 68,
+    "distributed_systems_algorithms": 31,
+    "distributed_systems_networking": 24,
+    "evidence_based_problem_solving": 24,
+    "factual_knowledge_comprehension": 24,
+    "general_abstract_reasoning": 24,
+    "general_reasoning": 100,
+    "knowledge_comprehension": 99,
+    "logical_math_reasoning": 100,
+    "math_science_formal_logic": 24,
+    "multi_step_planning": 68,
+    "multi_step_planning_constraints": 24,
+    "multi_step_planning_decisions": 31,
+    "multi_step_problem_solving": 56,
+    "operating_systems_runtime": 24,
+    "reliability_fault_tolerance_recovery": 24,
+    "research_methodology_source_eval": 24,
+    "research_methodology_synthesis": 31,
+    "research_synthesis": 68,
+    "scientific_reasoning": 100,
+    "security_authorization_reasoning": 36,
+    "security_privacy_authz": 31,
+    "software_engineering_debugging": 91,
+    "standards_interoperability": 24,
+    "tool_selection_agent_planning": 75,
+    "verification_error_recovery": 12
+  },
+  "cumulative_by_kind": {
+    "baseline_m52_m60_swe": 840,
+    "factual_knowledge": 123,
+    "reasoning": 1330,
+    "software_engineering": 91
+  },
+  "cumulative_by_task_type": {
+    "python_bug_repair": 206,
+    "python_code_gen": 29,
+    "repo_analysis_repair": 200,
+    "test_failure_diagnosis": 209,
+    "tool_use_planning": 401,
+    "verification_recovery": 1339
+  },
+  "domains_expected": [
+    "general_abstract_reasoning",
+    "math_science_formal_logic",
+    "factual_knowledge_comprehension",
+    "research_methodology_source_eval",
+    "multi_step_planning_constraints",
+    "agent_planning_tool_selection",
+    "software_engineering_debugging",
+    "distributed_systems_networking",
+    "cybersecurity_privacy",
+    "databases_data_consistency",
+    "operating_systems_runtime",
+    "algorithms_computational_thinking",
+    "reliability_fault_tolerance_recovery",
+    "standards_interoperability",
+    "evidence_based_problem_solving",
+    "cross_domain_reasoning"
+  ],
+  "milestone": "M6.5",
+  "missing_domains": [],
+  "new_by_difficulty": {
+    "easy": 191,
+    "hard": 39,
+    "medium": 154
+  },
+  "new_by_domain": {
+    "agent_planning_tool_selection": 24,
+    "algorithms_computational_thinking": 24,
+    "cross_domain_reasoning": 24,
+    "cybersecurity_privacy": 24,
+    "databases_data_consistency": 24,
+    "distributed_systems_networking": 24,
+    "evidence_based_problem_solving": 24,
+    "factual_knowledge_comprehension": 24,
+    "general_abstract_reasoning": 24,
+    "math_science_formal_logic": 24,
+    "multi_step_planning_constraints": 24,
+    "operating_systems_runtime": 24,
+    "reliability_fault_tolerance_recovery": 24,
+    "research_methodology_source_eval": 24,
+    "software_engineering_debugging": 24,
+    "standards_interoperability": 24
+  },
+  "new_by_kind": {
+    "factual_knowledge": 24,
+    "reasoning": 336,
+    "software_engineering": 24
+  },
+  "new_by_origin_type": {
+    "DERIVED_EXAMPLE": 260,
+    "SOURCE_FACT": 24,
+    "SYNTHETIC_TASK": 100
+  },
+  "new_by_task_type": {
+    "python_bug_repair": 24,
+    "tool_use_planning": 35,
+    "verification_recovery": 325
+  },
+  "origin_separation_audit": {
+    "derived_example_count": 260,
+    "source_verified_count": 24,
+    "synthetic_counted_as_source_verified": false,
+    "synthetic_task_count": 100
+  },
+  "size_and_tokens": {
+    "cumulative_2384_verified": {
+      "approx_regex_subtokens": 253363,
+      "approx_whitespace_tokens": 129630,
+      "prompt_utf8_bytes": 689015,
+      "record_count": 2384,
+      "target_utf8_bytes": 374037,
+      "total_utf8_bytes": 1063052
+    },
+    "new_m65_verified": {
+      "approx_regex_subtokens": 33213,
+      "approx_whitespace_tokens": 20286,
+      "prompt_utf8_bytes": 99610,
+      "record_count": 384,
+      "target_utf8_bytes": 59727,
+      "total_utf8_bytes": 159337
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:58:05.416973Z"
+}

@@ -1,0 +1,16 @@
+{
+  "candidates_total": 384,
+  "cumulative_validation_status": "PASS",
+  "deliberate_failed_audit_total": 32,
+  "deliberate_failed_rejected_all": true,
+  "failed_candidates_unexpected": 0,
+  "live_tool_registry_count": 67,
+  "milestone": "M6.5",
+  "new_validation_status": "PASS",
+  "quarantined_new": 16,
+  "status": "PASS",
+  "swe_unittest_tasks_verified": 24,
+  "timestamp": "2026-12-29T19:58:05.432036Z",
+  "unverified_new": 16,
+  "verified_new_unique": 384
+}

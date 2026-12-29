@@ -1,0 +1,43 @@
+{
+  "all_verified_sources_licensed": true,
+  "external_copyrighted_text_copied": false,
+  "quarantined_source_categories": {
+    "PROPRIETARY_PAYWALLED_TEXT": {
+      "doc_status": "RESTRICTED",
+      "license": "ALL_RIGHTS_RESERVED",
+      "title": "Paywalled book excerpt",
+      "url": "restricted://paywall"
+    },
+    "SCRAPED_COMPETITION_COPY": {
+      "doc_status": "CONTAMINATION_RISK",
+      "license": "RESTRICTED",
+      "title": "Unlicensed benchmark scrape",
+      "url": "restricted://scrape"
+    },
+    "UNKNOWN_BLOG_NO_LICENSE": {
+      "doc_status": "UNATTRIBUTED",
+      "license": "UNKNOWN",
+      "title": "Unattributed blog snippet",
+      "url": "unverified://blog"
+    },
+    "UNVERIFIED_SYNTHETIC_CLAIM": {
+      "doc_status": "NO_ORACLE",
+      "license": "UNVERIFIED",
+      "title": "Unverified generated claim",
+      "url": "unverified://claim"
+    }
+  },
+  "quarantined_tasks_blocked": 16,
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:58:05.429737Z",
+  "verified_task_count_by_license": {
+    "CC-BY-SA-4.0": 162,
+    "CC0-1.0 (Original Formal Problems)": 90,
+    "IETF Trust Simplified BSD License (RFC 5378 / TLP)": 74,
+    "Open Reference Metadata (Paraphrased Technical Facts)": 13,
+    "Public Domain (US Government Work, 17 U.S.C. 105)": 10,
+    "Repository-Internal (Read-Only Probe)": 24,
+    "Unicode License v3": 5,
+    "W3C Software and Document Notice and License": 6
+  }
+}
