@@ -42,13 +42,16 @@ export function evaluateIsolation(facts: IsolationFacts): {
   if (!facts.filesystemIsolation) {
     blockers.push('FILESYSTEM_ISOLATION_NOT_PROVEN');
   }
+  if (!facts.namespaces.user) {
+    blockers.push('USER_NAMESPACE_NOT_PROVEN');
+  }
   if (!facts.namespaces.network) {
     blockers.push('NETWORK_ISOLATION_NOT_PROVEN');
   }
   if (!facts.namespaces.pid) {
     blockers.push('PID_NAMESPACE_NOT_PROVEN');
   }
-  if (facts.backend === 'unshare' && !facts.namespaces.mount) {
+  if (!facts.namespaces.mount) {
     blockers.push('MOUNT_NAMESPACE_NOT_PROVEN');
   }
 
@@ -134,6 +137,11 @@ export async function probeIsolation(
     const result = await runFixed(
       bubblewrap,
       [
+        '--unshare-user',
+        '--uid',
+        '0',
+        '--gid',
+        '0',
         '--ro-bind',
         '/',
         '/',
@@ -150,6 +158,7 @@ export async function probeIsolation(
     );
     if (result.ok) {
       filesystemIsolation = true;
+      namespaces.user = true;
       namespaces.network = true;
       namespaces.pid = true;
       namespaces.mount = true;
@@ -159,15 +168,16 @@ export async function probeIsolation(
   if (unshare) {
     const combined = await runFixed(
       unshare,
-      ['--user', '--map-root-user', '--net', '--pid', '--fork', 'true'],
+      ['--user', '--map-root-user', '--mount', '--net', '--pid', '--fork', 'true'],
       env,
     );
     if (combined.ok) {
       namespaces.user = true;
+      namespaces.mount = true;
       namespaces.network = true;
       namespaces.pid = true;
     } else {
-      const [user, network, pid] = await Promise.all([
+      const [user, network, pid, mount] = await Promise.all([
         runFixed(unshare, ['--user', '--map-root-user', 'true'], env),
         runFixed(unshare, ['--user', '--map-root-user', '--net', 'true'], env),
         runFixed(
@@ -175,18 +185,13 @@ export async function probeIsolation(
           ['--user', '--map-root-user', '--pid', '--fork', 'true'],
           env,
         ),
+        runFixed(unshare, ['--user', '--map-root-user', '--mount', 'true'], env),
       ]);
       namespaces.user = namespaces.user || user.ok;
       namespaces.network = namespaces.network || network.ok;
       namespaces.pid = namespaces.pid || pid.ok;
+      namespaces.mount = namespaces.mount || mount.ok;
     }
-
-    const mount = await runFixed(
-      unshare,
-      ['--user', '--map-root-user', '--mount', 'true'],
-      env,
-    );
-    namespaces.mount = namespaces.mount || mount.ok;
   }
 
   const unshareProven =
