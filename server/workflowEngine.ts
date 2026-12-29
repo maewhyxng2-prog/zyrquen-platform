@@ -1450,6 +1450,129 @@ export function validateAgentStepShape(
       return { invalidCode: 'AGENT_INVALID_ID', invalidNames: [field] };
     }
   }
+  if (step.query !== undefined && (typeof step.query !== 'string' ||
+      !step.query.trim() || step.query.length > 200)) {
+    return { invalidCode: 'AGENT_QUERY_INVALID', invalidNames: ['query'] };
+  }
+  if (step.find !== undefined) {
+    const maxFind = template === 'patch_workspace_file' ? 50000 : 500;
+    if (typeof step.find !== 'string' || !step.find ||
+        step.find.length > maxFind) {
+      return { invalidCode: 'AGENT_FIND_INVALID', invalidNames: ['find'] };
+    }
+  }
+  if (step.replace !== undefined) {
+    const maxReplace = template === 'patch_workspace_file' ? 50000 : 5000;
+    if (typeof step.replace !== 'string' ||
+        step.replace.length > maxReplace) {
+      return { invalidCode: 'AGENT_REPLACE_INVALID',
+        invalidNames: ['replace'] };
+    }
+  }
+  if (step.replacement !== undefined &&
+      (typeof step.replacement !== 'string' ||
+       step.replacement.length > 5000)) {
+    return { invalidCode: 'AGENT_REPLACE_INVALID',
+      invalidNames: ['replacement'] };
+  }
+  if (step.replacements !== undefined) {
+    if (!Array.isArray(step.replacements) ||
+        step.replacements.length === 0 || step.replacements.length > 100) {
+      return { invalidCode: 'AGENT_REPLACEMENTS_INVALID',
+        invalidNames: ['replacements'] };
+    }
+    const hasInvalid = (step.replacements as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      return typeof rec.find !== 'string' || !rec.find ||
+        rec.find.length > 1000 || typeof rec.replace !== 'string' ||
+        rec.replace.length > 10000;
+    });
+    if (hasInvalid) {
+      return { invalidCode: 'AGENT_REPLACEMENTS_INVALID',
+        invalidNames: ['replacements'] };
+    }
+  }
+  for (const field of ['renames', 'copies']) {
+    if (step[field] === undefined) continue;
+    const code = field === 'renames'
+      ? 'AGENT_RENAMES_INVALID' : 'AGENT_COPIES_INVALID';
+    if (!Array.isArray(step[field]) ||
+        (step[field] as unknown[]).length === 0 ||
+        (step[field] as unknown[]).length > 50) {
+      return { invalidCode: code, invalidNames: [field] };
+    }
+    const hasInvalid = (step[field] as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      return !validAgentId(rec.fileId) ||
+        typeof rec.newName !== 'string' || !rec.newName.trim() ||
+        rec.newName.length > 255 || rec.newName.includes('\0');
+    });
+    if (hasInvalid) return { invalidCode: code, invalidNames: [field] };
+  }
+  if (step.moves !== undefined) {
+    if (!Array.isArray(step.moves) || step.moves.length === 0 ||
+        step.moves.length > 50) {
+      return { invalidCode: 'AGENT_MOVES_INVALID', invalidNames: ['moves'] };
+    }
+    const hasInvalid = (step.moves as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      return !validAgentId(rec.fileId) ||
+        typeof rec.toName !== 'string' || !rec.toName.trim() ||
+        rec.toName.length > 255 || rec.toName.includes('\0');
+    });
+    if (hasInvalid) {
+      return { invalidCode: 'AGENT_MOVES_INVALID', invalidNames: ['moves'] };
+    }
+  }
+  if (step.description !== undefined &&
+      (typeof step.description !== 'string' ||
+       step.description.length > 1000)) {
+    return { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['description'] };
+  }
+  if (step.category !== undefined &&
+      (typeof step.category !== 'string' || !step.category.trim() ||
+       step.category.length > 60)) {
+    return { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['category'] };
+  }
+  if (template === 'update_project_metadata' &&
+      typeof step.name === 'string' && step.name.length > 120) {
+    return { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['name'] };
+  }
+  if (step.targetName !== undefined &&
+      (typeof step.targetName !== 'string' || !step.targetName.trim() ||
+       step.targetName.length > 120 || step.targetName.includes('\0'))) {
+    return { invalidCode: 'AGENT_TARGET_NAME_INVALID',
+      invalidNames: ['targetName'] };
+  }
+  if (step.manifest !== undefined) {
+    if (!Array.isArray(step.manifest) || step.manifest.length > 500) {
+      return { invalidCode: 'AGENT_MANIFEST_INVALID',
+        invalidNames: ['manifest'] };
+    }
+    const hasInvalid = (step.manifest as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      if (!validAgentId(rec.fileId) || typeof rec.name !== 'string' ||
+          !rec.name.trim() || rec.name.length > 255) return true;
+      if (rec.bytes !== undefined &&
+          (typeof rec.bytes !== 'number' || !Number.isInteger(rec.bytes) ||
+           rec.bytes < 0)) return true;
+      if (rec.sha256 !== undefined &&
+          (typeof rec.sha256 !== 'string' ||
+           !/^[a-f0-9]{64}$/i.test(rec.sha256))) return true;
+      return false;
+    });
+    if (hasInvalid) {
+      return { invalidCode: 'AGENT_MANIFEST_INVALID',
+        invalidNames: ['manifest'] };
+    }
+  }
   return null;
 }
 export function evaluateCondition(

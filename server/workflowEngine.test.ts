@@ -586,3 +586,105 @@ test('content limit only applies to append and prepend templates', () => {
     { content: 'x'.repeat(10001) }, 'prepend_file_content')?.invalidCode,
     'AGENT_CONTENT_TOO_LARGE');
 });
+
+
+test('step query validation enforces limit', () => {
+  const t = 'search_project';
+  assert.equal(validateAgentStepShape({ query: '' }, t)?.invalidCode,
+    'AGENT_QUERY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { query: 'x'.repeat(201) }, t)?.invalidCode, 'AGENT_QUERY_INVALID');
+  assert.equal(validateAgentStepShape({ query: 'TODO' }, t), null);
+});
+
+test('step find replace validation follows template limits', () => {
+  assert.equal(validateAgentStepShape({ find: '' },
+    'replace_in_project')?.invalidCode, 'AGENT_FIND_INVALID');
+  assert.equal(validateAgentStepShape({ find: 'x'.repeat(501) },
+    'replace_in_project')?.invalidCode, 'AGENT_FIND_INVALID');
+  assert.equal(validateAgentStepShape({ find: 'x'.repeat(501) },
+    'patch_workspace_file'), null);
+  assert.equal(validateAgentStepShape({ replace: 'x'.repeat(5001) },
+    'replace_in_project')?.invalidCode, 'AGENT_REPLACE_INVALID');
+  assert.equal(validateAgentStepShape({ replacement: 123 },
+    'replace_in_project')?.invalidCode, 'AGENT_REPLACE_INVALID');
+});
+
+test('step replacements validation rejects empty invalid and too many', () => {
+  const t = 'replace_text_batch';
+  assert.equal(validateAgentStepShape({ replacements: [] }, t)?.invalidCode,
+    'AGENT_REPLACEMENTS_INVALID');
+  assert.equal(validateAgentStepShape({ replacements:
+    [{ find: '', replace: 'y' }] }, t)?.invalidCode,
+    'AGENT_REPLACEMENTS_INVALID');
+  assert.equal(validateAgentStepShape({ replacements: Array.from(
+    { length: 101 }, () => ({ find: 'x', replace: 'y' })) },
+    t)?.invalidCode, 'AGENT_REPLACEMENTS_INVALID');
+  assert.equal(validateAgentStepShape({ replacements:
+    [{ find: 'x', replace: 'y' }] }, t), null);
+});
+
+test('step renames validation rejects empty and invalid entries', () => {
+  const t = 'rename_files_batch';
+  assert.equal(validateAgentStepShape({ renames: [] }, t)?.invalidCode,
+    'AGENT_RENAMES_INVALID');
+  assert.equal(validateAgentStepShape({ renames:
+    [{ fileId: 'bad id!', newName: 'x.txt' }] }, t)?.invalidCode,
+    'AGENT_RENAMES_INVALID');
+  assert.equal(validateAgentStepShape({ renames:
+    [{ fileId: 'f1', newName: 'x.txt' }] }, t), null);
+});
+
+test('step copies validation rejects empty and invalid entries', () => {
+  const t = 'copy_files_batch';
+  assert.equal(validateAgentStepShape({ copies: [] }, t)?.invalidCode,
+    'AGENT_COPIES_INVALID');
+  assert.equal(validateAgentStepShape({ copies:
+    [{ fileId: 'f1', newName: '' }] }, t)?.invalidCode,
+    'AGENT_COPIES_INVALID');
+  assert.equal(validateAgentStepShape({ copies:
+    [{ fileId: 'f1', newName: 'x.txt' }] }, t), null);
+});
+
+test('step moves validation rejects empty and invalid entries', () => {
+  const t = 'move_files_batch';
+  assert.equal(validateAgentStepShape({ moves: [] }, t)?.invalidCode,
+    'AGENT_MOVES_INVALID');
+  assert.equal(validateAgentStepShape({ moves:
+    [{ fileId: 'f1', toName: '' }] }, t)?.invalidCode,
+    'AGENT_MOVES_INVALID');
+  assert.equal(validateAgentStepShape({ moves:
+    [{ fileId: 'f1', toName: 'x.txt' }] }, t), null);
+});
+
+test('project metadata validation enforces field limits', () => {
+  const t = 'update_project_metadata';
+  assert.deepEqual(validateAgentStepShape(
+    { description: 'x'.repeat(1001) }, t),
+    { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['description'] });
+  assert.deepEqual(validateAgentStepShape(
+    { category: 'x'.repeat(61) }, t),
+    { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['category'] });
+  assert.deepEqual(validateAgentStepShape(
+    { name: 'x'.repeat(121) }, t),
+    { invalidCode: 'AGENT_PROJECT_METADATA_INVALID',
+      invalidNames: ['name'] });
+  assert.equal(validateAgentStepShape(
+    { name: 'Project', description: 'desc', category: 'core' }, t), null);
+});
+
+test('target name and manifest validation enforces shape', () => {
+  assert.equal(validateAgentStepShape(
+    { targetName: 'x'.repeat(121) }, 'clone_project')?.invalidCode,
+    'AGENT_TARGET_NAME_INVALID');
+  assert.equal(validateAgentStepShape({ manifest: [123] },
+    'verify_project_snapshot')?.invalidCode, 'AGENT_MANIFEST_INVALID');
+  assert.equal(validateAgentStepShape({ manifest: Array.from(
+    { length: 501 }, () => ({ fileId: 'f1', name: 'a.txt' })) },
+    'verify_project_snapshot')?.invalidCode, 'AGENT_MANIFEST_INVALID');
+  assert.equal(validateAgentStepShape({ manifest:
+    [{ fileId: 'f1', name: 'a.txt', bytes: 3,
+       sha256: 'a'.repeat(64) }] }, 'verify_project_snapshot'), null);
+});
