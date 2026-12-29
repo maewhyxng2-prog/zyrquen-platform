@@ -1,0 +1,85 @@
+{
+  "background_only": true,
+  "baseline_held_out_moved_to_train": [],
+  "baseline_m52_integrity": "PASS",
+  "baseline_m53_integrity": "PASS",
+  "baseline_verified_preserved": 72,
+  "counts_by_7_categories_cumulative": {
+    "python_bug_diagnosis_and_repair": 32,
+    "python_function_implementation": 28,
+    "regression_prevention": 16,
+    "repository_level_code_repair": 20,
+    "tool_selection_and_planning": 14,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14
+  },
+  "counts_by_7_categories_new": {
+    "python_bug_diagnosis_and_repair": 16,
+    "python_function_implementation": 14,
+    "regression_prevention": 8,
+    "repository_level_code_repair": 10,
+    "tool_selection_and_planning": 7,
+    "unit_test_failure_diagnosis": 10,
+    "verification_and_recovery_reasoning": 7
+  },
+  "counts_by_m52_task_type_cumulative": {
+    "python_bug_repair": 41,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 20,
+    "test_failure_diagnosis": 27,
+    "tool_use_planning": 14,
+    "verification_recovery": 14
+  },
+  "cumulative_failed_rejected_count": 9,
+  "cumulative_split_counts": {
+    "replay": 22,
+    "train": 94,
+    "unseen_test": 14,
+    "validation": 14
+  },
+  "cumulative_split_leakage_errors": [],
+  "cumulative_unverified_quarantined_count": 9,
+  "cumulative_validation_status": "PASS",
+  "cumulative_verified_unique_count": 144,
+  "dataset_hashes": {
+    "cumulative_failed.jsonl": "8c557a9825ad1c67c3b556899b3dbfc885a90af19f6663907b9d64ee61fdaab2",
+    "cumulative_unverified.jsonl": "6841d156e24649ae454de9d4b82ce14aef6fb8ccf95173920d7990c43d94885a",
+    "cumulative_verified.jsonl": "c132147fa8159f97ecde72d061ef179fcabd20c91162263370cbca2ed612ade0",
+    "new_failed.jsonl": "206d9f701c2cad67e110817b9e48669229d81dd126e2438f93ff39e0ad91f982",
+    "new_unique_verified.jsonl": "def583b0045c10cc6ab4aac06fce26c2e27f1a3417caefa932955b8c9df37285",
+    "new_unverified.jsonl": "c3e5517790092c3329d2b8358cf3743a0b35b80c68e6865124f8d703ba07699f",
+    "replay/replay_curated.jsonl": "844d786a32d634f801dc04721ccd06d75c8eedb7073e91d10c7bd03283e579e1",
+    "splits/replay.jsonl": "5a59efb83f1bf8891b19505526cb2feaaaf21db62ddf0072247a0ec8ef3bc2fd",
+    "splits/train.jsonl": "ca0048fd39dd603b24141c54745c07498b620749355df20a00a7f1b1b71ce6a1",
+    "splits/unseen_test.jsonl": "069fde56207f89f0c5cfd210c8be0c43ddf6c25d393d11f9be420d5a093e2c0b",
+    "splits/validation.jsonl": "ee2398634298ed8913683a75a3fd00df865b4434810fa5208bcb5a659f0f6931",
+    "verification_ledger.jsonl": "5f63fd196b01d5209b6f8a748d80fe556ee48d05df343dd50b51ea489d777de1"
+  },
+  "duplicates_dropped_vs_baseline_and_batch": 0,
+  "expansion_split_counts": {
+    "replay": 11,
+    "train": 47,
+    "unseen_test": 7,
+    "validation": 7
+  },
+  "milestone": "M5.3.1",
+  "new_failed_rejected_count": 4,
+  "new_unverified_quarantined_count": 4,
+  "new_validation_status": "PASS",
+  "new_verified_unique_count": 72,
+  "production_integration": false,
+  "remaining_to_target": 356,
+  "replay_leakage_errors": [],
+  "replay_selected_count": 40,
+  "replay_status": "PASS",
+  "statuses": {
+    "baseline_immutability": "PASS",
+    "expansion_pipeline": "PASS",
+    "gpu_training": "BLOCKED",
+    "model_evaluation": "NOT RUN",
+    "replay_relationship_audit": "PASS",
+    "target_500_verified_tasks": "BLOCKED"
+  },
+  "target_goal": 500,
+  "timestamp": "2026-12-29T18:13:43.091730Z"
+}

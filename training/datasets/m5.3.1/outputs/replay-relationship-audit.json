@@ -1,0 +1,30 @@
+{
+  "counts": {
+    "replay/replay_curated.jsonl": 20,
+    "splits/replay.jsonl": 11,
+    "splits/train.jsonl": 47,
+    "splits/unseen_test.jsonl": 7,
+    "splits/validation.jsonl": 7
+  },
+  "distinct_purposes": {
+    "replay/replay_curated.jsonl": "Stratified continual-training replay sample (max_samples=20) produced by replay_builder.py from train+replay pools; strictly balanced across task types with zero overlap against validation or unseen_test.",
+    "splits/replay.jsonl": "Disjoint 15% holdout partition produced by dataset_splitter.py; zero overlap with train, validation, or unseen_test."
+  },
+  "pairwise_disjoint_splits": {
+    "replay_split_and_train": 0,
+    "replay_split_and_unseen_test": 0,
+    "replay_split_and_validation": 0,
+    "train_and_unseen_test": 0,
+    "train_and_validation": 0,
+    "validation_and_unseen_test": 0
+  },
+  "replay_curated_composition": {
+    "from_replay_split": 5,
+    "from_train_split": 15,
+    "from_unseen_test_split": 0,
+    "from_validation_split": 0,
+    "strict_subset_of_train_union_replay": true
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:13:41.070683Z"
+}

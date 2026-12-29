@@ -1,0 +1,46 @@
+{
+  "baseline_manifest_sha256": "079275ac78481501916c9b705c46f630b080b4ed459485eb8bfb8ef9b7d79343",
+  "items": [
+    {
+      "evidence": "21/21 SHA-256 OK",
+      "item": "M5.2 scripts preserved unmodified",
+      "status": "PASS"
+    },
+    {
+      "evidence": "22/22 SHA-256 OK",
+      "item": "M5.3 outputs integrity verified",
+      "status": "PASS"
+    },
+    {
+      "evidence": "verification_ledger.jsonl (72 verified, 5 failed, 5 unverified)",
+      "item": "Real independent execution & repo verification",
+      "status": "PASS"
+    },
+    {
+      "evidence": "rejected_failed.jsonl (5) & quarantined_unverified.jsonl (5)",
+      "item": "FAILED & UNVERIFIED records preserved separately",
+      "status": "PASS"
+    },
+    {
+      "evidence": "builder_manifest.json, validation_report.json, dedup_report.json, split_manifest.json, replay_manifest.json",
+      "item": "M5.2 dedup, validator, splitter, replay executed",
+      "status": "PASS"
+    },
+    {
+      "evidence": "72/500 verified; shortfall 428",
+      "item": "Target 500 verified tasks reached",
+      "status": "BLOCKED"
+    },
+    {
+      "evidence": "torch/CUDA/checkpoint/tokenizer unavailable",
+      "item": "Real GPU model training",
+      "status": "BLOCKED"
+    },
+    {
+      "evidence": "No trained checkpoint or baseline exists",
+      "item": "Model evaluation against baseline",
+      "status": "NOT RUN"
+    }
+  ],
+  "timestamp": "2026-12-29T18:13:41.070880Z"
+}

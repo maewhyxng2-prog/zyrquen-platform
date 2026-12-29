@@ -1,0 +1,8 @@
+{
+  "historical_jsonl_files_found": [],
+  "initial_manifest_dataset_readiness": "BLOCKED",
+  "initial_manifest_verified_example_count": 0,
+  "note": "No pre-existing verified M5.2 JSONL dataset exists; zero unverified historical items were reused.",
+  "reused_historical_count": 0,
+  "timestamp": "2026-12-29T18:13:41.072212Z"
+}

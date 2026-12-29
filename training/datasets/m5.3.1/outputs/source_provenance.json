@@ -1,0 +1,33 @@
+{
+  "baseline_m53_dedup_sha256": "364beb041d5669118b08c89892c3fa9e9fcb110201be41bc4c772a4fed73a803",
+  "external_network_data_acquired": false,
+  "external_network_note": "No unvetted external scraping performed; all tasks are locally executed Python harnesses or read-only verified repository contracts.",
+  "m52_baseline_integrity": {
+    "errors": [],
+    "failed": 0,
+    "status": "PASS",
+    "total": 21,
+    "verified": 21
+  },
+  "m53_baseline_integrity": {
+    "errors": [],
+    "failed": 0,
+    "status": "PASS",
+    "total": 22,
+    "verified": 22
+  },
+  "python_version": "3.11.2",
+  "repo_source_sha256s": {
+    "server/appBuilder.ts": "039deee5b0adbbb3967523ddde22916b8272e983d36849ac7113cb8a95411686",
+    "server/appPreview.ts": "c541cf1125c72e38685e7c77ba2a7fe108e4d954c31e41b079de01a330862c4c",
+    "server/appSpec.ts": "14280f7b1d73096d8f1145a1484bf803ba632e89e2f4de3c465b5e684c504feb",
+    "server/appVerify.ts": "7d64d29ea652852584fcf813793b83ff2950495fd2615b91844571b4ac046420",
+    "server/envPreflight.ts": "c5dc9e365e6336f01eb93cffe4a76dd91ec9525d5cc10be56c9bebd4390693b0",
+    "server/persistence.ts": "cd6b79b119f9ee87ce2551425225775b9b7e68f663916f9262ad4fd0139664e6",
+    "server/resourceLimits.ts": "9c414415a792b0e194ac50fa7136517af3ff0e150945e5611684e7d67ee738be",
+    "server/workerIsolation.ts": "551c03fa31234955e417fbfc49efe3efb2b2425aa742d2e9c22b283e68693bbf",
+    "server/workerRunner.ts": "2ff8beb6cf8018db930b10fcbea5b98b115ac12a24527953b5dc56f1b6fd0d7f",
+    "server/workflowEngine.ts": "12deab5795aa026a42707068f1c0849b3e6cfdc8d927020f8b1545a6a8c5f80f"
+  },
+  "timestamp": "2026-12-29T18:13:43.091006Z"
+}
