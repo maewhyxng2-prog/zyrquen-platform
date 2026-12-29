@@ -29,75 +29,141 @@ export interface StepSnapshot {
   condition?: StepCondition | null;
 }
 
-export const TOOL_REGISTRY: Record<string, { readOnly: boolean }> = {
-  'workspace.list_files': { readOnly: true },
-  'workspace.analyze_files': { readOnly: true },
-  'workspace.write_file': { readOnly: false },
-  'workspace.read_file': { readOnly: true },
-  'workspace.search_files': { readOnly: true },
-  'workspace.patch_file': { readOnly: false },
-  'workspace.write_files': { readOnly: false },
-  'workspace.validate_files': { readOnly: true },
-  'workspace.repair_files': { readOnly: false },
-  'workspace.rollback_file': { readOnly: false },
-  'workspace.delete_file': { readOnly: false },
-  'workspace.restore_file': { readOnly: false },
-  'workspace.rename_file': { readOnly: false },
-  'workspace.preview_replace': { readOnly: true },
-  'workspace.replace_in_project': { readOnly: false },
-  'workspace.copy_file': { readOnly: false },
-  'workspace.move_file': { readOnly: false },
-  'workspace.preview_create_batch': { readOnly: true },
-  'workspace.create_files_batch': { readOnly: false },
-  'workspace.preview_delete_batch': { readOnly: true },
-  'workspace.delete_files_batch': { readOnly: false },
-  'workspace.snapshot_project': { readOnly: true },
-  'workspace.verify_snapshot': { readOnly: true },
-  'workspace.preview_clone_project': { readOnly: true },
-  'workspace.clone_project': { readOnly: false },
-  'workspace.preview_patch_batch': { readOnly: true },
-  'workspace.patch_files_batch': { readOnly: false },
-  'workspace.export_bundle': { readOnly: true },
-  'workspace.preview_import_bundle': { readOnly: true },
-  'workspace.import_bundle': { readOnly: false },
-  'workspace.preview_project_status': { readOnly: true },
-  'workspace.set_project_status': { readOnly: false },
-  'workspace.preview_update_project_metadata': { readOnly: true },
-  'workspace.update_project_metadata': { readOnly: false },
-  'workspace.project_analytics': { readOnly: true },
-  'workspace.verify_project_integrity': { readOnly: true },
-  'workspace.diff_project_bundle': { readOnly: true },
-  'workspace.preview_restore_bundle': { readOnly: true },
-  'workspace.restore_bundle': { readOnly: false },
-  'workspace.preview_append_file': { readOnly: true },
-  'workspace.append_file': { readOnly: false },
-  'workspace.preview_prepend_file': { readOnly: true },
-  'workspace.prepend_file': { readOnly: false },
-  'workspace.preview_insert_lines': { readOnly: true },
-  'workspace.insert_lines': { readOnly: false },
-  'workspace.preview_replace_lines': { readOnly: true },
-  'workspace.replace_lines': { readOnly: false },
-  'workspace.preview_delete_lines': { readOnly: true },
-  'workspace.delete_lines': { readOnly: false },
-  'workspace.preview_duplicate_file': { readOnly: true },
-  'workspace.duplicate_file': { readOnly: false },
-  'workspace.preview_update_files_batch': { readOnly: true },
-  'workspace.update_files_batch': { readOnly: false },
-  'workspace.preview_rename_files_batch': { readOnly: true },
-  'workspace.rename_files_batch': { readOnly: false },
-  'workspace.preview_copy_files_batch': { readOnly: true },
-  'workspace.copy_files_batch': { readOnly: false },
-  'workspace.preview_append_files_batch': { readOnly: true },
-  'workspace.append_files_batch': { readOnly: false },
-  'workspace.preview_prepend_files_batch': { readOnly: true },
-  'workspace.prepend_files_batch': { readOnly: false },
-  'workspace.preview_move_files_batch': { readOnly: true },
-  'workspace.move_files_batch': { readOnly: false },
-  'workspace.preview_copy_files_to_project': { readOnly: true },
-  'workspace.copy_files_to_project': { readOnly: false },
-  'workspace.preview_replace_text_batch': { readOnly: true },
-  'workspace.replace_text_batch': { readOnly: false },
+export type ToolPermission = 'read' | 'write';
+export type ToolIdempotencyClass = 'safe_replay' | 'ledger_required';
+
+export interface ToolContract {
+  readOnly: boolean;
+  permission: ToolPermission;
+  timeoutMs: number;
+  idempotencyClass: ToolIdempotencyClass;
+  approvalRequired: boolean;
+}
+
+export const TOOL_REGISTRY: Record<string, ToolContract> = {
+  'workspace.list_files': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.analyze_files': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.write_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.read_file': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.search_files': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.patch_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.write_files': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.validate_files': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.repair_files': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.rollback_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.delete_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.restore_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.rename_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_replace': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.replace_in_project': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.copy_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.move_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_create_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.create_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_delete_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.delete_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.snapshot_project': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.verify_snapshot': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.preview_clone_project': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.clone_project': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_patch_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.patch_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.export_bundle': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.preview_import_bundle': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.import_bundle': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_project_status': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.set_project_status': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_update_project_metadata': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.update_project_metadata': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.project_analytics': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.verify_project_integrity': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.diff_project_bundle': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.preview_restore_bundle': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.restore_bundle': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_append_file': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.append_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_prepend_file': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.prepend_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_insert_lines': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.insert_lines': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_replace_lines': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.replace_lines': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_delete_lines': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.delete_lines': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_duplicate_file': { readOnly: true, permission: 'read', timeoutMs: 15000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.duplicate_file': { readOnly: false, permission: 'write', timeoutMs: 30000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_update_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.update_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_rename_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.rename_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_copy_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.copy_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_append_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.append_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_prepend_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.prepend_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_move_files_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.move_files_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_copy_files_to_project': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.copy_files_to_project': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
+  'workspace.preview_replace_text_batch': { readOnly: true, permission: 'read', timeoutMs: 30000, idempotencyClass: 'safe_replay', approvalRequired: false },
+  'workspace.replace_text_batch': { readOnly: false, permission: 'write', timeoutMs: 60000, idempotencyClass: 'ledger_required', approvalRequired: true },
 };
+
+export function getToolContract(toolName: string): ToolContract | null {
+  return TOOL_REGISTRY[toolName] ?? null;
+}
+
+export function validateToolRegistry(
+  registry: Record<string, ToolContract> = TOOL_REGISTRY,
+): string[] {
+  const errors: string[] = [];
+  for (const [name, contract] of Object.entries(registry)) {
+    if (!/^workspace\.[a-z_]+$/.test(name)) errors.push(name + ':INVALID_TOOL_NAME');
+    if (/(terminal|shell|command|exec)/.test(name)) errors.push(name + ':FORBIDDEN_TOOL_CLASS');
+    if (contract.permission !== (contract.readOnly ? 'read' : 'write')) {
+      errors.push(name + ':PERMISSION_MISMATCH');
+    }
+    if (!Number.isInteger(contract.timeoutMs) || contract.timeoutMs < 1000 ||
+        contract.timeoutMs > 120000) {
+      errors.push(name + ':TIMEOUT_INVALID');
+    }
+    if (contract.idempotencyClass !== (contract.readOnly ? 'safe_replay' : 'ledger_required')) {
+      errors.push(name + ':IDEMPOTENCY_MISMATCH');
+    }
+    if (contract.approvalRequired !== !contract.readOnly) {
+      errors.push(name + ':APPROVAL_MISMATCH');
+    }
+    if (name.startsWith('workspace.preview_') && !contract.readOnly) {
+      errors.push(name + ':PREVIEW_MUST_BE_READ_ONLY');
+    }
+  }
+  return errors.sort();
+}
+
+export async function withToolTimeout<T>(
+  operation: Promise<T>, timeoutMs: number, toolName: string,
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      operation,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new Error('TOOL_TIMEOUT:' + toolName)), timeoutMs);
+        (timer as unknown as { unref?: () => void }).unref?.();
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+const toolRegistryErrors = validateToolRegistry();
+if (toolRegistryErrors.length) {
+  throw new Error('TOOL_REGISTRY_INVALID:' + toolRegistryErrors.join(','));
+}
+
 
 function escapeHtml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

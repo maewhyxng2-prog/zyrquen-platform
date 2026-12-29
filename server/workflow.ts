@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, withToolTimeout } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -182,7 +182,7 @@ async function executeTool(
   subject: string, projectId: string, toolName: string,
   input: Record<string, unknown>, runId: string,
 ): Promise<Record<string, unknown>> {
-  if (!TOOL_REGISTRY[toolName]) throw new Error('TOOL_NOT_REGISTERED');
+  if (!getToolContract(toolName)) throw new Error('TOOL_NOT_REGISTERED');
   const fileIdTools = new Set([
     'workspace.read_file', 'workspace.patch_file',
     'workspace.rollback_file', 'workspace.copy_file',
@@ -2249,7 +2249,7 @@ async function recoverExpiredSteps(subject: string, runId: string) {
   let unknown = 0;
   for (const row of stale.rows) {
     const toolName = typeof row.tool_name === 'string' ? row.tool_name : '';
-    const readOnly = (TOOL_REGISTRY as Record<string, { readOnly: boolean }>)[toolName]
+    const readOnly = getToolContract(toolName)
       ?.readOnly === true;
     if (readOnly) {
       await database().query(
@@ -2347,8 +2347,10 @@ async function executeStep(subject: string, projectId: string, runId: string,
   const ledgerKey = runId + ':' + step.key;
   let ledgerClaimed = false;
   try {
+    const contract = getToolContract(toolName);
+    if (!contract) throw new Error('TOOL_NOT_REGISTERED');
     let cachedOutput: any = null;
-    if (TOOL_REGISTRY[toolName]?.readOnly !== true) {
+    if (contract.idempotencyClass === 'ledger_required') {
       await ensureWorkflowRetrySchema();
       const inserted = await database().query(
         "INSERT INTO workflow_tool_executions(idempotency_key,owner_subject,run_id,step_key,tool_name,state) " +
@@ -2374,8 +2376,9 @@ async function executeStep(subject: string, projectId: string, runId: string,
       }, 10000);
       (heartbeat as unknown as { unref?: () => void }).unref?.();
       try {
-        return await executeTool(subject, projectId,
-          String(step.toolName), step.input ?? {}, runId);
+        return await withToolTimeout(
+          executeTool(subject, projectId, toolName, step.input ?? {}, runId),
+          contract.timeoutMs, toolName);
       } finally {
         clearInterval(heartbeat);
       }
@@ -2400,7 +2403,7 @@ async function executeStep(subject: string, projectId: string, runId: string,
     return 'succeeded';
   } catch (error) {
     const codeRaw = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
-    const readOnly = TOOL_REGISTRY[toolName]?.readOnly === true;
+    const readOnly = getToolContract(toolName)?.readOnly === true;
     const safePreWrite = /^(INVALID_|UNSUPPORTED_|APPROVAL_|TOOL_NOT_|WORKSPACE_ACCESS_DENIED|.*_NOT_FOUND$|.*_MISSING$|.*ALREADY_EXISTS$|.*DUPLICATE.*$)/.test(codeRaw) ||
       codeRaw.includes('CONFLICT') || codeRaw.includes('REJECTED');
     if (!readOnly && ledgerClaimed && safePreWrite) {
