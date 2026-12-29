@@ -4,6 +4,7 @@ import {
   DEFAULT_RESOURCE_LIMITS,
   evaluateResourceLimits,
   isAndroidRuntime,
+  isStressFailureProven,
   probeResourceLimits,
 } from './resourceLimits.ts';
 
@@ -37,15 +38,42 @@ test('android runtime detection uses Termux markers', () => {
 
 
 
-test('runtime probe never treats a configured prlimit binary as enforcement proof', async () => {
+test('stress proof requires start marker, no done marker, and exact evidence', () => {
+  const base = { ok: false, code: 1, signal: null, stdout: 'START\n', stderr: '', durationMs: 10 };
+  assert.equal(
+    isStressFailureProven({ ...base, stderr: 'MemoryError' }, /MemoryError/),
+    true,
+  );
+  assert.equal(
+    isStressFailureProven({ ...base, stdout: 'START\nDONE\n', stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+  assert.equal(isStressFailureProven({ ...base, stderr: 'SyntaxError' }, /MemoryError/), false);
+  assert.equal(
+    isStressFailureProven({ ...base, stdout: '', stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+  assert.equal(
+    isStressFailureProven({ ...base, ok: true, code: 0, stderr: 'MemoryError' }, /MemoryError/),
+    false,
+  );
+});
+
+test('runtime probe proves limits only through bounded stress failures', async () => {
   const report = await probeResourceLimits();
-  assert.equal(report.resourceLimitsReady, false);
-  assert.deepEqual(report.proven, {
-    cpu: false,
-    memory: false,
-    fileSize: false,
-    openFiles: false,
-    processes: false,
-  });
-  assert.ok(report.blockers.some((blocker) => blocker.endsWith('_NOT_PROVEN')));
+  const values = Object.values(report.proven);
+  assert.equal(
+    report.resourceLimitsReady,
+    Boolean(report.executables.prlimit) && values.every(Boolean),
+  );
+  assert.equal(report.blockers.length === 0, report.resourceLimitsReady);
+  if (typeof process.getuid === 'function' && process.getuid() === 0) {
+    assert.deepEqual(report.proven, {
+      cpu: false,
+      memory: false,
+      fileSize: false,
+      openFiles: false,
+      processes: false,
+    });
+  }
 });

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validateWorkerJob, type WorkerJobInput } from './workerPolicy';
 import { parseCommand, runWorkerJob } from './workerRunner';
+import { probeIsolation } from './workerIsolation';
+import { probeResourceLimits } from './resourceLimits';
 
 function makeJob(command: string, overrides: Partial<WorkerJobInput> = {}) {
   const result = validateWorkerJob({
@@ -42,11 +44,21 @@ test('worker runner rejects executables outside the allowlist', async () => {
   assert.equal(result.reason, 'EXECUTABLE_NOT_ALLOWED');
 });
 
-test('worker runner fails closed before spawning when host security gates are unproven', async () => {
-  const result = await runWorkerJob(makeJob(`node -e "console.log('must-not-run')"`));
-  assert.equal(result.status, 'REJECTED');
-  assert.equal(result.reason, 'WORKER_SECURITY_GATES_NOT_PROVEN');
-  assert.equal(result.stdout, '');
-  assert.equal(result.stderr, '');
-  assert.equal(result.exitCode, null);
+test('worker runner executes only when host security gates are proven', async () => {
+  const [isolation, resources] = await Promise.all([
+    probeIsolation(),
+    probeResourceLimits(),
+  ]);
+  const result = await runWorkerJob(makeJob(`node -e "console.log('sandbox-ran')"`));
+  if (isolation.isolationReady && resources.resourceLimitsReady) {
+    assert.equal(result.status, 'COMPLETED');
+    assert.match(result.stdout, /sandbox-ran/);
+    assert.equal(result.exitCode, 0);
+  } else {
+    assert.equal(result.status, 'REJECTED');
+    assert.equal(result.reason, 'WORKER_SECURITY_GATES_NOT_PROVEN');
+    assert.equal(result.stdout, '');
+    assert.equal(result.stderr, '');
+    assert.equal(result.exitCode, null);
+  }
 });

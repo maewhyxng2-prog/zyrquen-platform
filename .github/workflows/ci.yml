@@ -58,3 +58,15 @@ jobs:
           assert report['blockers'] == [], report
           print('ISOLATION_PROOF_OK')
           PY
+      - name: Prove resource limits
+        run: |
+          ./node_modules/.bin/tsx server/resourceLimitsProbe.ts | tee /tmp/resource-probe.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open('/tmp/resource-probe.json'))
+          assert report['backend'] == 'prlimit', report
+          assert all(report['proven'].values()), report
+          assert report['resourceLimitsReady'] is True, report
+          assert report['blockers'] == [], report
+          print('RESOURCE_LIMIT_PROOF_OK')
+          PY

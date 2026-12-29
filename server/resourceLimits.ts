@@ -1,4 +1,7 @@
+import { execFile } from 'node:child_process';
 import { accessSync, constants } from 'node:fs';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export function findExecutableSync(name: string): string | null {
@@ -101,12 +104,116 @@ export function didProcessFailForResourceLimit(
   return (typeof error.code === 'number' && error.code !== 0) || Boolean(error.signal);
 }
 
-export async function probeResourceLimits() {
-  // Finding prlimit and successfully applying a limit to a trivial process does
-  // not prove that the limit is enforced under resource exhaustion. Until each
-  // limit has a dedicated bounded stress test on the actual Worker host, report
-  // every limit as unproven and keep execution blocked.
+export interface LimitedRunResult {
+  ok: boolean;
+  code: number | null;
+  signal: string | null;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+}
+
+// A limit counts as proven only when the stress process demonstrably started
+// (START marker), never finished (no DONE marker), and failed with the exact
+// resource-exhaustion evidence for that limit. Any other failure is unproven.
+export function isStressFailureProven(
+  result: LimitedRunResult,
+  evidence: RegExp,
+): boolean {
+  return !result.ok
+    && result.stdout.includes('START')
+    && !result.stdout.includes('DONE')
+    && evidence.test(`${result.signal ?? ''}\n${result.stderr}`);
+}
+
+const PROBE_SCRIPTS = {
+  cpu: [
+    "print('START', flush=True)",
+    'while True:',
+    '    pass',
+  ].join('\n'),
+  memory: [
+    "print('START', flush=True)",
+    'chunks = []',
+    'for _ in range(64):',
+    '    chunk = bytearray(16 * 1024 * 1024)',
+    '    for i in range(0, len(chunk), 4096):',
+    '        chunk[i] = 1',
+    '    chunks.append(chunk)',
+    "print('DONE', flush=True)",
+  ].join('\n'),
+  fileSize: [
+    'import sys',
+    "print('START', flush=True)",
+    "data = b'x' * 65536",
+    "with open(sys.argv[1], 'wb') as handle:",
+    '    for _ in range(64):',
+    '        handle.write(data)',
+    '        handle.flush()',
+    "print('DONE', flush=True)",
+  ].join('\n'),
+  openFiles: [
+    "print('START', flush=True)",
+    'files = []',
+    'for _ in range(500):',
+    "    files.append(open('/dev/null', 'rb'))",
+    "print('DONE', flush=True)",
+  ].join('\n'),
+  processes: [
+    'import os, signal, time',
+    "print('START', flush=True)",
+    'children = []',
+    'try:',
+    '    for _ in range(64):',
+    '        pid = os.fork()',
+    '        if pid == 0:',
+    '            time.sleep(2)',
+    '            os._exit(0)',
+    '        children.append(pid)',
+    "    print('DONE', flush=True)",
+    'finally:',
+    '    for pid in children:',
+    '        try:',
+    '            os.kill(pid, signal.SIGKILL)',
+    '        except ProcessLookupError:',
+    '            pass',
+    '    for pid in children:',
+    '        try:',
+    '            os.waitpid(pid, 0)',
+    '        except ChildProcessError:',
+    '            pass',
+  ].join('\n'),
+};
+
+function runLimited(
+  prlimit: string,
+  policy: ResourceLimitPolicy,
+  executable: string,
+  args: string[],
+): Promise<LimitedRunResult> {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    execFile(
+      prlimit,
+      buildPrlimitArgs(policy, executable, args),
+      { timeout: 8_000, maxBuffer: 65_536, env: { PATH: process.env.PATH ?? '' } },
+      (error, stdout, stderr) => {
+        resolve({
+          ok: !error,
+          code: typeof error?.code === 'number' ? error.code : null,
+          signal: error?.signal ?? null,
+          stdout: String(stdout),
+          stderr: String(stderr),
+          durationMs: Date.now() - started,
+        });
+      },
+    );
+  });
+}
+
+async function probeResourceLimitsUncached() {
   const prlimit = findExecutableSync('prlimit');
+  const python3 = findExecutableSync('python3');
   const proven: ResourceLimitProven = {
     cpu: false,
     memory: false,
@@ -114,5 +221,82 @@ export async function probeResourceLimits() {
     openFiles: false,
     processes: false,
   };
+  const uid = typeof process.getuid === 'function' ? process.getuid() : null;
+  // Root bypasses RLIMIT_NPROC and Android/Termux cannot enforce these limits
+  // the same way, so stress results there would not prove enforcement.
+  if (
+    !prlimit
+    || !python3
+    || process.platform !== 'linux'
+    || isAndroidRuntime()
+    || uid === null
+    || uid === 0
+  ) {
+    return evaluateResourceLimits({ prlimit, proven });
+  }
+
+  // Probe with small limits through the same buildPrlimitArgs path the Worker
+  // uses for DEFAULT_RESOURCE_LIMITS, so enforcement of the mechanism is what
+  // gets proven, bounded to about a second of CPU and a few hundred MB.
+  const base: ResourceLimitPolicy = {
+    cpuSeconds: 10,
+    memoryBytes: 2 * 1024 * 1024 * 1024,
+    fileSizeBytes: 64 * 1024 * 1024,
+    openFiles: 1024,
+    processes: 1024,
+  };
+  let tempDir: string | null = null;
+  try {
+    tempDir = await mkdtemp(join(tmpdir(), 'zyrquen-resource-probe-'));
+    const filePath = join(tempDir, 'fsize.bin');
+    const [cpu, memory, fileSize, openFiles, processes] = await Promise.all([
+      runLimited(prlimit, { ...base, cpuSeconds: 1 }, python3, ['-c', PROBE_SCRIPTS.cpu]),
+      runLimited(
+        prlimit,
+        { ...base, memoryBytes: 256 * 1024 * 1024 },
+        python3,
+        ['-c', PROBE_SCRIPTS.memory],
+      ),
+      runLimited(
+        prlimit,
+        { ...base, fileSizeBytes: 1024 * 1024 },
+        python3,
+        ['-c', PROBE_SCRIPTS.fileSize, filePath],
+      ),
+      runLimited(prlimit, { ...base, openFiles: 64 }, python3, ['-c', PROBE_SCRIPTS.openFiles]),
+      runLimited(prlimit, { ...base, processes: 1 }, python3, ['-c', PROBE_SCRIPTS.processes]),
+    ]);
+    const fileBytesOnDisk = await stat(filePath)
+      .then((info) => info.size)
+      .catch(() => Number.POSITIVE_INFINITY);
+
+    proven.cpu = isStressFailureProven(cpu, /SIGXCPU/)
+      || (!cpu.ok
+        && cpu.stdout.includes('START')
+        && !cpu.stdout.includes('DONE')
+        && cpu.durationMs >= 900
+        && Boolean(cpu.signal));
+    proven.memory = isStressFailureProven(memory, /MemoryError|Cannot allocate memory/);
+    proven.fileSize = isStressFailureProven(fileSize, /SIGXFSZ|File too large|Errno 27/)
+      && fileBytesOnDisk <= 1024 * 1024 + 65_536;
+    proven.openFiles = isStressFailureProven(openFiles, /Too many open files|Errno 24/);
+    proven.processes = isStressFailureProven(
+      processes,
+      /BlockingIOError|Resource temporarily unavailable|Errno 11/,
+    );
+  } catch {
+    // Fail closed: any probe infrastructure error leaves limits unproven.
+  } finally {
+    if (tempDir) await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  }
   return evaluateResourceLimits({ prlimit, proven });
+}
+
+let cachedProbe: Promise<ReturnType<typeof evaluateResourceLimits>> | null = null;
+
+export function probeResourceLimits() {
+  // Host enforcement capability does not change during the process lifetime;
+  // cache so status checks do not rerun the stress probes on every request.
+  cachedProbe ??= probeResourceLimitsUncached();
+  return cachedProbe;
 }
