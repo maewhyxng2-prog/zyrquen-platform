@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { validateWorkerJob, type WorkerJobInput } from './workerPolicy';
-import { parseCommand, runWorkerJob } from './workerRunner';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { ensureWorkspaceCwd, parseCommand, runWorkerJob } from './workerRunner';
 import { probeIsolation } from './workerIsolation';
 import { probeResourceLimits } from './resourceLimits';
 
@@ -60,5 +63,24 @@ test('worker runner executes only when host security gates are proven', async ()
     assert.equal(result.stdout, '');
     assert.equal(result.stderr, '');
     assert.equal(result.exitCode, null);
+  }
+});
+
+test('ensureWorkspaceCwd creates nested project cwd and rejects symlink escape', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'zyrquen-workspace-'));
+  const outside = await mkdtemp(join(tmpdir(), 'zyrquen-outside-'));
+  try {
+    assert.deepEqual(
+      await ensureWorkspaceCwd(root, join(root, 'projects', 'p1', 'documents')),
+      { ok: true }
+    );
+    await symlink(outside, join(root, 'escape'), 'dir');
+    assert.deepEqual(
+      await ensureWorkspaceCwd(root, join(root, 'escape', 'nested')),
+      { ok: false, reason: 'CWD_OUTSIDE_WORKSPACE' }
+    );
+  } finally {
+    await rm(root, { recursive: true, force: true });
+    await rm(outside, { recursive: true, force: true });
   }
 });

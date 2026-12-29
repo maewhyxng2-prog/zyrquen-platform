@@ -791,6 +791,7 @@ export default function App() {
               }}
               onRecordActivity={recordActivity}
               onNotify={(msg) => notify(msg)}
+              getAccessToken={() => authSessionStore.getAccessToken()}
             />
           )}
 

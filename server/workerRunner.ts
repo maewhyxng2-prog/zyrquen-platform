@@ -1,4 +1,6 @@
 import { spawn, type ChildProcessByStdio } from 'node:child_process';
+import { mkdir, realpath } from 'node:fs/promises';
+import path from 'node:path';
 import type { Readable } from 'node:stream';
 import type { NormalizedWorkerJob } from './workerPolicy.ts';
 import { parseCommand } from './commandPolicy.ts';
@@ -40,6 +42,43 @@ function rejected(startedAt: number, reason: string): WorkerRunResult {
   };
 }
 
+function isInsideRoot(rootReal: string, targetReal: string): boolean {
+  const relative = path.relative(rootReal, targetReal);
+  return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+/**
+ * cwd ของโปรเจกต์ (projects/{id}[/folder]) อาจยังไม่มีบนดิสก์ สร้างให้ใต้ workspace root
+ * แต่ต้องพิสูจน์ก่อนสร้างว่า ancestor ที่มีอยู่จริงไม่ชี้ออกนอก root ผ่าน symlink
+ */
+export async function ensureWorkspaceCwd(
+  workspaceRoot: string,
+  cwd: string
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const rootReal = await realpath(workspaceRoot);
+    let ancestor = cwd;
+    let ancestorReal: string;
+    for (;;) {
+      try {
+        ancestorReal = await realpath(ancestor);
+        break;
+      } catch {
+        const parent = path.dirname(ancestor);
+        if (parent === ancestor) return { ok: false, reason: 'WORKSPACE_CWD_UNAVAILABLE' };
+        ancestor = parent;
+      }
+    }
+    if (!isInsideRoot(rootReal, ancestorReal)) return { ok: false, reason: 'CWD_OUTSIDE_WORKSPACE' };
+    await mkdir(cwd, { recursive: true });
+    const cwdReal = await realpath(cwd);
+    if (!isInsideRoot(rootReal, cwdReal)) return { ok: false, reason: 'CWD_OUTSIDE_WORKSPACE' };
+    return { ok: true };
+  } catch {
+    return { ok: false, reason: 'WORKSPACE_CWD_UNAVAILABLE' };
+  }
+}
+
 export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunResult> {
   const startedAt = Date.now();
 
@@ -59,6 +98,9 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
   if (!isolation.isolationReady || !resources.resourceLimitsReady) {
     return rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN');
   }
+
+  const cwdReady = await ensureWorkspaceCwd(job.workspaceRoot, job.cwd);
+  if (!cwdReady.ok) return rejected(startedAt, cwdReady.reason);
 
   return new Promise((resolve) => {
     let child: ChildProcessByStdio<null, Readable, Readable>;

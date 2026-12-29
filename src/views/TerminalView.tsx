@@ -34,6 +34,15 @@ import {
   fetchBackendTerminalStatus,
   type BackendTerminalStatus,
 } from '../services/terminalRuntime';
+import {
+  buildTerminalRelativeCwd,
+  createExecutionId,
+  createTerminalSession,
+  decideTerminalApproval,
+  executeTerminalCommand,
+  preflightTerminalCommand,
+  TerminalApiError,
+} from '../services/terminalApi';
 import type {
   CommandHistoryItem,
   FileFolder,
@@ -73,6 +82,7 @@ interface TerminalViewProps {
     projectId?: string
   ) => void;
   onNotify: (message: string) => void;
+  getAccessToken: () => string | null;
 }
 
 const FOLDERS: FileFolder[] = ['documents', 'datasets', 'templates', 'notes'];
@@ -88,6 +98,7 @@ export function TerminalView({
   onOpenFileInWorkspace,
   onRecordActivity,
   onNotify,
+  getAccessToken,
 }: TerminalViewProps) {
   const activeProject = projects.find((p) => p.id === activeProjectId) ?? null;
   const fallbackProject = projects[0] ?? null;
@@ -109,8 +120,11 @@ export function TerminalView({
     return validFolder ? `${base}/${validFolder}` : base;
   }, [validProject, validFolder]);
 
-  const [runtimeTarget, setRuntimeTarget] = useState<RuntimeTarget>('local');
-  const [sessionId, setSessionId] = useState<string>(() => createId('sess-local'));
+  const [runtimeTarget, setRuntimeTarget] = useState<RuntimeTarget>('backend');
+  const [sessionId, setSessionId] = useState<string>(() => createId('sess-backend'));
+  const backendSessionRef = useRef<{ id: string; projectId: string } | null>(null);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [approvalBusy, setApprovalBusy] = useState(false);
   const [permissionMode, setPermissionMode] = useState<PermissionMode>('ask-risky');
 
   // Strict 3-way status separation
@@ -149,13 +163,22 @@ export function TerminalView({
   const runtimeHostInfo = activeRuntime.getHostInfo();
   const [backendStatus, setBackendStatus] = useState<BackendTerminalStatus | null>(null);
   const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
-  const isExecuteEnabled =
-    runtimeState === 'CONNECTED' &&
+  const backendReady =
     backendStatus?.executionAllowed === true &&
     backendStatus.worker === 'READY' &&
     backendStatus.resourceLimitsEnforced === true &&
     backendStatus.persistence.connected === true &&
     backendStatus.capabilities.processIsolation === true;
+  const isExecuteEnabled =
+    runtimeTarget === 'backend'
+      ? backendReady
+      : runtimeState === 'CONNECTED' && backendReady;
+  const runtimeDisplayState =
+    runtimeTarget === 'backend'
+      ? backendReady
+        ? 'CONNECTED'
+        : 'NOT_CONNECTED'
+      : runtimeState;
 
   useEffect(() => {
     let cancelled = false;
@@ -242,10 +265,24 @@ export function TerminalView({
   const handleSwitchRuntime = (target: RuntimeTarget) => {
     if (target === runtimeTarget) return;
     setRuntimeTarget(target);
-    setSessionId(createId(target === 'local' ? 'sess-local' : 'sess-cloud'));
+    setSessionId(
+      target === 'backend' && backendSessionRef.current
+        ? backendSessionRef.current.id
+        : createId(
+            target === 'backend'
+              ? 'sess-backend'
+              : target === 'local'
+                ? 'sess-local'
+                : 'sess-cloud'
+          )
+    );
     setPendingApproval(null);
     setExecutionState('NOT CONNECTED');
-    onNotify(`สลับเป็น ${TERMINAL_RUNTIMES[target].displayName} (NOT CONNECTED)`);
+    onNotify(
+      target === 'backend'
+        ? `สลับเป็น Backend Worker (${backendReady ? 'READY' : 'NOT READY'})`
+        : `สลับเป็น ${TERMINAL_RUNTIMES[target].displayName} (NOT CONNECTED)`
+    );
   };
 
   // Keyboard shortcuts (Ctrl+L clear console, Ctrl+K search history, Ctrl+B toggle explorer)
@@ -359,10 +396,162 @@ export function TerminalView({
     return true;
   };
 
+  const pushBackendEntry = (entry: Omit<TerminalEntry, 'id' | 'timestamp'>) =>
+    pushEntryAndHistory({
+      id: createId('log'),
+      timestamp: new Date().toISOString(),
+      ...entry,
+    });
+
+  const ensureBackendSession = async (token: string, projectId: string): Promise<string> => {
+    const cached = backendSessionRef.current;
+    if (cached && cached.projectId === projectId) return cached.id;
+    const session = await createTerminalSession(token, projectId);
+    backendSessionRef.current = { id: session.id, projectId };
+    setSessionId(session.id);
+    return session.id;
+  };
+
+  const handleBackendSubmit = async (
+    rawCmd: string,
+    sanitized: string,
+    redacted: boolean,
+    assessment: ReturnType<typeof assessCommandRisk>
+  ) => {
+    const base = {
+      command: sanitized,
+      wasRedacted: redacted,
+      cwd,
+      runtime: 'backend' as const,
+      riskLevel: assessment.level,
+      stdout: '',
+      exitCode: null,
+      startedAt: null,
+      endedAt: null,
+      durationMs: null,
+    };
+    if (!validProject) {
+      setExecutionState('BLOCKED');
+      pushBackendEntry({
+        ...base,
+        executionId: createId('exec'),
+        sessionId,
+        approvalDecision: 'REJECTED',
+        executionState: 'BLOCKED',
+        stderr: 'ไม่มีโปรเจกต์ที่เข้าถึงได้ จึงสร้าง Backend Session ไม่ได้',
+      });
+      return;
+    }
+    if (!backendReady) {
+      setExecutionState('NOT CONNECTED');
+      pushBackendEntry({
+        ...base,
+        executionId: createId('exec'),
+        sessionId,
+        approvalDecision: 'NOT_REQUIRED',
+        executionState: 'NOT CONNECTED',
+        stderr: `NOT CONNECTED: Backend gate ยังไม่ผ่านครบ${
+          backendStatus && backendStatus.blockers.length > 0
+            ? ` (${backendStatus.blockers.join(' · ')})`
+            : ''
+        } จึงไม่ส่งคำสั่งไป Execute`,
+      });
+      return;
+    }
+    const token = getAccessToken();
+    if (!token) {
+      setExecutionState('BLOCKED');
+      pushBackendEntry({
+        ...base,
+        executionId: createId('exec'),
+        sessionId,
+        approvalDecision: 'REJECTED',
+        executionState: 'BLOCKED',
+        stderr: 'ต้องเข้าสู่ระบบก่อนใช้ Backend Terminal',
+      });
+      return;
+    }
+    const relativeCwd = buildTerminalRelativeCwd(validProject.id, validFolder);
+    if (!relativeCwd) {
+      setExecutionState('BLOCKED');
+      pushBackendEntry({
+        ...base,
+        executionId: createId('exec'),
+        sessionId,
+        approvalDecision: 'REJECTED',
+        executionState: 'BLOCKED',
+        stderr: `Project ID ${validProject.id} ใช้เป็น working directory ใต้ workspace root ไม่ได้`,
+      });
+      return;
+    }
+    setSubmitBusy(true);
+    try {
+      const backendSessionId = await ensureBackendSession(token, validProject.id);
+      const executionId = createExecutionId();
+      const preflight = await preflightTerminalCommand(token, {
+        sessionId: backendSessionId,
+        executionId,
+        workspaceProjectId: validProject.id,
+        command: rawCmd,
+        cwd: relativeCwd,
+      });
+      if (!preflight.executionAllowed) {
+        setExecutionState('BLOCKED');
+        pushBackendEntry({
+          ...base,
+          executionId,
+          sessionId: backendSessionId,
+          approvalDecision: 'REJECTED',
+          executionState: 'BLOCKED',
+          stderr: `Preflight ตรวจรูปแบบแล้วแต่ Backend ยังไม่อนุญาต Execute: ${
+            preflight.blockers.join(' · ') || 'ไม่ทราบ blocker'
+          }`,
+        });
+        return;
+      }
+      setPendingApproval({
+        id: createId('appr'),
+        executionId,
+        sessionId: backendSessionId,
+        command: rawCmd,
+        sanitizedCommand: sanitized,
+        containsSecret: redacted,
+        cwd,
+        runtime: 'backend',
+        risk: assessment,
+        decision: 'PENDING',
+        requestedAt: new Date().toISOString(),
+        workspaceProjectId: validProject.id,
+        relativeCwd,
+        commandSha256: preflight.commandSha256,
+      });
+      setExecutionState('BLOCKED');
+      onNotify('Preflight ผ่านแล้ว รอ Admin Approval รายคำสั่งก่อน Execute');
+    } catch (error) {
+      const code = error instanceof TerminalApiError ? error.code : 'TERMINAL_REQUEST_FAILED';
+      const message = error instanceof Error ? error.message : code;
+      setExecutionState('BLOCKED');
+      pushBackendEntry({
+        ...base,
+        executionId: createId('exec'),
+        sessionId: backendSessionRef.current?.id ?? sessionId,
+        approvalDecision: 'REJECTED',
+        executionState: 'BLOCKED',
+        stderr: `ส่งคำขอไป Backend ไม่สำเร็จ (${code}): ${message}`,
+      });
+    } finally {
+      setSubmitBusy(false);
+    }
+  };
+
   const handleInspectOrSubmit = async (event?: FormEvent) => {
     event?.preventDefault();
     const rawCmd = commandInput.trim();
     if (!rawCmd) return;
+    if (pendingApproval || submitBusy || approvalBusy) {
+      onNotify('มีคำสั่งกำลังรอ Approval หรือกำลังดำเนินการอยู่ จัดการรายการนั้นก่อน');
+      return;
+    }
 
     setHistoryCursor(-1);
     setCommandInput('');
@@ -408,6 +597,11 @@ export function TerminalView({
         'tool',
         validProject?.id
       );
+      return;
+    }
+
+    if (runtimeTarget === 'backend') {
+      await handleBackendSubmit(rawCmd, sanitized, redacted, assessment);
       return;
     }
 
@@ -490,9 +684,152 @@ export function TerminalView({
     });
   };
 
-  const handleApprovePending = () => {
-    if (!pendingApproval) return;
+  const handleApprovePending = async () => {
+    if (!pendingApproval || approvalBusy) return;
     const item = pendingApproval;
+    if (item.commandSha256 && item.workspaceProjectId && item.relativeCwd) {
+      const token = getAccessToken();
+      if (!token) {
+        onNotify('ต้องเข้าสู่ระบบใหม่ก่อนอนุมัติ รายการยังรออยู่');
+        return;
+      }
+      setApprovalBusy(true);
+      try {
+        await decideTerminalApproval(token, {
+          sessionId: item.sessionId,
+          executionId: item.executionId,
+          workspaceProjectId: item.workspaceProjectId,
+          commandSha256: item.commandSha256,
+          decision: 'APPROVED',
+          reason: 'อนุมัติจาก Terminal UI หลังตรวจคำสั่งและ cwd',
+        });
+      } catch (error) {
+        const code = error instanceof TerminalApiError ? error.code : 'APPROVAL_REQUEST_FAILED';
+        const message = error instanceof Error ? error.message : code;
+        if (code === 'SESSION_NOT_FOUND_OR_INACTIVE' || code === 'EXECUTION_ID_ALREADY_DECIDED') {
+          if (code === 'SESSION_NOT_FOUND_OR_INACTIVE') backendSessionRef.current = null;
+          setPendingApproval(null);
+          setExecutionState('BLOCKED');
+          pushBackendEntry({
+            executionId: item.executionId,
+            sessionId: item.sessionId,
+            command: item.sanitizedCommand,
+            wasRedacted: item.containsSecret,
+            cwd: item.cwd,
+            runtime: item.runtime,
+            riskLevel: item.risk.level,
+            approvalDecision: 'REJECTED',
+            executionState: 'BLOCKED',
+            stdout: '',
+            stderr: `บันทึก Approval ไม่สำเร็จ (${code}): ${message} ต้องส่งคำสั่งใหม่เพื่อขอ Approval ใหม่`,
+            exitCode: null,
+            startedAt: null,
+            endedAt: null,
+            durationMs: null,
+          });
+        } else {
+          onNotify(`บันทึก Approval ไม่สำเร็จ (${code}): ${message} รายการยังรออยู่`);
+        }
+        setApprovalBusy(false);
+        return;
+      }
+      setPendingApproval(null);
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      setExecutionState('RUNNING');
+      const startedAt = new Date().toISOString();
+      try {
+        const result = await executeTerminalCommand(
+          token,
+          {
+            sessionId: item.sessionId,
+            executionId: item.executionId,
+            workspaceProjectId: item.workspaceProjectId,
+            command: item.command,
+            cwd: item.relativeCwd,
+          },
+          { signal: controller.signal }
+        );
+        const notes = [
+          result.status !== 'COMPLETED' ? `Worker status: ${result.status}` : null,
+          result.reason ? `Reason: ${result.reason}` : null,
+          result.signal ? `Signal: ${result.signal}` : null,
+          result.truncated ? 'Output ถูกตัดตามเพดานขนาด' : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const finalState = result.status === 'COMPLETED' ? 'COMPLETED' : 'FAILED';
+        setExecutionState(finalState);
+        pushBackendEntry({
+          executionId: item.executionId,
+          sessionId: item.sessionId,
+          command: item.sanitizedCommand,
+          wasRedacted: item.containsSecret,
+          cwd: item.cwd,
+          runtime: item.runtime,
+          riskLevel: item.risk.level,
+          approvalDecision: 'APPROVED',
+          executionState: finalState,
+          stdout: result.stdout,
+          stderr: [result.stderr, notes].filter(Boolean).join('\n'),
+          exitCode: result.exitCode,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          durationMs: result.durationMs,
+        });
+        onRecordActivity(
+          'Execute คำสั่งผ่าน Backend Worker',
+          `${item.sanitizedCommand} (${item.cwd}) · ${result.status}`,
+          'tool',
+          item.workspaceProjectId
+        );
+      } catch (error) {
+        const aborted = error instanceof Error && error.name === 'AbortError';
+        const timedOut =
+          error instanceof Error &&
+          (error.name === 'HttpJsonTimeoutError' || error.message === 'HTTP_JSON_TIMEOUT');
+        const code =
+          error instanceof TerminalApiError
+            ? error.code
+            : aborted
+              ? 'CLIENT_ABORTED'
+              : timedOut
+                ? 'CLIENT_TIMEOUT'
+                : 'EXECUTION_REQUEST_FAILED';
+        const message = error instanceof Error ? error.message : code;
+        const finalState = aborted
+          ? 'STOPPED'
+          : code === 'APPROVAL_NOT_GRANTED'
+            ? 'BLOCKED'
+            : 'FAILED';
+        setExecutionState(finalState);
+        pushBackendEntry({
+          executionId: item.executionId,
+          sessionId: item.sessionId,
+          command: item.sanitizedCommand,
+          wasRedacted: item.containsSecret,
+          cwd: item.cwd,
+          runtime: item.runtime,
+          riskLevel: item.risk.level,
+          approvalDecision: 'APPROVED',
+          executionState: finalState,
+          stdout: '',
+          stderr: aborted
+            ? 'ยกเลิกการรอผลฝั่ง UI แล้ว งานฝั่ง Backend อาจยังดำเนินต่อจน timeout และ Approval ถูกใช้แล้ว'
+            : timedOut
+              ? 'รอผลเกินเวลาฝั่ง UI ไม่ทราบผลสุดท้ายของงานฝั่ง Backend และ Approval อาจถูกใช้แล้ว'
+              : `Execute ไม่สำเร็จ (${code}): ${message}`,
+          exitCode: null,
+          startedAt,
+          endedAt: new Date().toISOString(),
+          durationMs: null,
+        });
+      } finally {
+        abortControllerRef.current = null;
+        setApprovalBusy(false);
+      }
+      return;
+    }
     setPendingApproval(null);
     setExecutionState(isExecuteEnabled ? 'QUEUED' : 'NOT CONNECTED');
     pushEntryAndHistory({
@@ -523,9 +860,57 @@ export function TerminalView({
     );
   };
 
-  const handleRejectPending = () => {
-    if (!pendingApproval) return;
+  const handleRejectPending = async () => {
+    if (!pendingApproval || approvalBusy) return;
     const item = pendingApproval;
+    if (item.commandSha256 && item.workspaceProjectId && item.relativeCwd) {
+      const token = getAccessToken();
+      setApprovalBusy(true);
+      let recorded = false;
+      let detail = '';
+      if (token) {
+        try {
+          await decideTerminalApproval(token, {
+            sessionId: item.sessionId,
+            executionId: item.executionId,
+            workspaceProjectId: item.workspaceProjectId,
+            commandSha256: item.commandSha256,
+            decision: 'REJECTED',
+            reason: 'ปฏิเสธจาก Terminal UI',
+          });
+          recorded = true;
+        } catch (error) {
+          const code = error instanceof TerminalApiError ? error.code : 'APPROVAL_REQUEST_FAILED';
+          const message = error instanceof Error ? error.message : code;
+          detail = ` (${code}: ${message})`;
+        }
+      } else {
+        detail = ' (ไม่มี access token)';
+      }
+      setPendingApproval(null);
+      setExecutionState('BLOCKED');
+      pushBackendEntry({
+        executionId: item.executionId,
+        sessionId: item.sessionId,
+        command: item.sanitizedCommand,
+        wasRedacted: item.containsSecret,
+        cwd: item.cwd,
+        runtime: item.runtime,
+        riskLevel: item.risk.level,
+        approvalDecision: 'REJECTED',
+        executionState: 'BLOCKED',
+        stdout: '',
+        stderr: recorded
+          ? 'ปฏิเสธคำสั่งและบันทึกคำตัดสินลง Backend แล้ว ไม่มีการ Execute'
+          : `ปฏิเสธคำสั่งฝั่ง UI แล้ว ไม่มีการ Execute แต่บันทึกคำตัดสินลง Backend ไม่สำเร็จ${detail}`,
+        exitCode: null,
+        startedAt: null,
+        endedAt: null,
+        durationMs: null,
+      });
+      setApprovalBusy(false);
+      return;
+    }
     setPendingApproval(null);
     setExecutionState('BLOCKED');
     pushEntryAndHistory({
@@ -550,6 +935,14 @@ export function TerminalView({
   };
 
   const handleStop = async () => {
+    if (approvalBusy && executionState !== 'RUNNING') {
+      onNotify('กำลังบันทึก Approval อยู่ รอให้เสร็จก่อน');
+      return;
+    }
+    if (pendingApproval?.commandSha256) {
+      await handleRejectPending();
+      return;
+    }
     if (pendingApproval) {
       const item = pendingApproval;
       setPendingApproval(null);
@@ -580,6 +973,10 @@ export function TerminalView({
     if (abortControllerRef.current) {
       setExecutionState('STOPPING');
       abortControllerRef.current.abort();
+      if (runtimeTarget === 'backend') {
+        onNotify('ยกเลิกการรอผลฝั่ง UI แล้ว Backend ยังไม่มี endpoint หยุดงานที่กำลังรัน');
+        return;
+      }
       await activeRuntime.stop(sessionId, 'active');
       setExecutionState('STOPPED');
       onNotify('ส่งสัญญาณหยุดคำสั่งไปยัง Runtime แล้ว');
@@ -837,8 +1234,11 @@ export function TerminalView({
       <div className="p-3 border-t border-[rgba(148,163,184,0.12)] bg-[#080d16]/70 space-y-2 text-[11px]">
         <p className="font-medium text-[#cbd5e1]">
           {activeRuntime.displayName} ·{' '}
-          <span className="text-[#d97373]" style={{ fontFamily: 'var(--font-mono)' }}>
-            {runtimeState}
+          <span
+            className={runtimeDisplayState === 'CONNECTED' ? 'text-[#64b891]' : 'text-[#d97373]'}
+            style={{ fontFamily: 'var(--font-mono)' }}
+          >
+            {runtimeDisplayState}
           </span>
         </p>
         <p className="text-[#6f7f94] leading-relaxed">
@@ -881,7 +1281,7 @@ export function TerminalView({
         )}
         <div className="pt-1 border-t border-[rgba(148,163,184,0.10)] text-[#6f7f94] tabular-nums space-y-0.5">
           <p>
-            Session: <span className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>{sessionId}</span>
+            Session: <span className="text-[#9aa7b8]" style={{ fontFamily: 'var(--font-mono)' }}>{runtimeTarget === 'backend' && !backendSessionRef.current ? 'ยังไม่สร้าง (สร้างเมื่อส่งคำสั่งแรก)' : sessionId}</span>
           </p>
           <p>
             Limits: CPU {DEFAULT_RESOURCE_LIMITS.maxCpuPercent}% · RAM {DEFAULT_RESOURCE_LIMITS.maxMemoryMb} MB · Timeout {DEFAULT_RESOURCE_LIMITS.timeoutMs / 1000}s · Disk {DEFAULT_RESOURCE_LIMITS.maxDiskMb} MB
@@ -919,10 +1319,12 @@ export function TerminalView({
                 Runtime Status ({activeRuntime.displayName})
               </p>
               <p
-                className="text-xs font-semibold mt-0.5 text-[#d97373] tabular-nums"
+                className={`text-xs font-semibold mt-0.5 tabular-nums ${
+                  runtimeDisplayState === 'CONNECTED' ? 'text-[#64b891]' : 'text-[#d97373]'
+                }`}
                 style={{ fontFamily: 'var(--font-mono)' }}
               >
-                {runtimeState}
+                {runtimeDisplayState}
               </p>
               {!backendStatus && !backendStatusError && (
                 <p
@@ -979,7 +1381,7 @@ export function TerminalView({
               role="group"
               aria-label="เลือก Runtime เป้าหมาย"
             >
-              {(['local', 'cloud'] as const).map((target) => (
+              {(['backend', 'local', 'cloud'] as const).map((target) => (
                 <button
                   key={target}
                   type="button"
@@ -990,7 +1392,7 @@ export function TerminalView({
                       : 'text-[#8796a9] hover:text-[#edf2f7]'
                   }`}
                 >
-                  {target === 'local' ? 'Local Runtime' : 'Cloud Runtime'}
+                  {target === 'backend' ? 'Backend Worker' : target === 'local' ? 'Local Runtime' : 'Cloud Runtime'}
                 </button>
               ))}
             </div>
@@ -1133,13 +1535,25 @@ export function TerminalView({
 
             <div className="rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] p-3 sm:p-4 space-y-1.5">
               <p className="text-xs font-semibold text-[#edf2f7]">
-                ปิดความสามารถ Execute — {activeRuntime.displayName}: NOT CONNECTED
+                {isExecuteEnabled
+                  ? 'Backend Worker พร้อม Execute หลัง Admin Approval รายคำสั่ง'
+                  : `ปิดความสามารถ Execute — ${activeRuntime.displayName}: ${runtimeDisplayState}`}
               </p>
               <p className="text-xs text-[#9aa7b8] leading-relaxed">
-                ขณะนี้ยังไม่มี Shell Backend จริงเชื่อมต่ออยู่ ระบบไม่ใช้ <code className="text-[#cbd5e1]">eval</code>{' '}
-                และไม่จำลองผลลัพธ์คำสั่ง คุณสามารถใช้ <code className="text-[#cbd5e1]">cd &lt;folder&gt;</code> เพื่อนำทาง
-                Working Directory ร่วมกับ File Explorer และกด <strong>ตรวจสิทธิ์คำสั่ง</strong> เพื่อทดสอบระบบประเมินความเสี่ยง,
-                Secret Redaction และ Approval Gate ได้จริง
+                {runtimeTarget === 'backend' && backendReady ? (
+                  <>
+                    พิมพ์คำสั่งแล้วกด <strong>ตรวจสิทธิ์ / cd</strong> ระบบจะสร้าง session, preflight
+                    เพื่อผูก command hash แล้วรอ Admin Approval ก่อน Execute ผ่าน Isolated Worker ทุกครั้ง
+                    ใช้ <code className="text-[#cbd5e1]">cd &lt;folder&gt;</code> เพื่อเปลี่ยน Working Directory
+                  </>
+                ) : (
+                  <>
+                    ขณะนี้ยังไม่มี Shell Backend จริงเชื่อมต่ออยู่ ระบบไม่ใช้ <code className="text-[#cbd5e1]">eval</code>{' '}
+                    และไม่จำลองผลลัพธ์คำสั่ง คุณสามารถใช้ <code className="text-[#cbd5e1]">cd &lt;folder&gt;</code> เพื่อนำทาง
+                    Working Directory ร่วมกับ File Explorer และกด <strong>ตรวจสิทธิ์คำสั่ง</strong> เพื่อทดสอบระบบประเมินความเสี่ยง,
+                    Secret Redaction และ Approval Gate ได้จริง
+                  </>
+                )}
               </p>
               {backendStatus && backendStatus.blockers.length > 0 && (
                 <p
@@ -1178,6 +1592,7 @@ export function TerminalView({
           {pendingApproval && (
             <ApprovalGateCard
               approval={pendingApproval}
+              busy={approvalBusy || submitBusy}
               onApprove={handleApprovePending}
               onReject={handleRejectPending}
             />
@@ -1239,7 +1654,7 @@ export function TerminalView({
                 {/* Pre-flight policy / cd navigation action */}
                 <button
                   type="submit"
-                  disabled={!commandInput.trim()}
+                  disabled={!commandInput.trim() || submitBusy || approvalBusy || pendingApproval !== null}
                   className="flex-1 sm:flex-none h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-lg bg-[#131c2c] border border-[rgba(148,163,184,0.22)] hover:border-[#7aa7d9]/50 disabled:opacity-40 disabled:cursor-not-allowed text-[#edf2f7] text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <ShieldCheck className="w-4 h-4 text-[#7aa7d9] shrink-0" />
@@ -1248,12 +1663,18 @@ export function TerminalView({
 
                 {/* Real Execute button — strictly disabled when NOT CONNECTED */}
                 <button
-                  type="button"
-                  disabled={!isExecuteEnabled || !commandInput.trim()}
+                  type="submit"
+                  disabled={
+                    !isExecuteEnabled ||
+                    !commandInput.trim() ||
+                    submitBusy ||
+                    approvalBusy ||
+                    pendingApproval !== null
+                  }
                   title={
                     isExecuteEnabled
-                      ? 'ส่งคำสั่งไปยัง Shell Runtime'
-                      : 'NOT CONNECTED: ปิดการ Execute จนกว่าจะเชื่อมต่อ Shell Backend จริง'
+                      ? 'ส่งคำสั่งไป preflight และขอ Admin Approval ก่อน Execute'
+                      : 'NOT CONNECTED: ปิดการ Execute จนกว่า Backend gate จะผ่านครบจริง'
                   }
                   className={`h-9 sm:h-11 px-2.5 sm:px-3.5 rounded-lg disabled:cursor-not-allowed text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${isExecuteEnabled ? 'bg-[#7aa7d9] text-[#07101c]' : 'bg-[#1a2638] text-[#7f8da3]'}`}
                 >
