@@ -135,6 +135,14 @@ export interface BubblewrapProfileInput {
   args: string[];
 }
 
+function runtimePathDirs(executable: string): string[] {
+  // Mirrors runtimeBinds: only a directory that is actually bound may go on PATH.
+  if (executable.startsWith('/usr/')) return [];
+  const prefix = path.posix.dirname(path.posix.dirname(executable));
+  if (prefix === '/' || prefix === '.') return [];
+  return [path.posix.dirname(executable)];
+}
+
 function runtimeBinds(executable: string): string[] {
   if (executable.startsWith('/usr/')) return [];
   const prefix = path.posix.dirname(path.posix.dirname(executable));
@@ -168,7 +176,10 @@ export function buildBubblewrapArgs(input: BubblewrapProfileInput): string[] {
     .sort(([a], [b]) => a.localeCompare(b));
   const setenvArgs = [
     ...envEntries,
-    ['PATH', '/usr/local/bin:/usr/bin:/bin'],
+    [
+      'PATH',
+      [...runtimePathDirs(input.executable), '/usr/local/bin', '/usr/bin', '/bin'].join(':'),
+    ],
     ['HOME', '/tmp'],
     ['TMPDIR', '/tmp'],
   ].flatMap(([key, value]) => ['--setenv', key, value]);

@@ -140,3 +140,28 @@ test('findExecutable resolves PATH entries and rejects missing tools', async () 
   );
   assert.equal(missing, null);
 });
+test('sandbox PATH includes the bound runtime bin directory for tools outside /usr', () => {
+  const base = {
+    workspaceRoot: '/srv/workspaces/owner/repo',
+    cwd: '/srv/workspaces/owner/repo',
+    env: {},
+    args: ['--version'],
+  };
+  const pathOf = (args: string[]) => {
+    const idx = args.findIndex((v, i) => v === '--setenv' && args[i + 1] === 'PATH');
+    assert.ok(idx >= 0);
+    return args[idx + 2];
+  };
+  assert.equal(
+    pathOf(buildBubblewrapArgs({ ...base, executable: '/tools/node/bin/node' })),
+    '/tools/node/bin:/usr/local/bin:/usr/bin:/bin',
+  );
+  assert.equal(
+    pathOf(buildBubblewrapArgs({ ...base, executable: '/usr/local/bin/node' })),
+    '/usr/local/bin:/usr/bin:/bin',
+  );
+  assert.equal(
+    pathOf(buildBubblewrapArgs({ ...base, executable: '/bin/cat' })),
+    '/usr/local/bin:/usr/bin:/bin',
+  );
+});
