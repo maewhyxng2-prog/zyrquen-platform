@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, AlertTriangle, CheckCircle2, RefreshCw, Server, ShieldAlert, Workflow } from 'lucide-react';
 import { fetchWorkspaceStatus, type WorkspaceStatus } from '../services/workspaceApi';
 import { fetchBackendTerminalStatus, type BackendTerminalStatus } from '../services/terminalRuntime';
 
-type LoadState = 'loading' | 'ready' | 'error';
+type LoadState = 'loading' | 'ready' | 'partial' | 'error';
 
 function StatusCard({ title, value, detail, tone = 'neutral', icon: Icon }: {
   title: string; value: string; detail: string; tone?: 'good' | 'warning' | 'danger' | 'neutral';
@@ -27,29 +27,68 @@ function StatusCard({ title, value, detail, tone = 'neutral', icon: Icon }: {
 export function SystemCenterView() {
   const [workspace, setWorkspace] = useState<WorkspaceStatus | null>(null);
   const [terminal, setTerminal] = useState<BackendTerminalStatus | null>(null);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const [terminalError, setTerminalError] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const requestController = useRef<AbortController | null>(null);
 
   const refresh = useCallback(async () => {
-    setState((current) => current === 'ready' ? 'ready' : 'loading');
-    const results = await Promise.allSettled([fetchWorkspaceStatus(), fetchBackendTerminalStatus()]);
+    requestController.current?.abort();
+    const controller = new AbortController();
+    requestController.current = controller;
+    setState((current) => current === 'ready' || current === 'partial' ? current : 'loading');
+
+    const results = await Promise.allSettled([
+      fetchWorkspaceStatus({ signal: controller.signal }),
+      fetchBackendTerminalStatus(controller.signal),
+    ]);
+    if (controller.signal.aborted) return;
+
     const workspaceResult = results[0];
     const terminalResult = results[1];
-    if (workspaceResult.status === 'fulfilled') setWorkspace(workspaceResult.value);
-    if (terminalResult.status === 'fulfilled') setTerminal(terminalResult.value);
+
+    if (workspaceResult.status === 'fulfilled') {
+      setWorkspace(workspaceResult.value);
+      setWorkspaceError(null);
+    } else {
+      setWorkspace(null);
+      setWorkspaceError(workspaceResult.reason instanceof Error ? workspaceResult.reason.message : 'WORKSPACE_STATUS_UNAVAILABLE');
+    }
+
+    if (terminalResult.status === 'fulfilled') {
+      setTerminal(terminalResult.value);
+      setTerminalError(null);
+    } else {
+      setTerminal(null);
+      setTerminalError(terminalResult.reason instanceof Error ? terminalResult.reason.message : 'TERMINAL_STATUS_UNAVAILABLE');
+    }
+
     setUpdatedAt(new Date().toISOString());
-    setState(results.some((result) => result.status === 'fulfilled') ? 'ready' : 'error');
+    setState(results.every((result) => result.status === 'fulfilled')
+      ? 'ready'
+      : results.some((result) => result.status === 'fulfilled') ? 'partial' : 'error');
   }, []);
 
   useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 15000);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      requestController.current?.abort();
+    };
   }, [refresh]);
 
   const blockers = [...new Set([...(workspace?.blockers ?? []), ...(terminal?.blockers ?? [])])];
+  const allSourcesChecked = workspace !== null && terminal !== null;
   const persistenceReady = Boolean(terminal?.persistence.connected);
-  const executionSafe = Boolean(terminal?.executionAllowed && terminal?.approved);
+  const executionSafe = Boolean(
+    terminal?.executionAllowed === true &&
+    terminal.approved === true &&
+    terminal.worker === 'CONNECTED' &&
+    terminal.resourceLimitsEnforced === true &&
+    terminal.persistence.connected === true
+  );
   const formatTime = (value: string | null) => value ? new Date(value).toLocaleString('th-TH') : 'ยังไม่มีข้อมูล';
 
   return <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-6 sm:px-6">
@@ -64,20 +103,21 @@ export function SystemCenterView() {
       </button>
     </div>
 
-    {state === 'error' && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-200">เชื่อมต่อสถานะ Backend ไม่สำเร็จ กรุณาตรวจสอบ API และการเชื่อมต่อ</div>}
+    {state === 'error' && <div role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/5 p-4 text-sm text-rose-200">เชื่อมต่อ API สถานะทั้งสองรายการไม่สำเร็จ กรุณาตรวจสอบ Backend และการเชื่อมต่อ</div>}
+    {state === 'partial' && <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-amber-100">ตรวจสอบได้เพียงบาง API สถานะที่แสดงอาจไม่ครบ ระบบจะไม่ถือว่าการตรวจสอบผ่าน</div>}
 
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <StatusCard title="Workspace API" value={workspace?.state ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ไม่ทราบสถานะ')} detail={workspace?.dataSource ? `แหล่งข้อมูล: ${workspace.dataSource}` : 'ยังไม่ได้รับข้อมูลแหล่งจัดเก็บ'} tone={workspace?.ok ? 'good' : 'danger'} icon={Server} />
-      <StatusCard title="PostgreSQL" value={terminal?.persistence.connected ? 'เชื่อมต่อแล้ว' : terminal?.persistence.configured ? 'ยังเชื่อมต่อไม่ได้' : 'ยังไม่ตั้งค่า'} detail="สถานะ Persistence จาก Terminal API" tone={persistenceReady ? 'good' : 'danger'} icon={Activity} />
-      <StatusCard title="Worker" value={terminal?.worker ?? 'ยังไม่ทราบสถานะ'} detail="ต้องเชื่อมต่อ Isolated Worker จริงก่อน Execute" tone={terminal?.worker === 'CONNECTED' ? 'good' : 'warning'} icon={Workflow} />
-      <StatusCard title="การ Execute" value={executionSafe ? 'อนุญาตโดย Backend' : 'ปิดใช้งาน'} detail={terminal?.approved ? 'มีสถานะอนุมัติจาก Backend' : 'ยังไม่มีการอนุมัติและสิทธิ์ Execute'} tone={executionSafe ? 'good' : 'danger'} icon={ShieldAlert} />
+      <StatusCard title="Workspace API" value={workspace?.state ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ตรวจสอบไม่สำเร็จ')} detail={workspace?.dataSource ? `แหล่งข้อมูล: ${workspace.dataSource}` : workspaceError ?? 'ยังไม่ได้รับข้อมูลแหล่งจัดเก็บ'} tone={workspace ? (workspace.ok ? 'good' : 'danger') : 'warning'} icon={Server} />
+      <StatusCard title="PostgreSQL" value={terminal?.persistence.connected ? 'เชื่อมต่อแล้ว' : terminal ? terminal.persistence.configured ? 'ยังเชื่อมต่อไม่ได้' : 'ยังไม่ตั้งค่า' : 'ตรวจสอบไม่สำเร็จ'} detail={terminal ? 'สถานะ Persistence จาก Terminal API' : terminalError ?? 'ยังไม่ได้รับข้อมูล'} tone={persistenceReady ? 'good' : 'warning'} icon={Activity} />
+      <StatusCard title="Worker" value={terminal?.worker ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ตรวจสอบไม่สำเร็จ')} detail="ต้องเชื่อมต่อ Isolated Worker จริงก่อน Execute" tone={terminal?.worker === 'CONNECTED' ? 'good' : 'warning'} icon={Workflow} />
+      <StatusCard title="การ Execute" value={executionSafe ? 'ผ่านเงื่อนไข Backend' : 'ปิดใช้งาน'} detail={executionSafe ? 'Backend รายงานเงื่อนไขที่จำเป็นครบ' : 'ต้องมีการอนุมัติ Worker และ Resource Limits ที่พิสูจน์แล้ว'} tone={executionSafe ? 'good' : 'danger'} icon={ShieldAlert} />
     </div>
 
     <section className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:p-5">
       <div className="flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-amber-300" /><h2 className="font-semibold text-slate-100">รายการที่ยังต้องแก้ไข</h2></div>
       {blockers.length ? <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {blockers.map((blocker) => <li key={blocker} className="rounded-lg border border-amber-500/15 bg-amber-500/5 px-3 py-2 text-sm text-amber-100">{blocker.replaceAll('_', ' ')}</li>)}
-      </ul> : <p className="mt-3 flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> API ที่ตรวจสอบไม่รายงาน Blocker</p>}
+      </ul> : allSourcesChecked ? <p className="mt-3 flex items-center gap-2 text-sm text-emerald-300"><CheckCircle2 className="h-4 w-4" /> API ทั้งสองรายการไม่รายงาน Blocker</p> : <p className="mt-3 text-sm text-amber-200">ยังสรุปรายการ Blocker ไม่ได้ เพราะตรวจสอบ API ไม่ครบ</p>}
       <p className="mt-3 text-xs text-slate-500">การไม่พบ Blocker จาก API ไม่ได้หมายความว่า Worker ผ่านการทดสอบความปลอดภัยครบถ้วน</p>
     </section>
 
