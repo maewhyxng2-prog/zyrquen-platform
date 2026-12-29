@@ -1,0 +1,101 @@
+diff --git a/server/workerRunner.ts b/server/workerRunner.ts
+index f75626e..1ba01b9 100644
+--- a/server/workerRunner.ts
++++ b/server/workerRunner.ts
+@@ -10,6 +10,34 @@ import { buildBubblewrapArgs, probeIsolation } from './workerIsolation.ts';
+ import { registerProcess, unregisterProcess } from './processRegistry.ts';
+ 
+ const KILL_GRACE_MS = 500;
++const SECURITY_READINESS_CACHE_MS = 5_000;
++
++type SecurityReadiness = Awaited<ReturnType<typeof probeIsolation>> & {
++  resourceLimitsReady: boolean;
++};
++let securityReadinessCache: { value: SecurityReadiness; expiresAt: number } | null = null;
++let securityReadinessInFlight: Promise<SecurityReadiness> | null = null;
++
++async function getSecurityReadiness(): Promise<SecurityReadiness> {
++  const now = Date.now();
++  if (securityReadinessCache && securityReadinessCache.expiresAt > now) return securityReadinessCache.value;
++  if (securityReadinessInFlight) return securityReadinessInFlight;
++  securityReadinessInFlight = Promise.all([probeIsolation(), probeResourceLimits()]).then(([isolation, resources]) => {
++    const value = { ...isolation, resourceLimitsReady: resources.resourceLimitsReady };
++    if (value.isolationReady && value.resourceLimitsReady) {
++      securityReadinessCache = { value, expiresAt: Date.now() + SECURITY_READINESS_CACHE_MS };
++    }
++    return value;
++  }).finally(() => {
++    securityReadinessInFlight = null;
++  });
++  return securityReadinessInFlight;
++}
++
++export function clearWorkerSecurityReadinessCacheForTests(): void {
++  securityReadinessCache = null;
++  securityReadinessInFlight = null;
++}
+ 
+ export interface WorkerRunResult {
+   status:
+@@ -82,6 +110,7 @@ export interface WorkerExecutionContext {
+   executionId: string;
+   ownerSubject: string;
+   isCancellationRequested?: () => Promise<boolean>;
++  onOutputChunk?: (stream: 'stdout' | 'stderr', chunk: Buffer) => void;
+   onFinished?: (status: WorkerRunResult['status']) => Promise<void> | void;
+ }
+ 
+@@ -95,8 +124,8 @@ export async function runWorkerJob(
+   const parsed = parseCommand(job.command);
+   if (!parsed.valid) return rejected(startedAt, parsed.reason);
+ 
+-  const [isolation, resources] = await Promise.all([probeIsolation(), probeResourceLimits()]);
+-  if (!isolation.isolationReady || !resources.resourceLimitsReady) {
++  const readiness = await getSecurityReadiness();
++  if (!readiness.isolationReady || !readiness.resourceLimitsReady) {
+     return rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN');
+   }
+   const cwdReady = await ensureWorkspaceCwd(job.workspaceRoot, job.cwd);
+@@ -109,8 +138,8 @@ export async function runWorkerJob(
+       if (!prlimit) return resolve(rejected(startedAt, 'RESOURCE_LIMITS_NOT_ENFORCED'));
+       const executablePath = parsed.executable.includes('/') ? parsed.executable : findExecutableSync(parsed.executable);
+       if (!executablePath) return resolve(rejected(startedAt, 'EXECUTABLE_NOT_FOUND'));
+-      const bubblewrap = isolation.executables.bubblewrap;
+-      if (isolation.backend !== 'bubblewrap' || !bubblewrap) {
++      const bubblewrap = readiness.executables.bubblewrap;
++      if (readiness.backend !== 'bubblewrap' || !bubblewrap) {
+         return resolve(rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN'));
+       }
+       const sandboxArgs = buildBubblewrapArgs({
+@@ -213,11 +242,15 @@ export async function runWorkerJob(
+       });
+     };
+ 
+-    const append = (target: Buffer[], chunk: Buffer) => {
++    const append = (stream: 'stdout' | 'stderr', target: Buffer[], chunk: Buffer) => {
+       if (overflow) { truncated = true; return; }
+       const remaining = job.maxOutputBytes - outputBytes;
+       if (chunk.length > remaining) {
+-        if (remaining > 0) target.push(chunk.subarray(0, remaining));
++        if (remaining > 0) {
++          const bounded = chunk.subarray(0, remaining);
++          target.push(bounded);
++          context?.onOutputChunk?.(stream, bounded);
++        }
+         outputBytes = job.maxOutputBytes;
+         truncated = true;
+         overflow = true;
+@@ -226,10 +259,11 @@ export async function runWorkerJob(
+       }
+       target.push(chunk);
+       outputBytes += chunk.length;
++      context?.onOutputChunk?.(stream, chunk);
+     };
+ 
+-    child.stdout.on('data', (chunk: Buffer) => append(stdoutChunks, chunk));
+-    child.stderr.on('data', (chunk: Buffer) => append(stderrChunks, chunk));
++    child.stdout.on('data', (chunk: Buffer) => append('stdout', stdoutChunks, chunk));
++    child.stderr.on('data', (chunk: Buffer) => append('stderr', stderrChunks, chunk));
+     child.on('error', (error) => finish('SPAWN_ERROR', null, null, error.message));
+     child.on('close', (code, signal) => {
+       const status = overflow ? 'OUTPUT_LIMIT_EXCEEDED' : timedOut ? 'TIMED_OUT' : code === 0 ? 'COMPLETED' : 'FAILED';

@@ -1,0 +1,65 @@
+{
+  "generatedAt": "2026-12-29T17:04:50.717Z",
+  "node": "v22.23.4",
+  "workspace": "/tmp/m445-workspace",
+  "isolation": {
+    "n": 5,
+    "minMs": 2.500699000000168,
+    "medianMs": 2.960305999999946,
+    "meanMs": 3.3082564000000674,
+    "maxMs": 5.528303000000022
+  },
+  "resources": {
+    "n": 5,
+    "minMs": 0.0024940000000697182,
+    "medianMs": 0.0026250000000800355,
+    "meanMs": 203.33056060000004,
+    "maxMs": 1016.6424160000001
+  },
+  "worker": {
+    "samples": [
+      {
+        "latencyMs": 3.1755909999999403,
+        "status": "REJECTED",
+        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+        "outputBytes": 0,
+        "truncated": false
+      },
+      {
+        "latencyMs": 2.5429629999998724,
+        "status": "REJECTED",
+        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+        "outputBytes": 0,
+        "truncated": false
+      },
+      {
+        "latencyMs": 2.7435279999999693,
+        "status": "REJECTED",
+        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+        "outputBytes": 0,
+        "truncated": false
+      },
+      {
+        "latencyMs": 3.5439400000000205,
+        "status": "REJECTED",
+        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+        "outputBytes": 0,
+        "truncated": false
+      },
+      {
+        "latencyMs": 2.5864910000000236,
+        "status": "REJECTED",
+        "reason": "WORKER_SECURITY_GATES_NOT_PROVEN",
+        "outputBytes": 0,
+        "truncated": false
+      }
+    ],
+    "latency": {
+      "n": 5,
+      "minMs": 2.5429629999998724,
+      "medianMs": 2.7435279999999693,
+      "meanMs": 2.9185025999999654,
+      "maxMs": 3.5439400000000205
+    }
+  }
+}
