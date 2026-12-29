@@ -1,0 +1,17 @@
+{
+  "cumulative_by_difficulty": {
+    "easy": 108,
+    "expert": 10,
+    "hard": 66,
+    "medium": 156,
+    "unspecified_baseline": 500
+  },
+  "new_by_difficulty": {
+    "easy": 108,
+    "expert": 10,
+    "hard": 66,
+    "medium": 156
+  },
+  "note": "Baseline M5.2-M5.6 records remain immutable and are counted as unspecified_baseline where difficulty tags were not part of the earlier schema.",
+  "timestamp": "2026-12-29T18:50:18.608552Z"
+}

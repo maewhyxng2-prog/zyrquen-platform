@@ -1,0 +1,12 @@
+{
+  "dropped": [],
+  "dropped_count": 0,
+  "input_count": 840,
+  "input_file": "/app/applet/training/datasets/m6.0/cumulative_pre_dedup.jsonl",
+  "kept_count": 840,
+  "output_file": "/app/applet/training/datasets/m6.0/cumulative_verified.jsonl",
+  "output_sha256": "6b490079708b355a0a85e4459204ee429d8a2083c70faf1e30299f0c2c816f51",
+  "semantic_threshold": 0.85,
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:50:18.043797Z"
+}

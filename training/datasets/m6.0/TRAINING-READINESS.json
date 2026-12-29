@@ -1,0 +1,31 @@
+{
+  "background_only": true,
+  "blockers": [
+    "DATASET_TARGET_SHORTFALL:1160_OF_2000_REMAINING",
+    "ZERO_FILLER_POLICY:additional_diverse_or_licensed_external_sources_required_for_2000",
+    "PYTORCH_CUDA_RUNTIME_UNAVAILABLE",
+    "TOKENIZER_AND_MODEL_WEIGHTS_NOT_PROVISIONED"
+  ],
+  "dataset_checks": {
+    "baseline_verified": 500,
+    "cumulative_failed": 36,
+    "cumulative_unverified_or_quarantined": 30,
+    "cumulative_validation": "PASS",
+    "cumulative_verified": 840,
+    "duplicates_dropped": 0,
+    "immutable_baselines": "PASS",
+    "new_failed": 12,
+    "new_unverified_or_quarantined": 10,
+    "new_validation": "PASS",
+    "new_verified": 340,
+    "remaining_to_2000": 1160,
+    "replay_integrity": "PASS",
+    "split_isolation": "PASS"
+  },
+  "milestone": "M6.0",
+  "model_training": "NOT RUN",
+  "production_integration": false,
+  "target_2000_status": "BLOCKED",
+  "timestamp": "2026-12-29T18:50:18.652291Z",
+  "training_readiness": "BLOCKED"
+}

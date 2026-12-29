@@ -1,0 +1,73 @@
+{
+  "baseline_held_out_moved_to_train": [],
+  "leakage_errors": [],
+  "seed": 42,
+  "semantic_leakage": {
+    "note": "Immutable M5.6 baseline splits are never modified; baseline-only Jaccard pairs >= 0.85 are disclosed separately from new M6.0 pairs.",
+    "train_vs_unseen_test": {
+      "immutable_baseline_only_pairs_ge_0_85": 48,
+      "m60_max_jaccard": 0.8077,
+      "m60_max_pair": [
+        "m60_wf_rt_02",
+        "m60_wf_rt_24"
+      ],
+      "m60_pairs_ge_0_85": 0,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_0_85": 48
+    },
+    "train_vs_validation": {
+      "immutable_baseline_only_pairs_ge_0_85": 0,
+      "m60_max_jaccard": 0.8333,
+      "m60_max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "m60_pairs_ge_0_85": 0,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_0_85": 0
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 75,
+      "cumulative_count": 126,
+      "expansion_count": 51,
+      "path": "training/datasets/m6.0/splits/replay.jsonl",
+      "sha256": "b18a1541990e89a54bbf0668b2289a0d7798e53fb4a42a65808ed1b9853f5c69"
+    },
+    "train": {
+      "baseline_count": 325,
+      "cumulative_count": 546,
+      "expansion_count": 221,
+      "path": "training/datasets/m6.0/splits/train.jsonl",
+      "sha256": "d410a133e1815d6516de188f0f8dcc819e340de85a9498669cd58622d275d400"
+    },
+    "unseen_test": {
+      "baseline_count": 50,
+      "cumulative_count": 84,
+      "expansion_count": 34,
+      "path": "training/datasets/m6.0/splits/unseen_test.jsonl",
+      "sha256": "e00453fadb0635ad24150da8bdeee875942e68df1a205ddcb8bddc4af9dda390"
+    },
+    "validation": {
+      "baseline_count": 50,
+      "cumulative_count": 84,
+      "expansion_count": 34,
+      "path": "training/datasets/m6.0/splits/validation.jsonl",
+      "sha256": "e575f01544dbd3f44e818f7ba76ce38fa13506c28af573482b2cf31fa3c09f72"
+    }
+  },
+  "status": "PASS",
+  "strategy": "baseline_pinned_m56_plus_proportional_65_15_10_10_expansion_split",
+  "timestamp": "2026-12-29T18:50:18.548199Z",
+  "tokenizer": "unicode_alnum_plus_thai_min_len_2",
+  "total_cumulative": 840
+}

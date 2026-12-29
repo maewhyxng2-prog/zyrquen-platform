@@ -1,0 +1,80 @@
+{
+  "baseline_by_category": {
+    "error_handling_test_diagnosis": 60,
+    "multifile_python_repair": 35,
+    "python_bug_diagnosis_and_repair": 50,
+    "python_function_implementation": 28,
+    "regression_prevention": 48,
+    "repository_level_code_repair": 37,
+    "security_boundary_secret_filtering": 25,
+    "tool_authorization_approval": 27,
+    "tool_selection_and_planning": 14,
+    "tool_use_planning": 22,
+    "typescript_repository_repair": 15,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14,
+    "verification_recovery": 77,
+    "workflow_orchestration": 28
+  },
+  "baseline_by_task_type": {
+    "python_bug_repair": 87,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 106,
+    "test_failure_diagnosis": 97,
+    "tool_use_planning": 91,
+    "verification_recovery": 91
+  },
+  "cumulative_by_category": {
+    "approval_and_authorization": 40,
+    "complex_multistep_eng": 21,
+    "error_handling_edge_cases": 52,
+    "error_handling_test_diagnosis": 60,
+    "multifile_python_repair": 35,
+    "python_bug_diagnosis_and_repair": 50,
+    "python_function_implementation": 28,
+    "python_multifile_repair": 41,
+    "regression_prevention": 55,
+    "repository_level_code_repair": 37,
+    "security_boundary_secret_filtering": 25,
+    "security_secrets_env": 65,
+    "tool_authorization_approval": 27,
+    "tool_selection_and_planning": 14,
+    "tool_selection_registry": 33,
+    "tool_use_planning": 22,
+    "typescript_repo_repair": 19,
+    "typescript_repository_repair": 15,
+    "unit_test_failure_diagnosis": 20,
+    "verification_and_recovery_reasoning": 14,
+    "verification_recovery": 77,
+    "verification_rollback_recovery": 14,
+    "workflow_orchestration": 76
+  },
+  "cumulative_by_task_type": {
+    "python_bug_repair": 115,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 198,
+    "test_failure_diagnosis": 177,
+    "tool_use_planning": 170,
+    "verification_recovery": 152
+  },
+  "new_by_category": {
+    "approval_and_authorization": 40,
+    "complex_multistep_eng": 21,
+    "error_handling_edge_cases": 52,
+    "python_multifile_repair": 41,
+    "regression_prevention": 7,
+    "security_secrets_env": 65,
+    "tool_selection_registry": 33,
+    "typescript_repo_repair": 19,
+    "verification_rollback_recovery": 14,
+    "workflow_orchestration": 48
+  },
+  "new_by_task_type": {
+    "python_bug_repair": 28,
+    "repo_analysis_repair": 92,
+    "test_failure_diagnosis": 80,
+    "tool_use_planning": 79,
+    "verification_recovery": 61
+  },
+  "timestamp": "2026-12-29T18:50:18.604562Z"
+}

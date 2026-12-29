@@ -1,0 +1,131 @@
+{
+  "artifact_sha256s": {
+    "cumulative_verified.jsonl": "6b490079708b355a0a85e4459204ee429d8a2083c70faf1e30299f0c2c816f51",
+    "new_failed.jsonl": "1e559657a5229fc50ca8251f93773a4ec549996f6a086b4d9ed6a6924f871a2f",
+    "new_unverified.jsonl": "38686db6c19cc84aa7b7e47112780cf6819ef69ccc8d57b452495940620c5d7e",
+    "new_verified.jsonl": "d767656ec5f735904bd265b4109689775eccb5a2281e7a0606ddc770748eaaae",
+    "replay/replay_curated.jsonl": "78901cb9c70e9fb11b0321f18d3511ba219c0402c1eb190f242797be0267a674",
+    "verification-ledger.jsonl": "15fd3829f48a47a28ee08824a033697e193c26680a3238bb852f2305626023e4"
+  },
+  "baseline_integrity_post": {
+    "m52": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 21,
+      "verified": 21
+    },
+    "m53": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 22,
+      "verified": 22
+    },
+    "m531": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 34,
+      "verified": 34
+    },
+    "m54": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 7,
+      "verified": 7
+    },
+    "m55": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 34,
+      "verified": 34
+    },
+    "m56": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 41,
+      "verified": 41
+    }
+  },
+  "baseline_integrity_pre": {
+    "m52": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 21,
+      "verified": 21
+    },
+    "m53": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 22,
+      "verified": 22
+    },
+    "m531": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 34,
+      "verified": 34
+    },
+    "m54": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 7,
+      "verified": 7
+    },
+    "m55": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 34,
+      "verified": 34
+    },
+    "m56": {
+      "errors": [],
+      "failed": 0,
+      "status": "PASS",
+      "total": 41,
+      "verified": 41
+    }
+  },
+  "dedup_summary": {
+    "dropped_count": 0,
+    "input_count": 840,
+    "kept_count": 840,
+    "output_sha256": "6b490079708b355a0a85e4459204ee429d8a2083c70faf1e30299f0c2c816f51",
+    "semantic_threshold": 0.85
+  },
+  "external_unlicensed_code_copied": false,
+  "git_directory_present": false,
+  "milestone": "M6.0",
+  "python_version": "3.11.2",
+  "repo_source_sha256s": {
+    "server/agentOrchestrator.ts": "36b474d21dc159933981b9ed580f66788f6add96eb74d598f0114257e4ac1823",
+    "server/androidPipeline.ts": "bc44a2554cc9736733d0a0db37da35ec62b7856402efd13ba3b2ded2e27f0825",
+    "server/appBuilder.ts": "039deee5b0adbbb3967523ddde22916b8272e983d36849ac7113cb8a95411686",
+    "server/appSpec.ts": "14280f7b1d73096d8f1145a1484bf803ba632e89e2f4de3c465b5e684c504feb",
+    "server/commandPolicy.ts": "516dbc704493de8189167d87d2084d9245122e6eb4b3843c90c1827479d63957",
+    "server/envPreflight.ts": "c5dc9e365e6336f01eb93cffe4a76dd91ec9525d5cc10be56c9bebd4390693b0",
+    "server/executionBridge.ts": "1b92e1d85c411d6d141a226344630e26603ddbb63c0e02af42f08c38f92aeba6",
+    "server/processRegistry.ts": "2069cd41e3151d36f3e3d28d12683a7c3e2b4c513ec3ac30ff4ff78e9e267dd7",
+    "server/reliabilityMonitor.ts": "04bd2e98e04bcab965f8f4b2e64f7098e744b162ab5b26c10052100630897d68",
+    "server/resourceLimits.ts": "9c414415a792b0e194ac50fa7136517af3ff0e150945e5611684e7d67ee738be",
+    "server/terminalEvidence.ts": "659a1135ccd3750dc3d4e94469ef72387f3ef5864dbd11def556baeb2adfeff4",
+    "server/terminalSecurity.ts": "0dbb3a7290b77ac7ab8dc1ee0a325ef793e15dbfce997a30ded78fd609837587",
+    "server/webBuildPipeline.ts": "59eaf1b3e9a8bff7adc7deee905be681a88df7d345699c955790bf5cd4a0f4f1",
+    "server/workerIsolation.ts": "551c03fa31234955e417fbfc49efe3efb2b2425aa742d2e9c22b283e68693bbf",
+    "server/workerPolicy.ts": "b588b3b72d8590627bd2c01e05cbfc997713661087ba40faca7fb03b50cc97d4",
+    "server/workflowEngine.ts": "12deab5795aa026a42707068f1c0849b3e6cfdc8d927020f8b1545a6a8c5f80f",
+    "server/workspaceExport.ts": "b14349ba08c3360308a63ef3b356ed49dac6a128463997a0f4b242828e54fe1d"
+  },
+  "revision_strategy": "file_sha256_digests_no_git_dir",
+  "timestamp": "2026-12-29T18:50:18.650807Z",
+  "tool_registry_count": 67
+}
