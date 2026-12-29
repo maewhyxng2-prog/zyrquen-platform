@@ -793,3 +793,111 @@ test('step input rejects too many keys', () => {
   assert.equal(validateAgentStepShape(step,
     'append_files_batch')?.invalidCode, 'AGENT_STEP_INPUT_TOO_LARGE');
 });
+
+
+test('step path fields reject traversal', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { path: '../secret.txt' }, t)?.invalidCode, 'AGENT_PATH_INVALID');
+  assert.equal(validateAgentStepShape(
+    { path: '/etc/passwd' }, t)?.invalidCode, 'AGENT_PATH_INVALID');
+  assert.equal(validateAgentStepShape(
+    { targetPath: 'a/../b.txt' }, t)?.invalidCode, 'AGENT_PATH_INVALID');
+  assert.equal(validateAgentStepShape({ path: 123 }, t)?.invalidCode,
+    'AGENT_PATH_INVALID');
+  assert.equal(validateAgentStepShape({ path: 'src/a.txt' }, t), null);
+});
+
+test('language and mime fields validate shape', () => {
+  const t = 'create_files_batch';
+  assert.equal(validateAgentStepShape(
+    { language: 'bad language!' }, t)?.invalidCode,
+    'AGENT_LANGUAGE_INVALID');
+  assert.equal(validateAgentStepShape(
+    { mimeType: 'not a mime' }, t)?.invalidCode,
+    'AGENT_MIME_TYPE_INVALID');
+  assert.equal(validateAgentStepShape(
+    { language: 'typescript',
+      mimeType: 'text/plain; charset=utf-8' }, t), null);
+});
+
+test('encoding field must be supported', () => {
+  const t = 'import_project_bundle';
+  assert.equal(validateAgentStepShape(
+    { encoding: 'rot13' }, t)?.invalidCode, 'AGENT_ENCODING_INVALID');
+  assert.equal(validateAgentStepShape(
+    { encoding: 123 }, t)?.invalidCode, 'AGENT_ENCODING_INVALID');
+  assert.equal(validateAgentStepShape({ encoding: 'utf-8' }, t), null);
+  assert.equal(validateAgentStepShape({ encoding: 'base64' }, t), null);
+});
+
+test('date fields must be iso dates', () => {
+  const t = 'archive_project';
+  assert.deepEqual(validateAgentStepShape({ expiresAt: 'not-a-date' }, t),
+    { invalidCode: 'AGENT_DATE_INVALID', invalidNames: ['expiresAt'] });
+  assert.equal(validateAgentStepShape(
+    { expiresAt: '2026-13-40' }, t)?.invalidCode, 'AGENT_DATE_INVALID');
+  assert.equal(validateAgentStepShape(
+    { expiresAt: '2026-12-29T00:00:00.000Z' }, t), null);
+});
+
+test('url fields must be http or https', () => {
+  const t = 'import_project_bundle';
+  assert.equal(validateAgentStepShape(
+    { callbackUrl: 'file:///etc/passwd' }, t)?.invalidCode,
+    'AGENT_URL_INVALID');
+  assert.equal(validateAgentStepShape(
+    { sourceUrl: 'not a url' }, t)?.invalidCode, 'AGENT_URL_INVALID');
+  assert.equal(validateAgentStepShape(
+    { callbackUrl: 'https://example.com/hook' }, t), null);
+});
+
+test('extended id fields validate shape', () => {
+  const t = 'clone_project';
+  assert.deepEqual(validateAgentStepShape(
+    { sourceProjectId: 'bad id!' }, t),
+    { invalidCode: 'AGENT_INVALID_ID', invalidNames: ['sourceProjectId'] });
+  assert.equal(validateAgentStepShape(
+    { ownerId: 'bad id!' }, t)?.invalidCode, 'AGENT_INVALID_ID');
+  assert.equal(validateAgentStepShape(
+    { sourceProjectId: 'proj-1', ownerId: 'owner-1' }, t), null);
+});
+
+test('tags and labels reject duplicates and overflow', () => {
+  const t = 'update_project_metadata';
+  assert.equal(validateAgentStepShape(
+    { tags: ['a', 'a'] }, t)?.invalidCode, 'AGENT_TAGS_INVALID');
+  assert.equal(validateAgentStepShape(
+    { tags: 'core' }, t)?.invalidCode, 'AGENT_TAGS_INVALID');
+  assert.equal(validateAgentStepShape({ labels: Array.from(
+    { length: 21 }, (_, i) => 'l' + i) }, t)?.invalidCode,
+    'AGENT_LABELS_INVALID');
+  assert.equal(validateAgentStepShape(
+    { tags: ['core', 'workflow'] }, t), null);
+});
+
+test('metadata must be flat primitive object', () => {
+  const t = 'update_project_metadata';
+  assert.equal(validateAgentStepShape(
+    { metadata: { nested: { x: 1 } } }, t)?.invalidCode,
+    'AGENT_METADATA_INVALID');
+  assert.equal(validateAgentStepShape(
+    { metadata: [1, 2] }, t)?.invalidCode, 'AGENT_METADATA_INVALID');
+  assert.equal(validateAgentStepShape(
+    { metadata: { owner: 'maew', count: 2, flag: true,
+      note: null } }, t), null);
+});
+
+test('priority and retry fields stay in range', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape(
+    { priority: 'urgent!!' }, t)?.invalidCode, 'AGENT_PRIORITY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { priority: 99 }, t)?.invalidCode, 'AGENT_PRIORITY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { maxRetries: 99 }, t)?.invalidCode, 'AGENT_RETRY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { delayMs: -1 }, t)?.invalidCode, 'AGENT_RETRY_INVALID');
+  assert.equal(validateAgentStepShape(
+    { priority: 'high', maxRetries: 3, delayMs: 1000 }, t), null);
+});

@@ -1680,6 +1680,130 @@ export function validateAgentStepShape(
     return { invalidCode: 'AGENT_STEP_INPUT_TOO_LARGE',
       invalidNames: ['agentStepInputs'] };
   }
+  for (const field of ['path', 'targetPath', 'sourcePath',
+      'destinationPath', 'folderPath']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        !value.trim() || value.length > 512 || value.includes('\0') ||
+        value.startsWith('/') || value.split('/').includes('..'))) {
+      return { invalidCode: 'AGENT_PATH_INVALID', invalidNames: [field] };
+    }
+  }
+  if (step.language !== undefined &&
+      (typeof step.language !== 'string' ||
+       !/^[A-Za-z0-9_+.#-]{1,32}$/.test(step.language))) {
+    return { invalidCode: 'AGENT_LANGUAGE_INVALID',
+      invalidNames: ['language'] };
+  }
+  for (const field of ['mimeType', 'contentType']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        value.length > 128 ||
+        !/^[A-Za-z0-9!#$&^_.+-]+\/[A-Za-z0-9!#$&^_.+-]+(?:;.*)?$/.test(value))) {
+      return { invalidCode: 'AGENT_MIME_TYPE_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  if (step.encoding !== undefined &&
+      (typeof step.encoding !== 'string' ||
+       !['utf8', 'utf-8', 'base64', 'hex', 'ascii', 'latin1']
+         .includes(step.encoding.toLowerCase()))) {
+    return { invalidCode: 'AGENT_ENCODING_INVALID',
+      invalidNames: ['encoding'] };
+  }
+  for (const field of ['createdAt', 'updatedAt', 'expiresAt',
+      'scheduledAt', 'deadlineAt']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    const isoLike = typeof value === 'string' && value.length <= 64 &&
+      /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/
+        .test(value);
+    if (!isoLike || Number.isNaN(Date.parse(value))) {
+      return { invalidCode: 'AGENT_DATE_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['url', 'sourceUrl', 'callbackUrl', 'webhookUrl']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    let validUrl = false;
+    if (typeof value === 'string' && value.length <= 2048) {
+      try {
+        const parsed = new URL(value);
+        validUrl = parsed.protocol === 'http:' ||
+          parsed.protocol === 'https:';
+      } catch { validUrl = false; }
+    }
+    if (!validUrl) {
+      return { invalidCode: 'AGENT_URL_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['projectId', 'sourceProjectId',
+      'destinationProjectId', 'ownerId', 'userId', 'workspaceId']) {
+    if (step[field] !== undefined && !validAgentId(step[field])) {
+      return { invalidCode: 'AGENT_INVALID_ID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['tags', 'labels']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    const code = field === 'tags'
+      ? 'AGENT_TAGS_INVALID' : 'AGENT_LABELS_INVALID';
+    if (!Array.isArray(value) || value.length > 20) {
+      return { invalidCode: code, invalidNames: [field] };
+    }
+    const seen = new Set();
+    const hasInvalid = (value as unknown[]).some((item) => {
+      if (typeof item !== 'string' || !item.trim() ||
+          item.length > 64 || seen.has(item)) return true;
+      seen.add(item);
+      return false;
+    });
+    if (hasInvalid) return { invalidCode: code, invalidNames: [field] };
+  }
+  for (const field of ['metadata', 'attributes']) {
+    const value = step[field];
+    if (value === undefined) continue;
+    if (!value || typeof value !== 'object' || Array.isArray(value) ||
+        Object.keys(value).length > 20) {
+      return { invalidCode: 'AGENT_METADATA_INVALID',
+        invalidNames: [field] };
+    }
+    const hasInvalid = Object.entries(value).some(([key, item]) =>
+      key.length > 64 ||
+      (item !== null && typeof item !== 'string' &&
+       typeof item !== 'number' && typeof item !== 'boolean') ||
+      (typeof item === 'string' && item.length > 1000));
+    if (hasInvalid) {
+      return { invalidCode: 'AGENT_METADATA_INVALID',
+        invalidNames: [field] };
+    }
+  }
+  if (step.priority !== undefined) {
+    const value = step.priority;
+    const validPriority =
+      (typeof value === 'number' && Number.isInteger(value) &&
+       value >= 0 && value <= 10) ||
+      (typeof value === 'string' &&
+       ['low', 'normal', 'high', 'critical'].includes(value));
+    if (!validPriority) {
+      return { invalidCode: 'AGENT_PRIORITY_INVALID',
+        invalidNames: ['priority'] };
+    }
+  }
+  for (const field of ['maxRetries', 'retryLimit']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'number' ||
+        !Number.isInteger(value) || value < 0 || value > 10)) {
+      return { invalidCode: 'AGENT_RETRY_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['delayMs', 'backoffMs']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'number' ||
+        !Number.isInteger(value) || value < 0 || value > 300000)) {
+      return { invalidCode: 'AGENT_RETRY_INVALID', invalidNames: [field] };
+    }
+  }
   return null;
 }
 export function evaluateCondition(
