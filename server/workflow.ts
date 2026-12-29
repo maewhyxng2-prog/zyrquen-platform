@@ -2274,6 +2274,16 @@ async function ensureWorkflowRetrySchema() {
   await database().query(
     'ALTER TABLE workflow_runs ADD COLUMN IF NOT EXISTS ' +
     'cancel_requested BOOLEAN NOT NULL DEFAULT false');
+  await database().query(
+    'CREATE TABLE IF NOT EXISTS workflow_tool_executions (' +
+    'idempotency_key TEXT PRIMARY KEY, owner_subject TEXT NOT NULL, ' +
+    'run_id TEXT NOT NULL, step_key TEXT NOT NULL, tool_name TEXT NOT NULL, ' +
+    'state TEXT NOT NULL, output JSONB, error TEXT, ' +
+    'created_at TIMESTAMPTZ NOT NULL DEFAULT now(), ' +
+    'updated_at TIMESTAMPTZ NOT NULL DEFAULT now())');
+  await database().query(
+    'CREATE INDEX IF NOT EXISTS workflow_tool_executions_run ' +
+    'ON workflow_tool_executions(run_id, step_key)');
   workflowRetrySchemaReady = true;
 }
 
@@ -2288,8 +2298,29 @@ async function executeStep(subject: string, projectId: string, runId: string,
     "WHERE run_id=$1 AND step_key=$2 AND state='pending' RETURNING id",
     [runId, step.key, leaseToken, runId + ':' + step.key]);
   if (!claimed.rowCount) return 'claimed_elsewhere';
+  const toolName = String(step.toolName);
+  const ledgerKey = runId + ':' + step.key;
+  let ledgerClaimed = false;
   try {
-    const output = await (async () => {
+    let cachedOutput: any = null;
+    if (TOOL_REGISTRY[toolName]?.readOnly !== true) {
+      await ensureWorkflowRetrySchema();
+      const inserted = await database().query(
+        "INSERT INTO workflow_tool_executions(idempotency_key,owner_subject,run_id,step_key,tool_name,state) " +
+        "VALUES($1,$2,$3,$4,$5,'started') ON CONFLICT (idempotency_key) DO NOTHING RETURNING idempotency_key",
+        [ledgerKey, subject, runId, step.key, toolName]);
+      if (inserted.rowCount) {
+        ledgerClaimed = true;
+      } else {
+        const existing = await database().query(
+          'SELECT state, output FROM workflow_tool_executions WHERE idempotency_key=$1',
+          [ledgerKey]);
+        const row = existing.rows[0];
+        if (row?.state === 'succeeded') cachedOutput = row.output ?? {};
+        else throw new Error('STEP_OUTCOME_UNKNOWN_AFTER_CRASH');
+      }
+    }
+    const output = cachedOutput !== null ? cachedOutput : await (async () => {
       const heartbeat: ReturnType<typeof setInterval> = setInterval(() => {
         void database().query(
           "UPDATE workflow_steps SET lease_expires_at=now() + interval '30 seconds' " +
@@ -2304,6 +2335,13 @@ async function executeStep(subject: string, projectId: string, runId: string,
         clearInterval(heartbeat);
       }
     })();
+    if (ledgerClaimed) {
+      const ledgerDone = await database().query(
+        "UPDATE workflow_tool_executions SET state='succeeded', output=$2, error=NULL, updated_at=now() " +
+        "WHERE idempotency_key=$1 AND state='started'",
+        [ledgerKey, output]);
+      if (!ledgerDone.rowCount) throw new Error('STEP_OUTCOME_UNKNOWN_AFTER_CRASH');
+    }
     const completed = await database().query(
       "UPDATE workflow_steps SET state='succeeded', output=$3, lease_owner=NULL, " +
       "lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() " +
@@ -2316,8 +2354,17 @@ async function executeStep(subject: string, projectId: string, runId: string,
     });
     return 'succeeded';
   } catch (error) {
-    const code = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
-    const readOnly = TOOL_REGISTRY[String(step.toolName)]?.readOnly === true;
+    const codeRaw = error instanceof Error ? error.message.slice(0, 200) : 'TOOL_EXECUTION_FAILED';
+    const readOnly = TOOL_REGISTRY[toolName]?.readOnly === true;
+    const safePreWrite = /^(INVALID_|UNSUPPORTED_|APPROVAL_|TOOL_NOT_|WORKSPACE_ACCESS_DENIED|.*_NOT_FOUND$|.*_MISSING$|.*ALREADY_EXISTS$|.*DUPLICATE.*$)/.test(codeRaw) ||
+      codeRaw.includes('CONFLICT') || codeRaw.includes('REJECTED');
+    if (!readOnly && ledgerClaimed && safePreWrite) {
+      await database().query(
+        "DELETE FROM workflow_tool_executions WHERE idempotency_key=$1 AND state='started'",
+        [ledgerKey]).catch(() => {});
+    }
+    const code = !readOnly && ledgerClaimed && !safePreWrite
+      ? 'STEP_OUTCOME_UNKNOWN_AFTER_CRASH' : codeRaw;
     const retryable = readOnly && attemptsBefore + 1 < 3 &&
       !/^(INVALID_|UNSUPPORTED_|APPROVAL_)/.test(code) &&
       !code.includes('CONFLICT') && !code.includes('REJECTED');
