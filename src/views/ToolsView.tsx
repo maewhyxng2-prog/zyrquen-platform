@@ -83,7 +83,7 @@ export function ToolsView({ onNotify, onLogToolUse }: ToolsViewProps) {
           className="text-2xl font-semibold text-[#edf2f7]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Tools
+          เครื่องมือ
         </h1>
         <p className="text-sm text-[#8796a9]">
           เครื่องมือช่วยงานพื้นฐานที่ทำงานบนเบราว์เซอร์ทั้งหมด (Client-side Utilities)
