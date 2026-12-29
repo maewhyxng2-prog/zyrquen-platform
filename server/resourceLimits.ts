@@ -101,6 +101,15 @@ function runProbe(prlimit: string, flag: string, executable: string, args: strin
   });
 }
 
+export function didProcessFailForResourceLimit(
+  error: { code?: string | number; signal?: string | null } | null,
+): boolean {
+  if (!error) return false;
+  // A numeric exit code or terminating signal proves the child ran and failed.
+  // Spawn errors (ENOENT), timeouts (ETIMEDOUT), and other string error codes do not.
+  return (typeof error.code === 'number' && error.code !== 0) || Boolean(error.signal);
+}
+
 function runProbeExpectFailure(
   prlimit: string,
   flag: string,
@@ -109,7 +118,7 @@ function runProbeExpectFailure(
 ): Promise<boolean> {
   return new Promise((resolve) => {
     execFile(prlimit, [flag, '--', executable, ...args], { timeout: 5000, maxBuffer: 64 * 1024 }, (error) => {
-      resolve(Boolean(error));
+      resolve(didProcessFailForResourceLimit(error));
     });
   });
 }
