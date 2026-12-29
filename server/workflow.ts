@@ -2608,7 +2608,8 @@ async function resolveAgentGoalInput(
   subject: string, projectId: string, goal: string,
   input: Record<string, unknown>,
 ): Promise<{ input: Record<string, unknown>;
-  ambiguous?: { id: string; name: string }[] ; missingNames?: string[]}> {
+  ambiguous?: { id: string; name: string }[] ; missingNames?: string[];
+  invalidCode?: string; invalidNames?: string[]}> {
   const extracted = extractAgentInput(goal, input);
   let resolved = { ...input };
   const segments = parseAgentSegments(goal);
@@ -2623,6 +2624,41 @@ async function resolveAgentGoalInput(
       !Array.isArray(rawProvided)
       ? rawProvided as Record<string, unknown> : {};
     const step: Record<string, unknown> = { ...segment.input, ...provided };
+    for (const field of ['sourceNames', 'files', 'fileIds']) {
+      if (Array.isArray(step[field]) && (step[field] as unknown[]).length > 50) {
+        return { input: resolved, missingNames: [],
+          invalidCode: 'AGENT_BATCH_LIMIT_EXCEEDED' };
+      }
+    }
+    if (Array.isArray(step.sourceNames)) {
+      if (step.sourceNames.length === 0) {
+        return { input: resolved, missingNames: [],
+          invalidCode: 'AGENT_BATCH_EMPTY' };
+      }
+      const invalidNames = (step.sourceNames as unknown[])
+        .filter((name) => typeof name !== 'string' || !name.trim() ||
+          name.length > 255 || name.includes('\0'))
+        .map((name) => String(name));
+      if (invalidNames.length > 0) {
+        return { input: resolved, missingNames: [],
+          invalidCode: 'AGENT_BATCH_INVALID_NAME',
+          invalidNames };
+      }
+      const seenNames = new Set<string>();
+      const duplicateNames: string[] = [];
+      for (const name of step.sourceNames as unknown[]) {
+        if (typeof name !== 'string') continue;
+        if (seenNames.has(name) && !duplicateNames.includes(name)) {
+          duplicateNames.push(name);
+        }
+        seenNames.add(name);
+      }
+      if (duplicateNames.length > 0) {
+        return { input: resolved, missingNames: [],
+          invalidCode: 'AGENT_BATCH_DUPLICATE_NAME',
+          invalidNames: duplicateNames };
+      }
+    }
     if (Array.isArray(step.sourceNames) &&
         !Array.isArray(step.files) && !Array.isArray(step.fileIds)) {
       const resolvedFiles: { fileId?: string; sourceName?: string }[] = [];
@@ -2668,6 +2704,9 @@ async function resolveAgentGoalInput(
           'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
           'ORDER BY id LIMIT 5', [subject, projectId, sourceName]);
         if (rows.length > 1) return { input: resolved, missingNames: [], ambiguous: rows };
+        if (rows.length === 0) {
+          return { input: resolved, missingNames: [sourceName] };
+        }
         if (rows.length === 1) {
           step.fileId = rows[0].id;
           step.resolvedSourceName = sourceName;
@@ -2751,6 +2790,9 @@ async function resolveAgentGoalInput(
         'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
         'ORDER BY id LIMIT 5', [subject, projectId, globalSourceName]);
       if (rows.length > 1) return { input: resolved, missingNames: [], ambiguous: rows };
+      if (rows.length === 0) {
+        return { input: resolved, missingNames: [globalSourceName] };
+      }
       if (rows.length === 1) {
         resolved = { ...resolved, fileId: rows[0].id,
           resolvedSourceName: globalSourceName };
@@ -2784,6 +2826,15 @@ router.post('/goal', async (req, res) => {
     }
     const resolvedGoal = await resolveAgentGoalInput(
       subject, projectId, goal, input);
+    if (resolvedGoal.invalidCode) {
+      return res.status(422).json({
+        ok: false, source: 'postgresql',
+        error: resolvedGoal.invalidCode, needsInput: true,
+        missing: [{ template: 'agent', fields: ['sourceNames'] }],
+        invalidNames: resolvedGoal.invalidNames ?? [],
+        approved: false, executionAllowed: false,
+      });
+    }
     if (resolvedGoal.missingNames?.length) {
       return res.status(422).json({
         ok: false, source: 'postgresql',
@@ -2847,6 +2898,15 @@ router.post('/agent/plan', async (req, res) => {
     if (typeof projectId === 'string' && validId(projectId)) {
       const resolvedPlan = await resolveAgentGoalInput(
         owner(req), projectId, goal, input);
+      if (resolvedPlan.invalidCode) {
+        return res.status(422).json({
+          ok: false, source: 'postgresql',
+          error: resolvedPlan.invalidCode, needsInput: true,
+          missing: [{ template: 'agent', fields: ['sourceNames'] }],
+          invalidNames: resolvedPlan.invalidNames ?? [],
+          approved: false, executionAllowed: false,
+        });
+      }
       if (resolvedPlan.missingNames?.length) {
         return res.status(422).json({
           ok: false, source: 'postgresql',
