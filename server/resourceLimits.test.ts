@@ -1,26 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  buildPrlimitArgs,
   DEFAULT_RESOURCE_LIMITS,
-  didProcessFailForResourceLimit,
   evaluateResourceLimits,
-  isAndroidRuntime,
+  probeResourceLimits,
 } from './resourceLimits.ts';
-
-test('prlimit args bind every resource limit before the executable', () => {
-  const args = buildPrlimitArgs(DEFAULT_RESOURCE_LIMITS, 'node', ['-v']);
-  assert.deepEqual(args.slice(-3), ['--', 'node', '-v']);
-  assert.ok(args.some((arg) => arg.startsWith('--cpu=')));
-  if (isAndroidRuntime()) {
-    assert.ok(!args.some((arg) => arg.startsWith('--as=')));
-  } else {
-    assert.ok(args.some((arg) => arg.startsWith('--as=')));
-  }
-  assert.ok(args.some((arg) => arg.startsWith('--fsize=')));
-  assert.ok(args.some((arg) => arg.startsWith('--nofile=')));
-  assert.ok(args.some((arg) => arg.startsWith('--nproc=')));
-});
 
 test('resource limit evaluation fails closed without prlimit', () => {
   const report = evaluateResourceLimits({
@@ -51,14 +35,16 @@ test('android runtime detection uses Termux markers', () => {
 });
 
 
-test('resource failure probe rejects spawn errors and timeouts as proof', () => {
-  assert.equal(didProcessFailForResourceLimit(null), false);
-  assert.equal(didProcessFailForResourceLimit({ code: 'ENOENT' }), false);
-  assert.equal(didProcessFailForResourceLimit({ code: 'ETIMEDOUT' }), false);
-  assert.equal(didProcessFailForResourceLimit({ code: 0 }), false);
-});
 
-test('resource failure probe accepts a nonzero child exit or terminating signal', () => {
-  assert.equal(didProcessFailForResourceLimit({ code: 1 }), true);
-  assert.equal(didProcessFailForResourceLimit({ signal: 'SIGKILL' }), true);
+test('runtime probe never treats a configured prlimit binary as enforcement proof', async () => {
+  const report = await probeResourceLimits();
+  assert.equal(report.resourceLimitsReady, false);
+  assert.deepEqual(report.proven, {
+    cpu: false,
+    memory: false,
+    fileSize: false,
+    openFiles: false,
+    processes: false,
+  });
+  assert.ok(report.blockers.some((blocker) => blocker.endsWith('_NOT_PROVEN')));
 });
