@@ -3176,28 +3176,27 @@ router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, 
       return blocked(res, 'INVALID_REQUEST', 400);
     }
     const runRow = await database().query(
-      'SELECT owner_subject, cancel_requested, state FROM workflow_runs WHERE id=$1',
-      [req.params.runId]);
+      'SELECT owner_subject, cancel_requested, state FROM workflow_runs WHERE id=$1 AND owner_subject=$2',
+      [req.params.runId, subject]);
     if (!runRow.rowCount) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
     if (runRow.rows[0].cancel_requested === true ||
         runRow.rows[0].state === 'cancelled') {
       return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
     }
-    const runOwner = runRow.rows[0].owner_subject as string;
     const updated = await database().query(
       `UPDATE workflow_steps SET state=$4, approved_by=$5, decided_at=now(),
          output=$6, error=$7, updated_at=now()
        WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='waiting_approval'
        RETURNING id`,
-      [req.params.runId, req.params.stepKey, runOwner,
+      [req.params.runId, req.params.stepKey, subject,
        decision === 'approved' ? 'succeeded' : 'failed', subject,
        { decision, by: subject }, decision === 'approved' ? null : 'APPROVAL_REJECTED']);
     if (!updated.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_WAITING_APPROVAL', 409);
-    await recordEvent(runOwner, req.params.runId, 'approval_decided', req.params.stepKey, subject,
+    await recordEvent(subject, req.params.runId, 'approval_decided', req.params.stepKey, subject,
       { decision });
     const run = decision === 'approved'
-      ? await executeRun(runOwner, req.params.runId)
-      : await syncRunState(runOwner, req.params.runId);
+      ? await executeRun(subject, req.params.runId)
+      : await syncRunState(subject, req.params.runId);
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_DECISION_FAILED'); }
 });
