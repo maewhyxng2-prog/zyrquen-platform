@@ -4,6 +4,7 @@ import {
   buildBubblewrapArgs,
   evaluateIsolation,
   findExecutable,
+  isPidNamespaceProven,
 } from './workerIsolation';
 
 test('isolation evaluation rejects missing and proot-only backends', () => {
@@ -119,6 +120,13 @@ test('bubblewrap profile binds a non-/usr runtime prefix read-only', () => {
   assert.ok(bind > 0);
   assert.equal(args[bind - 1], '--ro-bind');
   assert.equal(args[bind + 1], '/opt/hostedtoolcache/node/20.0.0/x64');
+});
+
+test('pid namespace proof requires a different ns inode than the host', () => {
+  assert.equal(isPidNamespaceProven('pid:[4026531836]', 'pid:[4026532001]\n'), true);
+  assert.equal(isPidNamespaceProven('pid:[4026531836]', 'pid:[4026531836]'), false);
+  assert.equal(isPidNamespaceProven(null, 'pid:[4026532001]'), false);
+  assert.equal(isPidNamespaceProven('pid:[4026531836]', 'not-a-namespace'), false);
 });
 
 test('findExecutable resolves PATH entries and rejects missing tools', async () => {

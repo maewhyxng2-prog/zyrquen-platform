@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access, mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, mkdtemp, readlink, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -208,17 +208,28 @@ export function buildBubblewrapArgs(input: BubblewrapProfileInput): string[] {
   ];
 }
 
+export function isPidNamespaceProven(
+  hostNamespace: string | null,
+  insideNamespace: string,
+): boolean {
+  const inside = insideNamespace.trim();
+  return Boolean(
+    hostNamespace && /^pid:\[\d+\]$/.test(inside) && inside !== hostNamespace,
+  );
+}
+
 export async function probeIsolation(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<IsolationReport> {
   const pathValue = env.PATH ?? '';
-  const [bubblewrap, unshare, proot, cat, id, touch] = await Promise.all([
+  const [bubblewrap, unshare, proot, cat, id, touch, readlinkTool] = await Promise.all([
     findExecutable('bwrap', pathValue),
     findExecutable('unshare', pathValue),
     findExecutable('proot', pathValue),
     findExecutable('cat', pathValue),
     findExecutable('id', pathValue),
     findExecutable('touch', pathValue),
+    findExecutable('readlink', pathValue),
   ]);
 
   const namespaces: IsolationNamespaces = {
@@ -235,7 +246,7 @@ export async function probeIsolation(
   // The runner only ever spawns through bubblewrap, so only bubblewrap can
   // prove isolation. A root server cannot use the rootless uid mapping, so
   // its proof is rejected outright.
-  if (bubblewrap && cat && id && touch && hostUid !== null && hostUid !== 0) {
+  if (bubblewrap && cat && id && touch && readlinkTool && hostUid !== null && hostUid !== 0) {
     let tempRoot: string | null = null;
     try {
       tempRoot = await mkdtemp(path.join(os.tmpdir(), 'zyrquen-isolation-'));
@@ -255,7 +266,7 @@ export async function probeIsolation(
           args,
         });
 
-      const [uid, uidMap, status, sentinel, write, netDev] = await Promise.all([
+      const [uid, uidMap, status, sentinel, write, netDev, pidNs] = await Promise.all([
         runFixed(bubblewrap, profileFor(id, ['-u']), env),
         runFixed(bubblewrap, profileFor(cat, ['/proc/self/uid_map']), env),
         runFixed(bubblewrap, profileFor(cat, ['/proc/self/status']), env),
@@ -266,6 +277,7 @@ export async function probeIsolation(
           env,
         ),
         runFixed(bubblewrap, profileFor(cat, ['/proc/net/dev']), env),
+        runFixed(bubblewrap, profileFor(readlinkTool, ['/proc/self/ns/pid']), env),
       ]);
 
       const mappedToHostUser = uidMap.stdout
@@ -284,10 +296,11 @@ export async function probeIsolation(
       namespaces.user =
         uid.ok && uid.stdout.trim() === '0' && mappedToHostUser && noCapabilities;
 
-      const nsPidLine = status.stdout
-        .split('\n')
-        .find((line) => line.startsWith('NSpid:'));
-      namespaces.pid = status.ok && (nsPidLine?.trim().split(/\s+/).length ?? 0) >= 3;
+      const hostPidNamespace = await readlink('/proc/self/ns/pid').catch(
+        () => null,
+      );
+      namespaces.pid =
+        pidNs.ok && isPidNamespaceProven(hostPidNamespace, pidNs.stdout);
 
       const interfaces = netDev.stdout
         .split('\n')
