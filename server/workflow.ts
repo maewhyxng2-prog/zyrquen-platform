@@ -2962,7 +2962,7 @@ router.post('/runs/:runId/steps/:stepKey/retry', async (req, res) => {
     if (!existingRun) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
     if (existingRun.state === 'cancelled') return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
     const reset = await database().query(
-      "UPDATE workflow_steps SET state='pending', error=NULL, lease_owner=NULL, lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' RETURNING id",
+      "UPDATE workflow_steps SET state='pending', error=NULL, lease_owner=NULL, lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() WHERE run_id=$1 AND step_key=$2 AND owner_subject=$3 AND state='failed' AND (error IS NULL OR error <> 'STEP_OUTCOME_UNKNOWN_AFTER_CRASH') RETURNING id",
       [req.params.runId, req.params.stepKey, subject]);
     if (!reset.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_RETRYABLE', 409);
     await recordEvent(subject, req.params.runId, 'step_retry_requested', req.params.stepKey, subject);
