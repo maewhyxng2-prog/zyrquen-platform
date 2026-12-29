@@ -1,4 +1,3 @@
-import { execFile } from 'node:child_process';
 import { accessSync, constants } from 'node:fs';
 import { join } from 'node:path';
 
@@ -93,14 +92,6 @@ export function evaluateResourceLimits(probe: ResourceLimitProbe) {
   };
 }
 
-function runProbe(prlimit: string, flag: string, executable: string, args: string[]): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile(prlimit, [flag, '--', executable, ...args], { timeout: 2000, maxBuffer: 64 * 1024 }, (error) => {
-      resolve(!error);
-    });
-  });
-}
-
 export function didProcessFailForResourceLimit(
   error: { code?: string | number | null; signal?: string | null } | null,
 ): boolean {
@@ -110,43 +101,18 @@ export function didProcessFailForResourceLimit(
   return (typeof error.code === 'number' && error.code !== 0) || Boolean(error.signal);
 }
 
-function runProbeExpectFailure(
-  prlimit: string,
-  flag: string,
-  executable: string,
-  args: string[],
-): Promise<boolean> {
-  return new Promise((resolve) => {
-    execFile(prlimit, [flag, '--', executable, ...args], { timeout: 5000, maxBuffer: 64 * 1024 }, (error) => {
-      resolve(didProcessFailForResourceLimit(error));
-    });
-  });
-}
-
 export async function probeResourceLimits() {
+  // Finding prlimit and successfully applying a limit to a trivial process does
+  // not prove that the limit is enforced under resource exhaustion. Until each
+  // limit has a dedicated bounded stress test on the actual Worker host, report
+  // every limit as unproven and keep execution blocked.
   const prlimit = findExecutableSync('prlimit');
-  const truePath = findExecutableSync('true');
-  const executable = truePath ?? process.execPath;
-  const args = truePath ? [] : ['--version'];
-  const limits = DEFAULT_RESOURCE_LIMITS;
-
-  const proven: ResourceLimitProven = prlimit
-    ? {
-        cpu: await runProbe(prlimit, `--cpu=${limits.cpuSeconds}`, executable, args),
-        memory: isAndroidRuntime()
-          ? (await runProbe(prlimit, `--data=${limits.memoryBytes}`, process.execPath, ['--version']))
-            && (await runProbeExpectFailure(
-              prlimit,
-              '--data=268435456',
-              process.execPath,
-              ['-e', 'Buffer.alloc(400 * 1024 * 1024, 1)'],
-            ))
-          : await runProbe(prlimit, `--as=${limits.memoryBytes}`, executable, args),
-        fileSize: await runProbe(prlimit, `--fsize=${limits.fileSizeBytes}`, executable, args),
-        openFiles: await runProbe(prlimit, `--nofile=${limits.openFiles}`, executable, args),
-        processes: await runProbe(prlimit, `--nproc=${limits.processes}`, executable, args),
-      }
-    : { cpu: false, memory: false, fileSize: false, openFiles: false, processes: false };
-
+  const proven: ResourceLimitProven = {
+    cpu: false,
+    memory: false,
+    fileSize: false,
+    openFiles: false,
+    processes: false,
+  };
   return evaluateResourceLimits({ prlimit, proven });
 }
