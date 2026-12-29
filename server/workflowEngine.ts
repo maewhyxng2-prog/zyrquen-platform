@@ -170,6 +170,72 @@ function escapeHtml(value: string): string {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+export interface ApprovalGateStep {
+  key: string;
+  kind: string;
+  state?: string;
+  approvedBy?: string | null;
+  dependsOn?: string[];
+}
+
+export function approvalDependencyKeys(
+  steps: ApprovalGateStep[], stepKey: string,
+): Set<string> {
+  const byKey = new Map(steps.map((step) => [step.key, step]));
+  const start = byKey.get(stepKey);
+  const seen = new Set<string>();
+  const stack = [...(start?.dependsOn ?? [])];
+  while (stack.length > 0) {
+    const key = stack.pop() as string;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const dependency = byKey.get(key);
+    if (dependency) stack.push(...(dependency.dependsOn ?? []));
+  }
+  return seen;
+}
+
+export function hasApprovalDependency(
+  steps: ApprovalGateStep[], stepKey: string,
+): boolean {
+  const byKey = new Map(steps.map((step) => [step.key, step]));
+  return [...approvalDependencyKeys(steps, stepKey)]
+    .some((key) => byKey.get(key)?.kind === 'approval');
+}
+
+export function hasApprovedApprovalDependency(
+  steps: ApprovalGateStep[], stepKey: string,
+): boolean {
+  const byKey = new Map(steps.map((step) => [step.key, step]));
+  return [...approvalDependencyKeys(steps, stepKey)].some((key) => {
+    const dependency = byKey.get(key);
+    return dependency?.kind === 'approval' &&
+      dependency.state === 'succeeded' &&
+      typeof dependency.approvedBy === 'string' &&
+      dependency.approvedBy.length > 0;
+  });
+}
+
+export function validatePlannedApprovalCoverage(
+  steps: PlannedStep[],
+): string[] {
+  const errors: string[] = [];
+  for (const step of steps) {
+    if (step.kind !== 'tool') continue;
+    const contract = step.toolName
+      ? TOOL_REGISTRY[step.toolName] : undefined;
+    if (!contract) {
+      errors.push(step.key + ':TOOL_NOT_REGISTERED');
+      continue;
+    }
+    if (contract.approvalRequired &&
+        !hasApprovalDependency(steps, step.key)) {
+      errors.push(step.key + ':APPROVAL_COVERAGE_MISSING');
+    }
+  }
+  return errors;
+}
+
 export function planWorkflow(
   template: string,
   input: Record<string, unknown> = {},

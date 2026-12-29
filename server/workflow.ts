@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, withToolTimeout } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -2321,7 +2321,7 @@ async function ensureWorkflowRetrySchema() {
 }
 
 async function executeStep(subject: string, projectId: string, runId: string,
-  step: any, attemptsBefore: number): Promise<string> {
+  step: any, attemptsBefore: number, runSteps: any[] = []): Promise<string> {
   const leaseToken = randomUUID();
   const claimed = await database().query(
     "UPDATE workflow_steps SET state='running', attempts=attempts+1, error=NULL, " +
@@ -2349,6 +2349,10 @@ async function executeStep(subject: string, projectId: string, runId: string,
   try {
     const contract = getToolContract(toolName);
     if (!contract) throw new Error('TOOL_NOT_REGISTERED');
+    if (contract.approvalRequired &&
+        !hasApprovedApprovalDependency(runSteps, step.key)) {
+      throw new Error('APPROVAL_REQUIRED');
+    }
     let cachedOutput: any = null;
     if (contract.idempotencyClass === 'ledger_required') {
       await ensureWorkflowRetrySchema();
@@ -2505,7 +2509,7 @@ async function executeRunLocked(subject: string, runId: string) {
       const chunk = toolSteps.slice(i, i + 4);
       results.push(...await Promise.all(chunk.map((step: any) =>
         executeStep(subject, loaded.projectId, runId, step,
-          retryInfo.get(step.key)?.attempts ?? 0))));
+          retryInfo.get(step.key)?.attempts ?? 0, loaded.steps))));
     }
     if (results.includes('failed') || results.includes('lease_lost')) {
       return syncRunState(subject, runId);
@@ -2552,6 +2556,11 @@ async function createWorkflowRun(
   }
   await ensureWorkflowRetrySchema();
   const steps = planWorkflow(template, input);
+  const approvalCoverageErrors = validatePlannedApprovalCoverage(steps);
+  if (approvalCoverageErrors.length > 0) {
+    throw new Error('APPROVAL_COVERAGE_MISSING:' +
+      approvalCoverageErrors.join(','));
+  }
   const runId = randomUUID();
   const client = await database().connect();
   try {
