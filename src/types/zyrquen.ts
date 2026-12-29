@@ -4,6 +4,7 @@ export type RouteKey =
   | 'workspace'
   | 'agent'
   | 'terminal'
+  | 'datasets'
   | 'resources'
   | 'tools'
   | 'activity'

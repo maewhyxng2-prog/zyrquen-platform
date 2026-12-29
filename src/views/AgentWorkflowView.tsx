@@ -18,6 +18,7 @@ import {
   Wrench,
   XCircle,
 } from 'lucide-react';
+import { formatDurationMs } from '../components/agent/agentShortcuts';
 import { fetchAuthConfig, type AuthConfig } from '../services/authApi';
 import { fetchWorkspaceStatus, type WorkspaceStatus } from '../services/workspaceApi';
 import {
@@ -101,10 +102,11 @@ const PIPELINE_STAGES = [
 ] as const;
 
 const GOAL_PRESETS = [
-  { label: 'ตรวจสอบโปรเจกต์', goal: 'inspect project' },
-  { label: 'ตรวจความถูกต้อง', goal: 'validate project' },
-  { label: 'วิเคราะห์โปรเจกต์', goal: 'project analytics' },
-  { label: 'ต่อท้ายไฟล์', goal: 'append files' },
+  { label: 'ตรวจสอบโปรเจกต์', goal: 'inspect project', hint: 'สแกนโครงสร้างและไฟล์ในโปรเจกต์' },
+  { label: 'ตรวจความถูกต้อง', goal: 'validate project', hint: 'ตรวจ schema และความสมบูรณ์' },
+  { label: 'วิเคราะห์โปรเจกต์', goal: 'project analytics', hint: 'สรุปสถิติและภาพรวมงาน' },
+  { label: 'ต่อท้ายไฟล์', goal: 'append files', hint: 'เพิ่มเนื้อหาต่อท้ายไฟล์ที่เลือก (ต้องอนุมัติ)' },
+  { label: 'สรุปไฟล์', goal: 'summarize files', hint: 'สรุปสาระสำคัญของไฟล์เป้าหมาย' },
 ] as const;
 
 function displayStatusStyle(status: WorkflowDisplayStatus): string {
@@ -223,6 +225,8 @@ export function AgentWorkflowView({
   const [toolSearch, setToolSearch] = useState('');
   const [toolFilter, setToolFilter] = useState<'all' | 'read' | 'write'>('all');
   const [busy, setBusy] = useState(false);
+  const [actionPhase, setActionPhase] = useState<{ label: string; startedAt: number } | null>(null);
+  const [actionElapsedMs, setActionElapsedMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   // Live diagnostics shown honestly when local mode prevents real execution
@@ -357,6 +361,17 @@ export function AgentWorkflowView({
     return () => window.clearInterval(timer);
   }, [dataMode, hasActiveRun, refresh, selectedRunId, loadRunEvidence]);
 
+  useEffect(() => {
+    if (!actionPhase) {
+      setActionElapsedMs(0);
+      return;
+    }
+    const tick = () => setActionElapsedMs(Math.max(0, Date.now() - actionPhase.startedAt));
+    tick();
+    const timer = window.setInterval(tick, 100);
+    return () => window.clearInterval(timer);
+  }, [actionPhase]);
+
   function goalInput() {
     const input: Record<string, unknown> = {};
     if (fileId) input.files = [{ fileId }];
@@ -364,8 +379,9 @@ export function AgentWorkflowView({
     return { projectId, goal: goal.trim(), input };
   }
 
-  async function runAction(action: () => Promise<void>) {
+  async function runAction(action: () => Promise<void>, label = 'กำลังประมวลผลกับ Backend…') {
     setBusy(true);
+    setActionPhase({ label, startedAt: Date.now() });
     setError(null);
     try {
       await action();
@@ -376,6 +392,7 @@ export function AgentWorkflowView({
       setError(message);
       onNotify(message);
     } finally {
+      setActionPhase(null);
       setBusy(false);
     }
   }
@@ -407,54 +424,62 @@ export function AgentWorkflowView({
       }`}
     >
       {showTabBar && (
-        <div
-          role="tablist"
-          aria-label="พื้นที่ทำงาน Agent"
-          className="inline-flex w-full sm:w-auto overflow-x-auto rounded-xl border border-[rgba(148,163,214,0.2)] bg-[#0b1021] p-1 gap-1 shrink-0"
-        >
-          {agentChat && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'chat'}
-              onClick={() => setActiveTab('chat')}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'chat'
-                  ? 'bg-[#6d4aff] text-white'
-                  : 'text-[#a1abc7] hover:text-white'
-              }`}
-            >
-              แชท Agent
-            </button>
-          )}
-          {terminalPanel && (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'terminal'}
-              onClick={() => setActiveTab('terminal')}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                activeTab === 'terminal'
-                  ? 'bg-[#6d4aff] text-white'
-                  : 'text-[#a1abc7] hover:text-white'
-              }`}
-            >
-              Terminal
-            </button>
-          )}
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'workflow'}
-            onClick={() => setActiveTab('workflow')}
-            className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
-              activeTab === 'workflow'
-                ? 'bg-[#6d4aff] text-white'
-                : 'text-[#a1abc7] hover:text-white'
-            }`}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="พื้นที่ทำงาน Agent"
+            className="inline-flex w-full sm:w-auto overflow-x-auto rounded-xl border border-[rgba(148,163,214,0.2)] bg-[#0b1021] p-1 gap-1 shrink-0"
           >
-            Orchestrator &amp; Tools
-          </button>
+            {agentChat && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'chat'}
+                onClick={() => setActiveTab('chat')}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === 'chat'
+                    ? 'bg-[#6d4aff] text-white'
+                    : 'text-[#a1abc7] hover:text-white'
+                }`}
+              >
+                แชท Agent
+              </button>
+            )}
+            {terminalPanel && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'terminal'}
+                onClick={() => setActiveTab('terminal')}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  activeTab === 'terminal'
+                    ? 'bg-[#6d4aff] text-white'
+                    : 'text-[#a1abc7] hover:text-white'
+                }`}
+              >
+                Terminal
+              </button>
+            )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'workflow'}
+              onClick={() => setActiveTab('workflow')}
+              className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'workflow'
+                  ? 'bg-[#6d4aff] text-white'
+                  : 'text-[#a1abc7] hover:text-white'
+              }`}
+            >
+              Orchestrator &amp; Tools
+            </button>
+          </div>
+          <a
+            href="#/datasets"
+            className="text-xs font-medium text-[#9b8aff] hover:text-white transition-colors whitespace-nowrap px-1"
+          >
+            เปิด Dataset Explorer →
+          </a>
         </div>
       )}
 
@@ -610,9 +635,27 @@ export function AgentWorkflowView({
       {/* Workspace Context + Planner */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <div className="xl:col-span-8 space-y-5 min-w-0">
-          <div className="rounded-2xl border border-[rgba(148,163,214,0.16)] bg-[#0f1428] p-5 space-y-4">
+          <div className="rounded-2xl border border-[rgba(148,163,214,0.16)] bg-[#0f1428] overflow-hidden">
+            {actionPhase && (
+              <div className="stream-progress-track" role="progressbar" aria-label={actionPhase.label}>
+                <div className="stream-progress-bar" />
+              </div>
+            )}
+            <div className="p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-[16px] font-semibold text-white">Planner &amp; Target Workspace</h2>
+              <div className="space-y-0.5">
+                <h2 className="text-[16px] font-semibold text-white">Planner &amp; Target Workspace</h2>
+                {actionPhase && (
+                  <p className="text-xs text-[#a78bfa] tabular-nums flex items-center gap-2" role="status" aria-live="polite">
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#a78bfa]" />
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#818cf8]" />
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#60a5fa]" />
+                    </span>
+                    <span>{actionPhase.label} · {formatDurationMs(actionElapsedMs)}</span>
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 className={buttonClass}
@@ -649,7 +692,27 @@ export function AgentWorkflowView({
               </label>
 
               <label className="text-xs font-medium text-[#a1abc7] space-y-1.5">
-                <span>ไฟล์เป้าหมาย (ถ้ามี)</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span>ไฟล์เป้าหมาย (ถ้ามี)</span>
+                  {projectFiles.length > 0 && !fileId && (
+                    <button
+                      type="button"
+                      onClick={() => setFileId(projectFiles[0].id)}
+                      className="text-[11px] font-medium text-[#a78bfa] hover:text-white cursor-pointer"
+                    >
+                      แนบไฟล์ล่าสุด
+                    </button>
+                  )}
+                  {fileId && (
+                    <button
+                      type="button"
+                      onClick={() => setFileId('')}
+                      className="text-[11px] font-medium text-[#8f9bc2] hover:text-white cursor-pointer"
+                    >
+                      ล้างไฟล์แนบ
+                    </button>
+                  )}
+                </span>
                 <select
                   className={inputClass}
                   value={fileId}
@@ -665,11 +728,21 @@ export function AgentWorkflowView({
               </label>
 
               <label className="text-xs font-medium text-[#a1abc7] space-y-1.5">
-                <span>เป้าหมาย</span>
+                <span>เป้าหมาย (Ctrl/Cmd+Enter เพื่อดูแผน)</span>
                 <input
                   className={inputClass}
                   value={goal}
                   onChange={(event) => setGoal(event.target.value)}
+                  onKeyDown={(event) => {
+                    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !busy && projectId && goal.trim()) {
+                      event.preventDefault();
+                      void runAction(async () => {
+                        const plan = await planWorkflowGoal(requireToken(), goalInput());
+                        setPlanResult(plan);
+                        onNotify('สร้างแผนงานจาก Backend Planner แล้ว (ยังไม่ได้ Execute)');
+                      }, 'กำลังสร้างแผนงานจาก Backend Planner…');
+                    }
+                  }}
                   placeholder="เช่น inspect project, validate project, append files"
                 />
               </label>
@@ -686,16 +759,24 @@ export function AgentWorkflowView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              {GOAL_PRESETS.map((preset) => (
-                <button
-                  key={preset.goal}
-                  type="button"
-                  onClick={() => setGoal(preset.goal)}
-                  className="rounded-lg border border-[rgba(148,163,214,0.18)] bg-[#13192f] px-2.5 py-1 text-xs text-[#c7d2fe] hover:border-[#7c5cff]/60 transition-colors cursor-pointer"
-                >
-                  {preset.label}
-                </button>
-              ))}
+              {GOAL_PRESETS.map((preset) => {
+                const isActive = goal.trim().toLowerCase() === preset.goal;
+                return (
+                  <button
+                    key={preset.goal}
+                    type="button"
+                    title={preset.hint}
+                    onClick={() => setGoal(preset.goal)}
+                    className={`rounded-lg border px-2.5 py-1 text-xs transition-colors cursor-pointer whitespace-nowrap ${
+                      isActive
+                        ? 'border-[#7c5cff] bg-[#1e1b44] text-white font-medium'
+                        : 'border-[rgba(148,163,214,0.18)] bg-[#13192f] text-[#c7d2fe] hover:border-[#7c5cff]/60'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
@@ -708,7 +789,7 @@ export function AgentWorkflowView({
                     const plan = await planWorkflowGoal(requireToken(), goalInput());
                     setPlanResult(plan);
                     onNotify('สร้างแผนงานจาก Backend Planner แล้ว (ยังไม่ได้ Execute)');
-                  })
+                  }, 'กำลังสร้างแผนงานจาก Backend Planner…')
                 }
               >
                 <GitBranch className="w-3.5 h-3.5" />
@@ -737,12 +818,22 @@ export function AgentWorkflowView({
                       await loadRunEvidence(createdRun.id);
                     }
                     onNotify('ส่งเป้าหมายให้ Orchestrator แล้ว');
-                  })
+                  }, 'กำลังส่งเป้าหมายเข้า Orchestrator…')
                 }
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>ส่งเป้าหมาย</span>
               </button>
+
+              {agentChat && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('chat')}
+                  className="text-xs font-medium text-[#9b8aff] hover:text-white transition-colors cursor-pointer px-1 whitespace-nowrap"
+                >
+                  ไปแชท Agent →
+                </button>
+              )}
             </div>
 
             {/* Structured Plan Preview */}
@@ -882,6 +973,7 @@ export function AgentWorkflowView({
                 </div>
               </div>
             )}
+            </div>
           </div>
 
           {/* Orchestrator Runs & Step Evidence */}

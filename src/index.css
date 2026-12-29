@@ -142,6 +142,55 @@ html.reduce-motion *::after {
     border-radius: 16px;
     box-shadow: 0 12px 32px rgba(2, 6, 23, 0.26);
   }
+
+  .stream-progress-track {
+    position: relative;
+    overflow: hidden;
+    height: 2px;
+    background: rgba(124, 92, 255, 0.16);
+  }
+
+  .stream-progress-bar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38%;
+    background: linear-gradient(90deg, transparent, #7c5cff, #60a5fa, transparent);
+    animation: zyrquen-stream-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform;
+  }
+
+  .stream-dot {
+    animation: zyrquen-stream-dot 1.2s ease-in-out infinite;
+    will-change: opacity, transform;
+  }
+
+  .stream-dot:nth-child(2) {
+    animation-delay: 0.18s;
+  }
+
+  .stream-dot:nth-child(3) {
+    animation-delay: 0.36s;
+  }
+}
+
+@keyframes zyrquen-stream-bar {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+@keyframes zyrquen-stream-dot {
+  0%, 80%, 100% {
+    opacity: 0.32;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
 }
 
 @media (max-width: 640px) {

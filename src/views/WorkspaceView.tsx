@@ -375,6 +375,13 @@ export function WorkspaceView({
               type="text"
               value={newFileName}
               onChange={(e) => setNewFileName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleConfirmCreateFile();
+                if (e.key === 'Escape') {
+                  setCreatingFile(false);
+                  setNewFileName('');
+                }
+              }}
               placeholder="เช่น meeting-notes.md"
               className="w-full h-8 px-2.5 rounded bg-[#0e1522] border border-[rgba(148,163,184,0.16)] text-xs text-[#edf2f7] focus:border-[#7aa7d9] focus:outline-none"
               autoFocus
@@ -989,13 +996,35 @@ export function WorkspaceView({
                 ) : (
                   <div className="space-y-2.5">
                     {jsonStatus && (
-                      <p
-                        className={`text-xs ${
-                          jsonStatus.valid ? 'text-[#64b891]' : 'text-[#d97373]'
-                        }`}
-                      >
-                        {jsonStatus.message}
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p
+                          className={`text-xs ${
+                            jsonStatus.valid ? 'text-[#64b891]' : 'text-[#d97373]'
+                          }`}
+                        >
+                          {jsonStatus.message}
+                        </p>
+                        {jsonStatus.valid && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              try {
+                                const formatted = JSON.stringify(JSON.parse(activeFile.content), null, 2);
+                                onUpdateFile(activeFile.id, {
+                                  content: formatted,
+                                  sizeBytes: Math.max(new Blob([formatted]).size, 1024),
+                                });
+                                onNotify('จัดรูปแบบ JSON แล้ว');
+                              } catch {
+                                onNotify('ไม่สามารถจัดรูปแบบ JSON ได้');
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-md border border-[rgba(148,163,184,0.2)] bg-[#0e1522] hover:bg-[#162033] text-[11px] text-[#cbd5e1] cursor-pointer"
+                          >
+                            จัดรูปแบบ JSON
+                          </button>
+                        )}
+                      </div>
                     )}
                     <textarea
                       value={activeFile.content}
@@ -1015,6 +1044,12 @@ export function WorkspaceView({
                             : 'var(--font-sans)',
                       }}
                     />
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6f7f94] tabular-nums">
+                      <span>
+                        {textStats.lines.toLocaleString()} บรรทัด · {textStats.words.toLocaleString()} คำ · {textStats.characters.toLocaleString()} อักขระ · {formatBytes(textStats.estimatedBytes)}
+                      </span>
+                      <span>บันทึกอัตโนมัติในเบราว์เซอร์</span>
+                    </div>
                   </div>
                 )}
               </div>

@@ -18,6 +18,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { fetchWorkspaceStatus, type WorkspaceStatus } from '../services/workspaceApi';
+import { fetchDatasetSummary, type DatasetSummaryResponse } from '../services/datasetApi';
 import type {
   ActivityEntry,
   Project,
@@ -70,6 +71,7 @@ export function HomeDashboard({
 }: HomeDashboardProps) {
   const [backendStatus, setBackendStatus] = useState<WorkspaceStatus | null>(null);
   const [terminalInfo, setTerminalInfo] = useState<TerminalStatusSnapshot | null>(null);
+  const [datasetSummary, setDatasetSummary] = useState<DatasetSummaryResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [apiError, setApiError] = useState(false);
 
@@ -85,15 +87,17 @@ export function HomeDashboard({
     const refresh = async () => {
       if (document.hidden) return;
       try {
-        const [wsStatus, termRes] = await Promise.all([
+        const [wsStatus, termRes, dsRes] = await Promise.all([
           fetchWorkspaceStatus({ timeoutMs: 5000 }),
           fetch('/api/terminal/status').then(async (r) =>
             r.ok ? ((await r.json()) as TerminalStatusSnapshot) : null
           ),
+          fetchDatasetSummary().catch(() => null),
         ]);
         if (!cancelled) {
           setBackendStatus(wsStatus);
           setTerminalInfo(termRes);
+          if (dsRes) setDatasetSummary(dsRes);
           setApiError(false);
         }
       } catch {
@@ -163,6 +167,12 @@ export function HomeDashboard({
         text: '  - ตรวจสอบสถานะระบบ:  zyrquen status',
         commandToRun: 'zyrquen status',
       },
+      {
+        id: 'd-9',
+        kind: 'sample',
+        text: '  - เปิดคลังวิจัย M6.8: zyrquen datasets',
+        commandToRun: 'zyrquen datasets',
+      },
     ];
   }, [clearedDefault, apiError, dbConnected, projects.length, files.length, resources.length]);
 
@@ -213,6 +223,15 @@ export function HomeDashboard({
           });
         });
       }
+    } else if (trimmed === 'zyrquen datasets') {
+      appended.push({
+        id: `${stamp}-1`,
+        kind: 'ok',
+        text: datasetSummary
+          ? `เปิด Dataset Explorer · ${datasetSummary.milestone} VERIFIED ${datasetSummary.buckets.verified.toLocaleString('en-US')} รายการ`
+          : 'เปิด Dataset Explorer...',
+      });
+      onNavigate('datasets');
     } else if (trimmed.startsWith('zyrquen create')) {
       appended.push({
         id: `${stamp}-1`,
@@ -628,6 +647,46 @@ export function HomeDashboard({
                 </span>
               </div>
             </div>
+          </section>
+
+          {/* Dataset Research Summary Card */}
+          <section className="rounded-2xl border border-[rgba(148,163,214,0.16)] bg-[#0f1428] p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <Database className="w-5 h-5 text-[#8b7cff]" />
+                <h2 className="text-[16px] font-semibold text-white">ชุดข้อมูลวิจัย</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('datasets')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[#9b8aff] hover:text-white transition-colors cursor-pointer"
+              >
+                <span>สำรวจ</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            {datasetSummary ? (
+              <div className="space-y-2 text-sm tabular-nums">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-[#a1abc7] text-xs">VERIFIED ({datasetSummary.milestone})</span>
+                  <span className="text-xl font-semibold text-white font-mono">
+                    {datasetSummary.buckets.verified.toLocaleString('en-US')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#9aa7cc]">
+                  <span>SHA-256 Manifests</span>
+                  <span className="font-mono text-emerald-300">
+                    {datasetSummary.checksumSummary.passed}/{datasetSummary.checksumSummary.totalManifests} PASS
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-xs text-[#9aa7cc]">
+                  <span>Training Readiness</span>
+                  <span className="font-mono text-amber-200">{datasetSummary.trainingReadiness}</span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[#7f8cb0]">กำลังอ่านสรุปชุดข้อมูลจากเซิร์ฟเวอร์...</p>
+            )}
           </section>
 
           {/* Recent Activity Card */}

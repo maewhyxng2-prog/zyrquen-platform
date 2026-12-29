@@ -39,6 +39,7 @@ import { AgentChat } from './components/agent/AgentChat';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
 import { AgentWorkflowView, type AgentWorkspaceTab } from './views/AgentWorkflowView';
+import { DatasetExplorerView } from './views/DatasetExplorerView';
 import { WorkspaceView } from './views/WorkspaceView';
 
 const VALID_ROUTES: RouteKey[] = [
@@ -47,6 +48,7 @@ const VALID_ROUTES: RouteKey[] = [
   'workspace',
   'agent',
   'terminal',
+  'datasets',
   'resources',
   'tools',
   'activity',
@@ -856,6 +858,7 @@ export default function App() {
               agentChat={
                 <AgentChat
                   projects={snapshot.projects}
+                  files={snapshot.files}
                   activeProjectId={activeProjectId}
                   dataMode={dataMode}
                   getAccessToken={() => authSessionStore.getAccessToken()}
@@ -930,7 +933,11 @@ export default function App() {
             />
           )}
 
-          {activeRoute === 'system' && <SystemCenterView />}
+          {activeRoute === 'datasets' && (
+            <DatasetExplorerView onNotify={(msg) => notify(msg)} />
+          )}
+
+          {activeRoute === 'system' && <SystemCenterView onOpenDatasets={() => navigate('datasets')} />}
 
           {activeRoute === 'settings' && (
             <SettingsView

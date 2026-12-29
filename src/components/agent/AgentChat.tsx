@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   AlertTriangle,
   Bot,
@@ -6,17 +6,38 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Command,
+  FileText,
+  Paperclip,
   Play,
   RefreshCw,
   RotateCcw,
+  Search,
   Send,
   ShieldCheck,
   Square,
   Terminal,
   Trash2,
+  Upload,
   User,
+  X,
   XCircle,
 } from 'lucide-react';
+import type { WorkspaceFile } from '../../types/zyrquen';
+import {
+  AGENT_PROMPT_SHORTCUTS,
+  MAX_ATTACHMENTS,
+  MAX_LOCAL_ATTACHMENT_BYTES,
+  MAX_PREVIEW_CHARS,
+  SHORTCUT_CATEGORIES,
+  formatCompactBytes,
+  formatDurationMs,
+  inferFormatFromFileName,
+  isAllowedLocalFileName,
+  type AttachedArtifact,
+  type PromptShortcut,
+  type ShortcutCategory,
+} from './agentShortcuts';
 import { fetchBackendTerminalStatus, type BackendTerminalStatus } from '../../services/terminalRuntime';
 import {
   fetchTerminalEvidence,
@@ -63,6 +84,7 @@ export interface AgentChatProject {
 
 export interface AgentChatProps {
   projects: AgentChatProject[];
+  files?: WorkspaceFile[];
   activeProjectId?: string | null;
   dataMode: 'local' | 'remote';
   getAccessToken: () => string | null;
@@ -89,6 +111,8 @@ interface PendingPlan {
   routeReason?: string;
   steps: PlannedStep[];
   raw: Record<string, unknown>;
+  attachedFileIds?: string[];
+  attachedFileNames?: string[];
 }
 
 interface ChatMessage {
@@ -97,6 +121,8 @@ interface ChatMessage {
   text: string;
   status?: WorkflowDisplayStatus | 'PLAN' | 'POLICY';
   createdAt: string;
+  durationMs?: number;
+  attachments?: AttachedArtifact[];
   blockers?: string[];
   details?: string;
   plan?: PendingPlan;
@@ -110,20 +136,7 @@ interface ChatMessage {
 const SHELL_PREFIX_RE = /^(?:node|npm|npx|git|ls|pwd|echo|cat|mkdir|rm|cp|mv|curl|python3?|bash|sh)\b/i;
 const APPROVAL_WORD_RE = /^(?:อนุมัติ|ตกลง|ยืนยัน|ok|okay|yes|approve|approved|lgtm|proceed|go)$/i;
 
-const QUICK_CHIPS = [
-  {
-    label: 'สร้างแอปรายรับรายจ่าย',
-    prompt: 'สร้างแอปจัดการรายรับรายจ่าย มีหน้า Dashboard เพิ่มรายการ ค้นหา และบันทึกข้อมูล',
-  },
-  {
-    label: 'สร้างแอปจัดการสินค้า',
-    prompt: 'สร้างแอปจัดการสินค้าในร้านค้า มี SKU ราคา สต็อก หมวดหมู่ ค้นหา และ Dashboard',
-  },
-  { label: 'สถานะ', prompt: 'สถานะ' },
-  { label: 'เครื่องมือ', prompt: 'เครื่องมือ' },
-  { label: 'ประวัติ', prompt: 'ประวัติ' },
-  { label: 'หลักฐาน', prompt: 'หลักฐาน' },
-] as const;
+const QUICK_CHIPS = AGENT_PROMPT_SHORTCUTS.slice(0, 6);
 
 function makeId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -237,6 +250,7 @@ function safePrettyJson(value: unknown): string {
 
 export function AgentChat({
   projects,
+  files = [],
   activeProjectId,
   dataMode,
   getAccessToken,
@@ -252,6 +266,8 @@ export function AgentChat({
   const [projectId, setProjectId] = useState<string>('');
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [streamingPhase, setStreamingPhase] = useState<{ label: string; startedAt: number } | null>(null);
+  const [streamElapsedMs, setStreamElapsedMs] = useState(0);
   const [statusLoading, setStatusLoading] = useState(false);
   const [wsStatus, setWsStatus] = useState<WorkspaceStatus | null>(null);
   const [terminalStatus, setTerminalStatus] = useState<BackendTerminalStatus | null>(null);
@@ -260,10 +276,21 @@ export function AgentChat({
   const [runs, setRuns] = useState<WorkflowRunSummary[]>([]);
   const [activeRun, setActiveRun] = useState<WorkflowRunDetail | null>(null);
   const [expandedDetails, setExpandedDetails] = useState<Record<string, boolean>>({});
+  const [expandedArtifacts, setExpandedArtifacts] = useState<Record<string, boolean>>({});
   const [blockersExpanded, setBlockersExpanded] = useState(false);
   const [appliedPlans, setAppliedPlans] = useState<Record<string, boolean>>({});
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [attachments, setAttachments] = useState<AttachedArtifact[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerTab, setPickerTab] = useState<'workspace' | 'local'>('workspace');
+  const [artifactSearch, setArtifactSearch] = useState('');
+  const [shortcutBarOpen, setShortcutBarOpen] = useState(false);
+  const [shortcutCategory, setShortcutCategory] = useState<'all' | ShortcutCategory>('all');
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [previewDraftId, setPreviewDraftId] = useState<string | null>(null);
   const listEndRef = useRef<HTMLDivElement | null>(null);
+  const composerInputRef = useRef<HTMLInputElement | null>(null);
+  const localFileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (projectId && realProjects.some((p) => p.id === projectId)) return;
@@ -275,14 +302,152 @@ export function AgentChat({
   }, [activeProjectId, projectId, realProjects]);
 
   useEffect(() => {
-    if (messages.length > 0) {
+    if (messages.length > 0 || streamingPhase) {
       listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
     }
-  }, [messages.length]);
+  }, [messages.length, streamingPhase]);
+
+  useEffect(() => {
+    if (!streamingPhase) {
+      setStreamElapsedMs(0);
+      return;
+    }
+    const tick = () => setStreamElapsedMs(Math.max(0, Date.now() - streamingPhase.startedAt));
+    tick();
+    const timer = window.setInterval(tick, 100);
+    return () => window.clearInterval(timer);
+  }, [streamingPhase]);
+
+  const startPhase = useCallback((label: string): number => {
+    const startedAt = Date.now();
+    setBusy(true);
+    setStreamingPhase({ label, startedAt });
+    return startedAt;
+  }, []);
+
+  const endPhase = useCallback(() => {
+    setStreamingPhase(null);
+    setBusy(false);
+  }, []);
 
   const appendMessage = useCallback((msg: Omit<ChatMessage, 'id' | 'createdAt'>) => {
     setMessages((prev) => [...prev, { ...msg, id: makeId(), createdAt: nowTime() }]);
   }, []);
+
+  const slashMatches = useMemo(() => {
+    if (!input.startsWith('/')) return [];
+    const query = input.trim().toLowerCase();
+    return AGENT_PROMPT_SHORTCUTS.filter(
+      (item) =>
+        item.command.toLowerCase().includes(query) ||
+        item.label.toLowerCase().includes(query) ||
+        item.prompt.toLowerCase().includes(query),
+    );
+  }, [input]);
+
+  const filteredShortcuts = useMemo(() => {
+    if (shortcutCategory === 'all') return AGENT_PROMPT_SHORTCUTS;
+    return AGENT_PROMPT_SHORTCUTS.filter((item) => item.category === shortcutCategory);
+  }, [shortcutCategory]);
+
+  const sortedWorkspaceFiles = useMemo(() => {
+    const needle = artifactSearch.trim().toLowerCase();
+    const effectiveProjectId = projectId || activeProjectId || '';
+    return [...files]
+      .filter((file) => {
+        if (!needle) return true;
+        return (
+          file.name.toLowerCase().includes(needle) ||
+          file.folder.toLowerCase().includes(needle) ||
+          file.format.toLowerCase().includes(needle)
+        );
+      })
+      .sort((a, b) => {
+        const aCurrent = a.projectId === effectiveProjectId ? 0 : 1;
+        const bCurrent = b.projectId === effectiveProjectId ? 0 : 1;
+        if (aCurrent !== bCurrent) return aCurrent - bCurrent;
+        return b.updatedAt.localeCompare(a.updatedAt);
+      });
+  }, [activeProjectId, artifactSearch, files, projectId]);
+
+  const projectNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const p of projects) map.set(p.id, p.name);
+    return map;
+  }, [projects]);
+
+  const toggleWorkspaceAttachment = useCallback(
+    (file: WorkspaceFile) => {
+      setAttachments((prev) => {
+        const exists = prev.some((item) => item.source === 'workspace' && item.workspaceFileId === file.id);
+        if (exists) {
+          if (previewDraftId === `ws:${file.id}`) setPreviewDraftId(null);
+          return prev.filter((item) => !(item.source === 'workspace' && item.workspaceFileId === file.id));
+        }
+        if (prev.length >= MAX_ATTACHMENTS) {
+          onNotify(`แนบได้สูงสุด ${MAX_ATTACHMENTS} ไฟล์ต่อข้อความ`);
+          return prev;
+        }
+        const rawContent =
+          file.format === 'checklist' && file.checklist?.length
+            ? file.checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text}`).join('\n')
+            : file.content;
+        const next: AttachedArtifact = {
+          id: `ws:${file.id}`,
+          source: 'workspace',
+          workspaceFileId: file.id,
+          projectId: file.projectId,
+          name: file.name,
+          folder: file.folder,
+          format: file.format,
+          sizeBytes: Math.max(file.sizeBytes, rawContent.length),
+          contentPreview: rawContent.slice(0, MAX_PREVIEW_CHARS),
+          isDemoData: file.isDemoData,
+        };
+        return [...prev, next];
+      });
+    },
+    [onNotify, previewDraftId],
+  );
+
+  const handleLocalFileChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      if (!isAllowedLocalFileName(file.name)) {
+        onNotify('รองรับเฉพาะไฟล์ข้อความ/โค้ด เช่น .md, .txt, .json, .csv, .ts, .py');
+        return;
+      }
+      if (file.size > MAX_LOCAL_ATTACHMENT_BYTES) {
+        onNotify(`ไฟล์มีขนาดเกิน ${formatCompactBytes(MAX_LOCAL_ATTACHMENT_BYTES)}`);
+        return;
+      }
+      if (attachments.length >= MAX_ATTACHMENTS) {
+        onNotify(`แนบได้สูงสุด ${MAX_ATTACHMENTS} ไฟล์ต่อข้อความ`);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const text = typeof reader.result === 'string' ? reader.result : '';
+        const artifact: AttachedArtifact = {
+          id: `local:${makeId()}`,
+          source: 'local',
+          name: file.name,
+          format: inferFormatFromFileName(file.name),
+          sizeBytes: file.size,
+          contentPreview: text.slice(0, MAX_PREVIEW_CHARS),
+          isDemoData: false,
+        };
+        setAttachments((prev) => (prev.length >= MAX_ATTACHMENTS ? prev : [...prev, artifact]));
+        setPickerOpen(false);
+        onNotify(`แนบไฟล์ "${file.name}" แล้ว (อ่านในเบราว์เซอร์เท่านั้น)`);
+      };
+      reader.onerror = () => onNotify('ไม่สามารถอ่านไฟล์ที่เลือกได้');
+      reader.readAsText(file, 'utf-8');
+    },
+    [attachments.length, onNotify],
+  );
 
   const refreshDiagnostics = useCallback(async () => {
     setStatusLoading(true);
@@ -336,6 +501,7 @@ export function AgentChat({
         });
         return;
       }
+      const startedAt = startPhase(`กำลังโหลดรายละเอียดงาน ${runId.slice(0, 8)}…`);
       try {
         const detail = await getWorkflowRun(token, runId);
         setActiveRun(detail);
@@ -344,6 +510,7 @@ export function AgentChat({
           role: 'agent',
           status: mapped,
           runId: detail.id,
+          durationMs: Date.now() - startedAt,
           text: `งาน ${detail.id.slice(0, 8)} (${detail.goal || detail.template}) · สถานะ: ${mapped} (${detail.state})${detail.error ? ` · ${detail.error}` : ''}`,
           details: safePrettyJson(detail),
         });
@@ -351,11 +518,14 @@ export function AgentChat({
         appendMessage({
           role: 'agent',
           status: 'FAILED',
+          durationMs: Date.now() - startedAt,
           text: formatError(err),
         });
+      } finally {
+        endPhase();
       }
     },
-    [appendMessage, getAccessToken],
+    [appendMessage, endPhase, getAccessToken, startPhase],
   );
 
   const handleSubmitPlan = useCallback(
@@ -370,12 +540,16 @@ export function AgentChat({
         });
         return;
       }
-      setBusy(true);
+      const startedAt = startPhase(`กำลังส่งแผน "${plan.goal}" เข้า Orchestrator…`);
       try {
+        const submitInput: Record<string, unknown> = {};
+        if (plan.attachedFileIds && plan.attachedFileIds.length > 0) {
+          submitInput.files = plan.attachedFileIds.map((fileId) => ({ fileId }));
+        }
         const response = await submitWorkflowGoal(token, {
           projectId: plan.projectId,
           goal: plan.goal,
-          input: {},
+          input: submitInput,
           idempotencyKey: `chat-${makeId()}`,
         });
         const createdRun =
@@ -390,6 +564,7 @@ export function AgentChat({
             role: 'agent',
             status: mapRunStateToDisplay(stateStr),
             runId: createdRun.id,
+            durationMs: Date.now() - startedAt,
             text: `ส่งแผน "${plan.goal}" เข้า Orchestrator แล้ว (Run ${createdRun.id.slice(0, 8)} · ${stateStr})`,
             details: safePrettyJson(detail ?? response),
           });
@@ -397,6 +572,7 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'QUEUED',
+            durationMs: Date.now() - startedAt,
             text: `ส่งเป้าหมาย "${plan.goal}" เข้า Orchestrator แล้ว`,
             details: safePrettyJson(response),
           });
@@ -408,21 +584,26 @@ export function AgentChat({
         appendMessage({
           role: 'agent',
           status: 'FAILED',
+          durationMs: Date.now() - startedAt,
           text: `เริ่มรันไม่สำเร็จ: ${message}`,
         });
         onNotify(message);
       } finally {
-        setBusy(false);
+        endPhase();
       }
     },
-    [appendMessage, blockers, dataMode, getAccessToken, onNotify, refreshDiagnostics],
+    [appendMessage, blockers, dataMode, endPhase, getAccessToken, onNotify, refreshDiagnostics, startPhase],
   );
 
   const handleApprovalDecision = useCallback(
     async (approval: WorkflowApproval, decision: 'approved' | 'rejected') => {
       const token = getAccessToken();
       if (!token) return;
-      setBusy(true);
+      const startedAt = startPhase(
+        decision === 'approved'
+          ? `กำลังบันทึกการอนุมัติขั้นตอน ${approval.stepKey}…`
+          : `กำลังบันทึกการปฏิเสธขั้นตอน ${approval.stepKey}…`,
+      );
       try {
         await decideWorkflowApproval(token, approval.runId, approval.stepKey, decision);
         const detail = await getWorkflowRun(token, approval.runId).catch(() => null);
@@ -435,6 +616,7 @@ export function AgentChat({
               ? 'RUNNING'
               : 'CANCELLED',
           runId: approval.runId,
+          durationMs: Date.now() - startedAt,
           text:
             decision === 'approved'
               ? `Admin อนุมัติขั้นตอน ${approval.stepKey} ของงาน ${approval.runId.slice(0, 8)} แล้ว`
@@ -447,21 +629,26 @@ export function AgentChat({
         appendMessage({
           role: 'agent',
           status: 'FAILED',
+          durationMs: Date.now() - startedAt,
           text: `บันทึกคำตัดสินไม่สำเร็จ: ${message}`,
         });
         onNotify(message);
       } finally {
-        setBusy(false);
+        endPhase();
       }
     },
-    [appendMessage, getAccessToken, onNotify, refreshDiagnostics],
+    [appendMessage, endPhase, getAccessToken, onNotify, refreshDiagnostics, startPhase],
   );
 
   const handleRunControl = useCallback(
     async (runId: string, action: 'cancel' | 'resume') => {
       const token = getAccessToken();
       if (!token) return;
-      setBusy(true);
+      const startedAt = startPhase(
+        action === 'cancel'
+          ? `กำลังส่งคำสั่งยกเลิกงาน ${runId.slice(0, 8)}…`
+          : `กำลังส่งคำสั่ง Resume งาน ${runId.slice(0, 8)}…`,
+      );
       try {
         if (action === 'cancel') {
           await cancelWorkflowRun(token, runId);
@@ -477,23 +664,49 @@ export function AgentChat({
         appendMessage({
           role: 'agent',
           status: 'FAILED',
+          durationMs: Date.now() - startedAt,
           text: message,
         });
         onNotify(message);
       } finally {
-        setBusy(false);
+        endPhase();
       }
     },
-    [appendMessage, getAccessToken, handleLoadRun, onNotify, refreshDiagnostics],
+    [appendMessage, endPhase, getAccessToken, handleLoadRun, onNotify, refreshDiagnostics, startPhase],
   );
 
   const sendText = useCallback(
-    async (raw: string) => {
+    async (raw: string, explicitAttachments?: AttachedArtifact[]) => {
       const trimmed = raw.trim();
+      const outgoingAttachments = explicitAttachments ?? attachments;
       if (!trimmed || busy) return;
 
       setInput('');
-      appendMessage({ role: 'user', text: trimmed });
+      setPickerOpen(false);
+      setShortcutBarOpen(false);
+      setPreviewDraftId(null);
+      if (!explicitAttachments && attachments.length > 0) {
+        setAttachments([]);
+      }
+
+      appendMessage({
+        role: 'user',
+        text: trimmed,
+        attachments: outgoingAttachments.length > 0 ? outgoingAttachments : undefined,
+      });
+
+      const realAttachedFileIds = outgoingAttachments
+        .filter(
+          (item) =>
+            item.source === 'workspace' &&
+            Boolean(item.workspaceFileId) &&
+            !item.isDemoData &&
+            (!item.projectId || !projectId || item.projectId === projectId),
+        )
+        .map((item) => item.workspaceFileId as string);
+      const localOrDemoAttachments = outgoingAttachments.filter(
+        (item) => item.source === 'local' || item.isDemoData,
+      );
 
       // 1. Refuse chat-text approvals (ApprovalGate invariant)
       if (APPROVAL_WORD_RE.test(trimmed)) {
@@ -507,7 +720,7 @@ export function AgentChat({
 
       // 2. Real backend status query
       if (/^(?:status|สถานะ|ตรวจสถานะ)$/i.test(trimmed)) {
-        setBusy(true);
+        const startedAt = startPhase('กำลังตรวจสอบสถานะ Workspace และ Terminal Backend…');
         try {
           const [ws, term] = await Promise.all([
             fetchWorkspaceStatus({ timeoutMs: 5000 }).catch(() => null),
@@ -519,6 +732,7 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: liveBlockers.length > 0 ? 'BLOCKED' : 'COMPLETED',
+            durationMs: Date.now() - startedAt,
             text:
               liveBlockers.length > 0
                 ? 'BLOCKED · ยังไม่มีสิทธิ์ติดต่อ Backend จริง หรือระบบยังไม่พร้อมทำงาน (Fail-closed)'
@@ -527,7 +741,7 @@ export function AgentChat({
             details: safePrettyJson({ workspace: ws, terminal: term }),
           });
         } finally {
-          setBusy(false);
+          endPhase();
         }
         return;
       }
@@ -545,13 +759,14 @@ export function AgentChat({
 
       // 3b. Spec-driven deterministic App Builder Plan (asks clarification if ambiguous; never writes before ApprovalGate button!)
       if (isAppBuildIntent(trimmed)) {
-        setBusy(true);
+        const startedAt = startPhase('กำลังสร้างแผน AppBuilder จาก Spec…');
         try {
           const planRes = await createAppPlan(trimmed);
           if (planRes.ambiguous) {
             appendMessage({
               role: 'agent',
               status: 'POLICY',
+              durationMs: Date.now() - startedAt,
               text:
                 'ข้อมูลยังไม่พอสำหรับสร้างแอป (ระบบไม่เดาและยังไม่สร้างไฟล์ใดๆ) พิมพ์รายละเอียดเพิ่ม หรือปรับ AppSpec ด้านล่างได้ทันที:\n' +
                 planRes.clarificationQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n'),
@@ -562,6 +777,7 @@ export function AgentChat({
             appendMessage({
               role: 'agent',
               status: 'PLAN',
+              durationMs: Date.now() - startedAt,
               text: `สร้างแผน ${plan.appName} จาก Spec ที่กำหนดไว้ชัดเจนแล้ว (${plan.files.length} ไฟล์) — approved=false · ยังไม่ได้สร้างไฟล์จริง กรุณาตรวจสอบและกดปุ่ม "อนุมัติสร้างไฟล์จริง (ApprovalGate)" ด้านล่าง`,
               appPlan: plan,
             });
@@ -570,10 +786,11 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'FAILED',
+            durationMs: Date.now() - startedAt,
             text: `สร้างแผนเทมเพลตไม่สำเร็จ: ${formatError(err)}`,
           });
         } finally {
-          setBusy(false);
+          endPhase();
         }
         return;
       }
@@ -582,10 +799,16 @@ export function AgentChat({
       const token = getAccessToken();
       if (dataMode !== 'remote' || !token) {
         const liveBlockers = blockers.length > 0 ? blockers : ['AUTH_NOT_CONFIGURED'];
+        const attachHint =
+          outgoingAttachments.length > 0
+            ? `\n(บันทึกไฟล์แนบ ${outgoingAttachments.length} รายการไว้ในข้อความแชทเพื่อพรีวิวแล้ว — ต้องเชื่อม Remote Backend ก่อนส่งให้ Planner)`
+            : '';
         appendMessage({
           role: 'agent',
           status: 'BLOCKED',
-          text: 'BLOCKED · ยังไม่มีสิทธิ์ติดต่อ Backend จริง กรุณาตั้งค่า OIDC และ PostgreSQL (DATABASE_URL, ZYRQUEN_AUTH_*) แล้วเข้าสู่ระบบในหน้าตั้งค่า',
+          text:
+            'BLOCKED · ยังไม่มีสิทธิ์ติดต่อ Backend จริง กรุณาตั้งค่า OIDC และ PostgreSQL (DATABASE_URL, ZYRQUEN_AUTH_*) แล้วเข้าสู่ระบบในหน้าตั้งค่า' +
+            attachHint,
           blockers: liveBlockers,
         });
         return;
@@ -593,12 +816,13 @@ export function AgentChat({
 
       // 5. Tools listing
       if (/^(?:tools|เครื่องมือ|list tools)$/i.test(trimmed)) {
-        setBusy(true);
+        const startedAt = startPhase('กำลังดึงรายการ Registered Tools…');
         try {
           const res = await listWorkflowTools(token);
           appendMessage({
             role: 'agent',
             status: 'COMPLETED',
+            durationMs: Date.now() - startedAt,
             text: `Registered Tools จาก Backend Registry ทั้งหมด ${res.summary.total} รายการ (Read-only ${res.summary.readOnly} · Write ต้องอนุมัติ ${res.summary.writeApprovalRequired})`,
             details: safePrettyJson(res),
           });
@@ -606,17 +830,18 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'FAILED',
+            durationMs: Date.now() - startedAt,
             text: formatError(err),
           });
         } finally {
-          setBusy(false);
+          endPhase();
         }
         return;
       }
 
       // 6. Execution history
       if (/^(?:history|runs|ประวัติ|ประวัติงาน)$/i.test(trimmed)) {
-        setBusy(true);
+        const startedAt = startPhase('กำลังดึงประวัติ Workflow Runs และ Terminal Audit…');
         try {
           const [wfRuns, termHistory] = await Promise.all([
             listWorkflowRuns(token, { limit: 15 }),
@@ -628,6 +853,7 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'COMPLETED',
+            durationMs: Date.now() - startedAt,
             text: `พบประวัติ Workflow ${wfRuns.length} รายการ และประวัติ Terminal Audit ${termHistory.length} รายการ`,
             details: safePrettyJson({ workflowRuns: wfRuns, terminalHistory: termHistory }),
           });
@@ -635,10 +861,11 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'FAILED',
+            durationMs: Date.now() - startedAt,
             text: formatError(err),
           });
         } finally {
-          setBusy(false);
+          endPhase();
         }
         return;
       }
@@ -653,12 +880,13 @@ export function AgentChat({
           });
           return;
         }
-        setBusy(true);
+        const startedAt = startPhase(`กำลังตรวจหลักฐาน Workspace โปรเจกต์ ${projectId.slice(0, 8)}…`);
         try {
           const evidence: WorkspaceEvidence = await fetchTerminalEvidence(token, projectId);
           appendMessage({
             role: 'agent',
             status: 'COMPLETED',
+            durationMs: Date.now() - startedAt,
             text: `หลักฐาน Workspace โปรเจกต์ ${projectId}: ${evidence.files.length} ไฟล์ · Git ${evidence.git.available ? `${evidence.git.statusShort.length} รายการเปลี่ยนแปลง` : 'ไม่พร้อมใช้งาน'}`,
             details: safePrettyJson(evidence),
           });
@@ -666,10 +894,11 @@ export function AgentChat({
           appendMessage({
             role: 'agent',
             status: 'FAILED',
+            durationMs: Date.now() - startedAt,
             text: formatError(err),
           });
         } finally {
-          setBusy(false);
+          endPhase();
         }
         return;
       }
@@ -684,12 +913,20 @@ export function AgentChat({
         return;
       }
 
-      setBusy(true);
+      const startedAt = startPhase(
+        realAttachedFileIds.length > 0
+          ? `กำลังสร้างแผนงานพร้อมไฟล์แนบ ${realAttachedFileIds.length} ไฟล์…`
+          : 'กำลังสร้างแผนงานจาก Backend Planner…',
+      );
       try {
+        const planInput: Record<string, unknown> = {};
+        if (realAttachedFileIds.length > 0) {
+          planInput.files = realAttachedFileIds.map((fileId) => ({ fileId }));
+        }
         const planPayload = await planWorkflowGoal(token, {
           projectId,
           goal: trimmed,
-          input: {},
+          input: planInput,
         });
         const steps = extractPlanSteps(planPayload);
         const pendingPlan: PendingPlan = {
@@ -700,11 +937,20 @@ export function AgentChat({
             typeof planPayload.routeReason === 'string' ? planPayload.routeReason : undefined,
           steps,
           raw: planPayload,
+          attachedFileIds: realAttachedFileIds,
+          attachedFileNames: outgoingAttachments
+            .filter((item) => item.source === 'workspace' && !item.isDemoData)
+            .map((item) => item.name),
         };
+        const skippedNote =
+          localOrDemoAttachments.length > 0
+            ? ` (ไฟล์เครื่อง/Demo ${localOrDemoAttachments.length} ไฟล์เก็บไว้เพื่อพรีวิวเท่านั้น ไม่ได้ส่งเข้า Backend จริง)`
+            : '';
         appendMessage({
           role: 'agent',
           status: 'PLAN',
-          text: `สร้างแผนงานจาก Backend Planner แล้ว (${steps.length} ขั้นตอน · template: ${pendingPlan.routedTemplate}) — ยังไม่ได้เริ่ม Execute กด "เริ่มรันตามแผน" เพื่อส่งเข้า Orchestrator`,
+          durationMs: Date.now() - startedAt,
+          text: `สร้างแผนงานจาก Backend Planner แล้ว (${steps.length} ขั้นตอน · template: ${pendingPlan.routedTemplate}${realAttachedFileIds.length > 0 ? ` · แนบไฟล์ ${realAttachedFileIds.length} รายการ` : ''})${skippedNote} — ยังไม่ได้เริ่ม Execute กด "เริ่มรันตามแผน" เพื่อส่งเข้า Orchestrator`,
           plan: pendingPlan,
           details: safePrettyJson(planPayload),
         });
@@ -712,13 +958,27 @@ export function AgentChat({
         appendMessage({
           role: 'agent',
           status: 'FAILED',
+          durationMs: Date.now() - startedAt,
           text: `Planner ไม่สามารถวางแผนเป้าหมายนี้ได้: ${formatError(err)}`,
         });
       } finally {
-        setBusy(false);
+        endPhase();
       }
     },
-    [appendMessage, blockers, busy, dataMode, getAccessToken, projectId],
+    [appendMessage, attachments, blockers, busy, dataMode, endPhase, getAccessToken, projectId, startPhase],
+  );
+
+  const applyShortcut = useCallback(
+    (shortcut: PromptShortcut) => {
+      if (shortcut.autoSend) {
+        void sendText(shortcut.prompt);
+      } else {
+        setInput(shortcut.prompt);
+        setShortcutBarOpen(false);
+        composerInputRef.current?.focus();
+      }
+    },
+    [sendText],
   );
 
   return (
@@ -787,6 +1047,17 @@ export function AgentChat({
           </button>
         </div>
       </div>
+
+      {/* Compositor-only live request hairline while streaming/waiting on real backend */}
+      {streamingPhase && (
+        <div
+          className="stream-progress-track shrink-0"
+          role="progressbar"
+          aria-label={streamingPhase.label}
+        >
+          <div className="stream-progress-bar" />
+        </div>
+      )}
 
       {/* Collapsible Single-Line Fail-closed Blocker Banner */}
       {!isBackendReady && (
@@ -904,16 +1175,20 @@ export function AgentChat({
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
               {QUICK_CHIPS.map((chip) => (
                 <button
-                  key={chip.prompt}
+                  key={chip.id}
                   type="button"
                   disabled={busy}
-                  onClick={() => void sendText(chip.prompt)}
-                  className="rounded-full border border-[rgba(148,163,214,0.24)] bg-[#13192f] px-3 py-1 text-[11px] font-medium text-[#dce4ff] hover:border-[#7c5cff]/70 hover:bg-[#1a2240] disabled:opacity-45 transition-colors cursor-pointer"
+                  onClick={() => applyShortcut(chip)}
+                  title={chip.description}
+                  className="rounded-lg border border-[rgba(148,163,214,0.24)] bg-[#13192f] px-3 py-1.5 text-[11px] font-medium text-[#dce4ff] hover:border-[#7c5cff]/70 hover:bg-[#1a2240] disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {chip.label}
                 </button>
               ))}
             </div>
+            <p className="text-[10.5px] text-[#707c9e]">
+              พิมพ์ <span className="text-[#a78bfa]" style={{ fontFamily: 'var(--font-mono)' }}>/</span> เพื่อเปิดเมนูลัด หรือกดไอคอนคลิปหนีบกระดาษเพื่อแนบไฟล์จาก Workspace
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -951,6 +1226,53 @@ export function AgentChat({
                     )}
 
                     <p className="leading-relaxed whitespace-pre-wrap break-words">{msg.text}</p>
+
+                    {msg.attachments && msg.attachments.length > 0 && (
+                      <div className="space-y-1.5 pt-0.5">
+                        {msg.attachments.map((artifact) => {
+                          const previewKey = `${msg.id}:${artifact.id}`;
+                          const isArtifactOpen = Boolean(expandedArtifacts[previewKey]);
+                          return (
+                            <div
+                              key={artifact.id}
+                              className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                                isUser
+                                  ? 'border-white/25 bg-black/20 text-white'
+                                  : 'border-[rgba(148,163,214,0.18)] bg-[#090d1a] text-[#dce4ff]'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedArtifacts((prev) => ({
+                                    ...prev,
+                                    [previewKey]: !prev[previewKey],
+                                  }))
+                                }
+                                className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                              >
+                                <span className="flex items-center gap-1.5 min-w-0">
+                                  <FileText className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                                  <span className="truncate font-medium">{artifact.name}</span>
+                                </span>
+                                <span className="text-[10px] opacity-80 shrink-0 tabular-nums">
+                                  {artifact.format} · {formatCompactBytes(artifact.sizeBytes)}
+                                  {artifact.source === 'local' ? ' · Local' : artifact.isDemoData ? ' · Demo' : ''}
+                                </span>
+                              </button>
+                              {isArtifactOpen && (
+                                <pre
+                                  className="mt-1.5 max-h-40 overflow-auto rounded bg-black/35 p-2 text-[10px] text-[#e2e8ff] whitespace-pre-wrap break-words"
+                                  style={{ fontFamily: 'var(--font-mono)' }}
+                                >
+                                  {artifact.contentPreview || '(ไฟล์ว่าง)'}
+                                </pre>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
 
                     {msg.blockers && msg.blockers.length > 0 && (
                       <p
@@ -1165,13 +1487,32 @@ export function AgentChat({
                       </div>
                     )}
 
-                    <p
-                      className={`text-[10px] ${
-                        isUser ? 'text-white/75 text-right' : 'text-[#7f8cb0]'
-                      }`}
-                    >
-                      {msg.createdAt}
-                    </p>
+                    <div className={`flex items-center gap-2 ${isUser ? 'justify-end' : 'justify-between'}`}>
+                      <p
+                        className={`text-[10px] tabular-nums ${
+                          isUser ? 'text-white/75 text-right' : 'text-[#7f8cb0]'
+                        }`}
+                      >
+                        {msg.createdAt}
+                        {!isUser && typeof msg.durationMs === 'number'
+                          ? ` · ${formatDurationMs(msg.durationMs)}`
+                          : ''}
+                      </p>
+                      {!isUser && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard
+                              ?.writeText(msg.text)
+                              .then(() => onNotify('คัดลอกข้อความแล้ว'))
+                              .catch(() => onNotify('คัดลอกไม่สำเร็จ'));
+                          }}
+                          className="text-[10px] text-[#7f8cb0] hover:text-[#eef2ff] cursor-pointer"
+                        >
+                          คัดลอก
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {isUser && (
@@ -1182,36 +1523,392 @@ export function AgentChat({
                 </div>
               );
             })}
+
+            {streamingPhase && (
+              <div
+                className="flex gap-2.5 justify-start"
+                role="status"
+                aria-live="polite"
+                aria-label={streamingPhase.label}
+              >
+                <div className="w-7 h-7 rounded-lg bg-[#19213d] border border-[#7c5cff]/35 flex items-center justify-center shrink-0 mt-0.5">
+                  <Bot className="w-3.5 h-3.5 text-[#a78bfa]" />
+                </div>
+                <div className="max-w-[85%] rounded-2xl px-3.5 py-2.5 bg-[#121830] border border-[#7c5cff]/30 text-xs text-[#dce4ff] space-y-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center gap-1" aria-hidden="true">
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#a78bfa]" />
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#818cf8]" />
+                      <span className="stream-dot w-1.5 h-1.5 rounded-full bg-[#60a5fa]" />
+                    </span>
+                    <span className="font-medium text-[#eef2ff]">{streamingPhase.label}</span>
+                  </div>
+                  <p className="text-[10px] text-[#8f9bc2] tabular-nums">
+                    กำลังรอผลลัพธ์จริงจาก Backend · {formatDurationMs(streamElapsedMs)}
+                  </p>
+                </div>
+              </div>
+            )}
+
             <div ref={listEndRef} />
           </div>
         )}
       </div>
 
-      {/* Pinned Chat Composer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void sendText(input);
-        }}
-        className="shrink-0 border-t border-[rgba(148,163,214,0.14)] bg-[#0f1428] p-2.5 flex items-center gap-2"
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="พิมพ์เป้าหมาย คำสั่ง หรือข้อความตอบกลับ... (Enter เพื่อส่ง)"
-          aria-label="ข้อความสั่งงาน Agent"
-          className="flex-1 min-w-0 rounded-xl border border-[rgba(148,163,214,0.22)] bg-[#080c18] px-3 py-2 text-xs sm:text-sm text-[#eef2ff] placeholder:text-[#6f7c9f] focus:border-[#7c5cff] focus:outline-none"
-        />
-        <button
-          type="submit"
-          disabled={busy || !input.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7c4dff] to-[#5b4ce8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:brightness-110 disabled:opacity-45 shrink-0 cursor-pointer"
+      {/* Interactive Popovers + Attached Artifacts Strip above Composer */}
+      <div className="relative shrink-0 border-t border-[rgba(148,163,214,0.14)] bg-[#0f1428]">
+        {/* Slash Command Menu */}
+        {slashMatches.length > 0 && (
+          <div
+            role="listbox"
+            aria-label="คำสั่งลัด Slash"
+            className="absolute bottom-full left-2.5 right-2.5 mb-1.5 z-30 rounded-xl border border-[rgba(148,163,214,0.26)] bg-[#0d1224] shadow-xl overflow-hidden max-h-60 overflow-y-auto"
+          >
+            {slashMatches.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={idx === slashIndex}
+                onMouseEnter={() => setSlashIndex(idx)}
+                onClick={() => applyShortcut(item)}
+                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                  idx === slashIndex ? 'bg-[#1b2444] text-white' : 'text-[#cbd5e1] hover:bg-[#141b35]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-medium truncate">
+                    <span className="text-[#a78bfa] mr-2" style={{ fontFamily: 'var(--font-mono)' }}>
+                      {item.command}
+                    </span>
+                    {item.label}
+                  </p>
+                  <p className="text-[10.5px] text-[#8f9bc2] truncate">{item.description}</p>
+                </div>
+                <span className="text-[10px] text-[#7f8cb0] shrink-0 whitespace-nowrap">
+                  {item.autoSend ? 'ส่งทันที' : 'แทรกข้อความ'}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Workspace & Local Artifact Picker */}
+        {pickerOpen && (
+          <div className="absolute bottom-full left-2.5 right-2.5 sm:right-auto sm:w-[440px] mb-1.5 z-30 rounded-xl border border-[rgba(148,163,214,0.26)] bg-[#0d1224] shadow-xl p-3 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg bg-[#080c18] p-0.5 border border-[rgba(148,163,214,0.16)] gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('workspace')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                    pickerTab === 'workspace' ? 'bg-[#6d4aff] text-white' : 'text-[#a1abc7] hover:text-white'
+                  }`}
+                >
+                  ไฟล์ Workspace ({files.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('local')}
+                  className={`px-2.5 py-1 text-[11px] font-medium rounded-md cursor-pointer whitespace-nowrap ${
+                    pickerTab === 'local' ? 'bg-[#6d4aff] text-white' : 'text-[#a1abc7] hover:text-white'
+                  }`}
+                >
+                  ไฟล์จากเครื่อง
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                aria-label="ปิดหน้าต่างแนบไฟล์"
+                className="p-1 text-[#8f9bc2] hover:text-white cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {pickerTab === 'workspace' ? (
+              <div className="space-y-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-[#707c9e] absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="search"
+                    value={artifactSearch}
+                    onChange={(e) => setArtifactSearch(e.target.value)}
+                    placeholder="ค้นหาชื่อไฟล์ โฟลเดอร์ หรือรูปแบบ..."
+                    className="w-full rounded-lg border border-[rgba(148,163,214,0.2)] bg-[#080c18] pl-8 pr-2.5 py-1.5 text-xs text-[#eef2ff] focus:border-[#7c5cff] focus:outline-none"
+                  />
+                </div>
+                <div className="max-h-52 overflow-y-auto divide-y divide-[rgba(148,163,214,0.08)]">
+                  {sortedWorkspaceFiles.length === 0 ? (
+                    <p className="py-5 text-center text-xs text-[#7f8cb0]">
+                      {files.length === 0 ? 'ยังไม่มีไฟล์ใน Workspace' : 'ไม่พบไฟล์ที่ค้นหา'}
+                    </p>
+                  ) : (
+                    sortedWorkspaceFiles.map((file) => {
+                      const selected = attachments.some(
+                        (a) => a.source === 'workspace' && a.workspaceFileId === file.id,
+                      );
+                      const projName = projectNameById.get(file.projectId) ?? 'โปรเจกต์';
+                      return (
+                        <button
+                          key={file.id}
+                          type="button"
+                          onClick={() => toggleWorkspaceAttachment(file)}
+                          className={`w-full px-2 py-2 text-left flex items-center justify-between gap-2 cursor-pointer transition-colors ${
+                            selected ? 'bg-[#1b2144]' : 'hover:bg-[#131932]'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <FileText className="w-3.5 h-3.5 text-[#9b8aff] shrink-0" />
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium text-[#eef2ff] truncate">{file.name}</p>
+                              <p className="text-[10px] text-[#8f9bc2] truncate tabular-nums">
+                                {projName} · {file.folder} · {file.format} · {formatCompactBytes(file.sizeBytes)}
+                                {file.isDemoData ? ' · Demo' : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span className={`text-[10px] font-medium shrink-0 ${selected ? 'text-emerald-300' : 'text-[#7f8cb0]'}`}>
+                            {selected ? 'แนบแล้ว' : 'แนบ'}
+                          </span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-dashed border-[rgba(148,163,214,0.28)] bg-[#080c18] p-4 text-center space-y-2">
+                <Upload className="w-5 h-5 text-[#9b8aff] mx-auto" />
+                <p className="text-xs text-[#dce4ff]">
+                  เลือกไฟล์ข้อความหรือโค้ดเพื่อแนบพรีวิวในแชท
+                </p>
+                <p className="text-[10px] text-[#8f9bc2]">
+                  รองรับ .md, .txt, .json, .csv, .ts, .js, .py · สูงสุด 256 KB (ไม่อัปโหลดอัตโนมัติ)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => localFileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b2444] border border-[rgba(148,163,214,0.26)] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#232f58] cursor-pointer"
+                >
+                  เลือกไฟล์
+                </button>
+                <input
+                  ref={localFileInputRef}
+                  type="file"
+                  accept=".md,.txt,.json,.csv,.ts,.tsx,.js,.jsx,.py,.sql,.yaml,.yml"
+                  onChange={handleLocalFileChange}
+                  className="hidden"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Quick Prompt Shortcuts Bar */}
+        {shortcutBarOpen && (
+          <div className="px-2.5 pt-2 pb-1.5 border-b border-[rgba(148,163,214,0.1)] space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {SHORTCUT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setShortcutCategory(cat.id)}
+                    className={`rounded-md px-2 py-0.5 text-[10.5px] font-medium cursor-pointer whitespace-nowrap ${
+                      shortcutCategory === cat.id
+                        ? 'bg-[#6d4aff] text-white'
+                        : 'text-[#9aa7cc] hover:text-white'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShortcutBarOpen(false)}
+                className="text-[10.5px] text-[#8f9bc2] hover:text-white cursor-pointer"
+              >
+                ซ่อน
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {filteredShortcuts.map((shortcut) => (
+                <button
+                  key={shortcut.id}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => applyShortcut(shortcut)}
+                  title={shortcut.description}
+                  className="rounded-lg border border-[rgba(148,163,214,0.2)] bg-[#13192f] px-2.5 py-1 text-[11px] text-[#dce4ff] hover:border-[#7c5cff]/65 hover:bg-[#1a2240] disabled:opacity-45 cursor-pointer whitespace-nowrap"
+                >
+                  <span className="text-[#a78bfa] mr-1.5" style={{ fontFamily: 'var(--font-mono)' }}>
+                    {shortcut.command}
+                  </span>
+                  {shortcut.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Attached Artifact Chips */}
+        {attachments.length > 0 && (
+          <div className="px-2.5 pt-2 pb-0.5 space-y-1.5">
+            <div className="flex flex-wrap gap-1.5">
+              {attachments.map((artifact) => (
+                <div
+                  key={artifact.id}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#7c5cff]/35 bg-[#151b35] px-2 py-1 text-[11px] text-[#eef2ff] max-w-full"
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDraftId((prev) => (prev === artifact.id ? null : artifact.id))
+                    }
+                    className="inline-flex items-center gap-1.5 min-w-0 cursor-pointer"
+                    title="คลิกเพื่อพรีวิวเนื้อหา"
+                  >
+                    <FileText className="w-3 h-3 text-[#a78bfa] shrink-0" />
+                    <span className="truncate max-w-[160px] font-medium">{artifact.name}</span>
+                    <span className="text-[10px] text-[#8f9bc2] tabular-nums shrink-0">
+                      {formatCompactBytes(artifact.sizeBytes)}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAttachments((prev) => prev.filter((item) => item.id !== artifact.id));
+                      if (previewDraftId === artifact.id) setPreviewDraftId(null);
+                    }}
+                    aria-label={`เอาไฟล์ ${artifact.name} ออก`}
+                    className="text-[#8f9bc2] hover:text-white cursor-pointer shrink-0"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            {previewDraftId && (() => {
+              const target = attachments.find((item) => item.id === previewDraftId);
+              if (!target) return null;
+              return (
+                <pre
+                  className="max-h-28 overflow-auto rounded-lg border border-[rgba(148,163,214,0.16)] bg-[#080c18] p-2 text-[10px] text-[#cbd5e1] whitespace-pre-wrap break-words"
+                  style={{ fontFamily: 'var(--font-mono)' }}
+                >
+                  {target.contentPreview || '(ไฟล์ว่าง)'}
+                </pre>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* Pinned Chat Composer */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (slashMatches.length > 0 && input.startsWith('/')) {
+              const chosen = slashMatches[Math.min(slashIndex, slashMatches.length - 1)];
+              if (chosen) {
+                applyShortcut(chosen);
+                return;
+              }
+            }
+            void sendText(input);
+          }}
+          className="p-2.5 flex items-center gap-1.5 sm:gap-2"
         >
-          <Send className="w-3.5 h-3.5" />
-          <span>{busy ? '...' : 'ส่ง'}</span>
-        </button>
-      </form>
+          <button
+            type="button"
+            onClick={() => {
+              setPickerOpen((prev) => !prev);
+              setShortcutBarOpen(false);
+            }}
+            aria-label="แนบไฟล์จาก Workspace"
+            title="แนบไฟล์จาก Workspace หรือเครื่อง"
+            className={`inline-flex items-center justify-center rounded-xl border p-2 transition-colors cursor-pointer shrink-0 ${
+              pickerOpen || attachments.length > 0
+                ? 'border-[#7c5cff]/60 bg-[#1a2042] text-[#c4b5fd]'
+                : 'border-[rgba(148,163,214,0.22)] bg-[#13192f] text-[#a1abc7] hover:text-white'
+            }`}
+          >
+            <Paperclip className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShortcutBarOpen((prev) => !prev);
+              setPickerOpen(false);
+            }}
+            aria-label="คำสั่งลัด"
+            title="เปิดคำสั่งลัด Prompt Shortcuts"
+            className={`inline-flex items-center justify-center rounded-xl border p-2 transition-colors cursor-pointer shrink-0 ${
+              shortcutBarOpen
+                ? 'border-[#7c5cff]/60 bg-[#1a2042] text-[#c4b5fd]'
+                : 'border-[rgba(148,163,214,0.22)] bg-[#13192f] text-[#a1abc7] hover:text-white'
+            }`}
+          >
+            <Command className="w-4 h-4" />
+          </button>
+          <input
+            ref={composerInputRef}
+            type="text"
+            value={input}
+            onChange={(e) => {
+              setInput(e.target.value);
+              setSlashIndex(0);
+            }}
+            onKeyDown={(e) => {
+              if (slashMatches.length > 0) {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setSlashIndex((prev) => (prev + 1) % slashMatches.length);
+                  return;
+                }
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setSlashIndex((prev) => (prev - 1 + slashMatches.length) % slashMatches.length);
+                  return;
+                }
+                if (e.key === 'Escape') {
+                  e.preventDefault();
+                  setInput('');
+                  return;
+                }
+              }
+              if (e.key === 'Escape') {
+                if (pickerOpen) setPickerOpen(false);
+                else if (shortcutBarOpen) setShortcutBarOpen(false);
+                else if (input) setInput('');
+              }
+            }}
+            placeholder="พิมพ์เป้าหมาย หรือ / สำหรับคำสั่งลัด... (Enter ส่ง · Esc ล้าง)"
+            aria-label="ข้อความสั่งงาน Agent"
+            className="flex-1 min-w-0 rounded-xl border border-[rgba(148,163,214,0.22)] bg-[#080c18] px-3 py-2 text-xs sm:text-sm text-[#eef2ff] placeholder:text-[#6f7c9f] focus:border-[#7c5cff] focus:outline-none"
+          />
+          {input && (
+            <button
+              type="button"
+              onClick={() => setInput('')}
+              className="rounded-lg px-2 py-2 text-xs text-[#8f9bc2] hover:text-white cursor-pointer shrink-0"
+              aria-label="ล้างข้อความ"
+            >
+              ล้าง
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={busy || !input.trim()}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#7c4dff] to-[#5b4ce8] px-3.5 py-2 text-xs sm:text-sm font-semibold text-white hover:brightness-110 disabled:opacity-45 shrink-0 cursor-pointer whitespace-nowrap"
+          >
+            <Send className="w-3.5 h-3.5" />
+            <span>{busy ? formatDurationMs(streamElapsedMs) : 'ส่ง'}</span>
+          </button>
+        </form>
+      </div>
 
       {/* Compact Recent Runs Strip when connected */}
       {isBackendReady && (runs.length > 0 || activeRun) && (

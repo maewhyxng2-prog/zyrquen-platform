@@ -14,6 +14,7 @@ import { getExecutionSnapshot, getWorkerRuntimeMetrics, runWorkerJob, stopWorker
 import { buildOwnerEvidenceRelativeCwd, inspectWorkspaceEvidence, redactCommandSecrets } from './server/terminalEvidence.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
+import datasetRouter from './server/datasets.ts';
 import {
   ALLOWED_WEB_DEPENDENCIES,
   applyApprovedPlan,
@@ -614,6 +615,7 @@ app.get('/api/workspace/status', async (_req: Request, res: Response) => {
 });
 app.use('/api/workspace', workspaceRouter);
 app.use('/api/workflow', workflowRouter);
+app.use('/api/datasets', rateLimit, datasetRouter);
 
 const appBuilderRouter = express.Router();
 
