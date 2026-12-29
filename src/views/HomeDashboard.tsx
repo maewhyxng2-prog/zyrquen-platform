@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
-  Database,
-  FolderPlus,
+  Bot,
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  Code2,
+  FolderKanban,
+  FolderOpen,
   HardDrive,
   LayoutPanelLeft,
   Plus,
-  Settings,
-  Upload,
+  ShieldCheck,
+  TerminalSquare,
   Wrench,
+  XCircle,
 } from 'lucide-react';
 import { fetchWorkspaceStatus, type WorkspaceStatus } from '../services/workspaceApi';
 import type {
@@ -27,7 +34,6 @@ import {
   getActivityCategoryLabel,
   getProjectStatusLabel,
   getProjectStatusTone,
-  getResourceCategoryLabel,
 } from '../utils/formatters';
 
 interface HomeDashboardProps {
@@ -51,14 +57,12 @@ export function HomeDashboard({
   onCreateProject,
   onOpenWorkspace,
   onNavigate,
-  onQuickImportResource,
 }: HomeDashboardProps) {
-  const [projectFilter, setProjectFilter] = useState<'all' | ProjectStatus>('all');
   const [backendStatus, setBackendStatus] = useState<WorkspaceStatus | null>(null);
   const [backendStatusLoading, setBackendStatusLoading] = useState(true);
   const [backendStatusError, setBackendStatusError] = useState(false);
 
-  // Show real backend health; never infer connectivity from local browser data.
+  // Connectivity is always based on the live backend response, never local UI state.
   useEffect(() => {
     let cancelled = false;
     let inFlight = false;
@@ -76,7 +80,10 @@ export function HomeDashboard({
           setBackendStatusError(false);
         }
       } catch {
-        if (!cancelled) setBackendStatusError(true);
+        if (!cancelled) {
+          setBackendStatusError(true);
+          setBackendStatus(null);
+        }
       } finally {
         inFlight = false;
         if (controller === current) controller = null;
@@ -102,506 +109,268 @@ export function HomeDashboard({
     };
   }, []);
 
-  const projectStats = useMemo(() => {
-    const active = projects.filter((p) => p.status === 'active').length;
-    const draft = projects.filter((p) => p.status === 'draft').length;
-    const completed = projects.filter((p) => p.status === 'completed').length;
-    return { total: projects.length, active, draft, completed };
-  }, [projects]);
+  const projectStats = useMemo(() => ({
+    total: projects.length,
+    active: projects.filter((project) => project.status === 'active').length,
+    draft: projects.filter((project) => project.status === 'draft').length,
+    completed: projects.filter((project) => project.status === 'completed').length,
+  }), [projects]);
 
-  const storageSummary = useMemo(() => {
-    const filesBytes = files.reduce((sum, file) => sum + file.sizeBytes, 0);
-    const resourcesBytes = resources.reduce((sum, res) => sum + res.sizeBytes, 0);
-    const totalUsed = filesBytes + resourcesBytes;
-    const quota = preferences.storageQuotaBytes;
-    const usedPercent = quota > 0 ? Math.min(100, (totalUsed / quota) * 100) : 0;
+  const recentProjects = useMemo(
+    () => [...projects].sort((a, b) =>
+      new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+    ).slice(0, 4),
+    [projects]
+  );
+  const recentActivities = useMemo(() => activities.slice(0, 4), [activities]);
+  const totalStorage = files.reduce((sum, file) => sum + file.sizeBytes, 0)
+    + resources.reduce((sum, item) => sum + item.sizeBytes, 0);
 
-    const byCategory = (['dataset', 'document', 'reference', 'template'] as const).map(
-      (cat) => ({
-        category: cat,
-        label: getResourceCategoryLabel(cat),
-        bytes: resources
-          .filter((item) => item.category === cat)
-          .reduce((sum, item) => sum + item.sizeBytes, 0),
-        count: resources.filter((item) => item.category === cat).length,
-      })
-    );
+  const statusLabel = backendStatusLoading
+    ? 'กำลังตรวจสอบการเชื่อมต่อ'
+    : backendStatusError
+      ? 'ติดต่อ Backend ไม่สำเร็จ'
+      : backendStatus?.ok
+        ? 'Backend ตอบกลับปกติ'
+        : 'Backend รายงานข้อจำกัด';
+  const statusTone = backendStatusLoading
+    ? 'border-amber-400/25 bg-amber-400/10 text-amber-200'
+    : backendStatusError
+      ? 'border-rose-400/25 bg-rose-400/10 text-rose-200'
+      : backendStatus?.ok
+        ? 'border-emerald-400/25 bg-emerald-400/10 text-emerald-200'
+        : 'border-amber-400/25 bg-amber-400/10 text-amber-200';
 
-    return {
-      filesBytes,
-      resourcesBytes,
-      totalUsed,
-      quota,
-      usedPercent,
-      byCategory,
-    };
-  }, [files, resources, preferences.storageQuotaBytes]);
-
-  const visibleProjects = useMemo(() => {
-    const filtered =
-      projectFilter === 'all'
-        ? projects
-        : projects.filter((project) => project.status === projectFilter);
-    return [...filtered]
-      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-      .slice(0, 5);
-  }, [projects, projectFilter]);
-
-  const recentActivities = useMemo(() => activities.slice(0, 5), [activities]);
-
-  const quickActions = [
+  const launchItems: {
+    title: string;
+    detail: string;
+    icon: typeof LayoutPanelLeft;
+    tone: string;
+    action: () => void;
+  }[] = [
     {
-      id: 'qa-create',
-      label: 'สร้างโปรเจกต์ใหม่',
-      desc: 'เริ่มต้นพื้นที่ทำงานพร้อมไฟล์โครงร่าง',
-      icon: FolderPlus,
-      onClick: onCreateProject,
+      title: 'เปิด Workspace',
+      detail: 'จัดการไฟล์และพื้นที่ทำงานของโปรเจกต์',
+      icon: FolderOpen,
+      tone: 'from-violet-600/25 to-indigo-600/10 border-violet-400/25 text-violet-200',
+      action: () => onOpenWorkspace(recentProjects[0]?.id),
     },
     {
-      id: 'qa-workspace',
-      label: 'เปิด Workspace',
-      desc: 'จัดการเอกสารและไฟล์ในโปรเจกต์ล่าสุด',
-      icon: LayoutPanelLeft,
-      onClick: () => onOpenWorkspace(projects[0]?.id),
+      title: 'เปิด Terminal',
+      detail: 'ใช้เทอร์มินัลและตรวจสอบคำสั่ง',
+      icon: TerminalSquare,
+      tone: 'from-emerald-600/25 to-teal-600/10 border-emerald-400/25 text-emerald-200',
+      action: () => onNavigate('terminal'),
     },
     {
-      id: 'qa-import',
-      label: 'นำเข้าไฟล์จากเครื่อง',
-      desc: 'เพิ่มข้อมูลเข้าคลัง Data & Resources',
-      icon: Upload,
-      onClick: onQuickImportResource,
+      title: 'Agent Workflow',
+      detail: 'จัดการขั้นตอนงานและการทำงานร่วมกับเครื่องมือ',
+      icon: Bot,
+      tone: 'from-sky-600/25 to-blue-600/10 border-sky-400/25 text-sky-200',
+      action: () => onNavigate('agent'),
     },
     {
-      id: 'qa-tools',
-      label: 'เปิดเครื่องมือ Tools',
-      desc: 'CSV Inspector, JSON Formatter และเครื่องคิดเลข',
-      icon: Wrench,
-      onClick: () => onNavigate('tools'),
-    },
-    {
-      id: 'qa-resources',
-      label: 'จัดการ Data & Resources',
-      desc: 'ดูไฟล์และเทมเพลตที่พร้อมใช้งาน',
-      icon: Database,
-      onClick: () => onNavigate('resources'),
-    },
-    {
-      id: 'qa-settings',
-      label: 'ตั้งค่าพื้นที่ทำงาน',
-      desc: 'ปรับชื่อผู้ใช้ มุมมอง และรีเซ็ตข้อมูลตัวอย่าง',
-      icon: Settings,
-      onClick: () => onNavigate('settings'),
+      title: 'Repository',
+      detail: 'ดูโปรเจกต์และไฟล์ที่จัดการอยู่',
+      icon: Code2,
+      tone: 'from-amber-600/25 to-orange-600/10 border-amber-400/25 text-amber-200',
+      action: () => onNavigate('projects'),
     },
   ];
 
-  const cellPad = preferences.compactDensity ? 'p-4' : 'p-5';
-
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
-      {/* Welcome Section */}
-      <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[rgba(148,163,184,0.12)]">
-        <div className="space-y-2 max-w-2xl">
-          <p className="text-xs text-[#8796a9]">
-            พื้นที่ทำงาน ZYRQUEN · ข้อมูลจริงในเครื่องนี้ · เชื่อม Backend เมื่อเข้าสู่ระบบ
+    <div className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+      <section className="relative isolate overflow-hidden rounded-2xl border border-violet-400/20 bg-[#0c1024] px-6 py-8 sm:px-9 sm:py-10">
+        <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_78%_48%,rgba(91,45,210,0.36),transparent_42%),radial-gradient(ellipse_at_18%_110%,rgba(0,170,255,0.17),transparent_48%)]" />
+        <div className="pointer-events-none absolute -right-12 -top-24 -z-10 h-72 w-72 rounded-full border border-cyan-300/20 shadow-[0_0_90px_rgba(59,130,246,0.18)]" />
+        <div className="max-w-3xl">
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-200/80">
+            ZYRQUEN · Agent Platform
           </p>
-          <h1
-            className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#edf2f7]"
-            style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
-          >
-            ยินดีต้อนรับ, {preferences.displayName}
+          <h1 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-5xl">
+            ทำงานได้จริง <span className="bg-gradient-to-r from-violet-300 to-cyan-300 bg-clip-text text-transparent">ปลอดภัย โปร่งใส</span>
           </h1>
-          <p className="text-sm sm:text-[15px] text-[#9aa7b8] leading-relaxed">
-            ภาพรวมโปรเจกต์ พื้นที่จัดเก็บข้อมูล ทรัพยากร และกิจกรรมล่าสุดภายใน ZYRQUEN
-            การแก้ไขในโหมดเครื่องนี้บันทึกไว้ในเบราว์เซอร์ของคุณ และซิงก์เมื่อเชื่อมต่อ Backend
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-300 sm:text-base">
+            ศูนย์กลางสำหรับโปรเจกต์ พื้นที่ทำงาน เทอร์มินัล และเวิร์กโฟลว์ Agent
+            พร้อมแสดงสถานะจากระบบที่ตรวจสอบได้
           </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={() => onOpenWorkspace(recentProjects[0]?.id)}
+              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-violet-950/30 transition hover:bg-violet-500"
+            >
+              <LayoutPanelLeft className="h-4 w-4" /> เข้าสู่ Workspace
+            </button>
+            <button
+              type="button"
+              onClick={onCreateProject}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:bg-white/10"
+            >
+              <Plus className="h-4 w-4" /> สร้างโปรเจกต์
+            </button>
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => onOpenWorkspace(projects[0]?.id)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.2)] hover:border-[#7aa7d9]/50 hover:bg-[#131c2c] text-sm font-medium text-[#edf2f7] transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <LayoutPanelLeft className="w-4 h-4 text-[#7aa7d9]" />
-            <span>เปิด Workspace</span>
-          </button>
-          <button
-            type="button"
-            onClick={onCreateProject}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7aa7d9] hover:bg-[#90b9e5] text-[#07101c] text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Plus className="w-4 h-4" />
-            <span>สร้างโปรเจกต์ใหม่</span>
-          </button>
+        <div className="mt-8 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+          <ShieldCheck className="h-4 w-4 text-cyan-300" />
+          <span>การทำงานที่ต้องได้รับอนุมัติยังคงผ่าน ApprovalGate</span>
         </div>
       </section>
 
-      <section
-        aria-label="สถานะการเชื่อมต่อ Backend"
-        className="rounded-xl border border-[rgba(148,163,184,0.16)] bg-[linear-gradient(115deg,rgba(19,34,54,0.92),rgba(14,21,34,0.96))] px-4 py-3.5 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-      >
-        <div className="flex items-start gap-3 min-w-0">
-          <span
-            className={`mt-1.5 w-2.5 h-2.5 rounded-full shrink-0 ${
-              backendStatusError
-                ? 'bg-[#d97373]'
-                : backendStatus?.ok
-                  ? 'bg-[#64b891]'
-                  : 'bg-[#d4a35d]'
-            }`}
-            aria-hidden="true"
-          />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-[#edf2f7]">
-              {backendStatusLoading
-                ? 'กำลังตรวจสอบ Backend'
-                : backendStatusError
-                  ? 'ยังเชื่อมต่อ Backend ไม่ได้'
-                  : backendStatus?.ok
-                    ? 'เชื่อมต่อ Backend แล้ว'
-                    : 'Backend ตอบกลับว่ามีข้อจำกัด'}
-            </p>
-            <p className="text-xs text-[#9aa7b8] mt-1 leading-relaxed">
-              {backendStatusError
-                ? 'ตรวจสอบการเชื่อมต่อเครือข่ายหรือสถานะเซิร์ฟเวอร์'
-                : backendStatus?.dataSource
-                  ? `แหล่งข้อมูล: ${
-                      backendStatus.dataSource === 'postgresql'
-                        ? 'PostgreSQL'
-                        : backendStatus.dataSource
-                    } · สถานะ: ${backendStatus.state ?? 'ไม่ระบุ'}`
-                  : 'กำลังอ่านสถานะจากเซิร์ฟเวอร์จริง'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:justify-end shrink-0">
-          <span className="rounded-md border border-[rgba(212,163,93,0.25)] bg-[rgba(212,163,93,0.08)] px-2.5 py-1.5 text-[11px] font-medium text-[#d9b77e]">
-            {backendStatus?.executionAllowed === true
-              ? 'Execute พร้อมเมื่อมี Approval รายคำสั่ง'
-              : 'Execute ปิดอยู่เพื่อความปลอดภัย'}
-          </span>
-          <span className="text-[11px] text-[#6f7f94]">
-            {backendStatus?.blockers?.length
-              ? `เงื่อนไขค้าง ${backendStatus.blockers.length}`
-              : backendStatusError
-                ? 'ไม่ทราบสถานะ'
-                : 'ตรวจอัตโนมัติ'}
-          </span>
-        </div>
-      </section>
-
-      {/* Summary Strip (single-elevation hairline grid) */}
-      <section aria-label="สรุปภาพรวม" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <button
-          type="button"
-          onClick={() => onNavigate('projects')}
-          className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
-        >
-          <p className="text-xs text-[#8796a9]">ภาพรวมโปรเจกต์</p>
-          <p
-            className="text-2xl font-semibold text-[#edf2f7] mt-2 tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {projectStats.total}
-          </p>
-          <p className="text-xs text-[#6f7f94] mt-2 tabular-nums">
-            กำลังดำเนินการ {projectStats.active} · แบบร่าง {projectStats.draft} · เสร็จสิ้น{' '}
-            {projectStats.completed}
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('resources')}
-          className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-[#8796a9]">พื้นที่จัดเก็บข้อมูล</p>
-            <HardDrive className="w-4 h-4 text-[#6f7f94]" aria-hidden="true" />
-          </div>
-          <p
-            className="text-2xl font-semibold text-[#edf2f7] mt-2 tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {formatBytes(storageSummary.totalUsed)}
-          </p>
-          <div className="mt-2.5 h-1.5 rounded-full bg-[#1a2538] overflow-hidden">
-            <div
-              className="h-full rounded-full bg-[#7aa7d9]"
-              style={{ width: `${Math.max(storageSummary.usedPercent, 3)}%` }}
-            />
-          </div>
-          <p className="text-xs text-[#6f7f94] mt-2 tabular-nums">
-            โควตาตัวอย่าง {formatBytes(storageSummary.quota)} (
-            {storageSummary.usedPercent.toFixed(1)}%)
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('resources')}
-          className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
-        >
-          <p className="text-xs text-[#8796a9]">ทรัพยากรที่พร้อมใช้งาน</p>
-          <p
-            className="text-2xl font-semibold text-[#edf2f7] mt-2 tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {resources.length}
-          </p>
-          <p className="text-xs text-[#6f7f94] mt-2 tabular-nums">
-            ไฟล์ในโปรเจกต์ {files.length} รายการ · คลังกลาง {resources.length} รายการ
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('activity')}
-          className={`text-left rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[rgba(148,163,184,0.28)] transition-colors ${cellPad} cursor-pointer`}
-        >
-          <p className="text-xs text-[#8796a9]">กิจกรรมที่บันทึกไว้</p>
-          <p
-            className="text-2xl font-semibold text-[#edf2f7] mt-2 tabular-nums"
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {activities.length}
-          </p>
-          <p className="text-xs text-[#6f7f94] mt-2 truncate">
-            {recentActivities[0]
-              ? `ล่าสุด: ${formatThaiDate(recentActivities[0].timestamp)}`
-              : 'ยังไม่มีกิจกรรม'}
-          </p>
-        </button>
-      </section>
-
-      {/* Main 2-Column Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Projects Overview + ทางลัด */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Project Overview Table/List */}
-          <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[rgba(148,163,184,0.12)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#edf2f7]">ภาพรวมโปรเจกต์</h2>
-                <p className="text-xs text-[#6f7f94] mt-0.5">คลิกที่โปรเจกต์เพื่อเปิดทำงานใน Workspace</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('projects')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto"
-              >
-                <span>ดูทั้งหมด</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-100">เริ่มใช้งานด่วน</h2>
+              <p className="mt-1 text-xs text-slate-500">ทางลัดไปยังงานหลักของแพลตฟอร์ม</p>
             </div>
-
-            <div className="px-5 py-2.5 border-b border-[rgba(148,163,184,0.10)] flex items-center gap-1 overflow-x-auto">
-              {(
-                [
-                  { key: 'all', label: 'ทั้งหมด' },
-                  { key: 'active', label: 'กำลังดำเนินการ' },
-                  { key: 'draft', label: 'แบบร่าง' },
-                  { key: 'paused', label: 'พักชั่วคราว' },
-                ] as const
-              ).map((tab) => (
+            <span className="hidden rounded-full border border-white/10 px-3 py-1 text-[11px] text-slate-400 sm:inline-flex">
+              WORKSPACE · EXECUTION · TOOLS
+            </span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {launchItems.map((item) => {
+              const Icon = item.icon;
+              return (
                 <button
-                  key={tab.key}
+                  key={item.title}
                   type="button"
-                  onClick={() => setProjectFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    projectFilter === tab.key
-                      ? 'bg-[#7aa7d9]/14 text-[#edf2f7]'
-                      : 'text-[#8796a9] hover:text-[#edf2f7] hover:bg-[#131c2c]'
-                  }`}
+                  onClick={item.action}
+                  className={`group flex min-h-28 items-center gap-4 rounded-xl border bg-gradient-to-br p-4 text-left transition hover:-translate-y-0.5 hover:border-white/25 hover:brightness-110 ${item.tone}`}
                 >
-                  {tab.label}
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/20">
+                    <Icon className="h-6 w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-white">{item.title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-300">{item.detail}</span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 shrink-0 opacity-60 transition group-hover:translate-x-1" />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-white/10 bg-[#101827] p-5">
+          <div className="flex items-center gap-2">
+            {backendStatusError
+              ? <XCircle className="h-5 w-5 text-rose-400" />
+              : backendStatus?.ok
+                ? <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+                : <CircleAlert className="h-5 w-5 text-amber-300" />}
+            <h2 className="text-base font-semibold text-slate-100">สถานะการเชื่อมต่อ</h2>
+          </div>
+          <div className={`mt-4 rounded-lg border px-3 py-3 text-sm font-medium ${statusTone}`}>
+            {statusLabel}
+          </div>
+          <dl className="mt-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-slate-400">แหล่งข้อมูล</dt>
+              <dd className="text-right text-slate-200">
+                {backendStatus?.dataSource === 'postgresql' ? 'PostgreSQL' : backendStatus?.dataSource ?? 'ยังไม่ยืนยัน'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-slate-400">สถานะเซิร์ฟเวอร์</dt>
+              <dd className="text-right text-slate-200">{backendStatus?.state ?? 'ไม่ทราบ'}</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-slate-400">เงื่อนไขที่ค้าง</dt>
+              <dd className="text-right text-slate-200">{backendStatus?.blockers?.length ?? 'ไม่ทราบ'}</dd>
+            </div>
+          </dl>
+          <p className="mt-4 border-t border-white/10 pt-3 text-[11px] leading-5 text-slate-500">
+            สถานะนี้อ่านจาก Backend โดยตรง ไม่ใช้ข้อมูลจำลองหรือสถานะจากเบราว์เซอร์
+          </p>
+        </section>
+      </div>
+
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: 'โปรเจกต์ทั้งหมด', value: projectStats.total, note: `กำลังทำ ${projectStats.active} · แบบร่าง ${projectStats.draft}`, icon: FolderKanban, action: () => onNavigate('projects') },
+          { label: 'ไฟล์ใน Workspace', value: files.length, note: 'ไฟล์ที่จัดเก็บในโปรเจกต์', icon: HardDrive, action: () => onNavigate('workspace') },
+          { label: 'พื้นที่ข้อมูลที่ใช้', value: formatBytes(totalStorage), note: `${resources.length} รายการในคลังข้อมูล`, icon: HardDrive, action: () => onNavigate('resources') },
+          { label: 'กิจกรรมที่บันทึก', value: activities.length, note: `${projectStats.completed} โปรเจกต์เสร็จสิ้น`, icon: Activity, action: () => onNavigate('activity') },
+        ].map((metric) => {
+          const Icon = metric.icon;
+          return (
+            <button
+              key={metric.label}
+              type="button"
+              onClick={metric.action}
+              className="rounded-xl border border-white/10 bg-[#101827] p-4 text-left transition hover:border-violet-400/30 hover:bg-[#131f32]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-400">{metric.label}</span>
+                <Icon className="h-4 w-4 text-violet-300" />
+              </div>
+              <p className="mt-3 text-2xl font-semibold tracking-tight text-white">{metric.value}</p>
+              <p className="mt-1 text-[11px] text-slate-500">{metric.note}</p>
+            </button>
+          );
+        })}
+      </section>
+
+      <div className="grid gap-4 xl:grid-cols-2">
+        <section className="overflow-hidden rounded-xl border border-white/10 bg-[#101827]">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">โปรเจกต์ล่าสุด</h2>
+              <p className="mt-1 text-xs text-slate-500">เลือกโปรเจกต์เพื่อเปิดใน Workspace</p>
+            </div>
+            <button type="button" onClick={() => onNavigate('projects')} className="inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200">
+              ดูทั้งหมด <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {recentProjects.length === 0 ? (
+            <div className="px-5 py-9 text-center">
+              <FolderKanban className="mx-auto h-7 w-7 text-slate-600" />
+              <p className="mt-2 text-sm text-slate-300">ยังไม่มีโปรเจกต์</p>
+              <button type="button" onClick={onCreateProject} className="mt-3 text-xs font-medium text-violet-300 hover:text-violet-200">สร้างโปรเจกต์แรก</button>
+            </div>
+          ) : (
+            <div className="divide-y divide-white/5">
+              {recentProjects.map((project) => (
+                <button key={project.id} type="button" onClick={() => onOpenWorkspace(project.id)} className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition hover:bg-white/[0.03]">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-medium text-slate-100">{project.name}</span>
+                    <span className="mt-1 block truncate text-xs text-slate-500">{project.category} · อัปเดต {formatThaiDate(project.updatedAt)}</span>
+                  </span>
+                  <span className={`shrink-0 text-xs ${getProjectStatusTone(project.status)}`}>{getProjectStatusLabel(project.status)}</span>
                 </button>
               ))}
             </div>
+          )}
+        </section>
 
-            {visibleProjects.length === 0 ? (
-              <div className="px-5 py-10 text-center">
-                <p className="text-sm text-[#9aa7b8]">ไม่พบโปรเจกต์ในสถานะที่เลือก</p>
-                <button
-                  type="button"
-                  onClick={() => setProjectFilter('all')}
-                  className="mt-3 text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] cursor-pointer"
-                >
-                  แสดงโปรเจกต์ทั้งหมด
-                </button>
-              </div>
-            ) : (
-              <div className="divide-y divide-[rgba(148,163,184,0.10)]">
-                {visibleProjects.map((project) => {
-                  const fileCount = files.filter((f) => f.projectId === project.id).length;
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => onOpenWorkspace(project.id)}
-                      className="w-full px-5 py-3.5 text-left hover:bg-[#131c2c] transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[#edf2f7] truncate">
-                          {project.name}
-                        </p>
-                        <p className="text-xs text-[#6f7f94] mt-0.5 truncate">
-                          {project.category} · {project.owner} · {fileCount} ไฟล์
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-4 text-xs shrink-0 tabular-nums">
-                        <span className={getProjectStatusTone(project.status)}>
-                          {getProjectStatusLabel(project.status)}
-                        </span>
-                        <span className="text-[#6f7f94] hidden sm:inline">
-                          {formatThaiDate(project.updatedAt)}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {/* Quick Actions */}
-          <section aria-label="Quick Actions" className="space-y-3">
-            <h2 className="text-[15px] font-semibold text-[#edf2f7]">Quick Actions</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {quickActions.map((action) => {
-                const Icon = action.icon;
-                return (
-                  <button
-                    key={action.id}
-                    type="button"
-                    onClick={action.onClick}
-                    className="group text-left p-4 rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] hover:border-[#7aa7d9]/40 hover:bg-[#131c2c] transition-colors flex items-start gap-3.5 cursor-pointer"
-                  >
-                    <div className="w-9 h-9 rounded-lg bg-[#131c2c] border border-[rgba(148,163,184,0.14)] group-hover:border-[#7aa7d9]/30 flex items-center justify-center text-[#7aa7d9] shrink-0">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#edf2f7] truncate">
-                        {action.label}
-                      </p>
-                      <p className="text-xs text-[#6f7f94] mt-0.5 leading-relaxed">
-                        {action.desc}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
+        <section className="overflow-hidden rounded-xl border border-white/10 bg-[#101827]">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-100">กิจกรรมล่าสุด</h2>
+              <p className="mt-1 text-xs text-slate-500">รายการที่บันทึกไว้ในระบบ</p>
             </div>
-          </section>
-        </div>
-
-        {/* Right Column: Storage Breakdown + Recent Activity */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Storage Breakdown */}
-          <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#edf2f7]">
-                  สัดส่วนพื้นที่จัดเก็บข้อมูล
-                </h2>
-                <p className="text-xs text-[#6f7f94] mt-0.5">
-                  คำนวณจากไฟล์ตัวอย่างในระบบ (Demo Quota)
-                </p>
-              </div>
-              <span
-                className="text-xs text-[#9aa7b8] tabular-nums shrink-0"
-                style={{ fontFamily: 'var(--font-mono)' }}
-              >
-                {formatBytes(storageSummary.totalUsed)} / {formatBytes(storageSummary.quota)}
-              </span>
-            </div>
-
-            <div className="space-y-3 pt-1">
-              {storageSummary.byCategory.map((item) => {
-                const share =
-                  storageSummary.totalUsed > 0
-                    ? (item.bytes / storageSummary.totalUsed) * 100
-                    : 0;
-                return (
-                  <div key={item.category} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#cbd5e1]">
-                        {item.label} <span className="text-[#6f7f94]">· {item.count} รายการ</span>
-                      </span>
-                      <span
-                        className="text-[#9aa7b8] tabular-nums"
-                        style={{ fontFamily: 'var(--font-mono)' }}
-                      >
-                        {formatBytes(item.bytes)}
-                      </span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-[#1a2538] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#7aa7d9]/80"
-                        style={{ width: `${Math.max(item.bytes > 0 ? share : 0, item.bytes > 0 ? 2 : 0)}%` }}
-                      />
-                    </div>
+            <button type="button" onClick={() => onNavigate('activity')} className="inline-flex items-center gap-1 text-xs text-violet-300 hover:text-violet-200">
+              ดูทั้งหมด <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {recentActivities.length === 0 ? (
+            <div className="px-5 py-9 text-center text-sm text-slate-500">ยังไม่มีกิจกรรมที่บันทึกไว้</div>
+          ) : (
+            <div className="divide-y divide-white/5">
+              {recentActivities.map((entry) => (
+                <div key={entry.id} className="px-5 py-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="text-sm font-medium text-slate-100">{entry.title}</p>
+                    <span className="shrink-0 text-[10px] text-slate-500">{getActivityCategoryLabel(entry.category)}</span>
                   </div>
-                );
-              })}
-
-              <div className="pt-2 border-t border-[rgba(148,163,184,0.10)] flex items-center justify-between text-xs">
-                <span className="text-[#8796a9]">ไฟล์ใน Workspace รวม</span>
-                <span
-                  className="text-[#cbd5e1] tabular-nums"
-                  style={{ fontFamily: 'var(--font-mono)' }}
-                >
-                  {formatBytes(storageSummary.filesBytes)}
-                </span>
-              </div>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">{entry.detail}</p>
+                  <p className="mt-1 inline-flex items-center gap-1 text-[10px] text-slate-600"><Clock3 className="h-3 w-3" />{formatThaiDateTime(entry.timestamp)}</p>
+                </div>
+              ))}
             </div>
-          </section>
-
-          {/* Recent Activity */}
-          <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[rgba(148,163,184,0.12)] flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#edf2f7]">กิจกรรมล่าสุด</h2>
-                <p className="text-xs text-[#6f7f94] mt-0.5">ประวัติการแก้ไขในโปรเจกต์และทรัพยากร</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('activity')}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span>ดูทั้งหมด</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {recentActivities.length === 0 ? (
-              <div className="px-5 py-10 text-center text-sm text-[#8796a9]">
-                ยังไม่มีกิจกรรมที่บันทึกไว้
-              </div>
-            ) : (
-              <div className="divide-y divide-[rgba(148,163,184,0.10)]">
-                {recentActivities.map((entry) => (
-                  <div key={entry.id} className="px-5 py-3.5">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-medium text-[#edf2f7] leading-snug">
-                        {entry.title}
-                      </p>
-                      <span className="text-[11px] text-[#6f7f94] whitespace-nowrap shrink-0 tabular-nums">
-                        {getActivityCategoryLabel(entry.category)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[#8796a9] mt-1 leading-relaxed">
-                      {entry.detail}
-                    </p>
-                    <p className="text-[11px] text-[#6f7f94] mt-1 tabular-nums">
-                      {formatThaiDateTime(entry.timestamp)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
+          )}
+        </section>
       </div>
     </div>
   );

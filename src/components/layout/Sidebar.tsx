@@ -25,13 +25,13 @@ export interface NavItemConfig {
 
 export const NAV_ITEMS: NavItemConfig[] = [
   { key: 'home', label: 'หน้าหลัก', icon: Home },
-  { key: 'projects', label: 'โปรเจกต์', icon: FolderKanban },
-  { key: 'workspace', label: 'พื้นที่ทำงาน', icon: LayoutPanelLeft },
+  { key: 'workspace', label: 'Workspace', icon: LayoutPanelLeft },
+  { key: 'terminal', label: 'Terminal', icon: TerminalSquare },
   { key: 'agent', label: 'เวิร์กโฟลว์ Agent', icon: Bot },
-  { key: 'terminal', label: 'เทอร์มินัล', icon: TerminalSquare },
+  { key: 'projects', label: 'Repository', icon: FolderKanban },
+  { key: 'tools', label: 'Tools', icon: Wrench },
   { key: 'resources', label: 'คลังข้อมูล', icon: Database },
-  { key: 'tools', label: 'เครื่องมือ', icon: Wrench },
-  { key: 'activity', label: 'กิจกรรมและผลลัพธ์', icon: Activity },
+  { key: 'activity', label: 'กิจกรรมและหลักฐาน', icon: Activity },
   { key: 'system', label: 'สถานะระบบ', icon: Gauge },
   { key: 'settings', label: 'ตั้งค่า', icon: Settings },
 ];
@@ -141,7 +141,7 @@ export function Sidebar({
                   collapsed ? 'justify-center h-10 px-0' : 'gap-3 h-10 px-3'
                 } ${
                   isActive
-                    ? 'bg-[#7aa7d9]/14 text-[#edf2f7] border border-[#7aa7d9]/26'
+                    ? 'bg-violet-600/20 text-[#f5f3ff] border border-violet-400/30'
                     : 'text-[#9aa7b8] border border-transparent hover:text-[#edf2f7] hover:bg-[#131c2c]'
                 }`}
               >
@@ -232,13 +232,13 @@ export function Sidebar({
                   aria-current={isActive ? 'page' : undefined}
                   className={`w-full flex items-center gap-3 h-11 px-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                     isActive
-                      ? 'bg-[#7aa7d9]/14 text-[#edf2f7] border border-[#7aa7d9]/26'
+                      ? 'bg-violet-600/20 text-[#f5f3ff] border border-violet-400/30'
                       : 'text-[#9aa7b8] border border-transparent hover:text-[#edf2f7] hover:bg-[#131c2c]'
                   }`}
                 >
                   <Icon
                     className={`w-[18px] h-[18px] shrink-0 ${
-                      isActive ? 'text-[#7aa7d9]' : 'text-[#8796a9]'
+                      isActive ? 'text-violet-300' : 'text-[#8796a9]'
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
