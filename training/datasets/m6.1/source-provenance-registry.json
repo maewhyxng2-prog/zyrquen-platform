@@ -1,0 +1,129 @@
+{
+  "quarantined_source_categories": {
+    "PROPRIETARY_PAYWALLED_TEXT": {
+      "license": "ALL_RIGHTS_RESERVED",
+      "reason": "Not redistributable or trainable under project policy.",
+      "title": "Proprietary paywalled textbook excerpt",
+      "url": "restricted://paywalled-textbook"
+    },
+    "UNKNOWN_BLOG_NO_LICENSE": {
+      "license": "UNKNOWN",
+      "reason": "Missing license and primary citation.",
+      "title": "Unattributed web blog snippet",
+      "url": "unverified://blog-post-no-license"
+    },
+    "UNVERIFIED_SYNTHETIC_CLAIM": {
+      "license": "UNVERIFIED",
+      "reason": "Lacks independent factual citation or executable verification.",
+      "title": "Unverified model-generated claim without executable proof",
+      "url": "unverified://no-independent-verifier"
+    }
+  },
+  "timestamp": "2026-12-29T19:02:42.093150Z",
+  "verified_sources": {
+    "IETF_RFC_3339": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 3339: Date and Time on the Internet: Timestamps",
+      "url": "https://www.rfc-editor.org/rfc/rfc3339",
+      "usage": "Paraphrased rules for ISO 8601 profile, UTC Z/+00:00/-00:00, and leap second :60."
+    },
+    "IETF_RFC_4180": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 4180: Common Format and MIME Type for CSV Files",
+      "url": "https://www.rfc-editor.org/rfc/rfc4180",
+      "usage": "Paraphrased CSV quoting and escaped quote parsing rules."
+    },
+    "IETF_RFC_7519": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 7519: JSON Web Token (JWT)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7519",
+      "usage": "Paraphrased rules for registered claims (iss, sub, aud, exp, nbf, iat, jti)."
+    },
+    "IETF_RFC_7636": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 7636: Proof Key for Code Exchange by OAuth Public Clients (PKCE)",
+      "url": "https://www.rfc-editor.org/rfc/rfc7636",
+      "usage": "Paraphrased S256 verifier/challenge alphabet, length, and base64url rules."
+    },
+    "IETF_RFC_8259": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format (STD 90)",
+      "url": "https://www.rfc-editor.org/rfc/rfc8259",
+      "usage": "Paraphrased data types, number grammar, UTF-8/BOM, and safe integer interoperability."
+    },
+    "IETF_RFC_9110": {
+      "accessed_at": "2026-12-29",
+      "license": "IETF Trust Simplified BSD License (RFC 5378 / TLP)",
+      "publisher": "IETF / RFC Editor",
+      "title": "RFC 9110: HTTP Semantics (STD 97)",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110",
+      "usage": "Paraphrased rules for HTTP methods (safe/idempotent) and status codes."
+    },
+    "IUPAC_CIAAW_ATOMIC_WEIGHTS": {
+      "accessed_at": "2026-12-29",
+      "license": "Open Reference Facts (IUPAC Attribution; factual scientific values)",
+      "publisher": "International Union of Pure and Applied Chemistry / CIAAW",
+      "title": "IUPAC CIAAW Standard Atomic Weights of the Elements",
+      "url": "https://www.ciaaw.org/atomic-weights.htm",
+      "usage": "Standard atomic weight intervals and conventional values for stoichiometry."
+    },
+    "NIST_CODATA_2022": {
+      "accessed_at": "2026-12-29",
+      "license": "Public Domain (US Government Work, 17 U.S.C. 105)",
+      "publisher": "National Institute of Standards and Technology (US Gov)",
+      "title": "NIST CODATA 2022 Fundamental Physical Constants & SI Defining Constants",
+      "url": "https://physics.nist.gov/cuu/Constants/",
+      "usage": "Numerical defining constants and derived physical relationships."
+    },
+    "NIST_SP_800_207": {
+      "accessed_at": "2026-12-29",
+      "license": "Public Domain (US Government Work, 17 U.S.C. 105)",
+      "publisher": "National Institute of Standards and Technology (US Gov)",
+      "title": "NIST SP 800-207: Zero Trust Architecture",
+      "url": "https://csrc.nist.gov/publications/detail/sp/800-207/final",
+      "usage": "Paraphrased Zero Trust tenets and PDP/PEP control/data plane separation."
+    },
+    "OWASP_TOP10_2021": {
+      "accessed_at": "2026-12-29",
+      "license": "CC-BY-SA-4.0",
+      "publisher": "OWASP Foundation",
+      "title": "OWASP Top 10:2021 Web Application Security Risks",
+      "url": "https://owasp.org/Top10/",
+      "usage": "Paraphrased category definitions A01-A10 with attribution."
+    },
+    "WIKIPEDIA_OPEN_SCIENCE": {
+      "accessed_at": "2026-12-29",
+      "license": "CC-BY-SA-4.0",
+      "publisher": "Wikimedia Foundation Contributors",
+      "title": "Wikipedia Standard Physical & Earth Reference Constants",
+      "url": "https://en.wikipedia.org/wiki/Standard_atmosphere",
+      "usage": "Standard atmosphere (101325 Pa), speed of sound (20C), Earth radius, standard gravity g0."
+    },
+    "ZYRQUEN_INTERNAL_LIVE_REPO": {
+      "accessed_at": "2026-12-29",
+      "license": "Project-Internal (authorized repo inspection)",
+      "publisher": "ZYRQUEN Project",
+      "title": "ZYRQUEN Repository Live Tool Registry (read-only contract probe)",
+      "url": "repo://server/workflowEngine.ts",
+      "usage": "Live TOOL_REGISTRY contracts verified via npx tsx (read-only)."
+    },
+    "ZYRQUEN_SYNTHETIC_FORMAL": {
+      "accessed_at": "2026-12-29",
+      "license": "CC0-1.0 (Original Formal Problems)",
+      "publisher": "ZYRQUEN M6.1 Research Curation",
+      "title": "ZYRQUEN M6.1 Original Synthetic Formal / Algorithmic / Reasoning Tasks",
+      "url": "repo://training/datasets/m6.1/",
+      "usage": "Original reasoning, math, planning, optimization, SWE, and verification tasks with independent Python 3.11 verification."
+    }
+  }
+}

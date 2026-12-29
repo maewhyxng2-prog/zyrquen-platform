@@ -1,0 +1,15 @@
+{
+  "cumulative_by_difficulty": {
+    "easy": 257,
+    "expert": 10,
+    "hard": 155,
+    "medium": 414,
+    "unspecified_baseline": 500
+  },
+  "new_by_difficulty": {
+    "easy": 119,
+    "hard": 56,
+    "medium": 177
+  },
+  "timestamp": "2026-12-29T19:17:13.581639Z"
+}

@@ -1,0 +1,191 @@
+{
+  "artifact_sha256s": {
+    "cumulative_verified.jsonl": "a6278aff37af031374644a9843e305d66c02cf52148c9ce7342f016a2d97b274",
+    "m61_extended_verified.jsonl": "60272d465ae86306d8772780a568b88de6591c43b16ab6fa1f6dcc564a96d1e8",
+    "new_failed.jsonl": "9f938bbb5e9a8bbe15514caf106d2c16d421b2fb1b6574b1ff57a174a99ca840",
+    "new_quarantined.jsonl": "246d667d657936048e1e995ed42aced262700732d00d26a6fa085ca870a36009",
+    "new_unverified.jsonl": "c6e778457c65c2f9bf6cc68edfdd955df0fda415986164dcae6464a3ed7b74f8",
+    "new_verified.jsonl": "fb6bc564e0925480dfcb235d7c91255c5dc578d3c5492b8dbfe20c78fac261b7",
+    "replay/replay_curated.jsonl": "6599aacdbd4de166a2a7c392cb4893466f2e4556455ca328f5864cb99425a666",
+    "verification-ledger.jsonl": "a2b055471a817fb918c47a8e9970afc77d0be82817be91c5dee5280993631864"
+  },
+  "baseline_integrity_post": {
+    "m52": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/evidence/cpu-tests.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/evidence/cpu-tests.log"
+      ],
+      "status": "FAILED",
+      "total": 21,
+      "verified": 20
+    },
+    "m53": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.3/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.3/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 22,
+      "verified": 21
+    },
+    "m531": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.3.1/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.3.1/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 34,
+      "verified": 33
+    },
+    "m54": {
+      "data_integrity": "PASS",
+      "errors": [],
+      "failed": 0,
+      "missing_gitignored_logs": [],
+      "status": "PASS",
+      "total": 7,
+      "verified": 7
+    },
+    "m55": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.5/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.5/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 34,
+      "verified": 33
+    },
+    "m56": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.6/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.6/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 41,
+      "verified": 40
+    },
+    "m60": {
+      "data_integrity": "PASS",
+      "errors": [],
+      "failed": 0,
+      "missing_gitignored_logs": [],
+      "status": "PASS",
+      "total": 37,
+      "verified": 37
+    }
+  },
+  "baseline_integrity_pre": {
+    "m52": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/evidence/cpu-tests.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/evidence/cpu-tests.log"
+      ],
+      "status": "FAILED",
+      "total": 21,
+      "verified": 20
+    },
+    "m53": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.3/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.3/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 22,
+      "verified": 21
+    },
+    "m531": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.3.1/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.3.1/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 34,
+      "verified": 33
+    },
+    "m54": {
+      "data_integrity": "PASS",
+      "errors": [],
+      "failed": 0,
+      "missing_gitignored_logs": [],
+      "status": "PASS",
+      "total": 7,
+      "verified": 7
+    },
+    "m55": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.5/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.5/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 34,
+      "verified": 33
+    },
+    "m56": {
+      "data_integrity": "PASS",
+      "errors": [
+        "MISSING:training/datasets/m5.6/outputs/verification.log"
+      ],
+      "failed": 1,
+      "missing_gitignored_logs": [
+        "MISSING:training/datasets/m5.6/outputs/verification.log"
+      ],
+      "status": "FAILED",
+      "total": 41,
+      "verified": 40
+    },
+    "m60": {
+      "data_integrity": "PASS",
+      "errors": [],
+      "failed": 0,
+      "missing_gitignored_logs": [],
+      "status": "PASS",
+      "total": 37,
+      "verified": 37
+    }
+  },
+  "external_copyrighted_text_copied": false,
+  "milestone": "M6.1",
+  "python_version": "3.11.2",
+  "repo_workflowEngine_sha256": "12deab5795aa026a42707068f1c0849b3e6cfdc8d927020f8b1545a6a8c5f80f",
+  "research_assistant": "AI Studio Research-Led Curation",
+  "timestamp": "2026-12-29T19:02:42.163742Z",
+  "tool_registry_count": 67,
+  "verification_authority": "Independent Python 3.11 verifiers + unittest + live npx tsx TOOL_REGISTRY",
+  "zero_filler_policy": "STRICT (no renaming or number-swap variations)"
+}

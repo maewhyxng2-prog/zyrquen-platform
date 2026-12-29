@@ -1,0 +1,21 @@
+{
+  "artifact_sha256s": {
+    "cumulative_verified.jsonl": "c194d2203c6f4093147c0f3c130cc46df0e7fb3881e4e24eeb62773bdcaa4738",
+    "m62_extended_verified.jsonl": "f8eb86fbbd33edb3f85b20495588632ec4d809e26b3eda9bf0e2e9aa11705b52",
+    "new_failed.jsonl": "806a2c9cf894a2fff25770a25f93cc90f1851ddf67e4dcf995f9093aec237df4",
+    "new_quarantined.jsonl": "2c8a9d311e9d2b50a36d3da5eb50c358bd3693912bca482baec6cbfa19134397",
+    "new_unverified.jsonl": "9f286780e82295e22377e0c2809affe2e5a38a06470a9c77a0d2693fed4ee759",
+    "new_verified.jsonl": "e3aa5ac43550a898e369fdff787c38cd55e6fef7fec47bbbafdf03d34501ab83",
+    "replay/replay_curated.jsonl": "897c41c7dbf79381fb9619e32893b213fa3b8774113a550548462b82f59a0eb7",
+    "verification-ledger.jsonl": "a87544fa2a7df811beef5ff2ee3b2b2318c3fe4468abbf8fd2a28e71efbcfddb"
+  },
+  "external_copyrighted_text_copied": false,
+  "milestone": "M6.2",
+  "python_version": "3.11.2",
+  "repo_workflowEngine_sha256": "12deab5795aa026a42707068f1c0849b3e6cfdc8d927020f8b1545a6a8c5f80f",
+  "research_assistant": "AI Studio Large-Scale Research Acquisition",
+  "timestamp": "2026-12-29T19:17:13.705741Z",
+  "tool_registry_count": 67,
+  "verification_authority": "Independent Python 3.11 verifiers + live npx tsx TOOL_REGISTRY",
+  "zero_filler_policy": "STRICT (zero renaming or number-swap variations)"
+}

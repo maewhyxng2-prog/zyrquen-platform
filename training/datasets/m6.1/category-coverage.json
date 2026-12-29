@@ -1,0 +1,39 @@
+{
+  "baseline_by_task_type": {
+    "python_bug_repair": 115,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 198,
+    "test_failure_diagnosis": 177,
+    "tool_use_planning": 170,
+    "verification_recovery": 152
+  },
+  "cumulative_by_task_type": {
+    "python_bug_repair": 127,
+    "python_code_gen": 28,
+    "repo_analysis_repair": 198,
+    "test_failure_diagnosis": 199,
+    "tool_use_planning": 221,
+    "verification_recovery": 211
+  },
+  "new_by_domain": {
+    "complex_instruction_following": 12,
+    "decision_under_constraints": 12,
+    "general_reasoning": 12,
+    "knowledge_comprehension": 12,
+    "logical_math_reasoning": 12,
+    "multi_step_planning": 12,
+    "research_synthesis": 12,
+    "scientific_reasoning": 12,
+    "security_authorization_reasoning": 12,
+    "software_engineering_debugging": 12,
+    "tool_selection_agent_planning": 12,
+    "verification_error_recovery": 12
+  },
+  "new_by_task_type": {
+    "python_bug_repair": 12,
+    "test_failure_diagnosis": 22,
+    "tool_use_planning": 51,
+    "verification_recovery": 59
+  },
+  "timestamp": "2026-12-29T19:02:42.090211Z"
+}

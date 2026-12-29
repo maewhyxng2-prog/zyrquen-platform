@@ -1,0 +1,10 @@
+{
+  "factual_vs_reasoning_strictly_separated": true,
+  "new_by_kind": {
+    "factual_knowledge": 12,
+    "reasoning": 120,
+    "software_engineering": 12
+  },
+  "note": "Baseline M5.2-M6.0 (840 tasks) are immutable software-engineering/repo/tool-planning tasks.",
+  "timestamp": "2026-12-29T19:02:42.089643Z"
+}

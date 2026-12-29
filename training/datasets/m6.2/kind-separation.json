@@ -1,0 +1,14 @@
+{
+  "cumulative_by_kind": {
+    "baseline_m52_m60_swe": 840,
+    "factual_knowledge": 44,
+    "reasoning": 440,
+    "software_engineering": 12
+  },
+  "factual_vs_reasoning_strictly_separated": true,
+  "new_by_kind": {
+    "factual_knowledge": 32,
+    "reasoning": 320
+  },
+  "timestamp": "2026-12-29T19:17:13.577420Z"
+}

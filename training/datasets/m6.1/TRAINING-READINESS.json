@@ -1,0 +1,38 @@
+{
+  "app_or_backend_modified": false,
+  "background_only": true,
+  "blockers": [
+    "DATASET_TARGET_SHORTFALL:1016_OF_2000_REMAINING",
+    "ZERO_FILLER_POLICY:no_renaming_or_number_swap_filler_permitted",
+    "HISTORICAL_BASELINE_MISSING_GITIGNORED_LOGS:cpu-tests.log/verification.log_in_m52_m53_m531_m55_m56_(all_data_files_PASS)",
+    "PYTORCH_CUDA_RUNTIME_UNAVAILABLE",
+    "TOKENIZER_AND_MODEL_WEIGHTS_NOT_PROVISIONED"
+  ],
+  "dataset_checks": {
+    "baseline_verified_m60": 840,
+    "cumulative_failed": 48,
+    "cumulative_quarantined": 13,
+    "cumulative_unverified": 29,
+    "cumulative_validation": "PASS",
+    "cumulative_verified": 984,
+    "deliberate_failed_rejected_all": true,
+    "domains_covered": 12,
+    "duplicates_dropped": 0,
+    "immutable_baselines_data_integrity": "PASS",
+    "m60_manifest_status": "PASS",
+    "new_failed": 12,
+    "new_quarantined": 6,
+    "new_unverified": 6,
+    "new_validation": "PASS",
+    "new_verified": 144,
+    "remaining_to_2000": 1016,
+    "replay_integrity": "PASS",
+    "split_isolation": "PASS"
+  },
+  "milestone": "M6.1",
+  "model_training": "NOT RUN",
+  "production_integration": false,
+  "target_2000_status": "BLOCKED",
+  "timestamp": "2026-12-29T19:02:42.168201Z",
+  "training_readiness": "BLOCKED"
+}

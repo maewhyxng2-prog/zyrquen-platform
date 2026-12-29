@@ -1,0 +1,71 @@
+{
+  "baseline_held_out_moved_to_train": [],
+  "leakage_errors": [],
+  "seed": 62,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "immutable_baseline_only_pairs_ge_0_85": 48,
+      "m62_max_jaccard": 0.625,
+      "m62_max_pair": [
+        "m62_lm_02_fermat_little_mod13",
+        "m61_lm_08_modular_exponentiation"
+      ],
+      "m62_pairs_ge_0_85": 0,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_0_85": 48
+    },
+    "train_vs_validation": {
+      "immutable_baseline_only_pairs_ge_0_85": 0,
+      "m62_max_jaccard": 0.5625,
+      "m62_max_pair": [
+        "m62_lm_22_telescoping_sum",
+        "m62_lm_26_lhopital_limit"
+      ],
+      "m62_pairs_ge_0_85": 0,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_0_85": 0
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 148,
+      "cumulative_count": 201,
+      "expansion_count": 53,
+      "path": "training/datasets/m6.2/splits/replay.jsonl",
+      "sha256": "9a54ca492f254c0e054f63ffdec92c87510f0e9af7441378c9859e4488e7ae91"
+    },
+    "train": {
+      "baseline_count": 640,
+      "cumulative_count": 869,
+      "expansion_count": 229,
+      "path": "training/datasets/m6.2/splits/train.jsonl",
+      "sha256": "3e35cdf3f5266d16d969a44495ed028438aae88f8551cec47991863c01aaed98"
+    },
+    "unseen_test": {
+      "baseline_count": 98,
+      "cumulative_count": 133,
+      "expansion_count": 35,
+      "path": "training/datasets/m6.2/splits/unseen_test.jsonl",
+      "sha256": "2e737687031dc4e1bca1ae523f8212bf47d5da50747d2cc22e85b78c9d0e4887"
+    },
+    "validation": {
+      "baseline_count": 98,
+      "cumulative_count": 133,
+      "expansion_count": 35,
+      "path": "training/datasets/m6.2/splits/validation.jsonl",
+      "sha256": "604835ad7815ceba248a73f987221e41f1726761794a86db38ddac2f296a424e"
+    }
+  },
+  "status": "PASS",
+  "strategy": "baseline_pinned_m61_plus_proportional_65_15_10_10_expansion_split",
+  "timestamp": "2026-12-29T19:17:13.497536Z",
+  "total_cumulative": 1336
+}

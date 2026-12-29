@@ -1,0 +1,24 @@
+{
+  "candidate_count": 788,
+  "counts_by_task_type": {
+    "python_bug_repair": 32,
+    "python_code_gen": 24,
+    "repo_analysis_repair": 31,
+    "test_failure_diagnosis": 31,
+    "tool_use_planning": 31,
+    "verification_recovery": 31
+  },
+  "leakage_errors": [],
+  "output_file": "/app/applet/training/datasets/m6.1/replay/replay_curated.jsonl",
+  "rejected_invalid_count": 0,
+  "replay_sha256": "6599aacdbd4de166a2a7c392cb4893466f2e4556455ca328f5864cb99425a666",
+  "seed": 61,
+  "selected_count": 180,
+  "source_sha256s": {
+    "/app/applet/training/datasets/m6.1/splits/replay.jsonl": "2bfdfac58a2eaae40dea5d5725c8605d03fd150ae46180e743ebb2ea26ebd25e",
+    "/app/applet/training/datasets/m6.1/splits/train.jsonl": "c9ec4782921e46f5125426c0a7e7200a1f38c1c71cd6de6fd30b53173b3a16f4"
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:02:42.084038Z",
+  "valid_candidate_count": 788
+}

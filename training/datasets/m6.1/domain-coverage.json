@@ -1,0 +1,35 @@
+{
+  "balance_max": 12,
+  "balance_min": 12,
+  "domains_expected": [
+    "general_reasoning",
+    "logical_math_reasoning",
+    "knowledge_comprehension",
+    "research_synthesis",
+    "multi_step_planning",
+    "complex_instruction_following",
+    "tool_selection_agent_planning",
+    "decision_under_constraints",
+    "scientific_reasoning",
+    "software_engineering_debugging",
+    "verification_error_recovery",
+    "security_authorization_reasoning"
+  ],
+  "missing_domains": [],
+  "new_by_domain": {
+    "complex_instruction_following": 12,
+    "decision_under_constraints": 12,
+    "general_reasoning": 12,
+    "knowledge_comprehension": 12,
+    "logical_math_reasoning": 12,
+    "multi_step_planning": 12,
+    "research_synthesis": 12,
+    "scientific_reasoning": 12,
+    "security_authorization_reasoning": 12,
+    "software_engineering_debugging": 12,
+    "tool_selection_agent_planning": 12,
+    "verification_error_recovery": 12
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T19:02:42.089217Z"
+}
