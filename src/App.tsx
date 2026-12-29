@@ -65,7 +65,7 @@ export default function App() {
     () => snapshot.preferences.sidebarCollapsedByDefault
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [dataMode, setDataMode] = useState<'local-demo' | 'remote'>('local-demo');
+  const [dataMode, setDataMode] = useState<'local' | 'remote'>('local');
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [syncTick, setSyncTick] = useState(0);
   const lastSyncedSnapshotRef = useRef<ZyrquenSnapshot | null>(null);
@@ -105,9 +105,9 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Sync changes to LocalDemoRepository
+  // Sync changes to LocalRepository
   useEffect(() => {
-    if (dataMode === 'local-demo') {
+    if (dataMode === 'local') {
       zyrquenRepository.saveSnapshot(snapshot);
     }
   }, [snapshot, dataMode]);
@@ -678,23 +678,6 @@ export default function App() {
     notify('บันทึกการตั้งค่าเรียบร้อยแล้ว');
   };
 
-  const handleRequestResetDemo = () => {
-    setConfirmState({
-      title: 'รีเซ็ตข้อมูลตัวอย่างทั้งหมดหรือไม่?',
-      description:
-        'โปรเจกต์ ไฟล์ ทรัพยากร และประวัติกิจกรรมที่แก้ไขในเบราว์เซอร์นี้จะถูกแทนที่ด้วยชุด Demo Data เริ่มต้น',
-      confirmLabel: 'รีเซ็ตข้อมูล',
-      destructive: true,
-      onConfirm: () => {
-        const fresh = zyrquenRepository.resetToDemoSeed();
-        setSnapshot(fresh);
-        setActiveProjectId(fresh.projects[0]?.id ?? null);
-        setSidebarCollapsed(fresh.preferences.sidebarCollapsedByDefault);
-        setConfirmState(null);
-        notify('คืนค่าข้อมูลตัวอย่าง (Demo Data) เรียบร้อยแล้ว');
-      },
-    });
-  };
 
   const handleOpenWorkspace = (projectId?: string) => {
     if (projectId) setActiveProjectId(projectId);
@@ -837,7 +820,6 @@ export default function App() {
             <SettingsView
               preferences={snapshot.preferences}
               onUpdatePreferences={handleUpdatePreferences}
-              onRequestResetDemo={handleRequestResetDemo}
               onRemoteWorkspaceLoaded={handleRemoteWorkspaceLoaded}
             />
           )}

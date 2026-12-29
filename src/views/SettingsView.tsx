@@ -9,14 +9,12 @@ import { authSessionStore, startBrowserLogin } from '../services/authController'
 import { loadRemoteWorkspace } from '../services/remoteWorkspace';
 import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
 import { useEffect, useState, type FormEvent } from 'react';
-import { RotateCcw } from 'lucide-react';
 import type { RouteKey, UserPreferences, ZyrquenSnapshot } from '../types/zyrquen';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
 
 interface SettingsViewProps {
   preferences: UserPreferences;
   onUpdatePreferences: (patch: Partial<UserPreferences>) => void;
-  onRequestResetDemo: () => void;
   onRemoteWorkspaceLoaded?: (snapshot: ZyrquenSnapshot) => void;
 }
 
@@ -32,7 +30,6 @@ type WorkspaceReadiness = {
 export function SettingsView({
   preferences,
   onUpdatePreferences,
-  onRequestResetDemo,
   onRemoteWorkspaceLoaded,
 }: SettingsViewProps) {
   const [displayName, setDisplayName] = useState(preferences.displayName);
@@ -416,26 +413,8 @@ export function SettingsView({
           )}
         </div>
         <p className="text-xs text-[#6f7f94]">
-          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังใช้ Local Browser Storage (Demo Data) จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
+          สถานะด้านบนมาจาก Workspace API Client จริง แต่ข้อมูลในหน้าแอปยังเป็นข้อมูลว่างในเบราว์เซอร์นี้ จนกว่าจะเชื่อม Authentication และโหลด Snapshot จริงครบถ้วน
         </p>
-      </section>
-
-      {/* Reset Demo Data */}
-      <section className="rounded-xl bg-[#0e1522] border border-[#d97373]/25 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-sm font-semibold text-[#edf2f7]">รีเซ็ตข้อมูลตัวอย่าง (Demo Data)</h2>
-          <p className="text-xs text-[#9aa7b8] mt-1">
-            ล้างการแก้ไขทั้งหมดในเบราว์เซอร์นี้ และคืนค่าข้อมูลโปรเจกต์/ไฟล์กลับเป็นชุดเริ่มต้น
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onRequestResetDemo}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[#d97373]/40 text-[#d97373] hover:bg-[#d97373]/12 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>รีเซ็ตข้อมูล</span>
-        </button>
       </section>
     </div>
   );
