@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-29T17:49:46.987Z",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v22.24.0",
+    "npm": "10.9.9",
+    "osRelease": [
+      "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"",
+      "VERSION_ID=\"12\"",
+      "VERSION_CODENAME=bookworm",
+      "ID=debian"
+    ],
+    "uname": "Linux localhost 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux",
+    "kernelRelease": "4.19.0-gvisor",
+    "hostname": "localhost",
+    "uid": 1000,
+    "gid": 1000,
+    "id": "uid=1000(appuser) gid=1000(appuser) groups=1000(appuser)",
+    "procStatus": [
+      "Uid:\t1000\t1000\t1000\t1000",
+      "Gid:\t1000\t1000\t1000\t1000",
+      "CapPrm:\t0000000000000000",
+      "CapEff:\t0000000000000000",
+      "CapBnd:\t000001ffffffffff",
+      "NoNewPrivs:\t0",
+      "Seccomp:\t0"
+    ],
+    "maxUserNamespaces": "2147483647",
+    "namespacesDir": [
+      "total 0",
+      "dr-x--x--x 2 appuser appuser 0 Dec 29 17:49 .",
+      "dr-xr-xr-x 7 appuser appuser 0 Dec 29 17:49 ..",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 ipc -> ipc:[3]",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 mnt -> mnt:[8]",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 net -> net:[2]",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 pid -> pid:[7]",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 user -> user:[1]",
+      "lrwxrwxrwx 1 appuser appuser 0 Dec 29 17:49 uts -> uts:[4]"
+    ],
+    "cgroupEntries": [
+      "total 0",
+      "drwxr-xr-x 2 root root 0 Dec 29 17:33 .",
+      "drwxr-xr-x 3 root root 0 Dec 29 17:33 .."
+    ],
+    "filesystems": [
+      "Filesystem     Type    1K-blocks   Used Available Use% Mounted on",
+      "none           overlay 396101300 216204 395885096   1% /",
+      "none           overlay 396101300   6088 396095212   1% /tmp"
+    ],
+    "mountsSample": [
+      "none on / type overlay (rw,mode=755,uid=0,gid=0)",
+      "none on /dev type overlay (rw,mode=0755)",
+      "none on /dev/pts type devpts (rw)",
+      "none on /dev/shm type tmpfs (rw,mode=1777)",
+      "none on /proc type proc (rw,dentry_cache_limit=1000)",
+      "none on /sys type sysfs (rw,dentry_cache_limit=1000)",
+      "none on /tmp type overlay (rw,mode=1777)",
+      "none on /sys/fs/cgroup/cpu type cgroup (rw,cpu)",
+      "none on /sys/fs/cgroup/memory type cgroup (rw,memory)",
+      "none on /sys/fs/cgroup/cpuacct type cgroup (rw,cpuacct)",
+      "none on /sys/fs/cgroup/cpuset type cgroup (rw,cpuset)",
+      "none on /var/log type overlay (rw,trans=fd,rfdno=11,wfdno=11,aname=/logs/0,dfltuid=0,dfltgid=0,dcache=1000,cache=fscache_writethrough)"
+    ],
+    "isGvisor": true
+  },
+  "git": {
+    "available": false,
+    "status": null,
+    "head": null,
+    "note": "Imported workspace does not contain a .git directory; git status/HEAD unavailable"
+  },
+  "envPresence": {
+    "DATABASE_URL": "UNSET",
+    "DATABASE_SSL": "UNSET",
+    "ZYRQUEN_AUTH_ISSUER": "UNSET",
+    "ZYRQUEN_AUTH_JWKS_URL": "UNSET",
+    "ZYRQUEN_AUTH_AUDIENCE": "UNSET",
+    "ZYRQUEN_AUTH_CLIENT_ID": "UNSET",
+    "ZYRQUEN_AUTH_SCOPES": "UNSET",
+    "ZYRQUEN_AUTH_ADMIN_ROLE_CLAIM": "UNSET",
+    "ZYRQUEN_AUTH_ADMIN_ROLE_VALUE": "UNSET",
+    "ZYRQUEN_WORKSPACE_ROOT": "UNSET",
+    "DATA_DIR": "UNSET",
+    "ANDROID_HOME": "UNSET",
+    "ANDROID_SDK_ROOT": "UNSET",
+    "JAVA_HOME": "UNSET",
+    "NODE_ENV": "SET",
+    "PORT": "SET",
+    "APP_URL": "SET"
+  },
+  "tools": {
+    "bwrap": null,
+    "proot": null,
+    "prlimit": "/usr/bin/prlimit",
+    "unshare": "/usr/bin/unshare",
+    "sudo": null,
+    "apt-get": "/usr/bin/apt-get",
+    "dpkg": "/usr/bin/dpkg",
+    "psql": null,
+    "postgres": null,
+    "pg_isready": null,
+    "java": null,
+    "javac": null,
+    "gradle": null,
+    "adb": null,
+    "sdkmanager": null,
+    "git": "/usr/bin/git",
+    "python3": "/usr/bin/python3",
+    "ssh": null,
+    "docker": null,
+    "podman": null
+  },
+  "workerHostCapabilities": {
+    "bwrapAvailable": false,
+    "bwrapVersion": null,
+    "prlimitAvailable": true,
+    "unshareAvailable": true,
+    "canInstallSystemPackages": false,
+    "containerEngineAvailable": false,
+    "remoteHostAccessConfigured": false,
+    "note": "unshare works on kernel but is NOT accepted as equivalent to bubblewrap (fail-closed policy)"
+  },
+  "existingFilesAudit": {
+    "m46ReportExists": true,
+    "m46SumsExists": true,
+    "dbSchemaSql": "-- Tables are initialized idempotently by server/persistence.ts at startup."
+  }
+}

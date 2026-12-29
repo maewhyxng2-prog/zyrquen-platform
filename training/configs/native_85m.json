@@ -1,0 +1,39 @@
+{
+  "model_id": "zyrquen-native-85m",
+  "compatibility_family": "zyrquen-native-v1",
+  "approx_parameters": 85000000,
+  "architecture": {
+    "type": "decoder_only_transformer",
+    "num_layers": 12,
+    "hidden_size": 768,
+    "num_attention_heads": 12,
+    "num_key_value_heads": 12,
+    "intermediate_size": 3072,
+    "vocab_size": 32000,
+    "max_position_embeddings": 2048,
+    "norm_type": "rmsnorm",
+    "position_encoding": "rope",
+    "activation": "swiglu",
+    "tie_word_embeddings": true
+  },
+  "training": {
+    "seed": 42,
+    "micro_batch_size": 4,
+    "gradient_accumulation_steps": 8,
+    "learning_rate": 0.0002,
+    "min_learning_rate": 0.00002,
+    "weight_decay": 0.05,
+    "warmup_steps": 200,
+    "max_steps": 5000,
+    "max_grad_norm": 1.0,
+    "lr_scheduler": "cosine",
+    "optimizer": "adamw",
+    "precision": "auto",
+    "eval_interval_steps": 250,
+    "checkpoint_interval_steps": 250,
+    "replay_mix_ratio": 0.2
+  },
+  "background_only": true,
+  "production_integration": false,
+  "compatible_checkpoint_families": ["zyrquen-native-v1"]
+}

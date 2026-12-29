@@ -1,0 +1,29 @@
+{
+  "manifest_version": 1,
+  "background_only": true,
+  "production_integration": false,
+  "dataset_readiness": "BLOCKED",
+  "reason": "NO_VERIFIED_REAL_TRAINING_CORPUS_COLLECTED_YET",
+  "verified_example_count": 0,
+  "splits": {
+    "train": { "count": 0, "path": null, "sha256": null },
+    "replay": { "count": 0, "path": null, "sha256": null },
+    "validation": { "count": 0, "path": null, "sha256": null },
+    "unseen_test": { "count": 0, "path": null, "sha256": null }
+  },
+  "forbidden_sources": [
+    "random_repo_chunk",
+    "unverified_model_output",
+    "raw_text_dump"
+  ],
+  "allowed_task_types": [
+    "python_bug_repair",
+    "python_code_gen",
+    "repo_analysis_repair",
+    "test_failure_diagnosis",
+    "tool_use_planning",
+    "verification_recovery"
+  ],
+  "schema_path": "training/datasets/manifests/dataset-schema.json",
+  "note": "Synthetic fixtures used inside training/tests/ and benchmark.py are temporary CPU test data only and are excluded from real training readiness."
+}

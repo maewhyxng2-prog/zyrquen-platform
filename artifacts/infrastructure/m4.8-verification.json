@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.974Z",
+  "status": "BUILD_BLOCKED",
+  "localVerifyStatus": "PASS",
+  "isWorkerBuild": false,
+  "executionAllowed": false,
+  "plannedStepCount": 3,
+  "exportManifest": {
+    "filename": "shop-inventory-web.zip",
+    "bytes": 20631,
+    "sha256": "59771b19df5aff2e35b912971ae99591c7fab4f636c2922f6b828168dae75abf",
+    "skippedFiles": [
+      {
+        "path": ".env",
+        "reason": "SECRET_FILE_EXCLUDED"
+      }
+    ]
+  },
+  "blockers": [
+    "AUTH_NOT_CONFIGURED",
+    "PERSISTENCE_NOT_CONNECTED",
+    "WORKSPACE_ROOT_NOT_CONFIGURED",
+    "WORKER_ISOLATION_NOT_READY",
+    "APPROVAL_NOT_VERIFIED"
+  ]
+}

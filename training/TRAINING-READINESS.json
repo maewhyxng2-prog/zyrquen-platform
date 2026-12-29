@@ -1,0 +1,101 @@
+{
+  "milestone": "M5.2",
+  "title": "ZYRQUEN Native Model Training Toolkit (Background-Only)",
+  "generated_at": "2026-12-29T18:04:25Z",
+  "background_only": true,
+  "production_integration": false,
+  "ui_model_references_added": false,
+  "existing_app_files_modified": false,
+  "statuses": {
+    "script_implementation": "PREPARED",
+    "cpu_tests": "PASS",
+    "cpu_benchmark": "PASS",
+    "dataset_readiness": "BLOCKED",
+    "gpu_training_readiness": "BLOCKED",
+    "model_evaluation": "NOT RUN",
+    "production_runtime_integration": "NOT RUN"
+  },
+  "scripts": [
+    "training/scripts/dataset_builder.py",
+    "training/scripts/dataset_validator.py",
+    "training/scripts/dataset_deduplicator.py",
+    "training/scripts/dataset_splitter.py",
+    "training/scripts/replay_builder.py",
+    "training/scripts/training_runner.py",
+    "training/scripts/checkpoint_manager.py",
+    "training/scripts/evaluation_runner.py",
+    "training/scripts/benchmark.py",
+    "training/scripts/evidence_manager.py"
+  ],
+  "configs": {
+    "current_85m": {
+      "path": "training/configs/native_85m.json",
+      "compatibility_family": "zyrquen-native-v1",
+      "approx_parameters": 85000000,
+      "config_sha256": "84186143b8d131756be84aa60c738909d99a86c6a6b0bc25caf99f1b9be0dfdd"
+    },
+    "future_1b_target": {
+      "path": "training/configs/native_1b_target.json",
+      "compatibility_family": "zyrquen-native-v2",
+      "approx_parameters": 1000000000,
+      "compatible_with_85m": false
+    }
+  },
+  "cpu_test_summary": {
+    "command": "python3 -m unittest discover -s training/tests -v",
+    "exit_code": 0,
+    "tests_run": 11,
+    "passed": 11,
+    "failed": 0,
+    "elapsed_seconds": 0.065,
+    "log_path": "training/evidence/cpu-tests.log"
+  },
+  "cpu_benchmark_summary": {
+    "fixture": "synthetic_cpu_only",
+    "record_count": 120,
+    "peak_python_memory_mb": 5.694,
+    "sha256_throughput_mb_s": 1333.1,
+    "dataset_builder_records_per_sec": 9731.8,
+    "dataset_validator_records_per_sec": 10649.8,
+    "dataset_deduplicator_records_per_sec": 3481.2,
+    "gpu_benchmark_status": "BLOCKED",
+    "report_path": "training/evidence/cpu-benchmark.json"
+  },
+  "runtime": {
+    "python_version": "3.11.2",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+    "cpu_count": 4,
+    "packages": {
+      "torch": false,
+      "numpy": false,
+      "safetensors": false,
+      "tokenizers": false,
+      "transformers": false
+    },
+    "cuda_available": false,
+    "gpu_count": 0,
+    "bf16_supported": false,
+    "fp16_supported": false
+  },
+  "dataset_summary": {
+    "manifest_path": "training/datasets/manifests/initial-manifest.json",
+    "verified_real_examples": 0,
+    "existing_datasets_found": false
+  },
+  "checkpoint_summary": {
+    "existing_checkpoints_found": false,
+    "existing_tokenizer_found": false,
+    "pickle_used": false
+  },
+  "blockers": [
+    "MISSING_PACKAGE:torch",
+    "MISSING_PACKAGE:numpy",
+    "MISSING_PACKAGE:safetensors",
+    "MISSING_PACKAGE:tokenizers",
+    "MISSING_PACKAGE:transformers",
+    "GPU_CUDA_UNAVAILABLE",
+    "NO_VERIFIED_REAL_TRAINING_CORPUS",
+    "NO_EXISTING_MODEL_CHECKPOINT_OR_TOKENIZER",
+    "NO_BASELINE_FOR_TASK_EVALUATION"
+  ]
+}

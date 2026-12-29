@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-29T17:50:37.027Z",
+  "status": "PASS_CODE_AND_TEMP_FS",
+  "liveMultiUserStatus": "BLOCKED_PENDING_OIDC_AND_PERSISTENT_STORAGE",
+  "evidenceIsolation": {
+    "aliceFiles": [
+      "a.txt"
+    ],
+    "bobFiles": [
+      "b.txt"
+    ],
+    "crossOwnerSymlinkRejected": true,
+    "malformedResultCode": "CWD_OUTSIDE_WORKSPACE"
+  },
+  "appBuilderIsolation": {
+    "aliceWorkspaceIds": [
+      "alpha-ws"
+    ],
+    "bobWorkspaceIds": [
+      "beta-ws"
+    ],
+    "separatePaths": true,
+    "crossOwnerSymlinkRejected": true
+  },
+  "sqlOwnerScoping": {
+    "workspaceRouter": "WHERE owner_subject=$1 (requireAuth)",
+    "workflowRouter": "WHERE owner_subject=$1 (requireAuth / requireAdmin)",
+    "persistenceSessionsApprovals": "JOIN terminal_sessions s WHERE s.owner_subject=$5"
+  }
+}

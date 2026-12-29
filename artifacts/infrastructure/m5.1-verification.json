@@ -1,0 +1,34 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.987Z",
+  "status": "BLOCKED",
+  "auditHashChain": {
+    "validChainPassed": true,
+    "tamperedRejected": true
+  },
+  "concurrencyLimits": {
+    "limits": {
+      "maxGlobal": 16,
+      "maxPerWorkspace": 4
+    },
+    "perWorkspaceLimitEnforced": true,
+    "activeProcessesAfterCleanup": 0
+  },
+  "backupRestoreRoundTrip": {
+    "status": "PASS",
+    "originalSha256": "730357411a38da3481edf7291684b62a6ef3df681076ead18fa855fd768a725f",
+    "restoredSha256": "730357411a38da3481edf7291684b62a6ef3df681076ead18fa855fd768a725f"
+  },
+  "executionProofReady": false,
+  "productionReady": false,
+  "blockers": [
+    "AUTH_NOT_CONFIGURED",
+    "PERSISTENCE_NOT_CONFIGURED",
+    "WORKSPACE_ROOT_NOT_CONFIGURED",
+    "ISOLATION_BACKEND_INSUFFICIENT",
+    "FILESYSTEM_ISOLATION_NOT_PROVEN",
+    "USER_NAMESPACE_NOT_PROVEN",
+    "NETWORK_ISOLATION_NOT_PROVEN",
+    "PID_NAMESPACE_NOT_PROVEN",
+    "MOUNT_NAMESPACE_NOT_PROVEN"
+  ]
+}

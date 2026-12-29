@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.701Z",
+  "status": "BLOCKED",
+  "verificationMode": "gate_enforcement_and_contract_live_test",
+  "allSingleGateRejectionsPassed": true,
+  "singleGateChecks": [
+    {
+      "missingGate": "authConfigured",
+      "blocked": true,
+      "blockers": [
+        "AUTH_NOT_CONFIGURED"
+      ]
+    },
+    {
+      "missingGate": "persistenceConnected",
+      "blocked": true,
+      "blockers": [
+        "PERSISTENCE_NOT_CONNECTED"
+      ]
+    },
+    {
+      "missingGate": "workspaceRootConfigured",
+      "blocked": true,
+      "blockers": [
+        "WORKSPACE_ROOT_NOT_CONFIGURED"
+      ]
+    },
+    {
+      "missingGate": "isolationReady",
+      "blocked": true,
+      "blockers": [
+        "WORKER_ISOLATION_NOT_READY"
+      ]
+    },
+    {
+      "missingGate": "resourceLimitsReady",
+      "blocked": true,
+      "blockers": [
+        "RESOURCE_LIMITS_NOT_READY"
+      ]
+    },
+    {
+      "missingGate": "approvalVerified",
+      "blocked": true,
+      "blockers": [
+        "APPROVAL_NOT_VERIFIED"
+      ]
+    }
+  ],
+  "thaiUtf8ChunkIntegrity": true,
+  "realWorkerExecutionAttempted": false,
+  "realWorkerExecutionReason": "BLOCKED_BY_MISSING_BWRAP_OIDC_PG_WORKSPACE"
+}

@@ -1,0 +1,26 @@
+{
+  "backend": "none",
+  "filesystemIsolation": false,
+  "namespaces": {
+    "user": false,
+    "network": false,
+    "pid": false,
+    "mount": false
+  },
+  "platform": "linux",
+  "arch": "x64",
+  "executables": {
+    "bubblewrap": null,
+    "unshare": null,
+    "proot": null
+  },
+  "isolationReady": false,
+  "blockers": [
+    "ISOLATION_BACKEND_INSUFFICIENT",
+    "FILESYSTEM_ISOLATION_NOT_PROVEN",
+    "USER_NAMESPACE_NOT_PROVEN",
+    "NETWORK_ISOLATION_NOT_PROVEN",
+    "PID_NAMESPACE_NOT_PROVEN",
+    "MOUNT_NAMESPACE_NOT_PROVEN"
+  ]
+}

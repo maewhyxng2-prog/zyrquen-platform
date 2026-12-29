@@ -1,0 +1,56 @@
+{
+  "generatedAt": "2026-12-29T17:50:37.174Z",
+  "pipelineStatus": {
+    "planAndAppSpec": "PASS",
+    "applyWithApprovalButton": "PASS",
+    "fileCreateModify": "PASS",
+    "snapshotDiff": "PASS",
+    "snapshotList": "PASS",
+    "rollbackRecovery": "PASS",
+    "staticVerify": "PASS",
+    "exportZipAndSecretFilter": "PASS",
+    "webBuildViaWorker": "BLOCKED",
+    "androidApkBuild": "DEFERRED_M4.9_BLOCKED"
+  },
+  "exportSha256": "8a5c0ff5b2a7ad6fdc657e39d5e95f38a512c5ae85a789c68de3b1ee49237b54",
+  "exportFileCount": 12,
+  "skippedFiles": [
+    {
+      "path": ".env",
+      "reason": "SECRET_FILE_EXCLUDED"
+    }
+  ],
+  "verifySummary": {
+    "ok": true,
+    "filesChecked": 13,
+    "syntaxErrors": 0,
+    "dependencyViolations": 0,
+    "secretFindings": 0,
+    "dangerousFindings": 0
+  },
+  "android": {
+    "ready": false,
+    "java": false,
+    "gradle": false,
+    "adb": false,
+    "sdkmanager": false,
+    "androidHomeSet": false,
+    "blockers": [
+      "JAVA_MISSING",
+      "GRADLE_MISSING",
+      "ANDROID_SDKMANAGER_MISSING",
+      "ANDROID_ADB_MISSING",
+      "ANDROID_HOME_NOT_CONFIGURED"
+    ]
+  },
+  "storage": {
+    "workspaceRootConfigured": true,
+    "persistentWarning": null
+  },
+  "workerBuildGate": {
+    "isolationReady": false,
+    "resourceLimitsReady": true,
+    "webBuildCode": "BUILD_BLOCKED",
+    "androidBuildCode": "ANDROID_BUILD_BLOCKED"
+  }
+}

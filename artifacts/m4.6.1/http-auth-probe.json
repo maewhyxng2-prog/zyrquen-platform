@@ -1,0 +1,118 @@
+{
+  "generatedAt": "2026-12-29T17:48:39.778Z",
+  "base": "http://127.0.0.1:3000",
+  "results": [
+    {
+      "method": "GET",
+      "url": "/api/terminal/status",
+      "status": 200,
+      "code": null,
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/status",
+      "status": 200,
+      "code": null,
+      "state": null,
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/terminal/evidence?projectId=test",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/workspaces",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/app-builder/workspaces",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/workspaces/shop-inventory-web/files",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/workspaces/shop-inventory-web/export.zip",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/app-builder/workspaces/shop-inventory-web/build",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/app-builder/plan",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/app-builder/apply",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/workspace/snapshot",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/workflow/runs",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/auth/me",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/auth/admin-check",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    }
+  ]
+}

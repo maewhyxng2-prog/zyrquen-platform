@@ -1,0 +1,44 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.979Z",
+  "status": "ANDROID_BUILD_BLOCKED",
+  "toolchain": {
+    "ready": false,
+    "java": false,
+    "gradle": false,
+    "adb": false,
+    "sdkmanager": false,
+    "androidHomeSet": false,
+    "blockers": [
+      "JAVA_MISSING",
+      "GRADLE_MISSING",
+      "ANDROID_SDKMANAGER_MISSING",
+      "ANDROID_ADB_MISSING",
+      "ANDROID_HOME_NOT_CONFIGURED"
+    ]
+  },
+  "signingTools": {
+    "keytool": null,
+    "jarsigner": null,
+    "apksigner": null,
+    "zipalign": null,
+    "javac": null
+  },
+  "apkVerifierLiveCheck": {
+    "validFixturePassed": true,
+    "zipSlipRejected": true,
+    "hashMismatchRejected": true
+  },
+  "realApkBuilt": false,
+  "blockers": [
+    "AUTH_NOT_CONFIGURED",
+    "PERSISTENCE_NOT_CONNECTED",
+    "WORKSPACE_ROOT_NOT_CONFIGURED",
+    "WORKER_ISOLATION_NOT_READY",
+    "APPROVAL_NOT_VERIFIED",
+    "JAVA_MISSING",
+    "GRADLE_MISSING",
+    "ANDROID_SDKMANAGER_MISSING",
+    "ANDROID_ADB_MISSING",
+    "ANDROID_HOME_NOT_CONFIGURED"
+  ]
+}

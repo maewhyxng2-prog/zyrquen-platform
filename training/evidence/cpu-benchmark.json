@@ -1,0 +1,76 @@
+{
+  "benchmark_fixture": "synthetic_cpu_only",
+  "gpu_benchmark_reason": "CUDA_AND_TORCH_UNAVAILABLE",
+  "gpu_benchmark_status": "BLOCKED",
+  "peak_python_memory_mb": 5.694,
+  "record_count": 120,
+  "runtime": {
+    "bf16_supported": false,
+    "cpu_count": 4,
+    "cuda_available": false,
+    "fp16_supported": false,
+    "gpu_count": 0,
+    "gpu_names": [],
+    "machine": "x86_64",
+    "packages": {
+      "numpy": false,
+      "safetensors": false,
+      "tokenizers": false,
+      "torch": false,
+      "transformers": false
+    },
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+    "python_version": "3.11.2",
+    "timestamp": "2026-12-29T18:04:24.291776Z",
+    "torch_version": null
+  },
+  "stages": {
+    "checkpoint_manager": {
+      "blob_bytes": 1048576,
+      "save_elapsed_ms": 8.164,
+      "save_status": "PASS",
+      "verify_elapsed_ms": 1.653,
+      "verify_status": "PASS"
+    },
+    "dataset_builder": {
+      "accepted": 120,
+      "elapsed_ms": 12.331,
+      "records_per_sec": 9731.8
+    },
+    "dataset_deduplicator": {
+      "dropped": 0,
+      "elapsed_ms": 34.471,
+      "input": 120,
+      "kept": 120,
+      "records_per_sec": 3481.2
+    },
+    "dataset_splitter": {
+      "elapsed_ms": 2.524,
+      "sizes": {
+        "replay": 18,
+        "train": 78,
+        "unseen_test": 12,
+        "validation": 12
+      }
+    },
+    "dataset_validator": {
+      "elapsed_ms": 11.268,
+      "records_per_sec": 10649.8,
+      "status": "PASS",
+      "valid": 120
+    },
+    "replay_builder": {
+      "elapsed_ms": 6.118,
+      "selected": 19,
+      "status": "PASS"
+    },
+    "sha256_hashing": {
+      "bytes": 4400000,
+      "elapsed_ms": 3.148,
+      "sample_digest_prefix": "87e3f97dc178",
+      "throughput_mb_s": 1333.1
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:04:24.390969Z"
+}

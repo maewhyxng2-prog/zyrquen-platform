@@ -1,0 +1,146 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.987Z",
+  "productionReady": false,
+  "executionProofReady": false,
+  "gates": {
+    "authConfigured": false,
+    "persistenceConfigured": false,
+    "persistenceConnected": false,
+    "workspaceRootConfigured": false,
+    "isolationReady": false,
+    "resourceLimitsReady": true,
+    "androidReady": false
+  },
+  "workerMetrics": {
+    "activeProcesses": 0,
+    "storedExecutionRecords": 0,
+    "maxExecutionRecords": 500,
+    "recordTtlMs": 600000,
+    "concurrencyLimits": {
+      "maxGlobal": 16,
+      "maxPerWorkspace": 4
+    },
+    "readinessCache": {
+      "hits": 0,
+      "misses": 0,
+      "warm": false,
+      "ready": false
+    },
+    "cacheHitRate": 0,
+    "globalConcurrencyPct": 0
+  },
+  "blockers": [
+    "AUTH_NOT_CONFIGURED",
+    "PERSISTENCE_NOT_CONFIGURED",
+    "WORKSPACE_ROOT_NOT_CONFIGURED",
+    "ISOLATION_BACKEND_INSUFFICIENT",
+    "FILESYSTEM_ISOLATION_NOT_PROVEN",
+    "USER_NAMESPACE_NOT_PROVEN",
+    "NETWORK_ISOLATION_NOT_PROVEN",
+    "PID_NAMESPACE_NOT_PROVEN",
+    "MOUNT_NAMESPACE_NOT_PROVEN"
+  ],
+  "milestones": [
+    {
+      "milestone": "M4.6.1",
+      "codeStatus": "IMPLEMENTED",
+      "runtimeStatus": "BLOCKED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    {
+      "milestone": "M4.7",
+      "codeStatus": "PREPARED",
+      "runtimeStatus": "BLOCKED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    {
+      "milestone": "M4.8",
+      "codeStatus": "PREPARED",
+      "runtimeStatus": "BLOCKED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    {
+      "milestone": "M4.9",
+      "codeStatus": "PREPARED",
+      "runtimeStatus": "DEFERRED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN",
+        "JAVA_MISSING",
+        "GRADLE_MISSING",
+        "ANDROID_SDKMANAGER_MISSING",
+        "ANDROID_ADB_MISSING",
+        "ANDROID_HOME_NOT_CONFIGURED"
+      ]
+    },
+    {
+      "milestone": "M5.0",
+      "codeStatus": "PREPARED",
+      "runtimeStatus": "BLOCKED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    {
+      "milestone": "M5.1",
+      "codeStatus": "PREPARED",
+      "runtimeStatus": "BLOCKED",
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    }
+  ]
+}

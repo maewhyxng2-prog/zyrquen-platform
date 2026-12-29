@@ -1,0 +1,20 @@
+{
+  "bf16_supported": false,
+  "cpu_count": 4,
+  "cuda_available": false,
+  "fp16_supported": false,
+  "gpu_count": 0,
+  "gpu_names": [],
+  "machine": "x86_64",
+  "packages": {
+    "numpy": false,
+    "safetensors": false,
+    "tokenizers": false,
+    "torch": false,
+    "transformers": false
+  },
+  "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.36",
+  "python_version": "3.11.2",
+  "timestamp": "2026-12-29T18:04:23.912904Z",
+  "torch_version": null
+}

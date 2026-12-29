@@ -1,0 +1,24 @@
+{
+  "resourceLimitsReady": true,
+  "backend": "prlimit",
+  "limits": {
+    "cpuSeconds": 32,
+    "memoryBytes": 3221225472,
+    "fileSizeBytes": 268435456,
+    "openFiles": 1024,
+    "processes": 1024
+  },
+  "proven": {
+    "cpu": true,
+    "memory": true,
+    "fileSize": true,
+    "openFiles": true,
+    "processes": true
+  },
+  "executables": {
+    "prlimit": "/usr/bin/prlimit"
+  },
+  "platform": "linux",
+  "arch": "x64",
+  "blockers": []
+}

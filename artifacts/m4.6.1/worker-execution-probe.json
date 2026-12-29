@@ -1,0 +1,23 @@
+{
+  "isolationReady": false,
+  "resourceLimitsReady": true,
+  "checks": {
+    "workspaceReadWrite": false,
+    "sentinelBlocked": false,
+    "networkBlocked": false,
+    "envNotLeaked": false,
+    "npmRuns": false,
+    "timeoutEnforced": false,
+    "outputCapEnforced": false
+  },
+  "statuses": {
+    "workspaceJob": "REJECTED",
+    "sentinelJob": "REJECTED",
+    "networkJob": "REJECTED",
+    "envJob": "REJECTED",
+    "npmJob": "REJECTED",
+    "timeoutJob": "REJECTED",
+    "outputJob": "REJECTED"
+  },
+  "executionProofReady": false
+}

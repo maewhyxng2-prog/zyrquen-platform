@@ -11,7 +11,7 @@ import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
 import { getExecutionSnapshot, getWorkerRuntimeMetrics, runWorkerJob, stopWorkerExecution } from './server/workerRunner.ts';
-import { inspectWorkspaceEvidence, redactCommandSecrets } from './server/terminalEvidence.ts';
+import { buildOwnerEvidenceRelativeCwd, inspectWorkspaceEvidence, redactCommandSecrets } from './server/terminalEvidence.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
 import {
@@ -29,6 +29,7 @@ import {
   readWorkspaceFile,
   resolveWorkspaceDir,
   rollbackSnapshot,
+  runWithWorkspaceOwner,
   searchWorkspaceFiles,
   writeWorkspaceFileWithSnapshot,
 } from './server/appBuilder.ts';
@@ -229,6 +230,7 @@ terminal.get('/history', requireAuth(), async (req: Request, res: Response) => {
   }
 });
 terminal.get('/evidence', requireAuth(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const projectId = typeof req.query.projectId === 'string' ? req.query.projectId.trim() : '';
   const folder = typeof req.query.folder === 'string' && req.query.folder.trim() ? req.query.folder.trim() : '';
   if (!projectId || !/^[A-Za-z0-9._:-]{1,128}$/.test(projectId) || projectId === '.' || projectId === '..') {
@@ -237,13 +239,13 @@ terminal.get('/evidence', requireAuth(), async (req: Request, res: Response) => 
   if (folder && !/^[a-z][a-z-]*$/.test(folder)) {
     return sendBlocked(res, 'INVALID_REQUEST', 'folder ไม่ถูกต้อง', 400);
   }
-  const relativeCwd = folder ? `projects/${projectId}/${folder}` : `projects/${projectId}`;
+  const relativeCwd = buildOwnerEvidenceRelativeCwd(identity.subject, projectId, folder);
   const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
   const result = await inspectWorkspaceEvidence(workspaceRoot, projectId, relativeCwd);
   if (!result.ok) {
     return sendBlocked(res, result.code, result.message, result.code === 'CWD_OUTSIDE_WORKSPACE' ? 403 : 503);
   }
-  return res.json({ ...result, approved: false, executionAllowed: false });
+  return res.json({ ...result, ownerScoped: true, approved: false, executionAllowed: false });
 });
 terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
@@ -646,10 +648,20 @@ appBuilderRouter.get('/status', async (_req: Request, res: Response) => {
   });
 });
 
+appBuilderRouter.use(rateLimit);
+appBuilderRouter.use(requireAuth());
+appBuilderRouter.use((req: Request, res: Response, next: NextFunction) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  if (!identity?.subject) {
+    return sendBlocked(res, 'FORBIDDEN', 'ไม่พบตัวตนผู้ใช้ที่ยืนยันแล้ว', 403);
+  }
+  return runWithWorkspaceOwner(identity.subject, () => next());
+});
+
 appBuilderRouter.get('/workspaces', async (_req: Request, res: Response) => {
   try {
     const workspaces = await listWorkspaces();
-    res.json({ ok: true, workspaces, storage: probeSandboxStorage() });
+    res.json({ ok: true, ownerScoped: true, workspaces, storage: probeSandboxStorage() });
   } catch (err) {
     res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'WORKSPACE_LIST_FAILED' });
   }
@@ -694,12 +706,13 @@ appBuilderRouter.post('/apply', async (req: Request, res: Response) => {
     const planId = typeof req.body?.planId === 'string' ? req.body.planId : '';
     const planSha256 = typeof req.body?.planSha256 === 'string' ? req.body.planSha256 : '';
     const confirmedByButton = req.body?.confirmedByButton === true;
+    const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
     const result = await applyApprovedPlan({
       workspaceId,
       planId,
       planSha256,
       confirmedByButton,
-      actor: 'approval-gate-ui',
+      actor: identity.subject,
     });
     const [persistence, isolation, resourceLimits] = await Promise.all([
       persistenceHealth(),

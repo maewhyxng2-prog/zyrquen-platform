@@ -1,0 +1,217 @@
+{
+  "generatedAt": "2026-12-29T17:50:37.182Z",
+  "liveOidcStatus": "BLOCKED_AUTH_NOT_CONFIGURED",
+  "liveServerChecks": [
+    {
+      "method": "GET",
+      "url": "/api/terminal/status",
+      "status": 200,
+      "code": null,
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/terminal/history",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/terminal/evidence?projectId=test",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/terminal/audit/verify",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/terminal/sessions",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/terminal/executions",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/workspace/snapshot",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/workflow/runs",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/auth/me",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/auth/admin-check",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/status",
+      "status": 200,
+      "code": null,
+      "state": null,
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/workspaces",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "GET",
+      "url": "/api/app-builder/workspaces/shop-inventory-web/files",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    },
+    {
+      "method": "POST",
+      "url": "/api/app-builder/workspaces/shop-inventory-web/build",
+      "status": 503,
+      "code": "AUTH_NOT_CONFIGURED",
+      "state": "BLOCKED",
+      "executionAllowed": false
+    }
+  ],
+  "localMiddlewareContractTest": {
+    "note": "Verified requireAuth/requireAdmin/owner scoping with ephemeral local RS256 JWKS — NOT a live external OIDC provider",
+    "allMatchedExpected": true,
+    "cases": [
+      {
+        "case": "missing_token",
+        "expected": 401,
+        "status": 401,
+        "body": {
+          "ok": false,
+          "state": "UNAUTHENTICATED",
+          "code": "BEARER_TOKEN_REQUIRED",
+          "approved": false,
+          "executionAllowed": false
+        }
+      },
+      {
+        "case": "expired_token",
+        "expected": 401,
+        "status": 401,
+        "body": {
+          "ok": false,
+          "state": "UNAUTHENTICATED",
+          "code": "INVALID_OR_EXPIRED_TOKEN",
+          "approved": false,
+          "executionAllowed": false
+        }
+      },
+      {
+        "case": "invalid_token",
+        "expected": 401,
+        "status": 401,
+        "body": {
+          "ok": false,
+          "state": "UNAUTHENTICATED",
+          "code": "INVALID_OR_EXPIRED_TOKEN",
+          "approved": false,
+          "executionAllowed": false
+        }
+      },
+      {
+        "case": "valid_user_me",
+        "expected": 200,
+        "status": 200,
+        "body": {
+          "ok": true,
+          "sub": "alice-test"
+        }
+      },
+      {
+        "case": "user_a_access_user_b_workspace",
+        "expected": 404,
+        "status": 404,
+        "body": {
+          "ok": false,
+          "code": "WORKSPACE_NOT_FOUND"
+        }
+      },
+      {
+        "case": "user_b_access_user_a_workspace",
+        "expected": 404,
+        "status": 404,
+        "body": {
+          "ok": false,
+          "code": "WORKSPACE_NOT_FOUND"
+        }
+      },
+      {
+        "case": "regular_user_admin_endpoint",
+        "expected": 403,
+        "status": 403,
+        "body": {
+          "ok": false,
+          "state": "FORBIDDEN",
+          "code": "ADMIN_ROLE_REQUIRED",
+          "approved": false,
+          "executionAllowed": false
+        }
+      },
+      {
+        "case": "admin_user_admin_endpoint",
+        "expected": 200,
+        "status": 200,
+        "body": {
+          "ok": true,
+          "admin": true
+        }
+      },
+      {
+        "case": "manipulated_workspace_id_traversal",
+        "expected": 404,
+        "status": 404,
+        "body": {
+          "ok": false,
+          "code": "INVALID_WORKSPACE_ID"
+        }
+      }
+    ]
+  }
+}

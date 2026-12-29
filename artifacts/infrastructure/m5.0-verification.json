@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.983Z",
+  "status": "PREPARED_RUNTIME_BLOCKED",
+  "wavesCount": 5,
+  "hasCycle": false,
+  "cycleDetectionRejected": true,
+  "approvalCoverageErrors": [],
+  "writeBlockedWithoutApproval": true,
+  "writeAllowedWithApprovedDependency": true,
+  "neverAutoRetriesWrites": true,
+  "safeReadRetryAllowed": true
+}

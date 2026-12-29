@@ -1,0 +1,190 @@
+{
+  "generatedAt": "2026-12-29T17:42:30.047Z",
+  "node": "v22.24.0",
+  "uid": 1000,
+  "terminal": {
+    "ok": true,
+    "controlPlane": "BLOCKED",
+    "authentication": "NOT_CONFIGURED",
+    "worker": "NOT_READY",
+    "execution": "DISABLED",
+    "executionAllowed": false,
+    "approved": false,
+    "resourceLimitsEnforced": true,
+    "isolation": {
+      "backend": "none",
+      "filesystemIsolation": false,
+      "namespaces": {
+        "user": false,
+        "network": false,
+        "pid": false,
+        "mount": false
+      },
+      "platform": "linux",
+      "arch": "x64",
+      "executables": {
+        "bubblewrap": null,
+        "unshare": null,
+        "proot": null
+      },
+      "isolationReady": false,
+      "blockers": [
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    "resourceLimits": {
+      "resourceLimitsReady": true,
+      "backend": "prlimit",
+      "limits": {
+        "cpuSeconds": 32,
+        "memoryBytes": 3221225472,
+        "fileSizeBytes": 268435456,
+        "openFiles": 1024,
+        "processes": 1024
+      },
+      "proven": {
+        "cpu": true,
+        "memory": true,
+        "fileSize": true,
+        "openFiles": true,
+        "processes": true
+      },
+      "executables": {
+        "prlimit": "/usr/bin/prlimit"
+      },
+      "platform": "linux",
+      "arch": "x64",
+      "blockers": []
+    },
+    "capabilities": {
+      "sessions": false,
+      "preflight": true,
+      "approvals": false,
+      "execution": false,
+      "cancellation": true,
+      "stdoutStreaming": true,
+      "processIsolation": false,
+      "resourceLimits": true
+    },
+    "blockers": [
+      "AUTH_NOT_CONFIGURED",
+      "PERSISTENCE_NOT_CONFIGURED",
+      "WORKSPACE_ROOT_NOT_CONFIGURED",
+      "ISOLATION_BACKEND_INSUFFICIENT",
+      "FILESYSTEM_ISOLATION_NOT_PROVEN",
+      "USER_NAMESPACE_NOT_PROVEN",
+      "NETWORK_ISOLATION_NOT_PROVEN",
+      "PID_NAMESPACE_NOT_PROVEN",
+      "MOUNT_NAMESPACE_NOT_PROVEN"
+    ],
+    "persistence": {
+      "configured": false,
+      "connected": false
+    },
+    "metrics": {
+      "activeProcesses": 0,
+      "storedExecutionRecords": 0,
+      "maxExecutionRecords": 500,
+      "recordTtlMs": 600000,
+      "concurrencyLimits": {
+        "maxGlobal": 16,
+        "maxPerWorkspace": 4
+      },
+      "readinessCache": {
+        "hits": 0,
+        "misses": 0,
+        "warm": false,
+        "ready": false
+      }
+    }
+  },
+  "appBuilder": {
+    "ok": true,
+    "storage": {
+      "dataDir": "/app/applet/data",
+      "sandboxRoot": "/app/applet/data/sandbox_workspaces",
+      "workspaceRootConfigured": false,
+      "dataDirWritable": true,
+      "filesystemType": "local-host-fs",
+      "persistentWarning": "ยังไม่ได้ตั้งค่า ZYRQUEN_WORKSPACE_ROOT/DATA_DIR ถาวร — ไฟล์ถูกเขียนลง ./data บน filesystem ของคอนเทนเนอร์นี้"
+    },
+    "android": {
+      "ready": false,
+      "java": false,
+      "gradle": false,
+      "adb": false,
+      "sdkmanager": false,
+      "androidHomeSet": false,
+      "blockers": [
+        "JAVA_MISSING",
+        "GRADLE_MISSING",
+        "ANDROID_SDKMANAGER_MISSING",
+        "ANDROID_ADB_MISSING",
+        "ANDROID_HOME_NOT_CONFIGURED"
+      ]
+    },
+    "worker": {
+      "controlPlane": "BLOCKED",
+      "execution": "DISABLED",
+      "executionAllowed": false,
+      "blockers": [
+        "AUTH_NOT_CONFIGURED",
+        "PERSISTENCE_NOT_CONFIGURED",
+        "WORKSPACE_ROOT_NOT_CONFIGURED",
+        "ISOLATION_BACKEND_INSUFFICIENT",
+        "FILESYSTEM_ISOLATION_NOT_PROVEN",
+        "USER_NAMESPACE_NOT_PROVEN",
+        "NETWORK_ISOLATION_NOT_PROVEN",
+        "PID_NAMESPACE_NOT_PROVEN",
+        "MOUNT_NAMESPACE_NOT_PROVEN"
+      ]
+    },
+    "allowedWebDependencies": [
+      "react",
+      "react-dom",
+      "vite",
+      "@vitejs/plugin-react",
+      "typescript",
+      "@types/react",
+      "@types/react-dom"
+    ],
+    "approved": false,
+    "executionAllowed": false
+  },
+  "auth": {
+    "ok": true,
+    "configured": false,
+    "state": "NOT_CONFIGURED",
+    "code": "AUTH_NOT_CONFIGURED",
+    "blockers": [
+      "AUTH_JWKS_URL_NOT_CONFIGURED",
+      "AUTH_ISSUER_NOT_CONFIGURED",
+      "AUTH_AUDIENCE_NOT_CONFIGURED",
+      "AUTH_CLIENT_ID_NOT_CONFIGURED"
+    ]
+  },
+  "workspace": {
+    "ok": true,
+    "state": "BLOCKED",
+    "authentication": {
+      "configured": false,
+      "state": "NOT_CONFIGURED"
+    },
+    "persistence": {
+      "configured": false,
+      "connected": false
+    },
+    "blockers": [
+      "AUTH_NOT_CONFIGURED",
+      "PERSISTENCE_NOT_CONFIGURED"
+    ],
+    "dataSource": "postgresql",
+    "approved": false,
+    "executionAllowed": false
+  }
+}

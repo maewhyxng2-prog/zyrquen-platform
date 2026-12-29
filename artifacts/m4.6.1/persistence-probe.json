@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-29T17:50:37.183Z",
+  "overallStatus": "BLOCKED",
+  "postgresql": {
+    "configured": false,
+    "connected": false,
+    "databaseUrlSet": false,
+    "databaseSslSet": false,
+    "clientToolsAvailable": {
+      "psql": false,
+      "postgres": false,
+      "pg_isready": false
+    },
+    "schemaModified": false,
+    "migrationsExecuted": false,
+    "expectedTablesReadOnly": [
+      "terminal_sessions",
+      "terminal_approvals",
+      "terminal_audit",
+      "terminal_audit_head",
+      "workspace_projects",
+      "workspace_files",
+      "workspace_activities",
+      "workspace_resources",
+      "workspace_preferences",
+      "workflow_runs",
+      "workflow_steps",
+      "workflow_events",
+      "workspace_file_versions"
+    ],
+    "blocker": "DATABASE_URL_NOT_CONFIGURED"
+  },
+  "workspaceFilesystem": {
+    "zyrquenWorkspaceRootSet": false,
+    "dataDirSet": false,
+    "storageType": "overlay (ephemeral container filesystem)",
+    "restartRecoveryStatus": "UNVERIFIED",
+    "blocker": "PERSISTENT_VOLUME_NOT_CONFIGURED"
+  }
+}

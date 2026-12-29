@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import fsSync from 'node:fs';
@@ -7,6 +8,7 @@ import {
   parsePromptToSpec,
   type AppSpec,
 } from './appSpec.ts';
+import { ownerNamespaceSegment } from './terminalEvidence.ts';
 
 export type { AppSpec, AppSpecField, AppFieldType, AppSpecViews } from './appSpec.ts';
 
@@ -142,6 +144,20 @@ export function getDataDir(): string {
   return path.resolve(process.cwd(), 'data');
 }
 
+const ownerStorage = new AsyncLocalStorage<string>();
+
+export function runWithWorkspaceOwner<T>(ownerSubject: string, fn: () => T): T {
+  const trimmed = typeof ownerSubject === 'string' ? ownerSubject.trim() : '';
+  if (!trimmed) {
+    throw new Error('AUTH_IDENTITY_MISSING');
+  }
+  return ownerStorage.run(trimmed, fn);
+}
+
+export function getCurrentWorkspaceOwner(): string | null {
+  return ownerStorage.getStore() ?? null;
+}
+
 export function getSandboxRoot(): string {
   return path.join(getDataDir(), 'sandbox_workspaces');
 }
@@ -247,7 +263,7 @@ export function validateRelativePath(relPath: string): string {
 
 function isInsideRoot(rootReal: string, targetPath: string): boolean {
   const rel = path.relative(rootReal, targetPath);
-  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
 }
 
 export async function resolveWorkspaceDir(
@@ -275,7 +291,33 @@ export async function resolveWorkspaceDir(
     }
   }
 
-  const wsPath = path.join(sandboxReal, workspaceId);
+  let effectiveRootReal = sandboxReal;
+  const owner = getCurrentWorkspaceOwner();
+  if (owner) {
+    const ownersDir = path.join(sandboxReal, 'owners');
+    const ownerDir = path.join(ownersDir, ownerNamespaceSegment(owner));
+    if (createIfMissing) {
+      await fs.mkdir(ownersDir, { recursive: true });
+      await fs.mkdir(ownerDir, { recursive: true });
+    }
+    const ownersStat = await fs.lstat(ownersDir).catch(() => null);
+    if (!ownersStat) throw new Error('WORKSPACE_NOT_FOUND');
+    if (ownersStat.isSymbolicLink()) throw new Error('SYMLINK_ESCAPE_BLOCKED');
+    if (!ownersStat.isDirectory()) throw new Error('WORKSPACE_INVALID');
+
+    const ownerStat = await fs.lstat(ownerDir).catch(() => null);
+    if (!ownerStat) throw new Error('WORKSPACE_NOT_FOUND');
+    if (ownerStat.isSymbolicLink()) throw new Error('SYMLINK_ESCAPE_BLOCKED');
+    if (!ownerStat.isDirectory()) throw new Error('WORKSPACE_INVALID');
+
+    const ownerReal = await fs.realpath(ownerDir);
+    if (!isInsideRoot(sandboxReal, ownerReal) || ownerReal === sandboxReal) {
+      throw new Error('PATH_TRAVERSAL_BLOCKED');
+    }
+    effectiveRootReal = ownerReal;
+  }
+
+  const wsPath = path.join(effectiveRootReal, workspaceId);
   if (createIfMissing) {
     await fs.mkdir(wsPath, { recursive: true });
     await fs.mkdir(path.join(wsPath, '.zyrquen', 'plans'), { recursive: true });
@@ -288,7 +330,7 @@ export async function resolveWorkspaceDir(
   if (!stat.isDirectory()) throw new Error('WORKSPACE_INVALID');
 
   const wsReal = await fs.realpath(wsPath);
-  if (!isInsideRoot(sandboxReal, wsReal) || wsReal === sandboxReal) {
+  if (!isInsideRoot(effectiveRootReal, wsReal) || wsReal === effectiveRootReal) {
     throw new Error('PATH_TRAVERSAL_BLOCKED');
   }
   return wsReal;
@@ -423,9 +465,30 @@ function templateLabelFor(
 export async function listWorkspaces(): Promise<
   Array<{ workspaceId: string; fileCount: number; snapshotCount: number; updatedAt: string }>
 > {
-  const sandboxRoot = getSandboxRoot();
-  await fs.mkdir(sandboxRoot, { recursive: true });
-  const entries = await fs.readdir(sandboxRoot, { withFileTypes: true });
+  const baseSandboxRoot = getSandboxRoot();
+  const owner = getCurrentWorkspaceOwner();
+  let effectiveRoot = baseSandboxRoot;
+  if (owner) {
+    const ownersDir = path.join(baseSandboxRoot, 'owners');
+    const ownerDir = path.join(ownersDir, ownerNamespaceSegment(owner));
+    const ownersStat = await fs.lstat(ownersDir).catch(() => null);
+    if (!ownersStat) return [];
+    if (ownersStat.isSymbolicLink()) throw new Error('SYMLINK_ESCAPE_BLOCKED');
+    if (!ownersStat.isDirectory()) return [];
+    const ownerStat = await fs.lstat(ownerDir).catch(() => null);
+    if (!ownerStat) return [];
+    if (ownerStat.isSymbolicLink()) throw new Error('SYMLINK_ESCAPE_BLOCKED');
+    if (!ownerStat.isDirectory()) return [];
+    const baseReal = await fs.realpath(baseSandboxRoot);
+    const ownerReal = await fs.realpath(ownerDir);
+    if (!isInsideRoot(baseReal, ownerReal) || ownerReal === baseReal) {
+      throw new Error('PATH_TRAVERSAL_BLOCKED');
+    }
+    effectiveRoot = ownerReal;
+  } else {
+    await fs.mkdir(baseSandboxRoot, { recursive: true });
+  }
+  const entries = await fs.readdir(effectiveRoot, { withFileTypes: true }).catch(() => []);
   const result: Array<{
     workspaceId: string;
     fileCount: number;

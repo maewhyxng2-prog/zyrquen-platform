@@ -39,6 +39,27 @@ export function redactCommandSecrets(raw: string): { sanitized: string; redacted
   return { sanitized, redacted };
 }
 
+export function ownerNamespaceSegment(ownerSubject: string): string {
+  const trimmed = typeof ownerSubject === 'string' ? ownerSubject.trim() : '';
+  if (!trimmed) {
+    throw new Error('AUTH_IDENTITY_MISSING');
+  }
+  const digest = createHash('sha256').update(trimmed, 'utf8').digest('hex').slice(0, 32);
+  return `owner_${digest}`;
+}
+
+export function buildOwnerEvidenceRelativeCwd(
+  ownerSubject: string,
+  projectId: string,
+  folder?: string,
+): string {
+  const ownerKey = ownerNamespaceSegment(ownerSubject);
+  const cleanFolder = typeof folder === 'string' ? folder.trim() : '';
+  return cleanFolder
+    ? `owners/${ownerKey}/projects/${projectId}/${cleanFolder}`
+    : `owners/${ownerKey}/projects/${projectId}`;
+}
+
 function isInsideRoot(rootReal: string, targetReal: string): boolean {
   const relative = path.relative(rootReal, targetReal);
   return (
@@ -254,6 +275,21 @@ export async function inspectWorkspaceEvidence(
       message: 'เส้นทางอยู่นอกขอบเขต Workspace ที่อนุญาต',
     };
   }
+  const normalizedRel = path.relative(rootReal, candidate);
+  const segments = normalizedRel ? normalizedRel.split(path.sep).filter(Boolean) : [];
+  let cursor = rootReal;
+  for (const seg of segments) {
+    cursor = path.join(cursor, seg);
+    const st = await lstat(cursor).catch(() => null);
+    if (!st) break;
+    if (st.isSymbolicLink()) {
+      return {
+        ok: false,
+        code: 'CWD_OUTSIDE_WORKSPACE',
+        message: 'เส้นทางชี้ออกนอกขอบเขต Workspace (symlink rejected)',
+      };
+    }
+  }
   let targetReal: string;
   try {
     targetReal = await realpath(candidate);
@@ -282,8 +318,13 @@ export async function inspectWorkspaceEvidence(
     };
   }
 
+  const confinementRootReal =
+    segments.length >= 2 && segments[0] === 'owners'
+      ? path.join(rootReal, segments[0], segments[1])
+      : rootReal;
+
   const files: WorkspaceFileDigest[] = [];
-  const truncated = await collectFileDigests(rootReal, targetReal, targetReal, 0, files);
+  const truncated = await collectFileDigests(confinementRootReal, targetReal, targetReal, 0, files);
 
   const gitBin = findExecutableSync('git');
   let git: WorkspaceEvidenceResult['git'] = {
@@ -297,8 +338,8 @@ export async function inspectWorkspaceEvidence(
     const topLevel = await runGitReadOnly(gitBin, ['rev-parse', '--show-toplevel'], targetReal);
     if (topLevel.ok) {
       const repoRootReal = await realpath(topLevel.stdout.trim()).catch(() => null);
-      // Only read git status/diff when the repo root stays strictly inside the user's workspace root.
-      if (repoRootReal && isInsideRoot(rootReal, repoRootReal)) {
+      // Only read git status/diff when the repo root stays strictly inside the user's owner/workspace root.
+      if (repoRootReal && isInsideRoot(confinementRootReal, repoRootReal)) {
         const [statusRes, diffRes] = await Promise.all([
           runGitReadOnly(gitBin, ['status', '--short', '--', '.'], targetReal),
           runGitReadOnly(gitBin, ['diff', '--no-ext-diff', '--no-textconv', '--', '.'], targetReal),

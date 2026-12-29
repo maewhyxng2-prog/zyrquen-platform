@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ZYRQUEN Native Model Verified Training Example",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id",
+    "group_id",
+    "task_type",
+    "prompt",
+    "target",
+    "source",
+    "verification_status",
+    "verification_evidence",
+    "content_sha256",
+    "created_at"
+  ],
+  "properties": {
+    "task_id": { "type": "string", "minLength": 1 },
+    "group_id": { "type": "string", "minLength": 1 },
+    "task_type": {
+      "type": "string",
+      "enum": [
+        "python_bug_repair",
+        "python_code_gen",
+        "repo_analysis_repair",
+        "test_failure_diagnosis",
+        "tool_use_planning",
+        "verification_recovery"
+      ]
+    },
+    "prompt": { "type": "string", "minLength": 1 },
+    "target": { "type": "string", "minLength": 1 },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "enum": [
+          "random_repo_chunk",
+          "unverified_model_output",
+          "raw_text_dump"
+        ]
+      }
+    },
+    "verification_status": { "type": "string", "const": "VERIFIED" },
+    "verification_evidence": { "type": "string", "minLength": 1 },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "is_replay_candidate": { "type": "boolean" },
+    "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "created_at": { "type": "string", "minLength": 1 }
+  }
+}

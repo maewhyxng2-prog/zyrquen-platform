@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-29T17:50:36.628Z",
+  "environment": {
+    "platform": "linux",
+    "arch": "x64",
+    "kernel": "4.19.0-gvisor",
+    "uid": 1000,
+    "gid": 1000
+  },
+  "rawProbe": {
+    "backend": "none",
+    "filesystemIsolation": false,
+    "namespaces": {
+      "user": false,
+      "network": false,
+      "pid": false,
+      "mount": false
+    },
+    "platform": "linux",
+    "arch": "x64",
+    "executables": {
+      "bubblewrap": null,
+      "unshare": null,
+      "proot": null
+    },
+    "isolationReady": false,
+    "blockers": [
+      "ISOLATION_BACKEND_INSUFFICIENT",
+      "FILESYSTEM_ISOLATION_NOT_PROVEN",
+      "USER_NAMESPACE_NOT_PROVEN",
+      "NETWORK_ISOLATION_NOT_PROVEN",
+      "PID_NAMESPACE_NOT_PROVEN",
+      "MOUNT_NAMESPACE_NOT_PROVEN"
+    ]
+  },
+  "isolationReady": false,
+  "checks": {
+    "C1_filesystemIsolation": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "evidence": "bwrap executable missing; no isolated execution attempted",
+      "failure_reason": "FILESYSTEM_ISOLATION_NOT_PROVEN (bubblewrap missing)",
+      "verified": false
+    },
+    "C2_userIsolation": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "evidence": "bwrap executable missing; host unshare not accepted as substitute",
+      "failure_reason": "USER_NAMESPACE_NOT_PROVEN (bubblewrap missing)",
+      "verified": false
+    },
+    "C3_networkIsolation": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "evidence": "bwrap executable missing; outbound/internal isolation unverified",
+      "failure_reason": "NETWORK_ISOLATION_NOT_PROVEN (bubblewrap missing)",
+      "verified": false
+    },
+    "C4_pidIsolation": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "evidence": "bwrap executable missing; process tree isolation unverified",
+      "failure_reason": "PID_NAMESPACE_NOT_PROVEN (bubblewrap missing)",
+      "verified": false
+    },
+    "C5_mountIsolation": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "evidence": "bwrap executable missing; mount table isolation unverified",
+      "failure_reason": "MOUNT_NAMESPACE_NOT_PROVEN (bubblewrap missing)",
+      "verified": false
+    }
+  },
+  "blockers": [
+    "ISOLATION_BACKEND_INSUFFICIENT",
+    "FILESYSTEM_ISOLATION_NOT_PROVEN",
+    "USER_NAMESPACE_NOT_PROVEN",
+    "NETWORK_ISOLATION_NOT_PROVEN",
+    "PID_NAMESPACE_NOT_PROVEN",
+    "MOUNT_NAMESPACE_NOT_PROVEN"
+  ]
+}

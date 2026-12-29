@@ -1,0 +1,227 @@
+{
+  "generatedAt": "2026-12-29T17:58:30.660Z",
+  "host": {
+    "os": "PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"",
+    "kernel": "Linux localhost 4.19.0-gvisor #1 SMP Sun Jan 10 15:06:54 PST 2016 x86_64 GNU/Linux",
+    "arch": "x64",
+    "node": "v22.24.0",
+    "uid": 1000,
+    "gid": 1000,
+    "isGvisor": true,
+    "procCapabilities": [
+      "Uid:\t1000\t1000\t1000\t1000",
+      "Gid:\t1000\t1000\t1000\t1000",
+      "CapPrm:\t0000000000000000",
+      "CapEff:\t0000000000000000",
+      "NoNewPrivs:\t0",
+      "Seccomp:\t0"
+    ],
+    "maxUserNamespaces": "2147483647",
+    "canInstallOsPackages": false
+  },
+  "envPresence": {
+    "DATABASE_URL": "UNSET",
+    "DATABASE_SSL": "UNSET",
+    "ZYRQUEN_AUTH_ISSUER": "UNSET",
+    "ZYRQUEN_AUTH_JWKS_URL": "UNSET",
+    "ZYRQUEN_AUTH_AUDIENCE": "UNSET",
+    "ZYRQUEN_AUTH_CLIENT_ID": "UNSET",
+    "ZYRQUEN_AUTH_SCOPES": "UNSET",
+    "ZYRQUEN_AUTH_ADMIN_ROLE_CLAIM": "UNSET",
+    "ZYRQUEN_AUTH_ADMIN_ROLE_VALUE": "UNSET",
+    "ZYRQUEN_WORKSPACE_ROOT": "UNSET",
+    "DATA_DIR": "UNSET",
+    "ANDROID_HOME": "UNSET",
+    "ANDROID_SDK_ROOT": "UNSET",
+    "JAVA_HOME": "UNSET"
+  },
+  "workerIsolation": {
+    "status": "BLOCKED",
+    "backend": "none",
+    "filesystemIsolation": false,
+    "namespaces": {
+      "user": false,
+      "network": false,
+      "pid": false,
+      "mount": false
+    },
+    "platform": "linux",
+    "arch": "x64",
+    "executables": {
+      "bubblewrap": null,
+      "unshare": null,
+      "proot": null
+    },
+    "isolationReady": false,
+    "blockers": [
+      "ISOLATION_BACKEND_INSUFFICIENT",
+      "FILESYSTEM_ISOLATION_NOT_PROVEN",
+      "USER_NAMESPACE_NOT_PROVEN",
+      "NETWORK_ISOLATION_NOT_PROVEN",
+      "PID_NAMESPACE_NOT_PROVEN",
+      "MOUNT_NAMESPACE_NOT_PROVEN"
+    ],
+    "bwrapVersion": null,
+    "note": "unshare/proot/gVisor are NOT accepted as substitutes for bubblewrap"
+  },
+  "resourceLimits": {
+    "status": "PASS",
+    "resourceLimitsReady": true,
+    "backend": "prlimit",
+    "limits": {
+      "cpuSeconds": 32,
+      "memoryBytes": 3221225472,
+      "fileSizeBytes": 268435456,
+      "openFiles": 1024,
+      "processes": 1024
+    },
+    "proven": {
+      "cpu": true,
+      "memory": true,
+      "fileSize": true,
+      "openFiles": true,
+      "processes": true
+    },
+    "executables": {
+      "prlimit": "/usr/bin/prlimit"
+    },
+    "platform": "linux",
+    "arch": "x64",
+    "blockers": []
+  },
+  "oidc": {
+    "status": "BLOCKED",
+    "configured": false,
+    "publicConfigState": "NOT_CONFIGURED",
+    "blockers": [
+      "AUTH_JWKS_URL_NOT_CONFIGURED",
+      "AUTH_ISSUER_NOT_CONFIGURED",
+      "AUTH_AUDIENCE_NOT_CONFIGURED",
+      "AUTH_CLIENT_ID_NOT_CONFIGURED"
+    ],
+    "liveHttpChecks": [
+      {
+        "method": "GET",
+        "url": "/api/terminal/status",
+        "status": 200,
+        "code": null,
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/terminal/evidence?projectId=probe",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "POST",
+        "url": "/api/terminal/executions",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/app-builder/status",
+        "status": 200,
+        "code": null,
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/app-builder/workspaces",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "POST",
+        "url": "/api/app-builder/workspaces/demo/build",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/workspace/snapshot",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/workflow/runs",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/auth/me",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      },
+      {
+        "method": "GET",
+        "url": "/api/auth/admin-check",
+        "status": 503,
+        "code": "AUTH_NOT_CONFIGURED",
+        "executionAllowed": false
+      }
+    ]
+  },
+  "postgresql": {
+    "status": "BLOCKED",
+    "configured": false,
+    "connected": false,
+    "tools": {
+      "psql": null,
+      "postgres": null,
+      "pg_isready": null
+    },
+    "schemaModified": false,
+    "migrationsExecuted": false
+  },
+  "storage": {
+    "status": "BLOCKED",
+    "workspaceRootConfigured": false,
+    "dataDirConfigured": false,
+    "filesystems": [
+      "Filesystem     Type    1K-blocks   Used Available Use% Mounted on",
+      "none           overlay 396101300 216512 395884788   1% /",
+      "none           overlay 396101300   6972 396094328   1% /tmp"
+    ],
+    "ephemeralOverlayDetected": true,
+    "localWriteReadBack": {
+      "status": "PASS",
+      "writeSha256": "e70ff1b825132442c1d6d0602a02a6863f3e074bf14e7fc23b1e775b70f5732e",
+      "readBackSha256": "e70ff1b825132442c1d6d0602a02a6863f3e074bf14e7fc23b1e775b70f5732e",
+      "note": "Proves local fs I/O integrity only; durability across container replacement is BLOCKED on overlay"
+    }
+  },
+  "android": {
+    "status": "BLOCKED",
+    "ready": false,
+    "java": false,
+    "gradle": false,
+    "adb": false,
+    "sdkmanager": false,
+    "androidHomeSet": false,
+    "blockers": [
+      "JAVA_MISSING",
+      "GRADLE_MISSING",
+      "ANDROID_SDKMANAGER_MISSING",
+      "ANDROID_ADB_MISSING",
+      "ANDROID_HOME_NOT_CONFIGURED"
+    ],
+    "signingAndBuildTools": {
+      "keytool": null,
+      "jarsigner": null,
+      "apksigner": null,
+      "zipalign": null,
+      "javac": null
+    }
+  }
+}
