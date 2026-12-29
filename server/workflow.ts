@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, TOOL_REGISTRY } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, TOOL_REGISTRY } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -2618,45 +2618,9 @@ async function resolveAgentGoalInput(
   const stepInputs: Record<string, unknown>[] = [];
   const invalid = (invalidCode: string, invalidNames: string[] = []) =>
     ({ input: resolved, missingNames: [] as string[], invalidCode, invalidNames });
-  const sourceNamesInvalid = (value: unknown) => {
-    if (!Array.isArray(value)) {
-      return invalid('AGENT_BATCH_INVALID_NAME', ['sourceNames']);
-    }
-    if (value.length === 0) return invalid('AGENT_BATCH_EMPTY', ['sourceNames']);
-    if (value.length > 50) return invalid('AGENT_BATCH_LIMIT_EXCEEDED');
-    const invalidNames = value
-      .filter((name) => typeof name !== 'string' || !name.trim() ||
-        name.length > 255 || name.includes('\0'))
-      .map((name) => String(name));
-    if (invalidNames.length > 0) {
-      return invalid('AGENT_BATCH_INVALID_NAME', invalidNames);
-    }
-    const seen = new Set<string>();
-    const duplicates: string[] = [];
-    for (const name of value as string[]) {
-      if (seen.has(name) && !duplicates.includes(name)) duplicates.push(name);
-      seen.add(name);
-    }
-    if (duplicates.length > 0) {
-      return invalid('AGENT_BATCH_DUPLICATE_NAME', duplicates);
-    }
-    return null;
-  };
-  if (input.sourceNames !== undefined) {
-    const badSourceNames = sourceNamesInvalid(input.sourceNames);
-    if (badSourceNames) return badSourceNames;
-  }
-  if (input.agentStepInputs !== undefined) {
-    if (!Array.isArray(input.agentStepInputs)) {
-      return invalid('AGENT_STEP_INPUTS_INVALID', ['agentStepInputs']);
-    }
-    if (input.agentStepInputs.length > 8) {
-      return invalid('AGENT_STEP_INPUTS_TOO_MANY', ['agentStepInputs']);
-    }
-    if (input.agentStepInputs.some((item) =>
-      !item || typeof item !== 'object' || Array.isArray(item))) {
-      return invalid('AGENT_STEP_INPUTS_INVALID', ['agentStepInputs']);
-    }
+  const inputShapeError = validateAgentInputShape(input);
+  if (inputShapeError) {
+    return invalid(inputShapeError.invalidCode, inputShapeError.invalidNames);
   }
   const providedStepInputs = Array.isArray(input.agentStepInputs)
     ? input.agentStepInputs : [];
@@ -2666,100 +2630,9 @@ async function resolveAgentGoalInput(
       !Array.isArray(rawProvided)
       ? rawProvided as Record<string, unknown> : {};
     const step: Record<string, unknown> = { ...segment.input, ...provided };
-    for (const field of ['sourceNames', 'files', 'fileIds']) {
-      if (Array.isArray(step[field]) && (step[field] as unknown[]).length > 50) {
-        return { input: resolved, missingNames: [],
-          invalidCode: 'AGENT_BATCH_LIMIT_EXCEEDED' };
-      }
-    }
-    if (Array.isArray(step.sourceNames)) {
-      if (step.sourceNames.length === 0) {
-        return { input: resolved, missingNames: [],
-          invalidCode: 'AGENT_BATCH_EMPTY' };
-      }
-      const invalidNames = (step.sourceNames as unknown[])
-        .filter((name) => typeof name !== 'string' || !name.trim() ||
-          name.length > 255 || name.includes('\0'))
-        .map((name) => String(name));
-      if (invalidNames.length > 0) {
-        return { input: resolved, missingNames: [],
-          invalidCode: 'AGENT_BATCH_INVALID_NAME',
-          invalidNames };
-      }
-      const seenNames = new Set<string>();
-      const duplicateNames: string[] = [];
-      for (const name of step.sourceNames as unknown[]) {
-        if (typeof name !== 'string') continue;
-        if (seenNames.has(name) && !duplicateNames.includes(name)) {
-          duplicateNames.push(name);
-        }
-        seenNames.add(name);
-      }
-      if (duplicateNames.length > 0) {
-        return { input: resolved, missingNames: [],
-          invalidCode: 'AGENT_BATCH_DUPLICATE_NAME',
-          invalidNames: duplicateNames };
-      }
-    }
-    if (Array.isArray(step.files)) {
-      if (step.files.length === 0) return invalid('AGENT_BATCH_EMPTY', ['files']);
-      const hasInvalidFile = (step.files as unknown[]).some((item) => {
-        if (typeof item === 'string') return !validId(item);
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
-        const rec = item as Record<string, unknown>;
-        const hasSourceName = typeof rec.sourceName === 'string' &&
-          Boolean(rec.sourceName.trim()) && rec.sourceName.length <= 255;
-        const hasName = typeof rec.name === 'string' &&
-          Boolean(rec.name.trim()) && rec.name.length <= 255;
-        return !validId(rec.fileId) && !hasSourceName && !hasName;
-      });
-      if (hasInvalidFile) return invalid('AGENT_BATCH_INVALID_FILE', ['files']);
-    }
-    if (Array.isArray(step.fileIds)) {
-      if (step.fileIds.length === 0) return invalid('AGENT_BATCH_EMPTY', ['fileIds']);
-      const invalidIds = (step.fileIds as unknown[])
-        .filter((id) => !validId(id)).map((id) => String(id));
-      if (invalidIds.length > 0) {
-        return invalid('AGENT_BATCH_INVALID_FILE_ID', invalidIds);
-      }
-    }
-    if (Array.isArray(step.patches)) {
-      if (step.patches.length === 0 || step.patches.length > 50) {
-        return invalid('AGENT_PATCHES_INVALID', ['patches']);
-      }
-      const hasInvalidPatch = (step.patches as unknown[]).some((item) => {
-        if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
-        const rec = item as Record<string, unknown>;
-        return !validId(rec.fileId) ||
-          typeof rec.find !== 'string' || !rec.find || rec.find.length > 500 ||
-          typeof rec.replace !== 'string' || rec.replace.length > 5000;
-      });
-      if (hasInvalidPatch) return invalid('AGENT_PATCHES_INVALID', ['patches']);
-    }
-    if ((segment.template === 'append_files_batch' ||
-        segment.template === 'prepend_files_batch' ||
-        segment.template === 'append_file_content' ||
-        segment.template === 'prepend_file_content') &&
-        step.content !== undefined) {
-      if (typeof step.content !== 'string') {
-        return invalid('AGENT_CONTENT_INVALID', ['content']);
-      }
-      if (step.content.length === 0) return invalid('AGENT_CONTENT_EMPTY', ['content']);
-      if (step.content.length > 10000) {
-        return invalid('AGENT_CONTENT_TOO_LARGE', ['content']);
-      }
-    }
-    for (const field of ['name', 'sourceName', 'newName']) {
-      const value = step[field];
-      if (value !== undefined && (typeof value !== 'string' || !value.trim() ||
-          value.length > 255 || value.includes('\0'))) {
-        return invalid('AGENT_FILE_NAME_INVALID', [field]);
-      }
-    }
-    for (const field of ['fileId', 'newFileId', 'targetProjectId']) {
-      if (step[field] !== undefined && !validId(step[field])) {
-        return invalid('AGENT_INVALID_ID', [field]);
-      }
+    const stepShapeError = validateAgentStepShape(step, segment.template);
+    if (stepShapeError) {
+      return invalid(stepShapeError.invalidCode, stepShapeError.invalidNames);
     }
     if (Array.isArray(step.sourceNames) &&
         !Array.isArray(step.files) && !Array.isArray(step.fileIds)) {

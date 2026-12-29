@@ -1301,6 +1301,157 @@ export function planAgentGoal(
     input: { ...enriched, agentPlan },
   };
 }
+export interface AgentInputValidationError {
+  invalidCode: string;
+  invalidNames: string[];
+}
+function validAgentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(value);
+}
+export function validateAgentSourceNames(
+  value: unknown): AgentInputValidationError | null {
+  if (!Array.isArray(value)) {
+    return { invalidCode: 'AGENT_BATCH_INVALID_NAME',
+      invalidNames: ['sourceNames'] };
+  }
+  if (value.length === 0) {
+    return { invalidCode: 'AGENT_BATCH_EMPTY', invalidNames: ['sourceNames'] };
+  }
+  if (value.length > 50) {
+    return { invalidCode: 'AGENT_BATCH_LIMIT_EXCEEDED', invalidNames: [] };
+  }
+  const invalidNames = value
+    .filter((name) => typeof name !== 'string' || !name.trim() ||
+      name.length > 255 || name.includes('\0'))
+    .map((name) => String(name));
+  if (invalidNames.length > 0) {
+    return { invalidCode: 'AGENT_BATCH_INVALID_NAME', invalidNames };
+  }
+  const seen = new Set<string>();
+  const duplicates: string[] = [];
+  for (const name of value as string[]) {
+    if (seen.has(name) && !duplicates.includes(name)) duplicates.push(name);
+    seen.add(name);
+  }
+  if (duplicates.length > 0) {
+    return { invalidCode: 'AGENT_BATCH_DUPLICATE_NAME',
+      invalidNames: duplicates };
+  }
+  return null;
+}
+export function validateAgentInputShape(
+  input: Record<string, unknown>): AgentInputValidationError | null {
+  if (input.sourceNames !== undefined) {
+    const bad = validateAgentSourceNames(input.sourceNames);
+    if (bad) return bad;
+  }
+  if (input.agentStepInputs !== undefined) {
+    if (!Array.isArray(input.agentStepInputs)) {
+      return { invalidCode: 'AGENT_STEP_INPUTS_INVALID',
+        invalidNames: ['agentStepInputs'] };
+    }
+    if (input.agentStepInputs.length > 8) {
+      return { invalidCode: 'AGENT_STEP_INPUTS_TOO_MANY',
+        invalidNames: ['agentStepInputs'] };
+    }
+    if (input.agentStepInputs.some((item) =>
+      !item || typeof item !== 'object' || Array.isArray(item))) {
+      return { invalidCode: 'AGENT_STEP_INPUTS_INVALID',
+        invalidNames: ['agentStepInputs'] };
+    }
+  }
+  return null;
+}
+export function validateAgentStepShape(
+  step: Record<string, unknown>,
+  template: string): AgentInputValidationError | null {
+  for (const field of ['sourceNames', 'files', 'fileIds']) {
+    if (Array.isArray(step[field]) && (step[field] as unknown[]).length > 50) {
+      return { invalidCode: 'AGENT_BATCH_LIMIT_EXCEEDED', invalidNames: [] };
+    }
+  }
+  if (step.sourceNames !== undefined) {
+    const bad = validateAgentSourceNames(step.sourceNames);
+    if (bad) return bad;
+  }
+  if (Array.isArray(step.files)) {
+    if (step.files.length === 0) {
+      return { invalidCode: 'AGENT_BATCH_EMPTY', invalidNames: ['files'] };
+    }
+    const hasInvalidFile = (step.files as unknown[]).some((item) => {
+      if (typeof item === 'string') return !validAgentId(item);
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      const hasSourceName = typeof rec.sourceName === 'string' &&
+        Boolean(rec.sourceName.trim()) && rec.sourceName.length <= 255;
+      const hasName = typeof rec.name === 'string' &&
+        Boolean(rec.name.trim()) && rec.name.length <= 255;
+      return !validAgentId(rec.fileId) && !hasSourceName && !hasName;
+    });
+    if (hasInvalidFile) {
+      return { invalidCode: 'AGENT_BATCH_INVALID_FILE',
+        invalidNames: ['files'] };
+    }
+  }
+  if (Array.isArray(step.fileIds)) {
+    if (step.fileIds.length === 0) {
+      return { invalidCode: 'AGENT_BATCH_EMPTY', invalidNames: ['fileIds'] };
+    }
+    const invalidIds = (step.fileIds as unknown[])
+      .filter((id) => !validAgentId(id)).map((id) => String(id));
+    if (invalidIds.length > 0) {
+      return { invalidCode: 'AGENT_BATCH_INVALID_FILE_ID',
+        invalidNames: invalidIds };
+    }
+  }
+  if (Array.isArray(step.patches)) {
+    if (step.patches.length === 0 || step.patches.length > 50) {
+      return { invalidCode: 'AGENT_PATCHES_INVALID',
+        invalidNames: ['patches'] };
+    }
+    const hasInvalidPatch = (step.patches as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      return !validAgentId(rec.fileId) ||
+        typeof rec.find !== 'string' || !rec.find || rec.find.length > 500 ||
+        typeof rec.replace !== 'string' || rec.replace.length > 5000;
+    });
+    if (hasInvalidPatch) {
+      return { invalidCode: 'AGENT_PATCHES_INVALID',
+        invalidNames: ['patches'] };
+    }
+  }
+  if ((template === 'append_files_batch' ||
+      template === 'prepend_files_batch' ||
+      template === 'append_file_content' ||
+      template === 'prepend_file_content') &&
+      step.content !== undefined) {
+    if (typeof step.content !== 'string') {
+      return { invalidCode: 'AGENT_CONTENT_INVALID',
+        invalidNames: ['content'] };
+    }
+    if (step.content.length === 0) {
+      return { invalidCode: 'AGENT_CONTENT_EMPTY', invalidNames: ['content'] };
+    }
+    if (step.content.length > 10000) {
+      return { invalidCode: 'AGENT_CONTENT_TOO_LARGE',
+        invalidNames: ['content'] };
+    }
+  }
+  for (const field of ['name', 'sourceName', 'newName']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' || !value.trim() ||
+        value.length > 255 || value.includes('\0'))) {
+      return { invalidCode: 'AGENT_FILE_NAME_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['fileId', 'newFileId', 'targetProjectId']) {
+    if (step[field] !== undefined && !validAgentId(step[field])) {
+      return { invalidCode: 'AGENT_INVALID_ID', invalidNames: [field] };
+    }
+  }
+  return null;
+}
 export function evaluateCondition(
   condition: StepCondition,
   steps: StepSnapshot[],

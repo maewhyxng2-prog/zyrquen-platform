@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY, planAgentGoal, extractAgentInput } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, TOOL_REGISTRY, planAgentGoal, extractAgentInput, validateAgentInputShape, validateAgentStepShape } from './workflowEngine.ts';
 
 test('inspect planner chains analyze after list', () => {
   const steps = planWorkflow('inspect_project');
@@ -457,4 +457,132 @@ test('batch names ignore unquoted content and ids dedupe', () => {
     { agentStepInputs: [{ fileIds: ['f1', 'f1', 'f2'] }] });
   assert.deepEqual((del as any).input.agentStepInputs[0].files,
     [{ fileId: 'f1' }, { fileId: 'f2' }]);
+});
+
+
+test('agent input shape rejects non-array step inputs', () => {
+  assert.equal(validateAgentInputShape({ agentStepInputs: 'bad' })?.invalidCode,
+    'AGENT_STEP_INPUTS_INVALID');
+  assert.equal(validateAgentInputShape({ agentStepInputs: [123] })?.invalidCode,
+    'AGENT_STEP_INPUTS_INVALID');
+});
+
+test('agent input shape rejects too many step inputs', () => {
+  const input = { agentStepInputs: Array.from({ length: 9 }, () => ({})) };
+  assert.equal(validateAgentInputShape(input)?.invalidCode,
+    'AGENT_STEP_INPUTS_TOO_MANY');
+});
+
+test('top-level source names validation covers duplicate invalid empty limit', () => {
+  assert.equal(validateAgentInputShape(
+    { sourceNames: ['a.txt', 'a.txt'] })?.invalidCode,
+    'AGENT_BATCH_DUPLICATE_NAME');
+  assert.equal(validateAgentInputShape(
+    { sourceNames: [123] })?.invalidCode, 'AGENT_BATCH_INVALID_NAME');
+  assert.equal(validateAgentInputShape(
+    { sourceNames: [] })?.invalidCode, 'AGENT_BATCH_EMPTY');
+  assert.equal(validateAgentInputShape({ sourceNames:
+    Array.from({ length: 51 }, (_, i) => 'f' + i + '.txt') })?.invalidCode,
+    'AGENT_BATCH_LIMIT_EXCEEDED');
+});
+
+test('step source names validation covers non-array empty invalid duplicate limit', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape({ sourceNames: 'a.txt' }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_NAME');
+  assert.equal(validateAgentStepShape({ sourceNames: [] }, t)?.invalidCode,
+    'AGENT_BATCH_EMPTY');
+  assert.equal(validateAgentStepShape(
+    { sourceNames: ['a.txt', 123] }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_NAME');
+  assert.equal(validateAgentStepShape(
+    { sourceNames: ['a.txt', 'a.txt'] }, t)?.invalidCode,
+    'AGENT_BATCH_DUPLICATE_NAME');
+  assert.equal(validateAgentStepShape({ sourceNames:
+    Array.from({ length: 51 }, (_, i) => 'f' + i + '.txt') }, t)?.invalidCode,
+    'AGENT_BATCH_LIMIT_EXCEEDED');
+});
+
+test('step files validation rejects empty and invalid entries', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape({ files: [] }, t)?.invalidCode,
+    'AGENT_BATCH_EMPTY');
+  assert.equal(validateAgentStepShape({ files: [123, {}] }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ files: [{ fileId: 'f1' },
+    { sourceName: 'a.txt' }, { name: 'new.txt', content: 'x' }] },
+    'create_files_batch'), null);
+});
+
+test('step fileIds validation rejects empty and invalid ids', () => {
+  const t = 'delete_files_batch';
+  assert.equal(validateAgentStepShape({ fileIds: [] }, t)?.invalidCode,
+    'AGENT_BATCH_EMPTY');
+  assert.equal(validateAgentStepShape(
+    { fileIds: ['bad id!', 123] }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE_ID');
+  assert.equal(validateAgentStepShape({ fileIds: ['f1', 'file-2'] }, t), null);
+});
+
+test('step patches validation rejects empty invalid and too many', () => {
+  const t = 'patch_files_batch';
+  assert.equal(validateAgentStepShape({ patches: [] }, t)?.invalidCode,
+    'AGENT_PATCHES_INVALID');
+  assert.equal(validateAgentStepShape({ patches:
+    [{ fileId: 'bad id!', find: 'x', replace: 'y' }] }, t)?.invalidCode,
+    'AGENT_PATCHES_INVALID');
+  assert.equal(validateAgentStepShape({ patches: Array.from(
+    { length: 51 }, () => ({ fileId: 'f1', find: 'x', replace: 'y' })) },
+    t)?.invalidCode, 'AGENT_PATCHES_INVALID');
+  assert.equal(validateAgentStepShape({ patches:
+    [{ fileId: 'f1', find: 'x', replace: 'y' }] }, t), null);
+});
+
+test('append content validation enforces type empty and limit', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape({ content: 123 }, t)?.invalidCode,
+    'AGENT_CONTENT_INVALID');
+  assert.equal(validateAgentStepShape({ content: '' }, t)?.invalidCode,
+    'AGENT_CONTENT_EMPTY');
+  assert.equal(validateAgentStepShape(
+    { content: 'x'.repeat(10001) }, t)?.invalidCode,
+    'AGENT_CONTENT_TOO_LARGE');
+  assert.equal(validateAgentStepShape({ content: 'x'.repeat(10000) }, t), null);
+});
+
+test('step name fields reject invalid values', () => {
+  const t = 'append_file_content';
+  assert.deepEqual(validateAgentStepShape({ sourceName: 123 }, t),
+    { invalidCode: 'AGENT_FILE_NAME_INVALID', invalidNames: ['sourceName'] });
+  assert.deepEqual(validateAgentStepShape({ newName: '' }, t),
+    { invalidCode: 'AGENT_FILE_NAME_INVALID', invalidNames: ['newName'] });
+  assert.deepEqual(validateAgentStepShape({ name: 'x'.repeat(256) }, t),
+    { invalidCode: 'AGENT_FILE_NAME_INVALID', invalidNames: ['name'] });
+});
+
+test('step id fields reject invalid values', () => {
+  const t = 'append_file_content';
+  assert.deepEqual(validateAgentStepShape({ fileId: 'bad id!' }, t),
+    { invalidCode: 'AGENT_INVALID_ID', invalidNames: ['fileId'] });
+  assert.deepEqual(validateAgentStepShape({ newFileId: 123 }, t),
+    { invalidCode: 'AGENT_INVALID_ID', invalidNames: ['newFileId'] });
+  assert.deepEqual(validateAgentStepShape({ targetProjectId: '' }, t),
+    { invalidCode: 'AGENT_INVALID_ID', invalidNames: ['targetProjectId'] });
+});
+
+test('valid agent input and step shapes pass', () => {
+  assert.equal(validateAgentInputShape(
+    { sourceNames: ['a.txt'], agentStepInputs: [{}] }), null);
+  assert.equal(validateAgentStepShape({ sourceNames: ['a.txt', 'b.txt'],
+    files: [{ fileId: 'f1' }], fileIds: ['f1'], content: 'hello' },
+    'append_files_batch'), null);
+});
+
+test('content limit only applies to append and prepend templates', () => {
+  assert.equal(validateAgentStepShape(
+    { name: 'big.txt', content: 'x'.repeat(20000) },
+    'create_workspace_file'), null);
+  assert.equal(validateAgentStepShape(
+    { content: 'x'.repeat(10001) }, 'prepend_file_content')?.invalidCode,
+    'AGENT_CONTENT_TOO_LARGE');
 });
