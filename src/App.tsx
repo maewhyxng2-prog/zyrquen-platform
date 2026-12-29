@@ -35,12 +35,14 @@ import {
 } from './services/workspaceSync';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
+import { AgentWorkflowView } from './views/AgentWorkflowView';
 import { WorkspaceView } from './views/WorkspaceView';
 
 const VALID_ROUTES: RouteKey[] = [
   'home',
   'projects',
   'workspace',
+  'agent',
   'terminal',
   'resources',
   'tools',
@@ -786,6 +788,16 @@ export default function App() {
                 navigate('workspace');
               }}
               onRecordActivity={recordActivity}
+              onNotify={(msg) => notify(msg)}
+            />
+          )}
+
+          {activeRoute === 'agent' && (
+            <AgentWorkflowView
+              projects={snapshot.projects}
+              files={snapshot.files}
+              dataMode={dataMode}
+              getAccessToken={() => authSessionStore.getAccessToken()}
               onNotify={(msg) => notify(msg)}
             />
           )}

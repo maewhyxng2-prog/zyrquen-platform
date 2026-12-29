@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
   Activity,
+  Bot,
   Database,
   FolderKanban,
   Home,
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { key: 'home', label: 'หน้าหลัก', icon: Home },
   { key: 'projects', label: 'โปรเจกต์', icon: FolderKanban },
   { key: 'workspace', label: 'Workspace', icon: LayoutPanelLeft },
+  { key: 'agent', label: 'Agent Workflow', icon: Bot },
   { key: 'terminal', label: 'Terminal', icon: TerminalSquare },
   { key: 'resources', label: 'Data & Resources', icon: Database },
   { key: 'tools', label: 'Tools', icon: Wrench },

@@ -2,6 +2,7 @@ export type RouteKey =
   | 'home'
   | 'projects'
   | 'workspace'
+  | 'agent'
   | 'terminal'
   | 'resources'
   | 'tools'
