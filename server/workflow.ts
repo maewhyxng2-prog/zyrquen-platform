@@ -1893,17 +1893,50 @@ async function executeTool(
 
     if (operation === 'append_files_batch' || operation === 'prepend_files_batch') {
       const fileIdsRaw: unknown = input.fileIds;
+      const deferredRaw: unknown = input.deferredSourceNames;
+      const filesRaw: unknown = input.files;
+      const deferredNames: string[] = [];
+      if (Array.isArray(deferredRaw)) {
+        for (const name of deferredRaw) {
+          if (typeof name === 'string' && name) deferredNames.push(name);
+        }
+      }
+      if (deferredNames.length === 0 && Array.isArray(filesRaw)) {
+        for (const raw of filesRaw) {
+          if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+            const item = raw as Record<string, unknown>;
+            if (typeof item.fileId !== 'string' &&
+                typeof item.sourceName === 'string' && item.sourceName) {
+              deferredNames.push(item.sourceName);
+            }
+          }
+        }
+      }
       const contentRaw: unknown = input.content;
-      if (!Array.isArray(fileIdsRaw) || fileIdsRaw.length === 0 ||
-          fileIdsRaw.length > 50 || typeof contentRaw !== 'string' ||
+      const fileIdCount = Array.isArray(fileIdsRaw) ? fileIdsRaw.length : 0;
+      if ((fileIdsRaw !== undefined && !Array.isArray(fileIdsRaw)) ||
+          fileIdCount + deferredNames.length === 0 ||
+          fileIdCount + deferredNames.length > 50 ||
+          typeof contentRaw !== 'string' ||
           !contentRaw || contentRaw.length > 10000) {
         throw new Error('INVALID_FILE_BATCH_INPUT');
+      }
+      const effectiveFileIds: string[] = Array.isArray(fileIdsRaw)
+        ? [...fileIdsRaw as string[]] : [];
+      for (const name of deferredNames) {
+        const matches = rows.filter((row: any) => nameOf(row) === name);
+        if (matches.length !== 1) {
+          conflicts.push((matches.length > 1
+            ? 'ambiguous_file_name:' : 'file_name_not_found:') + name);
+          continue;
+        }
+        effectiveFileIds.push(matches[0].id);
       }
       const editContent = contentRaw as string;
       const planned: Array<{ row: any; fileId: string; name: string;
         nextContent: string }> = [];
       const seen = new Set<string>();
-      for (const rawId of fileIdsRaw) {
+      for (const rawId of effectiveFileIds) {
         if (!validId(rawId)) throw new Error('INVALID_FILE_BATCH_INPUT');
         const fileId = rawId as string;
         if (seen.has(fileId)) {
@@ -2592,9 +2625,15 @@ async function resolveAgentGoalInput(
     const step: Record<string, unknown> = { ...segment.input, ...provided };
     if (Array.isArray(step.sourceNames) &&
         !Array.isArray(step.files) && !Array.isArray(step.fileIds)) {
-      const resolvedFiles: { fileId: string }[] = [];
+      const resolvedFiles: { fileId?: string; sourceName?: string }[] = [];
+      const deferredSourceNames: string[] = [];
       for (const name of step.sourceNames as unknown[]) {
         if (typeof name !== 'string') continue;
+        if (createdNames.has(name)) {
+          deferredSourceNames.push(name);
+          resolvedFiles.push({ sourceName: name });
+          continue;
+        }
         const { rows } = await database().query(
           'SELECT id FROM workspace_files ' +
           'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
@@ -2610,7 +2649,12 @@ async function resolveAgentGoalInput(
       }
       if (resolvedFiles.length > 0) {
         step.files = resolvedFiles;
-        step.fileIds = resolvedFiles.map((f) => f.fileId);
+        step.fileIds = resolvedFiles
+          .map((f) => f.fileId)
+          .filter((id): id is string => typeof id === 'string');
+        if (deferredSourceNames.length > 0) {
+          step.deferredSourceNames = deferredSourceNames;
+        }
       }
     }
     const sourceName = typeof step.sourceName === 'string'
@@ -2684,6 +2728,14 @@ async function resolveAgentGoalInput(
   }
   if (stepInputs.length > 0) {
     resolved = { ...resolved, agentStepInputs: stepInputs };
+  }
+  if (stepInputs.length === 1) {
+    for (const field of ['fileId', 'content', 'sourceName', 'name',
+      'newName', 'newFileId']) {
+      if (resolved[field] === undefined && stepInputs[0][field] !== undefined) {
+        resolved = { ...resolved, [field]: stepInputs[0][field] };
+      }
+    }
   }
   const globalSourceName = typeof extracted.sourceName === 'string'
     ? extracted.sourceName : '';
