@@ -2508,7 +2508,7 @@ async function resolveAgentGoalInput(
   subject: string, projectId: string, goal: string,
   input: Record<string, unknown>,
 ): Promise<{ input: Record<string, unknown>;
-  ambiguous?: { id: string; name: string }[] }> {
+  ambiguous?: { id: string; name: string }[] ; missingNames?: string[]}> {
   const extracted = extractAgentInput(goal, input);
   let resolved = { ...input };
   const segments = parseAgentSegments(goal);
@@ -2533,8 +2533,11 @@ async function resolveAgentGoalInput(
           'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
           'ORDER BY id LIMIT 5', [subject, projectId, name]);
         if (rows.length > 1) {
-          return { input: resolved,
+          return { input: resolved, missingNames: [],
             ambiguous: rows.map((row: any) => ({ id: row.id, name })) };
+        }
+        if (rows.length === 0) {
+          return { input: resolved, missingNames: [name] };
         }
         if (rows.length === 1) resolvedFiles.push({ fileId: rows[0].id });
       }
@@ -2553,7 +2556,7 @@ async function resolveAgentGoalInput(
           'SELECT id, data->>\'name\' AS name FROM workspace_files ' +
           'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
           'ORDER BY id LIMIT 5', [subject, projectId, sourceName]);
-        if (rows.length > 1) return { input: resolved, ambiguous: rows };
+        if (rows.length > 1) return { input: resolved, missingNames: [], ambiguous: rows };
         if (rows.length === 1) {
           step.fileId = rows[0].id;
           step.resolvedSourceName = sourceName;
@@ -2628,7 +2631,7 @@ async function resolveAgentGoalInput(
         'SELECT id, data->>\'name\' AS name FROM workspace_files ' +
         'WHERE owner_subject=$1 AND project_id=$2 AND data->>\'name\'=$3 ' +
         'ORDER BY id LIMIT 5', [subject, projectId, globalSourceName]);
-      if (rows.length > 1) return { input: resolved, ambiguous: rows };
+      if (rows.length > 1) return { input: resolved, missingNames: [], ambiguous: rows };
       if (rows.length === 1) {
         resolved = { ...resolved, fileId: rows[0].id,
           resolvedSourceName: globalSourceName };
@@ -2650,7 +2653,7 @@ async function resolveAgentGoalInput(
         newFileId: (projectId + '-' + slug).slice(0, 80) };
     }
   }
-  return { input: resolved };
+  return { input: resolved, missingNames: [] };
 }
 router.post('/goal', async (req, res) => {
   try {
@@ -2662,6 +2665,16 @@ router.post('/goal', async (req, res) => {
     }
     const resolvedGoal = await resolveAgentGoalInput(
       subject, projectId, goal, input);
+    if (resolvedGoal.missingNames?.length) {
+      return res.status(422).json({
+        ok: false, source: 'postgresql',
+        error: 'AGENT_FILE_NAME_NOT_FOUND', needsInput: true,
+        missing: [{ template: 'agent', fields: ['fileName'] }],
+        missingNames: resolvedGoal.missingNames,
+        candidates: resolvedGoal.missingNames.map((name: string) => ({ id: '', name })),
+        approved: false, executionAllowed: false,
+      });
+    }
     if (resolvedGoal.ambiguous?.length) {
       return res.status(422).json({
         ok: false, source: 'postgresql',
@@ -2715,6 +2728,16 @@ router.post('/agent/plan', async (req, res) => {
     if (typeof projectId === 'string' && validId(projectId)) {
       const resolvedPlan = await resolveAgentGoalInput(
         owner(req), projectId, goal, input);
+      if (resolvedPlan.missingNames?.length) {
+        return res.status(422).json({
+          ok: false, source: 'postgresql',
+          error: 'AGENT_FILE_NAME_NOT_FOUND', needsInput: true,
+          missing: [{ template: 'agent', fields: ['fileName'] }],
+          missingNames: resolvedPlan.missingNames,
+          candidates: resolvedPlan.missingNames.map((name: string) => ({ id: '', name })),
+          approved: false, executionAllowed: false,
+        });
+      }
       if (resolvedPlan.ambiguous?.length) {
         return res.status(422).json({
           ok: false, source: 'postgresql',
