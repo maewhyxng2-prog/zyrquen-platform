@@ -1,0 +1,10 @@
+{
+  "dataset_file": "/app/applet/training/datasets/m5.3/outputs/deduplicated_verified.jsonl",
+  "dataset_sha256": "364beb041d5669118b08c89892c3fa9e9fcb110201be41bc4c772a4fed73a803",
+  "invalid_count": 0,
+  "invalid_examples": [],
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:08:57.035390Z",
+  "total_count": 72,
+  "valid_count": 72
+}

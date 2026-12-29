@@ -1,0 +1,33 @@
+{
+  "external_network_data_acquired": false,
+  "external_network_note": "No unverified external web scraping performed; all tasks are locally reproducible executable Python harnesses or read-only verified repository contracts.",
+  "m52_toolkit_script_sha256s": {
+    "training/scripts/benchmark.py": "98d6491cd2ab42cd9cbb44a94d026f840269238888e6bb76a9c9dd8418ffdd73",
+    "training/scripts/checkpoint_manager.py": "807468a27be711fe8d058258f40ff7da96cde63a8df26e56dbba621d8e7ac5c6",
+    "training/scripts/dataset_builder.py": "1be37babf78ef9c59e9836db62d3a48ce1e54469bd02afc8bfe434f6a68b5474",
+    "training/scripts/dataset_deduplicator.py": "cbfa7004c7e9773cd0e1ab22d5d91e6b516d8349fa8a4649520f456514693c2d",
+    "training/scripts/dataset_splitter.py": "f2b29e65f7f41327aac278f5ab5f3b3afbbf5469d03e0db99bbae1d99c3e8229",
+    "training/scripts/dataset_validator.py": "1d1338b92a281b58399984953c278f76dc4736dbd52580cc9344756963e8408c",
+    "training/scripts/evaluation_runner.py": "92661dbc765685635b485083c34317474b96e32b24746468a45ed780c9435298",
+    "training/scripts/evidence_manager.py": "97f9f04302c736a1cc6086e9afde9b797b6eeb4745bf5d107461133706d56d89",
+    "training/scripts/replay_builder.py": "07817783a5532a1dedbffd3f9e60cccba14f49b9cfbd70a5a3c058f621a6818e",
+    "training/scripts/training_runner.py": "0d1458e9c9b2726c1b58fed44857586d9c84d2d434fd5e55d5b5e145f04e926f"
+  },
+  "previous_m52_verified_examples": 0,
+  "python_version": "3.11.2",
+  "repo_source_sha256s": {
+    "server/agentOrchestrator.ts": "36b474d21dc159933981b9ed580f66788f6add96eb74d598f0114257e4ac1823",
+    "server/androidPipeline.ts": "bc44a2554cc9736733d0a0db37da35ec62b7856402efd13ba3b2ded2e27f0825",
+    "server/auth.ts": "12b6e29abe922ca18868eaa037554b8b6133238c68e5291cd1e79267572b8a43",
+    "server/commandPolicy.ts": "516dbc704493de8189167d87d2084d9245122e6eb4b3843c90c1827479d63957",
+    "server/executionBridge.ts": "1b92e1d85c411d6d141a226344630e26603ddbb63c0e02af42f08c38f92aeba6",
+    "server/processRegistry.ts": "2069cd41e3151d36f3e3d28d12683a7c3e2b4c513ec3ac30ff4ff78e9e267dd7",
+    "server/reliabilityMonitor.ts": "04bd2e98e04bcab965f8f4b2e64f7098e744b162ab5b26c10052100630897d68",
+    "server/terminalEvidence.ts": "659a1135ccd3750dc3d4e94469ef72387f3ef5864dbd11def556baeb2adfeff4",
+    "server/terminalSecurity.ts": "0dbb3a7290b77ac7ab8dc1ee0a325ef793e15dbfce997a30ded78fd609837587",
+    "server/webBuildPipeline.ts": "59eaf1b3e9a8bff7adc7deee905be681a88df7d345699c955790bf5cd4a0f4f1",
+    "server/workerPolicy.ts": "b588b3b72d8590627bd2c01e05cbfc997713661087ba40faca7fb03b50cc97d4",
+    "server/workspaceExport.ts": "b14349ba08c3360308a63ef3b356ed49dac6a128463997a0f4b242828e54fe1d"
+  },
+  "timestamp": "2026-12-29T18:08:57.052264Z"
+}

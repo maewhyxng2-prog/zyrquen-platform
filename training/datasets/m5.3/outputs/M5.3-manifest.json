@@ -1,0 +1,66 @@
+{
+  "background_only": true,
+  "counts_by_7_categories": {
+    "python_bug_diagnosis_and_repair": 16,
+    "python_function_implementation": 14,
+    "regression_prevention": 8,
+    "repository_level_code_repair": 10,
+    "tool_selection_and_planning": 7,
+    "unit_test_failure_diagnosis": 10,
+    "verification_and_recovery_reasoning": 7
+  },
+  "counts_by_m52_task_type": {
+    "python_bug_repair": 21,
+    "python_code_gen": 14,
+    "repo_analysis_repair": 10,
+    "test_failure_diagnosis": 13,
+    "tool_use_planning": 7,
+    "verification_recovery": 7
+  },
+  "dataset_hashes": {
+    "deduplicated_verified.jsonl": "364beb041d5669118b08c89892c3fa9e9fcb110201be41bc4c772a4fed73a803",
+    "quarantined_unverified.jsonl": "3b6751253bb81cea0c22dd9830071f11cd93cedc7eafe901eb5179385a08550e",
+    "rejected_failed.jsonl": "e7be9e66036c159a35a901f5977509068bf8ea695ce00724f4d3488063070262",
+    "replay/replay_curated.jsonl": "cb514eba4bfcea9ca22bcafb5eeca9cf9fbfa71f8f18e5b4eb3cf505074f3994",
+    "splits/replay.jsonl": "1e4d52408d64512821e46ebb86aeeffc04d3c29894ba3e1485aacc14ba3c22d9",
+    "splits/train.jsonl": "42fd1b7bc924083714a30085c6bc0f0f345aa380723e2d71bac3fd3e80c46159",
+    "splits/unseen_test.jsonl": "a8d4991300a5560b907d9c20f851c9727a680790ceaab9cb9034aee686149283",
+    "splits/validation.jsonl": "5ad0b45e22a3761e686227e1129062b8ab3fb779e59c0ddbb5e4ae25d686f930",
+    "verification_ledger.jsonl": "13957eb19dec89f81c62d157c4d6fb001445536fd6966211363e843acd4c32fb"
+  },
+  "deliberate_duplicates_injected": 2,
+  "duplicates_dropped_count": 2,
+  "failed_rejected_count": 5,
+  "m52_scripts_modified": false,
+  "milestone": "M5.3",
+  "model_compatibility": {
+    "compatible_with_each_other": false,
+    "current_85m_family": "zyrquen-native-v1",
+    "future_1b_family": "zyrquen-native-v2"
+  },
+  "production_integration": false,
+  "remaining_to_target": 428,
+  "replay_leakage_errors": [],
+  "replay_selected_count": 20,
+  "replay_status": "PASS",
+  "split_counts": {
+    "replay": 11,
+    "train": 47,
+    "unseen_test": 7,
+    "validation": 7
+  },
+  "split_leakage_errors": [],
+  "statuses": {
+    "dataset_curation_pipeline": "PASS",
+    "gpu_training": "BLOCKED",
+    "model_evaluation": "NOT RUN",
+    "rejected_failed_preservation": "PASS",
+    "target_500_verified_tasks": "BLOCKED",
+    "unverified_quarantine_preservation": "PASS"
+  },
+  "target_goal": 500,
+  "timestamp": "2026-12-29T18:08:57.052701Z",
+  "unverified_quarantined_count": 5,
+  "validation_status": "PASS",
+  "verified_unique_count": 72
+}

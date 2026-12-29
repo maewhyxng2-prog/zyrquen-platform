@@ -1,0 +1,21 @@
+{
+  "dropped": [
+    {
+      "reason": "EXACT_DUPLICATE",
+      "task_id": "m53_dup_exact_audit"
+    },
+    {
+      "reason": "STRUCTURAL_DUPLICATE",
+      "task_id": "m53_dup_struct_audit"
+    }
+  ],
+  "dropped_count": 2,
+  "input_count": 74,
+  "input_file": "/app/applet/training/datasets/m5.3/outputs/built_verified.jsonl",
+  "kept_count": 72,
+  "output_file": "/app/applet/training/datasets/m5.3/outputs/deduplicated_verified.jsonl",
+  "output_sha256": "364beb041d5669118b08c89892c3fa9e9fcb110201be41bc4c772a4fed73a803",
+  "semantic_threshold": 0.85,
+  "status": "PASS",
+  "timestamp": "2026-12-29T18:08:57.028521Z"
+}
