@@ -35,6 +35,8 @@ function getDecisionLabel(decision: ApprovalDecision): string {
       return 'รอการตัดสินใจ';
     case 'REJECTED':
       return 'ปฏิเสธคำสั่ง';
+    case 'APPROVED':
+      return 'Admin อนุมัติผ่าน Backend แล้ว';
     case 'APPROVED_PENDING_BACKEND_AUTH':
       return 'อนุมัติฝั่ง UI (รอ Backend ตรวจซ้ำ)';
   }

@@ -101,7 +101,7 @@ export interface ToolCalculationSnapshot {
   timestamp: string;
 }
 
-export type RuntimeTarget = 'local' | 'cloud';
+export type RuntimeTarget = 'backend' | 'local' | 'cloud';
 
 export type RuntimeConnectionState =
   | 'NOT_CONNECTED'
@@ -130,6 +130,7 @@ export type ApprovalDecision =
   | 'NOT_REQUIRED'
   | 'PENDING'
   | 'REJECTED'
+  | 'APPROVED'
   | 'APPROVED_PENDING_BACKEND_AUTH';
 
 export interface ResourceLimits {
@@ -160,6 +161,10 @@ export interface PendingCommandApproval {
   risk: CommandRiskAssessment;
   decision: ApprovalDecision;
   requestedAt: string;
+  /** มีเฉพาะรายการที่ผูกกับ Backend จริง: session/preflight แล้ว รอ Admin Approval รายคำสั่ง */
+  workspaceProjectId?: string;
+  relativeCwd?: string;
+  commandSha256?: string;
 }
 
 export interface RuntimeHostInfo {

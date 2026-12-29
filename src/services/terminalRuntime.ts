@@ -121,7 +121,49 @@ class DisconnectedRuntimeAdapter implements ITerminalRuntime {
   }
 }
 
+class BackendRuntimeAdapter implements ITerminalRuntime {
+  readonly target = 'backend' as const;
+  readonly displayName = 'Backend Worker';
+  readonly description =
+    'Execute ผ่าน Isolated Worker ฝั่ง Backend หลัง session, preflight และ Admin Approval รายคำสั่ง';
+  readonly requiredBridgeNote =
+    'Execute ได้เฉพาะเมื่อ Backend status ยืนยัน gate ทุกตัวผ่านจริง และ Admin Approval รายคำสั่งถูก claim แล้วเท่านั้น';
+  readonly capabilities: TerminalRuntimeCapabilities = {
+    supportsStreaming: false,
+    supportsCancellation: false,
+    processIsolation: false,
+    backendAuthRequired: true,
+  };
+  readonly defaultLimits: ResourceLimits = DEFAULT_RESOURCE_LIMITS;
+
+  getConnectionState(): RuntimeConnectionState {
+    // สถานะจริงมาจาก /api/terminal/status ที่ TerminalView ดึงเอง adapter ไม่เคลมว่า connected
+    return 'NOT_CONNECTED';
+  }
+
+  getHostInfo(): RuntimeHostInfo | null {
+    return null;
+  }
+
+  async execute(): Promise<TerminalExecuteResult> {
+    return {
+      executionState: 'BLOCKED',
+      stdout: '',
+      stderr: 'Backend Worker ต้องผ่าน session, preflight และ Admin Approval รายคำสั่งก่อน Execute',
+      exitCode: null,
+      startedAt: null,
+      endedAt: null,
+      durationMs: null,
+    };
+  }
+
+  async stop(): Promise<void> {
+    // Backend ยังไม่มี endpoint ยกเลิกงานที่กำลังรัน
+  }
+}
+
 export const TERMINAL_RUNTIMES: Record<RuntimeTarget, ITerminalRuntime> = {
+  backend: new BackendRuntimeAdapter(),
   local: new DisconnectedRuntimeAdapter(
     'local',
     'Local Runtime',
