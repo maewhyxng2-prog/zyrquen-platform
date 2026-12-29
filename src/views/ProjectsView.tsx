@@ -66,7 +66,7 @@ export function ProjectsView({
             โปรเจกต์ทั้งหมด
           </h1>
           <p className="text-sm text-[#8796a9] mt-1">
-            ทั้งหมด {projects.length} โปรเจกต์ในพื้นที่ทำงานนี้
+            จัดการและติดตามโปรเจกต์ทั้งหมด · {projects.length} โปรเจกต์
           </p>
         </div>
 

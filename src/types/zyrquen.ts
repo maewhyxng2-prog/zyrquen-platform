@@ -7,7 +7,8 @@ export type RouteKey =
   | 'resources'
   | 'tools'
   | 'activity'
-  | 'settings';
+  | 'settings'
+  | 'system';
 
 export type ProjectStatus = 'draft' | 'active' | 'paused' | 'completed';
 

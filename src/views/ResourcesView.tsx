@@ -126,10 +126,10 @@ export function ResourcesView({
             className="text-2xl font-semibold text-[#edf2f7]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Data & Resources
+            คลังข้อมูลและทรัพยากร
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            คลังไฟล์และเทมเพลตตัวอย่าง · {resources.length} รายการ · ขนาดรวม {formatBytes(totalSize)} (ไม่ส่งออกไปยังเซิร์ฟเวอร์)
+            รายการข้อมูลในพื้นที่นี้ · {resources.length} รายการ · {formatBytes(totalSize)} · การนำเข้าไฟล์ยังจัดเก็บเฉพาะข้อมูลเมตาในเบราว์เซอร์
           </p>
         </div>
 

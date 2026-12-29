@@ -59,10 +59,10 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
             className="text-2xl font-semibold text-[#edf2f7]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Activity & Results
+            กิจกรรมและผลลัพธ์
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            รวมประวัติกิจกรรมและการบันทึกผลลัพธ์ · ทั้งหมด {activities.length} รายการ
+            ประวัติการทำงานและผลลัพธ์ที่บันทึกไว้ · {activities.length} รายการ
           </p>
         </div>
 

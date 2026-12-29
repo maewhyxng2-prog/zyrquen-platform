@@ -23,6 +23,7 @@ import { HomeDashboard } from './views/HomeDashboard';
 import { ProjectsView } from './views/ProjectsView';
 import { ResourcesView } from './views/ResourcesView';
 import { SettingsView } from './views/SettingsView';
+import { SystemCenterView } from './views/SystemCenterView';
 import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
 import { loadRemoteWorkspace } from './services/remoteWorkspace';
 import { fetchWorkspaceSnapshot, saveWorkspacePreferences } from './services/workspaceApi';
@@ -48,6 +49,7 @@ const VALID_ROUTES: RouteKey[] = [
   'tools',
   'activity',
   'settings',
+  'system',
 ];
 
 function readRouteFromHash(fallback: RouteKey): RouteKey {
@@ -827,6 +829,8 @@ export default function App() {
               onNotify={(msg) => notify(msg)}
             />
           )}
+
+          {activeRoute === 'system' && <SystemCenterView />}
 
           {activeRoute === 'settings' && (
             <SettingsView

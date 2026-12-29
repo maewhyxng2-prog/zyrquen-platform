@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Gauge,
   TerminalSquare,
   Wrench,
   X,
@@ -25,13 +26,14 @@ export interface NavItemConfig {
 export const NAV_ITEMS: NavItemConfig[] = [
   { key: 'home', label: 'หน้าหลัก', icon: Home },
   { key: 'projects', label: 'โปรเจกต์', icon: FolderKanban },
-  { key: 'workspace', label: 'Workspace', icon: LayoutPanelLeft },
-  { key: 'agent', label: 'Agent Workflow', icon: Bot },
-  { key: 'terminal', label: 'Terminal', icon: TerminalSquare },
-  { key: 'resources', label: 'Data & Resources', icon: Database },
-  { key: 'tools', label: 'Tools', icon: Wrench },
-  { key: 'activity', label: 'Activity & Results', icon: Activity },
-  { key: 'settings', label: 'Settings', icon: Settings },
+  { key: 'workspace', label: 'พื้นที่ทำงาน', icon: LayoutPanelLeft },
+  { key: 'agent', label: 'เวิร์กโฟลว์ Agent', icon: Bot },
+  { key: 'terminal', label: 'เทอร์มินัล', icon: TerminalSquare },
+  { key: 'resources', label: 'คลังข้อมูล', icon: Database },
+  { key: 'tools', label: 'เครื่องมือ', icon: Wrench },
+  { key: 'activity', label: 'กิจกรรมและผลลัพธ์', icon: Activity },
+  { key: 'system', label: 'สถานะระบบ', icon: Gauge },
+  { key: 'settings', label: 'ตั้งค่า', icon: Settings },
 ];
 
 interface SidebarProps {

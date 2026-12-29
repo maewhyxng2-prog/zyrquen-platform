@@ -157,10 +157,10 @@ export function SettingsView({
           className="text-2xl font-semibold text-[#edf2f7]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Settings
+          ตั้งค่า
         </h1>
         <p className="text-sm text-[#8796a9]">
-          ปรับแต่งการทำงานของ ZYRQUEN (บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+          กำหนดค่าพื้นที่ทำงาน บัญชี และตรวจสอบสถานะการเชื่อมต่อ · ค่าปรับแต่งบันทึกในเบราว์เซอร์นี้
         </p>
       </div>
 
@@ -170,7 +170,7 @@ export function SettingsView({
         className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-4"
       >
         <div>
-          <h2 className="text-base font-semibold text-[#edf2f7]">ข้อมูลโปรไฟล์ในพื้นที่ทำงาน</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">โปรไฟล์</h2>
           <p className="text-xs text-[#6f7f94] mt-0.5">แสดงในหน้า Dashboard และส่วนล่างของ Sidebar</p>
         </div>
 
@@ -214,7 +214,7 @@ export function SettingsView({
       {/* Workspace Behavior */}
       <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-5">
         <div>
-          <h2 className="text-base font-semibold text-[#edf2f7]">พฤติกรรมการแสดงผล</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">การแสดงผล</h2>
           <p className="text-xs text-[#6f7f94] mt-0.5">การเปลี่ยนแปลงจะมีผลทันที</p>
         </div>
 
@@ -290,7 +290,7 @@ export function SettingsView({
       {/* Live Backend Readiness */}
       <section className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] p-5 space-y-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะ Backend และฐานข้อมูล</h2>
+          <h2 className="text-base font-semibold text-[#edf2f7]">สถานะระบบและฐานข้อมูล</h2>
           <div className="flex shrink-0 items-center gap-2">
             <span className={`text-xs font-semibold ${backendStatus?.state === 'READY' ? 'text-emerald-400' : 'text-amber-400'}`}>
               {backendStatus?.state ?? (backendStatusError ? 'UNVERIFIED' : 'CHECKING')}
@@ -342,7 +342,7 @@ export function SettingsView({
         )}
         <div className="rounded-lg border border-[rgba(148,163,184,0.14)] p-3 space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-[#edf2f7]">การเข้าสู่ระบบ</h3>
+            <h3 className="text-sm font-semibold text-[#edf2f7]">บัญชีและการเข้าสู่ระบบ</h3>
             <span className={`text-xs font-semibold ${authConfig?.configured ? 'text-emerald-400' : 'text-amber-400'}`}>
               {authConfig?.state ?? (authConfigError ? 'UNVERIFIED' : 'CHECKING')}
             </span>
