@@ -5,10 +5,10 @@
     "tool_use_planning": 35,
     "verification_recovery": 325
   },
-  "dataset_sha256": "ad74cf96c5894d9eaa7feb25897efc8c8b1451f1971fa1e3a14cec76d3ecdbb5",
+  "dataset_sha256": "ad877a5918444be437557005b2ae143421810bfb9a50fa5a3082c7535c735774",
   "output_file": "/app/applet/training/datasets/m6.5/new_built_verified.jsonl",
   "rejected": [],
   "rejected_count": 0,
   "status": "PASS",
-  "timestamp": "2026-12-29T19:57:41.298841Z"
+  "timestamp": "2026-12-29T20:21:55.396408Z"
 }

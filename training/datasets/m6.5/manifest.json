@@ -1,16 +1,16 @@
 {
   "artifact_sha256s": {
-    "cumulative_failed.jsonl": "3261ee9ee208dc92f0a4a3d01c10c406aa632faa02b385bbff4d40240c31bb1c",
+    "cumulative_failed.jsonl": "aecc1e9a8c6e3e4a6b66d710c3d1ce65d963bd1f8a75951d7b02dbda35c9ce2f",
     "cumulative_quarantined.jsonl": "4d4204c4c81586163060f7f36db9c20fba398d2f92140811e7f850ca6d095ec1",
     "cumulative_unverified.jsonl": "64f710118e12391ca0195c74182f3e0d68030fb463c5e119e880c50976ac1996",
-    "cumulative_verified.jsonl": "ffb44ef29efbf5a00d82556a1d0bca6a524ed6482739b8dc450e74566c547cf8",
-    "m65_extended_verified.jsonl": "16d26e65266c0c8e118260be97e419b01cedc28cc6a4a6396b6f423993c448f4",
-    "new_failed.jsonl": "fcd4479e8f2a872c771eb4f2f97fdff0a7e97758dfb6910953a14372498afcf6",
+    "cumulative_verified.jsonl": "a51141f7c253fd57a8c50083a38472b9bd8cf9372db0b7aeb834c324c3d0facf",
+    "m65_extended_verified.jsonl": "7244e08a7394ccea12f9ee1c5d693fe8384f90cc54c4bd57cf81dea9cc5a67cb",
+    "new_failed.jsonl": "2191b48e81e0258c687043ac187a90c6944f60c6ff428691c554cee971be10d0",
     "new_quarantined.jsonl": "ebd4701eab85669bfda02580672630061c43c0108eee288aab0acbad101aef74",
     "new_unverified.jsonl": "86343f9dc840f1d5ee243be65128db356151f13cf909df00d6dd10f6f1eab9da",
-    "new_verified.jsonl": "ad74cf96c5894d9eaa7feb25897efc8c8b1451f1971fa1e3a14cec76d3ecdbb5",
-    "replay/replay_curated.jsonl": "fcbc9137f32d9c5458e63f3838b1d34c663c0d5ecacab8a4b630a2f21260d9be",
-    "verification-ledger.jsonl": "d7c50c09609c7d13c790f31338b9fa617c497e7317d560b0d3c88689f7c14f6e"
+    "new_verified.jsonl": "ad877a5918444be437557005b2ae143421810bfb9a50fa5a3082c7535c735774",
+    "replay/replay_curated.jsonl": "16e43200e8bce7a82936657fe6bc8aa18624509eb7db7f6f23319b7490d1a628",
+    "verification-ledger.jsonl": "92e612d2cb99ff5c2dc9ec426e1a93aebd3df4b7a811b521168d39d8706ddb07"
   },
   "baseline_source": "training/datasets/m6.4/cumulative_verified.jsonl",
   "baseline_verified_count": 2000,
@@ -23,17 +23,17 @@
   },
   "cumulative_verified_count": 2384,
   "file_sizes_bytes": {
-    "cumulative_failed.jsonl": 136876,
+    "cumulative_failed.jsonl": 136888,
     "cumulative_quarantined.jsonl": 27955,
     "cumulative_unverified.jsonl": 34245,
     "cumulative_verified.jsonl": 2662904,
-    "m65_extended_verified.jsonl": 257706,
-    "new_failed.jsonl": 28960,
+    "m65_extended_verified.jsonl": 257766,
+    "new_failed.jsonl": 28972,
     "new_quarantined.jsonl": 7449,
     "new_unverified.jsonl": 7821,
     "new_verified.jsonl": 441755,
     "replay/replay_curated.jsonl": 460716,
-    "verification-ledger.jsonl": 378347
+    "verification-ledger.jsonl": 378419
   },
   "milestone": "M6.5",
   "model_training": "NOT RUN",
@@ -47,6 +47,6 @@
   "schema_modified": false,
   "schema_path": "training/datasets/manifests/dataset-schema.json",
   "target_ceiling": null,
-  "timestamp": "2026-12-29T19:58:05.650873Z",
+  "timestamp": "2026-12-29T20:22:19.413862Z",
   "training_readiness": "BLOCKED"
 }

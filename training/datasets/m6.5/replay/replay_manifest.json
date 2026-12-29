@@ -11,14 +11,14 @@
   "leakage_errors": [],
   "output_file": "/app/applet/training/datasets/m6.5/replay/replay_curated.jsonl",
   "rejected_invalid_count": 0,
-  "replay_sha256": "fcbc9137f32d9c5458e63f3838b1d34c663c0d5ecacab8a4b630a2f21260d9be",
+  "replay_sha256": "16e43200e8bce7a82936657fe6bc8aa18624509eb7db7f6f23319b7490d1a628",
   "seed": 65,
   "selected_count": 380,
   "source_sha256s": {
-    "/app/applet/training/datasets/m6.5/splits/replay.jsonl": "86dbf4cfcb7ecc5d68fa72bf099939728dd65bb33d6b00fd1947f3fdc96b974a",
-    "/app/applet/training/datasets/m6.5/splits/train.jsonl": "22737dee1ac9ca90194205ca36c46ae8c1a4792b8b2c10d298d781a4782894c7"
+    "/app/applet/training/datasets/m6.5/splits/replay.jsonl": "9a1276a35d1ee18fc372d8ea411fe1e4a73de9c79c0a4f98654f1ac9ad42fe3f",
+    "/app/applet/training/datasets/m6.5/splits/train.jsonl": "b776bc1fd9f01ab077ffde306998fd7e80757c393fea78cf297d569e4b61f89b"
   },
   "status": "PASS",
-  "timestamp": "2026-12-29T19:58:05.322387Z",
+  "timestamp": "2026-12-29T20:22:19.097133Z",
   "valid_candidate_count": 1908
 }

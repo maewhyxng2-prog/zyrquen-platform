@@ -1,0 +1,9 @@
+{
+  "gate_dropped_count": 0,
+  "gate_threshold": 0.85,
+  "m66_vs_baseline_pairs_ge_0_70": [],
+  "new_internal_pairs_ge_0_70": [],
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:40:58.931404Z",
+  "watch_threshold": 0.7
+}

@@ -1,0 +1,30 @@
+{
+  "app_or_backend_modified": false,
+  "background_only": true,
+  "continuous_acquisition_ready": true,
+  "dataset_checks": {
+    "baseline_verified_m65": 2384,
+    "cumulative_failed": 162,
+    "cumulative_quarantined": 70,
+    "cumulative_unverified": 86,
+    "cumulative_verified": 2504,
+    "derived_example_count": 65,
+    "duplicates_dropped": 0,
+    "licensing_audit": "PASS",
+    "new_failed": 12,
+    "new_quarantined": 6,
+    "new_unverified": 6,
+    "new_verified": 120,
+    "replay_integrity": "PASS",
+    "source_verified_count": 15,
+    "split_isolation": "PASS",
+    "synthetic_task_count": 40
+  },
+  "milestone": "M6.6",
+  "model_training": "NOT RUN",
+  "next_milestone": "M6.7",
+  "production_integration": false,
+  "target_ceiling": null,
+  "timestamp": "2026-12-29T20:41:02.151680Z",
+  "training_readiness": "BLOCKED"
+}

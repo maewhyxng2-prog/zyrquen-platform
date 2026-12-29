@@ -753,7 +753,7 @@
     },
     "OWASP_ASVS_403": {
       "accessed_at": "2026-12-29",
-      "doc_status": "Open Security Verification Standard",
+      "doc_status": "Open Security Verification Standard (Pinned strictly to v4.0.3)",
       "license": "CC-BY-SA-4.0",
       "linked_task_ids": [
         "m65_fk_18_owasp_asvs_levels",
@@ -766,16 +766,16 @@
         "m65_cp_24_secure_log_redaction_rule"
       ],
       "linked_verified_task_count": 8,
-      "published_date": "2021-10 (v4.0.3)",
+      "published_date": "2021-10-28 (v4.0.3; strictly pinned — v5.0.0 released 2025-05-30 not mixed)",
       "publisher": "OWASP Foundation",
       "reuse_terms": "Paraphrased verification level descriptions with attribution.",
-      "section_used": "Verification Levels L1 (baseline), L2 (standard sensitive apps), L3 (critical high assurance)",
+      "section_used": "ASVS 4.0.3 Verification Levels L1 (baseline), L2 (standard sensitive apps), L3 (critical high assurance)",
       "title": "OWASP Application Security Verification Standard (ASVS) 4.0.3",
       "url": "https://owasp.org/www-project-application-security-verification-standard/"
     },
     "UNICODE_UAX_29": {
       "accessed_at": "2026-12-29",
-      "doc_status": "Unicode Standard Annex",
+      "doc_status": "Unicode Standard Annex (Pinned to v18.0.0 / Rev. 49)",
       "license": "Unicode License v3",
       "linked_task_ids": [
         "m65_fk_17_unicode_uax29_scope",
@@ -785,12 +785,12 @@
         "m65_cd_02_utf8_db_truncation_corrupt"
       ],
       "linked_verified_task_count": 5,
-      "published_date": "2026-09-01 (v18.0.0 Reference)",
+      "published_date": "2026-09-16",
       "publisher": "Unicode Consortium",
       "reuse_terms": "Permissive use with copyright notice preserved; paraphrased algorithms.",
-      "section_used": "Extended grapheme clusters, word and sentence boundary rules",
-      "title": "UAX #29: Unicode Text Segmentation",
-      "url": "https://www.unicode.org/reports/tr29/"
+      "section_used": "Extended grapheme clusters, word and sentence boundary rules (UAX #29 Rev. 49)",
+      "title": "UAX #29: Unicode Text Segmentation (Unicode 18.0.0, Revision 49)",
+      "url": "https://www.unicode.org/reports/tr29/tr29-49.html"
     },
     "W3C_DID_CORE_10": {
       "accessed_at": "2026-12-29",
@@ -1123,7 +1123,7 @@
       "url": "repo://training/datasets/m6.5/"
     }
   },
-  "timestamp": "2026-12-29T19:58:05.430216Z",
+  "timestamp": "2026-12-29T20:22:19.201670Z",
   "tool_registry_count": 67,
   "total_registered_sources": 22,
   "verification_authority": "Independent Python 3.11 verifiers (reused M6.2) + live npx tsx TOOL_REGISTRY + isolated Python 3.11 (-I -B) unittest runner",

@@ -5,8 +5,8 @@
   "input_file": "/app/applet/training/datasets/m6.5/cumulative_pre_dedup.jsonl",
   "kept_count": 2384,
   "output_file": "/app/applet/training/datasets/m6.5/cumulative_verified.jsonl",
-  "output_sha256": "ffb44ef29efbf5a00d82556a1d0bca6a524ed6482739b8dc450e74566c547cf8",
+  "output_sha256": "a51141f7c253fd57a8c50083a38472b9bd8cf9372db0b7aeb834c324c3d0facf",
   "semantic_threshold": 0.85,
   "status": "PASS",
-  "timestamp": "2026-12-29T19:57:57.791990Z"
+  "timestamp": "2026-12-29T20:22:11.340755Z"
 }

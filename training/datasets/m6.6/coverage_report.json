@@ -1,0 +1,54 @@
+{
+  "milestone": "M6.6",
+  "new_by_difficulty": {
+    "easy": 72,
+    "hard": 5,
+    "medium": 43
+  },
+  "new_by_domain": {
+    "agent_tool_selection_m66": 10,
+    "apis_data_formats_m66": 15,
+    "auth_supply_chain_m66": 15,
+    "crypto_pki_protocols_m66": 15,
+    "formal_cross_domain_m66": 20,
+    "http_transport_m66": 15,
+    "software_engineering_m66": 15,
+    "standards_source_facts_m66": 15
+  },
+  "new_by_kind": {
+    "factual_knowledge": 15,
+    "reasoning": 90,
+    "software_engineering": 15
+  },
+  "new_by_origin_type": {
+    "DERIVED_EXAMPLE": 65,
+    "SOURCE_FACT": 15,
+    "SYNTHETIC_TASK": 40
+  },
+  "origin_separation_audit": {
+    "derived_example_count": 65,
+    "source_verified_count": 15,
+    "synthetic_or_derived_counted_as_source_fact": false,
+    "synthetic_task_count": 40
+  },
+  "size_and_tokens": {
+    "cumulative_2504_verified": {
+      "approx_regex_subtokens": 262706,
+      "approx_whitespace_tokens": 135056,
+      "prompt_utf8_bytes": 717245,
+      "record_count": 2504,
+      "target_utf8_bytes": 389214,
+      "total_utf8_bytes": 1106459
+    },
+    "new_m66_verified": {
+      "approx_regex_subtokens": 9343,
+      "approx_whitespace_tokens": 5426,
+      "prompt_utf8_bytes": 28230,
+      "record_count": 120,
+      "target_utf8_bytes": 15177,
+      "total_utf8_bytes": 43407
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:41:01.887795Z"
+}

@@ -1,0 +1,14 @@
+{
+  "external_copyrighted_text_copied": false,
+  "quarantined_tasks_blocked": 6,
+  "status": "PASS",
+  "timestamp": "2026-12-29T20:41:01.889675Z",
+  "verified_task_count_by_license": {
+    "Apache-2.0": 4,
+    "CC0-1.0 (Original Formal Problems)": 33,
+    "Community Specification License 1.0": 5,
+    "IETF Trust Simplified BSD License (RFC 5378 / TLP)": 63,
+    "Repository-Internal (Read-Only Probe)": 10,
+    "W3C Software and Document Notice and License": 5
+  }
+}

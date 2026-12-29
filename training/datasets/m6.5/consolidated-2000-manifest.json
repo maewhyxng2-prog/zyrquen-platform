@@ -1,0 +1,61 @@
+{
+  "artifact_sha256s": {
+    "cumulative_failed.jsonl": "aecc1e9a8c6e3e4a6b66d710c3d1ce65d963bd1f8a75951d7b02dbda35c9ce2f",
+    "cumulative_quarantined.jsonl": "4d4204c4c81586163060f7f36db9c20fba398d2f92140811e7f850ca6d095ec1",
+    "cumulative_unverified.jsonl": "64f710118e12391ca0195c74182f3e0d68030fb463c5e119e880c50976ac1996",
+    "cumulative_verified.jsonl": "a51141f7c253fd57a8c50083a38472b9bd8cf9372db0b7aeb834c324c3d0facf",
+    "m65_extended_verified.jsonl": "7244e08a7394ccea12f9ee1c5d693fe8384f90cc54c4bd57cf81dea9cc5a67cb",
+    "new_failed.jsonl": "2191b48e81e0258c687043ac187a90c6944f60c6ff428691c554cee971be10d0",
+    "new_quarantined.jsonl": "ebd4701eab85669bfda02580672630061c43c0108eee288aab0acbad101aef74",
+    "new_unverified.jsonl": "86343f9dc840f1d5ee243be65128db356151f13cf909df00d6dd10f6f1eab9da",
+    "new_verified.jsonl": "ad877a5918444be437557005b2ae143421810bfb9a50fa5a3082c7535c735774",
+    "replay/replay_curated.jsonl": "16e43200e8bce7a82936657fe6bc8aa18624509eb7db7f6f23319b7490d1a628",
+    "verification-ledger.jsonl": "92e612d2cb99ff5c2dc9ec426e1a93aebd3df4b7a811b521168d39d8706ddb07"
+  },
+  "continuous_acquisition_ready": true,
+  "cumulative_buckets": {
+    "FAILED": 150,
+    "QUARANTINED": 64,
+    "UNVERIFIED": 80,
+    "VERIFIED": 2384
+  },
+  "cumulative_verified": 2384,
+  "expansion_batch": "m6.5",
+  "file_sizes_bytes": {
+    "cumulative_failed.jsonl": 136888,
+    "cumulative_quarantined.jsonl": 27955,
+    "cumulative_unverified.jsonl": 34245,
+    "cumulative_verified.jsonl": 2662904,
+    "m65_extended_verified.jsonl": 257766,
+    "new_failed.jsonl": 28972,
+    "new_quarantined.jsonl": 7449,
+    "new_unverified.jsonl": 7821,
+    "new_verified.jsonl": 441755,
+    "replay/replay_curated.jsonl": 460716,
+    "verification-ledger.jsonl": 378419
+  },
+  "historical_baseline_2000_status": "IMMUTABLE_PRESERVED_AT_M6.4",
+  "immutable_baselines_referenced": [
+    "m5.2",
+    "m5.3",
+    "m5.3.1",
+    "m5.4",
+    "m5.5",
+    "m5.6",
+    "m6.0",
+    "m6.1",
+    "m6.2",
+    "m6.3",
+    "m6.4"
+  ],
+  "manifest_id": "ZYRQUEN-CONSOLIDATED-2384-M6.5",
+  "next_milestone": "M6.6",
+  "origin_type_counts_m65": {
+    "derived_example_count": 260,
+    "source_verified_count": 24,
+    "synthetic_task_count": 100
+  },
+  "overwrites_any_baseline": false,
+  "target_ceiling": null,
+  "timestamp": "2026-12-29T20:36:52.261769Z"
+}

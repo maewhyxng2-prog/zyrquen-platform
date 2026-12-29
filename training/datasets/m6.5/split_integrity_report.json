@@ -41,7 +41,7 @@
       "cumulative_count": 358,
       "expansion_count": 58,
       "path": "training/datasets/m6.5/splits/replay.jsonl",
-      "sha256": "86dbf4cfcb7ecc5d68fa72bf099939728dd65bb33d6b00fd1947f3fdc96b974a",
+      "sha256": "9a1276a35d1ee18fc372d8ea411fe1e4a73de9c79c0a4f98654f1ac9ad42fe3f",
       "size_bytes": 396782
     },
     "train": {
@@ -49,7 +49,7 @@
       "cumulative_count": 1550,
       "expansion_count": 250,
       "path": "training/datasets/m6.5/splits/train.jsonl",
-      "sha256": "22737dee1ac9ca90194205ca36c46ae8c1a4792b8b2c10d298d781a4782894c7",
+      "sha256": "b776bc1fd9f01ab077ffde306998fd7e80757c393fea78cf297d569e4b61f89b",
       "size_bytes": 1739164
     },
     "unseen_test": {
@@ -57,7 +57,7 @@
       "cumulative_count": 238,
       "expansion_count": 38,
       "path": "training/datasets/m6.5/splits/unseen_test.jsonl",
-      "sha256": "97971748a817654d65ece13864ce06c1106f217ce85689ae81575adcad6e2b76",
+      "sha256": "8d826bf3176445b7c53796fd4c1649ad6ee20dd3a76e77965810a7dfe3587217",
       "size_bytes": 265205
     },
     "validation": {
@@ -65,12 +65,12 @@
       "cumulative_count": 238,
       "expansion_count": 38,
       "path": "training/datasets/m6.5/splits/validation.jsonl",
-      "sha256": "94a5ba0a4a837e2f69faa2227a9a2f2dc64c3ba766bc87cd697fa20cd670d12e",
+      "sha256": "b865bdaa39653f67256837c48e71cdb08f7a8dc79cf430d1bef98c90453bbae5",
       "size_bytes": 261753
     }
   },
   "status": "PASS",
   "strategy": "baseline_pinned_m64_plus_proportional_65_15_10_10_expansion_split",
-  "timestamp": "2026-12-29T19:58:05.194162Z",
+  "timestamp": "2026-12-29T20:22:18.966782Z",
   "total_cumulative": 2384
 }
