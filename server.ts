@@ -5,11 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
-import { createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { claimApproval, createSession, decideApproval, databaseConfigured, listSessionApprovals, persistenceHealth, verifyAuditChain, verifyApproval } from './server/persistence.ts';
 import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
+import { runWorkerJob } from './server/workerRunner.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
 
@@ -32,7 +33,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '3mb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED' | 'APPROVAL_NOT_GRANTED' | 'EXECUTION_NOT_CANCELLABLE' | 'WORKER_EXECUTION_FAILED';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
 }
@@ -77,7 +78,7 @@ async function getResourceLimitsStatus() {
 
 const terminal = express.Router();
 terminal.use(rateLimit);
-terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits), persistence, isolation, resourceLimits }); });
+terminal.get('/status', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); return res.json({ ...terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits, Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim())), persistence, isolation, resourceLimits }); });
 terminal.post('/sessions', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
   const project = typeof req.body?.workspaceProjectId === 'string' ? req.body.workspaceProjectId.trim() : null;
@@ -112,9 +113,10 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
       ...isolation.blockers,
       ...resourceLimits.blockers,
     ];
+    const executionAllowed = blockers.length === 0;
     return res.status(200).json({
-    ok: true, state: 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
-    approved: false, executionAllowed: false,
+    ok: true, state: executionAllowed ? 'READY' : 'BLOCKED', preflight: 'VALIDATED_SHAPE_ONLY',
+    approved: false, executionAllowed,
     workerPolicy: workerPolicy?.valid
       ? {
           validated: true,
@@ -128,7 +130,7 @@ terminal.post('/preflight', async (req: Request, res: Response) => {
     isolation,
     resourceLimits,
       commandSha256: executionRequestSha256(validation.value),
-    message: 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
+    message: executionAllowed ? 'ตรวจรูปแบบคำขอแล้ว ระบบพร้อมรับ Execution ที่มี Approval รายคำสั่ง' : 'ตรวจรูปแบบคำขอแล้ว แต่ยังไม่อนุญาต Execute จนกว่า gate ทุกตัวจะผ่านจริง',
   });
 });
 terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) => {
@@ -172,6 +174,44 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
     ...isolation.blockers,
     ...resourceLimits.blockers,
   ];
+  if (blockers.length === 0 && workerPolicy && workerPolicy.valid) {
+    let claim: Awaited<ReturnType<typeof claimApproval>>;
+    try {
+      claim = await claimApproval({
+        sessionId: validation.value.sessionId,
+        executionId: validation.value.executionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        commandSha256,
+        requesterSubject: identity.subject,
+      });
+    } catch {
+      return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Claim Approval ไม่สำเร็จ จึงไม่ Execute', 503);
+    }
+    if (!claim.ok) {
+      return res.status(409).json({
+        ok: false, state: 'BLOCKED', code: 'APPROVAL_NOT_GRANTED',
+        message: 'ไม่มี Approval ที่ใช้ได้สำหรับคำสั่งนี้ จึงไม่ Execute',
+        approved: false, executionAllowed: false, approvalVerified: false,
+        commandSha256, blockers: [claim.error], isolation, resourceLimits, persistence,
+      });
+    }
+    try {
+      const execution = await runWorkerJob(workerPolicy.value);
+      return res.status(200).json({
+        ok: true, state: execution.status, code: 'EXECUTED',
+        message: 'Execute ผ่าน Isolated Worker แล้ว',
+        approved: true, executionAllowed: true, approvalVerified: true,
+        commandSha256, blockers: [], execution, isolation, resourceLimits, persistence,
+      });
+    } catch {
+      return res.status(500).json({
+        ok: false, state: 'FAILED', code: 'WORKER_EXECUTION_FAILED',
+        message: 'Approval ถูกใช้ไปแล้ว แต่ Worker ทำงานไม่สำเร็จ ต้องขอ Approval ใหม่หากจะลองอีกครั้ง',
+        approved: true, executionAllowed: true, approvalVerified: true,
+        commandSha256, blockers: [], isolation, resourceLimits, persistence,
+      });
+    }
+  }
   let approvalVerified = false;
   let approvalError: string | null = null;
   if (persistence.connected) {
@@ -196,7 +236,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
     ok: false,
     state: 'BLOCKED',
     code: 'EXECUTION_DISABLED',
-    message: 'ตรวจ gate แล้ว แต่ยังไม่อนุญาต Execute จนกว่า isolation และ resource limits จะผ่านจริง',
+    message: 'Gate ยังไม่ครบ จึงไม่ Execute',
     approved: false,
     executionAllowed: false,
     approvalVerified,
@@ -208,7 +248,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
   });
 });
 terminal.post('/executions/:executionId/stop', (_req: Request, res: Response) =>
-  sendBlocked(res, 'WORKER_NOT_CONFIGURED', 'ไม่มี Worker ที่เชื่อมต่ออยู่ จึงไม่มี process ให้หยุด'));
+  sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'Execution รันแบบ synchronous และยังไม่มี process registry จึงยกเลิกกลางทางไม่ได้', 409));
 
 app.use('/api/terminal', terminal);
 
@@ -244,7 +284,7 @@ auth.get('/me', requireAuth(), (req: Request, res: Response) => {
 });
 auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
 app.use('/api/auth', auth);
-app.get('/api/health', async (_req: Request, res: Response) => { const persistence=await persistenceHealth(); res.json({ok:true,service:'zyrquen-control-plane',terminal:'BLOCKED',persistence,executionAllowed:false,approved:false}); });
+app.get('/api/health', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); const status = terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits, Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim())); res.json({ok:true,service:'zyrquen-control-plane',terminal:status.execution,persistence,executionAllowed:status.executionAllowed,approved:false}); });
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');

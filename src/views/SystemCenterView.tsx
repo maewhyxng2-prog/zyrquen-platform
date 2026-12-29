@@ -84,8 +84,7 @@ export function SystemCenterView() {
   const persistenceReady = Boolean(terminal?.persistence.connected);
   const executionSafe = Boolean(
     terminal?.executionAllowed === true &&
-    terminal.approved === true &&
-    terminal.worker === 'CONNECTED' &&
+    terminal.worker === 'READY' &&
     terminal.resourceLimitsEnforced === true &&
     terminal.persistence.connected === true
   );
@@ -109,7 +108,7 @@ export function SystemCenterView() {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       <StatusCard title="Workspace API" value={workspace?.state ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ตรวจสอบไม่สำเร็จ')} detail={workspace?.dataSource ? `แหล่งข้อมูล: ${workspace.dataSource}` : workspaceError ?? 'ยังไม่ได้รับข้อมูลแหล่งจัดเก็บ'} tone={workspace ? (workspace.ok ? 'good' : 'danger') : 'warning'} icon={Server} />
       <StatusCard title="PostgreSQL" value={terminal?.persistence.connected ? 'เชื่อมต่อแล้ว' : terminal ? terminal.persistence.configured ? 'ยังเชื่อมต่อไม่ได้' : 'ยังไม่ตั้งค่า' : 'ตรวจสอบไม่สำเร็จ'} detail={terminal ? 'สถานะ Persistence จาก Terminal API' : terminalError ?? 'ยังไม่ได้รับข้อมูล'} tone={persistenceReady ? 'good' : 'warning'} icon={Activity} />
-      <StatusCard title="Worker" value={terminal?.worker ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ตรวจสอบไม่สำเร็จ')} detail="ต้องเชื่อมต่อ Isolated Worker จริงก่อน Execute" tone={terminal?.worker === 'CONNECTED' ? 'good' : 'warning'} icon={Workflow} />
+      <StatusCard title="Worker" value={terminal?.worker ?? (state === 'loading' ? 'กำลังตรวจสอบ' : 'ตรวจสอบไม่สำเร็จ')} detail="Worker พร้อมเมื่อ Isolation และ Resource Limits ผ่านการ probe จริง" tone={terminal?.worker === 'READY' ? 'good' : 'warning'} icon={Workflow} />
       <StatusCard title="การ Execute" value={executionSafe ? 'ผ่านเงื่อนไข Backend' : 'ปิดใช้งาน'} detail={executionSafe ? 'Backend รายงานเงื่อนไขที่จำเป็นครบ' : 'ต้องมีการอนุมัติ Worker และ Resource Limits ที่พิสูจน์แล้ว'} tone={executionSafe ? 'good' : 'danger'} icon={ShieldAlert} />
     </div>
 

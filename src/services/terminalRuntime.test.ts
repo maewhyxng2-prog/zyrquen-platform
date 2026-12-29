@@ -7,7 +7,7 @@ function validStatus() {
     ok: true,
     controlPlane: 'BLOCKED',
     authentication: 'NOT_CONFIGURED',
-    worker: 'NOT_CONNECTED',
+    worker: 'NOT_READY',
     execution: 'DISABLED',
     executionAllowed: false,
     approved: false,

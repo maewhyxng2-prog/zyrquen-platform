@@ -63,28 +63,36 @@ export function terminalStatus(
   authConfigured = false,
   persistence: PersistenceStatus = { configured: false, connected: false },
   isolation?: IsolationStatus,
-  resourceLimits?: ResourceLimitsStatus
+  resourceLimits?: ResourceLimitsStatus,
+  workspaceConfigured = false
 ) {
+  const isolationReady = isolation?.isolationReady ?? false;
+  const resourceLimitsReady = resourceLimits?.resourceLimitsReady ?? false;
+  const workerReady = isolationReady && resourceLimitsReady;
+  // executionAllowed means every system gate is ready to accept an execution.
+  // Approval is per execution and is claimed in the executions endpoint,
+  // so status never pre-grants it: approved stays false here.
+  const executionAllowed = authConfigured && persistence.connected && workerReady && workspaceConfigured;
   return {
     ok: true as const,
-    controlPlane: 'BLOCKED' as const,
+    controlPlane: executionAllowed ? 'READY' as const : 'BLOCKED' as const,
     authentication: authConfigured ? 'CONFIGURED' as const : 'NOT_CONFIGURED' as const,
-    worker: 'NOT_CONNECTED' as const,
-    execution: 'DISABLED' as const,
-    executionAllowed: false as const,
+    worker: workerReady ? 'READY' as const : 'NOT_READY' as const,
+    execution: executionAllowed ? 'ENABLED' as const : 'DISABLED' as const,
+    executionAllowed,
     approved: false as const,
-    resourceLimitsEnforced: resourceLimits?.resourceLimitsReady ?? false,
+    resourceLimitsEnforced: resourceLimitsReady,
     isolation: isolation ?? { isolationReady: false, backend: 'unknown', blockers: ['ISOLATION_NOT_PROVEN'] },
     resourceLimits: resourceLimits ?? { resourceLimitsReady: false, backend: 'unknown', blockers: ['RESOURCE_LIMITS_NOT_PROVEN'] },
     capabilities: {
       sessions: authConfigured && persistence.connected,
       preflight: true,
       approvals: authConfigured && persistence.connected,
-      execution: false,
+      execution: executionAllowed,
       cancellation: false,
       stdoutStreaming: false,
-      processIsolation: isolation?.isolationReady ?? false,
-      resourceLimits: resourceLimits?.resourceLimitsReady ?? false,
+      processIsolation: isolationReady,
+      resourceLimits: resourceLimitsReady,
     },
     blockers: [
       ...(authConfigured ? [] : ['AUTH_NOT_CONFIGURED']),
@@ -93,6 +101,7 @@ export function terminalStatus(
         : !persistence.connected
           ? ['PERSISTENCE_NOT_CONNECTED']
           : []),
+      ...(workspaceConfigured ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
       ...(isolation ? isolation.blockers : ['ISOLATED_WORKER_NOT_CONFIGURED']),
       ...(resourceLimits ? resourceLimits.blockers : ['RESOURCE_LIMITS_NOT_ENFORCED']),
     ],

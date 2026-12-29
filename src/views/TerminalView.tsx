@@ -152,8 +152,7 @@ export function TerminalView({
   const isExecuteEnabled =
     runtimeState === 'CONNECTED' &&
     backendStatus?.executionAllowed === true &&
-    backendStatus.approved === true &&
-    backendStatus.worker === 'CONNECTED' &&
+    backendStatus.worker === 'READY' &&
     backendStatus.resourceLimitsEnforced === true &&
     backendStatus.persistence.connected === true &&
     backendStatus.capabilities.processIsolation === true;
