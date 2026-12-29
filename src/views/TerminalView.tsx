@@ -150,7 +150,13 @@ export function TerminalView({
   const [backendStatus, setBackendStatus] = useState<BackendTerminalStatus | null>(null);
   const [backendStatusError, setBackendStatusError] = useState<string | null>(null);
   const isExecuteEnabled =
-    runtimeState === 'CONNECTED' && backendStatus?.executionAllowed === true;
+    runtimeState === 'CONNECTED' &&
+    backendStatus?.executionAllowed === true &&
+    backendStatus.approved === true &&
+    backendStatus.worker === 'CONNECTED' &&
+    backendStatus.resourceLimitsEnforced === true &&
+    backendStatus.persistence.connected === true &&
+    backendStatus.capabilities.processIsolation === true;
 
   useEffect(() => {
     let cancelled = false;
@@ -1105,7 +1111,7 @@ export function TerminalView({
           </div>
 
           {/* Scrollable Output Stream */}
-          <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 space-y-3.5">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 pb-44 sm:p-5 sm:pb-44 lg:pb-5 space-y-3.5">
             {(isCwdMissing || isFolderInvalid) && (
               <div className="rounded-lg bg-[#231515] border border-[#d97373]/40 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-start gap-2.5 text-xs text-[#edf2f7]">
@@ -1194,7 +1200,7 @@ export function TerminalView({
           {/* Command Input Area */}
           <form
             onSubmit={handleInspectOrSubmit}
-            style={{ minHeight: `${inputAreaHeight}px` }}
+            style={{ minHeight: `${inputAreaHeight}px`, paddingBottom: 'calc(env(safe-area-inset-bottom) + 0.5rem)' }}
             className="fixed inset-x-0 bottom-0 z-30 lg:sticky p-2 sm:p-4 border-t border-[rgba(148,163,184,0.10)] lg:border-t-0 bg-[#0b111d] flex flex-col justify-between gap-2 shrink-0"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6f7f94]">
