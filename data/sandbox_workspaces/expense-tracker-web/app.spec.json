@@ -1,0 +1,65 @@
+{
+  "appName": "จัดการรายรับรายจ่าย",
+  "workspaceId": "expense-tracker-web",
+  "entityName": "CashflowEntry",
+  "entityLabel": "รายการรายรับ-รายจ่าย",
+  "description": "บันทึกและติดตามรายรับ-รายจ่าย พร้อม Dashboard สรุปยอด ค้นหา กรอง และเก็บข้อมูลในเครื่อง",
+  "views": {
+    "dashboard": true,
+    "list": true,
+    "form": true,
+    "search": true
+  },
+  "fields": [
+    {
+      "name": "type",
+      "label": "ประเภท",
+      "type": "select",
+      "required": true,
+      "options": [
+        "รายรับ",
+        "รายจ่าย"
+      ],
+      "summaryRole": "category"
+    },
+    {
+      "name": "title",
+      "label": "ชื่อรายการ",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "category",
+      "label": "หมวดหมู่",
+      "type": "select",
+      "required": true,
+      "options": [
+        "อาหาร",
+        "เดินทาง",
+        "เงินเดือน",
+        "บิล",
+        "ทั่วไป"
+      ],
+      "summaryRole": "category"
+    },
+    {
+      "name": "amount",
+      "label": "จำนวนเงิน (บาท)",
+      "type": "number",
+      "required": true,
+      "summaryRole": "sum"
+    },
+    {
+      "name": "entryDate",
+      "label": "วันที่",
+      "type": "date",
+      "required": true
+    },
+    {
+      "name": "note",
+      "label": "หมายเหตุ",
+      "type": "text",
+      "required": false
+    }
+  ]
+}

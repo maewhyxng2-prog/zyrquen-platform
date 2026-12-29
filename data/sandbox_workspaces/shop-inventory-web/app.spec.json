@@ -1,0 +1,67 @@
+{
+  "appName": "จัดการสินค้าในร้านค้า",
+  "workspaceId": "shop-inventory-web",
+  "entityName": "ProductItem",
+  "entityLabel": "สินค้า",
+  "description": "บริหารสต็อกสินค้า ราคา หมวดหมู่ สถานะพร้อมขาย พร้อม Dashboard สรุปมูลค่าสต็อกและค้นหา",
+  "views": {
+    "dashboard": true,
+    "list": true,
+    "form": true,
+    "search": true
+  },
+  "fields": [
+    {
+      "name": "sku",
+      "label": "รหัสสินค้า (SKU)",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "name",
+      "label": "ชื่อสินค้า",
+      "type": "text",
+      "required": true
+    },
+    {
+      "name": "category",
+      "label": "หมวดหมู่",
+      "type": "select",
+      "required": true,
+      "options": [
+        "เครื่องดื่ม",
+        "ขนม",
+        "ของใช้",
+        "อิเล็กทรอนิกส์",
+        "ทั่วไป"
+      ],
+      "summaryRole": "category"
+    },
+    {
+      "name": "price",
+      "label": "ราคาขาย (บาท)",
+      "type": "number",
+      "required": true,
+      "summaryRole": "sum"
+    },
+    {
+      "name": "stock",
+      "label": "จำนวนคงเหลือ",
+      "type": "number",
+      "required": true,
+      "summaryRole": "sum"
+    },
+    {
+      "name": "restockDate",
+      "label": "วันที่นำเข้าล่าสุด",
+      "type": "date",
+      "required": false
+    },
+    {
+      "name": "available",
+      "label": "เปิดขาย",
+      "type": "boolean",
+      "required": false
+    }
+  ]
+}

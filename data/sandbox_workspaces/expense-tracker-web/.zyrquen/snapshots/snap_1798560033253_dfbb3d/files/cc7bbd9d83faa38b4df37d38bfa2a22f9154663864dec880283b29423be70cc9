@@ -1,0 +1,11 @@
+// โครง Capacitor เตรียมพร้อมสำหรับ M5 Android Build (ยังไม่ได้ติดตั้ง Android SDK/Gradle บน Worker)
+const config = {
+  appId: 'app.zyrquen.expensetracker',
+  appName: 'จัดการรายรับรายจ่าย',
+  webDir: 'dist',
+  server: {
+    androidScheme: 'https',
+  },
+};
+
+export default config;

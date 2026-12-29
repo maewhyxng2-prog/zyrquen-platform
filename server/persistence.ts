@@ -13,7 +13,6 @@ export async function initializePersistence() {
  if (!databaseConfigured()) return false;
  if (!schemaReady) schemaReady = (async () => {
  await db().query("CREATE TABLE IF NOT EXISTS terminal_sessions (id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, workspace_project_id TEXT, state TEXT NOT NULL CHECK(state IN ('ACTIVE','CLOSED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_sessions_owner_created ON terminal_sessions(owner_subject,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_approvals (id UUID PRIMARY KEY, session_id UUID NOT NULL REFERENCES terminal_sessions(id), execution_id UUID NOT NULL UNIQUE, workspace_project_id TEXT NOT NULL, command_sha256 CHAR(64) NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')), decided_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ; ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ; CREATE INDEX IF NOT EXISTS terminal_approvals_session ON terminal_approvals(session_id,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_audit (id BIGSERIAL PRIMARY KEY, event_id UUID NOT NULL UNIQUE, actor_subject TEXT NOT NULL, event_type TEXT NOT NULL, target_id TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, previous_hash CHAR(64) NOT NULL, event_hash CHAR(64) NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_audit ADD COLUMN IF NOT EXISTS hash_payload TEXT; CREATE TABLE IF NOT EXISTS terminal_audit_head (singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK(singleton), last_hash CHAR(64) NOT NULL); INSERT INTO terminal_audit_head(singleton,last_hash) VALUES(TRUE,repeat('0',64)) ON CONFLICT(singleton) DO NOTHING;");
- await db().query("CREATE TABLE IF NOT EXISTS terminal_execution_control (execution_id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('RUNNING','CANCEL_REQUESTED','COMPLETED','CANCELLED','FAILED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), cancel_requested_at TIMESTAMPTZ, finished_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_execution_control_owner_state ON terminal_execution_control(owner_subject,state);");
  })().catch(error => { schemaReady = null; throw error; });
  await schemaReady; return true;
 }
@@ -97,52 +96,67 @@ export async function claimApproval(input: ApprovalGateInput) {
   return verifyApproval(input);
 }
 
-
-export type ExecutionControlState = 'RUNNING' | 'CANCEL_REQUESTED' | 'COMPLETED' | 'CANCELLED' | 'FAILED';
-
-export async function registerExecutionControl(executionId: string, ownerSubject: string) {
+export async function recordExecutionAudit(input: {
+  actorSubject: string;
+  eventType:
+    | 'EXECUTION_STARTED'
+    | 'EXECUTION_COMPLETED'
+    | 'EXECUTION_FAILED'
+    | 'EXECUTION_STOPPED'
+    | 'EXECUTION_BLOCKED';
+  executionId: string;
+  details: Record<string, unknown>;
+}) {
   await initializePersistence();
-  await db().query(
-    "INSERT INTO terminal_execution_control(execution_id,owner_subject,state) VALUES($1,$2,'RUNNING') ON CONFLICT(execution_id) DO UPDATE SET owner_subject=EXCLUDED.owner_subject,state='RUNNING',cancel_requested_at=NULL,finished_at=NULL",
-    [executionId, ownerSubject],
-  );
+  const client = await db().connect();
+  try {
+    await client.query('BEGIN');
+    await appendAudit(client, input.actorSubject, input.eventType, input.executionId, input.details);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
-export async function requestExecutionCancellation(
-  executionId: string,
+export async function listTerminalHistory(
   requesterSubject: string,
   isAdmin: boolean,
-): Promise<'CANCELLATION_REQUESTED' | 'ALREADY_STOPPING' | 'NOT_FOUND' | 'FORBIDDEN' | 'COMPLETED'> {
+  options: { workspaceProjectId?: string; sessionId?: string; limit?: number } = {},
+) {
   await initializePersistence();
+  const limit = Math.min(200, Math.max(1, Math.trunc(options.limit ?? 50)));
+  const conditions: string[] = [
+    "event_type IN ('EXECUTION_STARTED','EXECUTION_COMPLETED','EXECUTION_FAILED','EXECUTION_STOPPED','EXECUTION_BLOCKED','APPROVAL_APPROVED','APPROVAL_REJECTED')",
+    '($1::boolean OR actor_subject = $2 OR details->>\'requesterSubject\' = $2)',
+  ];
+  const params: unknown[] = [isAdmin, requesterSubject];
+  if (options.workspaceProjectId) {
+    params.push(options.workspaceProjectId);
+    conditions.push(`details->>'workspaceProjectId' = $${params.length}`);
+  }
+  if (options.sessionId) {
+    params.push(options.sessionId);
+    conditions.push(`details->>'sessionId' = $${params.length}`);
+  }
+  params.push(limit);
   const result = await db().query(
-    "SELECT owner_subject,state FROM terminal_execution_control WHERE execution_id=$1",
-    [executionId],
+    `SELECT event_id, actor_subject, event_type, target_id, details, event_hash, created_at
+     FROM terminal_audit
+     WHERE ${conditions.join(' AND ')}
+     ORDER BY id DESC
+     LIMIT $${params.length}`,
+    params,
   );
-  if (!result.rowCount) return 'NOT_FOUND';
-  const row = result.rows[0] as { owner_subject: string; state: ExecutionControlState };
-  if (!isAdmin && row.owner_subject !== requesterSubject) return 'FORBIDDEN';
-  if (row.state === 'CANCEL_REQUESTED') return 'ALREADY_STOPPING';
-  if (row.state !== 'RUNNING') return 'COMPLETED';
-  await db().query(
-    "UPDATE terminal_execution_control SET state='CANCEL_REQUESTED',cancel_requested_at=now() WHERE execution_id=$1 AND state='RUNNING'",
-    [executionId],
-  );
-  return 'CANCELLATION_REQUESTED';
-}
-
-export async function isExecutionCancellationRequested(executionId: string): Promise<boolean> {
-  await initializePersistence();
-  const result = await db().query(
-    "SELECT state FROM terminal_execution_control WHERE execution_id=$1",
-    [executionId],
-  );
-  return (result.rowCount ?? 0) > 0 && result.rows[0].state === 'CANCEL_REQUESTED';
-}
-
-export async function finishExecutionControl(executionId: string, state: Extract<ExecutionControlState, 'COMPLETED' | 'CANCELLED' | 'FAILED'>) {
-  await initializePersistence();
-  await db().query(
-    "UPDATE terminal_execution_control SET state=$2,finished_at=now() WHERE execution_id=$1",
-    [executionId, state],
-  );
+  return result.rows.map((row) => ({
+    eventId: String(row.event_id),
+    actorSubject: String(row.actor_subject),
+    eventType: String(row.event_type),
+    targetId: String(row.target_id),
+    details: row.details && typeof row.details === 'object' ? row.details : {},
+    eventHash: String(row.event_hash),
+    createdAt: new Date(row.created_at).toISOString(),
+  }));
 }

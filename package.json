@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "start": "NODE_ENV=production node --experimental-strip-types server.ts",
+    "start": "NODE_ENV=production tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
@@ -38,6 +38,6 @@
     "typescript": "^7.0.2"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=22"
   }
 }

@@ -1,0 +1,239 @@
+{
+  "plan": {
+    "planId": "plan_1798560033244_8b3cc4",
+    "planSha256": "2a6aa5df7de32d5d7c666c78d8fecd452790f005dd1ebc0cf109f1c88f1a99c9",
+    "workspaceId": "expense-tracker-web",
+    "appName": "จัดการรายรับรายจ่าย",
+    "templateId": "expense_tracker_web",
+    "templateLabel": "Web App จัดการรายรับรายจ่าย (Spec CRUD · React + Vite + TypeScript)",
+    "target": "web",
+    "capacitorScaffoldIncluded": true,
+    "planSource": "deterministic_template",
+    "isAiGenerated": false,
+    "goal": "สร้างแอปจัดการรายรับรายจ่าย มีหน้า Dashboard เพิ่มรายการ ค้นหา และบันทึกข้อมูล",
+    "createdAt": "2026-12-29T16:00:33.244Z",
+    "approved": false,
+    "executionAllowed": false,
+    "status": "AWAITING_APPROVAL",
+    "appSpec": {
+      "appName": "จัดการรายรับรายจ่าย",
+      "workspaceId": "expense-tracker-web",
+      "entityName": "CashflowEntry",
+      "entityLabel": "รายการรายรับ-รายจ่าย",
+      "description": "บันทึกและติดตามรายรับ-รายจ่าย พร้อม Dashboard สรุปยอด ค้นหา กรอง และเก็บข้อมูลในเครื่อง",
+      "views": {
+        "dashboard": true,
+        "list": true,
+        "form": true,
+        "search": true
+      },
+      "fields": [
+        {
+          "name": "type",
+          "label": "ประเภท",
+          "type": "select",
+          "required": true,
+          "options": [
+            "รายรับ",
+            "รายจ่าย"
+          ],
+          "summaryRole": "category"
+        },
+        {
+          "name": "title",
+          "label": "ชื่อรายการ",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "หมวดหมู่",
+          "type": "select",
+          "required": true,
+          "options": [
+            "อาหาร",
+            "เดินทาง",
+            "เงินเดือน",
+            "บิล",
+            "ทั่วไป"
+          ],
+          "summaryRole": "category"
+        },
+        {
+          "name": "amount",
+          "label": "จำนวนเงิน (บาท)",
+          "type": "number",
+          "required": true,
+          "summaryRole": "sum"
+        },
+        {
+          "name": "entryDate",
+          "label": "วันที่",
+          "type": "date",
+          "required": true
+        },
+        {
+          "name": "note",
+          "label": "หมายเหตุ",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "package.json",
+        "bytes": 478,
+        "sha256": "25c2f0b747595591c8d4f8065d880a84b48cb1330ea6631a9ec67294b0d7f7c0",
+        "language": "json",
+        "action": "update"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 303,
+        "sha256": "ad328846d8a7e1c513091c352761dc2646dda8ab933d74ad991faddf0a0681b5",
+        "language": "json",
+        "action": "update"
+      },
+      {
+        "path": "vite.config.ts",
+        "bytes": 136,
+        "sha256": "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "capacitor.config.ts",
+        "bytes": 416,
+        "sha256": "1e9f9333971cca7b7935bfad1b88a16aa2f22f8a9e4de1d51cf4eaa7367aa2ea",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "index.html",
+        "bytes": 344,
+        "sha256": "594f40c33e3c1bbdfc7cbbd8ef35c8b5402ac629942089708be7a88d26b8a784",
+        "language": "html",
+        "action": "update"
+      },
+      {
+        "path": "src/types.ts",
+        "bytes": 178,
+        "sha256": "fad557212b80dfab4e58156239d3f968fc60d8e8e96a49d55d093eb95e97661f",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "src/storage.ts",
+        "bytes": 509,
+        "sha256": "bd5188ab49e65d4abb61e467decbb54151377a8b5a16ab89b11d4515cd7fd21e",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "src/index.css",
+        "bytes": 2502,
+        "sha256": "8c421f615ebead58905674234048d60b8f94141d378bd1a07faf38c4aac7d180",
+        "language": "css",
+        "action": "update"
+      },
+      {
+        "path": "src/main.tsx",
+        "bytes": 231,
+        "sha256": "8c9f8791b7df941efb1b1e10fdd916ca34d52ecc342f90e9c5bc742fc8628425",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "src/App.tsx",
+        "bytes": 9396,
+        "sha256": "2729d374fc6af40ea9ed440054340f560a062d76b090559a6f1838c1aff9abce",
+        "language": "typescript",
+        "action": "update"
+      },
+      {
+        "path": "app.spec.json",
+        "bytes": 1720,
+        "sha256": "2bf1ba3aeee25b2817d562a0f6fb7112fe3d20c93c81c45e323f7d61acc0bf09",
+        "language": "json",
+        "action": "create"
+      },
+      {
+        "path": "README.md",
+        "bytes": 948,
+        "sha256": "9202c3c6f2f3978257ef46b5144c842f7990fe8a33204d09e353bb247f6a05a4",
+        "language": "markdown",
+        "action": "update"
+      }
+    ],
+    "notes": [
+      "แผนนี้สร้างจาก Spec และกฎที่กำหนดไว้ชัดเจน (deterministic_template, isAiGenerated: false)",
+      "ข้อมูลหลัก: CashflowEntry (6 ฟิลด์) · CRUD ครบ + Dashboard + ค้นหา + ตรวจฟอร์ม",
+      "ต้องกดปุ่มอนุมัติผ่าน ApprovalGate ก่อนสร้างไฟล์จริงทุกครั้ง (พิมพ์ \"อนุมัติ\" ในแชทแทนไม่ได้)",
+      "ไม่ติดตั้ง dependency นอก allowlist และไม่มี Secret ฝังในไฟล์ที่สร้าง",
+      "รองรับโครง capacitor.config.ts ไว้สำหรับขั้นตอน Android APK (ยังไม่ออก APK จนกว่าจะพร้อม)"
+    ]
+  },
+  "files": [
+    {
+      "path": "package.json",
+      "language": "json",
+      "content": "{\n  \"name\": \"expense-tracker-web\",\n  \"private\": true,\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\",\n    \"preview\": \"vite preview\",\n    \"lint\": \"tsc --noEmit\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.0.1\",\n    \"react-dom\": \"^19.0.1\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"^19.0.0\",\n    \"@types/react-dom\": \"^19.0.0\",\n    \"@vitejs/plugin-react\": \"^4.3.4\",\n    \"typescript\": \"^5.7.2\",\n    \"vite\": \"^6.0.5\"\n  }\n}\n"
+    },
+    {
+      "path": "tsconfig.json",
+      "language": "json",
+      "content": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"lib\": [\n      \"ES2022\",\n      \"DOM\",\n      \"DOM.Iterable\"\n    ],\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"jsx\": \"react-jsx\",\n    \"strict\": true,\n    \"noEmit\": true,\n    \"skipLibCheck\": true\n  },\n  \"include\": [\n    \"src\"\n  ]\n}\n"
+    },
+    {
+      "path": "vite.config.ts",
+      "language": "typescript",
+      "content": "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n});\n"
+    },
+    {
+      "path": "capacitor.config.ts",
+      "language": "typescript",
+      "content": "// โครง Capacitor รองรับการ Build Android APK ในขั้นตอนถัดไป (ต้องติดตั้ง Java/Android SDK/Gradle บน Worker จริง)\nconst config = {\n  appId: 'app.zyrquen.expensetrackerweb',\n  appName: 'จัดการรายรับรายจ่าย',\n  webDir: 'dist',\n  server: { androidScheme: 'https' },\n};\n\nexport default config;\n"
+    },
+    {
+      "path": "index.html",
+      "language": "html",
+      "content": "<!doctype html>\n<html lang=\"th\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>จัดการรายรับรายจ่าย</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n"
+    },
+    {
+      "path": "src/types.ts",
+      "language": "typescript",
+      "content": "export interface CashflowEntry {\n  id: string;\n  type: string;\n  title: string;\n  category: string;\n  amount: number;\n  entryDate: string;\n  note: string;\n  updatedAt: string;\n}\n"
+    },
+    {
+      "path": "src/storage.ts",
+      "language": "typescript",
+      "content": "import type { CashflowEntry } from './types';\n\nconst STORAGE_KEY = 'zyrquen_expense_tracker_web_v1';\n\nexport function loadRecords(): CashflowEntry[] {\n  try {\n    const raw = localStorage.getItem(STORAGE_KEY);\n    if (!raw) return [];\n    const parsed: unknown = JSON.parse(raw);\n    return Array.isArray(parsed) ? (parsed as CashflowEntry[]) : [];\n  } catch {\n    return [];\n  }\n}\n\nexport function saveRecords(records: CashflowEntry[]): void {\n  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));\n}\n"
+    },
+    {
+      "path": "src/index.css",
+      "language": "css",
+      "content": ":root {\n  color-scheme: dark;\n  font-family: system-ui, -apple-system, sans-serif;\n  background: #0b1020;\n  color: #eef2ff;\n}\n* { box-sizing: border-box; }\nbody { margin: 0; background: #0b1020; }\n.app-shell { max-width: 960px; margin: 0 auto; padding: 16px 14px 40px; }\n.hero h1 { margin: 0; font-size: 24px; }\n.hero p { margin: 6px 0 16px; color: #94a3b8; font-size: 13px; }\n.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }\n.card { background: #121a33; border: 1px solid rgba(148,163,214,0.2); border-radius: 14px; padding: 12px; }\n.card h2 { margin: 0 0 6px; font-size: 11px; color: #a5b4fc; font-weight: 500; }\n.card p { margin: 0; font-size: 20px; font-weight: 700; }\n.panel { background: #10172e; border: 1px solid rgba(148,163,214,0.18); border-radius: 14px; padding: 14px; margin-bottom: 14px; }\n.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }\n.panel-head h2 { margin: 0; font-size: 16px; }\n.error-box { background: rgba(127,29,29,0.35); border: 1px solid rgba(248,113,113,0.45); color: #fecaca; border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; }\n.grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; align-items: end; }\n.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #cbd5e1; }\n.field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 38px; }\ninput, select, button { border-radius: 10px; border: 1px solid rgba(148,163,214,0.28); background: #0a0f20; color: #eef2ff; padding: 8px 10px; font-size: 13px; }\nbutton { cursor: pointer; }\nbutton.primary { background: #6d4aff; border-color: #7c5cff; font-weight: 600; }\nbutton.danger { border-color: rgba(248,113,113,0.4); color: #fca5a5; }\n.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\n.search-input { flex: 1; min-width: 170px; }\n.list { display: grid; gap: 8px; }\n.item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #0a0f20; border: 1px solid rgba(148,163,214,0.14); border-radius: 10px; padding: 10px 12px; }\n.item-body { min-width: 0; flex: 1; }\n.item-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; font-size: 12px; color: #94a3b8; }\n.item-actions { display: flex; gap: 6px; flex-shrink: 0; }\n.empty { color: #94a3b8; text-align: center; font-size: 13px; }\n"
+    },
+    {
+      "path": "src/main.tsx",
+      "language": "typescript",
+      "content": "import { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n);\n"
+    },
+    {
+      "path": "src/App.tsx",
+      "language": "typescript",
+      "content": "import { useEffect, useMemo, useState, type FormEvent } from 'react';\nimport { loadRecords, saveRecords } from './storage';\nimport type { CashflowEntry } from './types';\n\ninterface FormState {\n  type: string;\n  title: string;\n  category: string;\n  amount: string;\n  entryDate: string;\n  note: string;\n}\n\nfunction emptyForm(): FormState {\n  return {\n  type: 'รายรับ',\n  title: '',\n  category: 'อาหาร',\n  amount: '',\n  entryDate: new Date().toISOString().slice(0, 10),\n  note: '',\n  };\n}\n\nfunction formatNumber(value: number): string {\n  return new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(value);\n}\n\nexport default function App() {\n  const [items, setItems] = useState<CashflowEntry[]>(() => loadRecords());\n  const [form, setForm] = useState<FormState>(() => emptyForm());\n  const [editingId, setEditingId] = useState<string | null>(null);\n  const [errors, setErrors] = useState<string[]>([]);\n  const [search, setSearch] = useState('');\n  const [filterSelect, setFilterSelect] = useState('all');\n  \n\n  useEffect(() => {\n    saveRecords(items);\n  }, [items]);\n\n  const summary = useMemo(() => {\n    const sum_amount = items.reduce((acc, it) => acc + (Number.isFinite(it.amount) ? it.amount : 0), 0);\n    const activeCount = 0;\n    return {\n      sum_amount,\n      activeCount,\n    };\n  }, [items]);\n\n  const filtered = useMemo(() => {\n    const q = search.trim().toLowerCase();\n    return items.filter((item) => {\n      if (filterSelect !== 'all' && item.type !== filterSelect) return false;\n      \n      if (!q) return true;\n      return item.type.toLowerCase().includes(q) || item.title.toLowerCase().includes(q) || item.category.toLowerCase().includes(q) || item.note.toLowerCase().includes(q);\n    });\n  }, [items, search, filterSelect]);\n\n  const handleSubmit = (e: FormEvent) => {\n    e.preventDefault();\n    const errs: string[] = [];\n    if (!form.type.trim()) { errs.push('กรุณากรอก ประเภท'); }\n    if (!form.title.trim()) { errs.push('กรุณากรอก ชื่อรายการ'); }\n    if (!form.category.trim()) { errs.push('กรุณากรอก หมวดหมู่'); }\n    if (form.amount.trim() === '' || !Number.isFinite(Number(form.amount)) || Number(form.amount) <= 0) { errs.push('กรุณากรอก จำนวนเงิน (บาท) เป็นตัวเลขมากกว่า 0'); }\n    if (!form.entryDate.trim()) { errs.push('กรุณากรอก วันที่'); }\n    if (errs.length > 0) {\n      setErrors(errs);\n      return;\n    }\n    setErrors([]);\n    const payload = {\n      type: form.type.trim(),\n      title: form.title.trim(),\n      category: form.category.trim(),\n      amount: Number(form.amount || 0),\n      entryDate: form.entryDate.trim(),\n      note: form.note.trim(),\n    };\n    if (editingId) {\n      setItems((prev) =>\n        prev.map((item) =>\n          item.id === editingId ? { ...item, ...payload, updatedAt: new Date().toISOString() } : item,\n        ),\n      );\n      setEditingId(null);\n    } else {\n      const created: CashflowEntry = {\n        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),\n        ...payload,\n        updatedAt: new Date().toISOString(),\n      };\n      setItems((prev) => [created, ...prev]);\n    }\n    setForm(emptyForm());\n  };\n\n  const startEdit = (item: CashflowEntry) => {\n    setEditingId(item.id);\n    setErrors([]);\n    setForm({\n      type: item.type,\n      title: item.title,\n      category: item.category,\n      amount: String(item.amount),\n      entryDate: item.entryDate,\n      note: item.note,\n    });\n  };\n\n  return (\n    <main className=\"app-shell\">\n      <header className=\"hero\">\n        <h1>จัดการรายรับรายจ่าย</h1>\n        <p>บันทึกและติดตามรายรับ-รายจ่าย พร้อม Dashboard สรุปยอด ค้นหา กรอง และเก็บข้อมูลในเครื่อง</p>\n      </header>\n\n      <section className=\"cards\" aria-label=\"Dashboard สรุปข้อมูล\">\n        <div className=\"card\"><h2>จำนวนรายการรายรับ-รายจ่ายทั้งหมด</h2><p>{items.length}</p></div>\n        <div className=\"card\"><h2>รวมจำนวนเงิน (บาท)</h2><p>{formatNumber(summary.sum_amount)}</p></div>\n      </section>\n\n      <section className=\"panel\">\n        <div className=\"panel-head\">\n          <h2>{editingId ? 'แก้ไขรายการรายรับ-รายจ่าย' : 'เพิ่มรายการรายรับ-รายจ่าย'}</h2>\n          {editingId && (\n            <button type=\"button\" onClick={() => { setEditingId(null); setForm(emptyForm()); setErrors([]); }}>\n              ยกเลิกการแก้ไข\n            </button>\n          )}\n        </div>\n        {errors.length > 0 && (\n          <div className=\"error-box\" role=\"alert\">\n            {errors.map((err, i) => <div key={i}>• {err}</div>)}\n          </div>\n        )}\n        <form onSubmit={handleSubmit} className=\"grid-form\">\n          <label className=\"field\"><span>ประเภท *</span><select value={form.type} onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}><option value=\"รายรับ\">รายรับ</option><option value=\"รายจ่าย\">รายจ่าย</option></select></label>\n          <label className=\"field\"><span>ชื่อรายการ *</span><input type=\"text\" value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} placeholder=\"ชื่อรายการ\" /></label>\n          <label className=\"field\"><span>หมวดหมู่ *</span><select value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}><option value=\"อาหาร\">อาหาร</option><option value=\"เดินทาง\">เดินทาง</option><option value=\"เงินเดือน\">เงินเดือน</option><option value=\"บิล\">บิล</option><option value=\"ทั่วไป\">ทั่วไป</option></select></label>\n          <label className=\"field\"><span>จำนวนเงิน (บาท) *</span><input type=\"number\" step=\"any\" value={form.amount} onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))} placeholder=\"จำนวนเงิน (บาท)\" /></label>\n          <label className=\"field\"><span>วันที่ *</span><input type=\"date\" value={form.entryDate} onChange={(e) => setForm((p) => ({ ...p, entryDate: e.target.value }))} /></label>\n          <label className=\"field\"><span>หมายเหตุ</span><input type=\"text\" value={form.note} onChange={(e) => setForm((p) => ({ ...p, note: e.target.value }))} placeholder=\"หมายเหตุ\" /></label>\n          <button type=\"submit\" className=\"primary\">\n            {editingId ? 'บันทึกการแก้ไข' : 'เพิ่มรายการ'}\n          </button>\n        </form>\n      </section>\n\n      <section className=\"panel\">\n        <div className=\"toolbar\">\n          <input\n            className=\"search-input\"\n            placeholder=\"ค้นหารายการรายรับ-รายจ่าย...\"\n            value={search}\n            onChange={(e) => setSearch(e.target.value)}\n          />\n          <select value={filterSelect} onChange={(e) => setFilterSelect(e.target.value)}>\n            <option value=\"all\">ทุกประเภท</option>\n            <option value=\"รายรับ\">รายรับ</option>\n            <option value=\"รายจ่าย\">รายจ่าย</option>\n          </select>\n          \n        </div>\n        <div className=\"list\">\n          {filtered.length === 0 ? (\n            <p className=\"empty\">ยังไม่มีข้อมูลรายการรายรับ-รายจ่ายที่ตรงกับเงื่อนไข</p>\n          ) : (\n            filtered.map((item) => (\n              <article key={item.id} className=\"item\">\n                <div className=\"item-body\">\n                  <strong>{String(item.title)}</strong>\n                  <div className=\"item-meta\">\n                    <span>ประเภท: {item.type || '-'}</span>\n                    <span>หมวดหมู่: {item.category || '-'}</span>\n                    <span>จำนวนเงิน (บาท): {formatNumber(item.amount)}</span>\n                    <span>วันที่: {item.entryDate || '-'}</span>\n                    <span>หมายเหตุ: {item.note || '-'}</span>\n                  </div>\n                </div>\n                <div className=\"item-actions\">\n                  <button type=\"button\" onClick={() => startEdit(item)}>แก้ไข</button>\n                  <button\n                    type=\"button\"\n                    className=\"danger\"\n                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}\n                  >\n                    ลบ\n                  </button>\n                </div>\n              </article>\n            ))\n          )}\n        </div>\n      </section>\n    </main>\n  );\n}\n"
+    },
+    {
+      "path": "app.spec.json",
+      "language": "json",
+      "content": "{\n  \"appName\": \"จัดการรายรับรายจ่าย\",\n  \"workspaceId\": \"expense-tracker-web\",\n  \"entityName\": \"CashflowEntry\",\n  \"entityLabel\": \"รายการรายรับ-รายจ่าย\",\n  \"description\": \"บันทึกและติดตามรายรับ-รายจ่าย พร้อม Dashboard สรุปยอด ค้นหา กรอง และเก็บข้อมูลในเครื่อง\",\n  \"views\": {\n    \"dashboard\": true,\n    \"list\": true,\n    \"form\": true,\n    \"search\": true\n  },\n  \"fields\": [\n    {\n      \"name\": \"type\",\n      \"label\": \"ประเภท\",\n      \"type\": \"select\",\n      \"required\": true,\n      \"options\": [\n        \"รายรับ\",\n        \"รายจ่าย\"\n      ],\n      \"summaryRole\": \"category\"\n    },\n    {\n      \"name\": \"title\",\n      \"label\": \"ชื่อรายการ\",\n      \"type\": \"text\",\n      \"required\": true\n    },\n    {\n      \"name\": \"category\",\n      \"label\": \"หมวดหมู่\",\n      \"type\": \"select\",\n      \"required\": true,\n      \"options\": [\n        \"อาหาร\",\n        \"เดินทาง\",\n        \"เงินเดือน\",\n        \"บิล\",\n        \"ทั่วไป\"\n      ],\n      \"summaryRole\": \"category\"\n    },\n    {\n      \"name\": \"amount\",\n      \"label\": \"จำนวนเงิน (บาท)\",\n      \"type\": \"number\",\n      \"required\": true,\n      \"summaryRole\": \"sum\"\n    },\n    {\n      \"name\": \"entryDate\",\n      \"label\": \"วันที่\",\n      \"type\": \"date\",\n      \"required\": true\n    },\n    {\n      \"name\": \"note\",\n      \"label\": \"หมายเหตุ\",\n      \"type\": \"text\",\n      \"required\": false\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "content": "# จัดการรายรับรายจ่าย\n\nสร้างจากตัวสร้างแอป deterministic ของ ZYRQUEN App Builder (`planSource: deterministic_template`, `isAiGenerated: false`)\n\n- ข้อมูลหลัก (Entity): `CashflowEntry` (รายการรายรับ-รายจ่าย)\n- จำนวนฟิลด์: 6 (type:select, title:text, category:select, amount:number, entryDate:date, note:text)\n- Web Build: React + Vite + TypeScript (ต้องรันผ่าน Worker ที่ผ่านประตูความปลอดภัย)\n- Android APK: วาง `capacitor.config.ts` ไว้รองรับขั้นตอนถัดไป (ต้องมี Java + Android SDK + Gradle บน Worker จริง)\n- ความปลอดภัย: ไม่มี Secret ฝังในโค้ด ใช้เฉพาะ dependency ใน allowlist\n"
+    }
+  ]
+}

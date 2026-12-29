@@ -4,16 +4,36 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig, type AuthenticatedIdentity } from './server/auth.ts';
-import { claimApproval, createSession, decideApproval, databaseConfigured, finishExecutionControl, isExecutionCancellationRequested, listSessionApprovals, persistenceHealth, registerExecutionControl, requestExecutionCancellation, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
+import { claimApproval, createSession, decideApproval, databaseConfigured, listSessionApprovals, listTerminalHistory, persistenceHealth, recordExecutionAudit, verifyAuditChain, verifyApproval } from './server/persistence.ts';
 import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
 import { probeResourceLimits } from './server/resourceLimits.ts';
-import { runWorkerJob } from './server/workerRunner.ts';
-import { signalLocalProcess } from './server/processRegistry.ts';
+import { getExecutionSnapshot, runWorkerJob, stopWorkerExecution } from './server/workerRunner.ts';
+import { inspectWorkspaceEvidence, redactCommandSecrets } from './server/terminalEvidence.ts';
 import workspaceRouter from './server/workspace.ts';
 import workflowRouter from './server/workflow.ts';
+import {
+  ALLOWED_WEB_DEPENDENCIES,
+  applyApprovedPlan,
+  createWorkspaceFileWithSnapshot,
+  deleteWorkspaceFileWithSnapshot,
+  listSnapshots,
+  listWorkspaceFiles,
+  listWorkspaces,
+  planAppFromPrompt,
+  probeAndroidToolchain,
+  probeSandboxStorage,
+  readWorkspaceFile,
+  resolveWorkspaceDir,
+  rollbackSnapshot,
+  searchWorkspaceFiles,
+  writeWorkspaceFileWithSnapshot,
+} from './server/appBuilder.ts';
+import { buildSandboxPreviewHtml, diagnoseAndProposeRepairs } from './server/appPreview.ts';
+import { verifyWorkspaceCode } from './server/appVerify.ts';
+import { exportWorkspaceZip } from './server/workspaceExport.ts';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -34,9 +54,27 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 });
 app.use(express.json({ limit: '3mb', strict: true, type: 'application/json' }));
 
-type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED' | 'APPROVAL_NOT_GRANTED' | 'EXECUTION_NOT_CANCELLABLE' | 'WORKER_EXECUTION_FAILED';
+type ApiErrorCode = 'AUTH_NOT_CONFIGURED' | 'WORKER_NOT_CONFIGURED' | 'EXECUTION_DISABLED' | 'INVALID_REQUEST' | 'RATE_LIMITED' | 'PERSISTENCE_UNAVAILABLE' | 'SESSION_NOT_FOUND_OR_INACTIVE' | 'EXECUTION_ID_ALREADY_DECIDED' | 'WORKSPACE_SCOPE_MISMATCH' | 'WORKER_POLICY_REJECTED' | 'APPROVAL_NOT_GRANTED' | 'EXECUTION_NOT_CANCELLABLE' | 'EXECUTION_NOT_FOUND' | 'FORBIDDEN' | 'WORKER_EXECUTION_FAILED' | 'WORKSPACE_ROOT_NOT_CONFIGURED' | 'CWD_OUTSIDE_WORKSPACE' | 'WORKSPACE_CWD_UNAVAILABLE';
 function sendBlocked(res: Response, code: ApiErrorCode, message: string, status = 503) {
   return res.status(status).json({ ok: false, state: 'BLOCKED', code, message, executionAllowed: false, approved: false });
+}
+
+function isAdminIdentity(identity?: { subject: string; roles?: string[] }): boolean {
+  const adminRole = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
+  return Boolean(identity?.roles?.includes(adminRole));
+}
+
+async function safeRecordExecutionAudit(
+  actorSubject: string,
+  eventType: 'EXECUTION_STARTED' | 'EXECUTION_COMPLETED' | 'EXECUTION_FAILED' | 'EXECUTION_STOPPED' | 'EXECUTION_BLOCKED',
+  executionId: string,
+  details: Record<string, unknown>,
+) {
+  try {
+    await recordExecutionAudit({ actorSubject, eventType, executionId, details });
+  } catch {
+    // Audit write failure never turns a blocked/failed command into a fake success.
+  }
 }
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -151,15 +189,50 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
 terminal.get('/audit/verify', requireAdmin(), async (_req: Request, res: Response) => { try { const audit = await verifyAuditChain(); return res.status(audit.valid ? 200 : 503).json({ ok:audit.valid, audit, approved:false, executionAllowed:false }); } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ตรวจสอบ Audit Store ไม่สำเร็จ',503); } });
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
-  const adminRole=process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim()||'admin';
   if(!/^[0-9a-f-]{36}$/i.test(req.params.sessionId)) return sendBlocked(res,'INVALID_REQUEST','Session ID ไม่ถูกต้อง',400);
-  try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,identity.roles.includes(adminRole)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
+  try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,isAdminIdentity(identity)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
+});
+terminal.get('/history', requireAuth(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity!;
+  const projectId = typeof req.query.projectId === 'string' && req.query.projectId.trim() ? req.query.projectId.trim() : undefined;
+  const sessionId = typeof req.query.sessionId === 'string' && req.query.sessionId.trim() ? req.query.sessionId.trim() : undefined;
+  const limitRaw = typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
+  if (projectId && !/^[A-Za-z0-9._:-]{1,128}$/.test(projectId)) return sendBlocked(res, 'INVALID_REQUEST', 'projectId ไม่ถูกต้อง', 400);
+  if (sessionId && !/^[0-9a-f-]{36}$/i.test(sessionId)) return sendBlocked(res, 'INVALID_REQUEST', 'sessionId ไม่ถูกต้อง', 400);
+  try {
+    const items = await listTerminalHistory(identity.subject, isAdminIdentity(identity), {
+      workspaceProjectId: projectId,
+      sessionId,
+      limit: Number.isFinite(limitRaw) ? limitRaw : 50,
+    });
+    return res.json({ ok: true, items, approved: false, executionAllowed: false });
+  } catch {
+    return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'อ่านประวัติคำสั่งจาก Audit Store ไม่ได้', 503);
+  }
+});
+terminal.get('/evidence', requireAuth(), async (req: Request, res: Response) => {
+  const projectId = typeof req.query.projectId === 'string' ? req.query.projectId.trim() : '';
+  const folder = typeof req.query.folder === 'string' && req.query.folder.trim() ? req.query.folder.trim() : '';
+  if (!projectId || !/^[A-Za-z0-9._:-]{1,128}$/.test(projectId) || projectId === '.' || projectId === '..') {
+    return sendBlocked(res, 'INVALID_REQUEST', 'projectId ไม่ถูกต้อง', 400);
+  }
+  if (folder && !/^[a-z][a-z-]*$/.test(folder)) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'folder ไม่ถูกต้อง', 400);
+  }
+  const relativeCwd = folder ? `projects/${projectId}/${folder}` : `projects/${projectId}`;
+  const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+  const result = await inspectWorkspaceEvidence(workspaceRoot, projectId, relativeCwd);
+  if (!result.ok) {
+    return sendBlocked(res, result.code, result.message, result.code === 'CWD_OUTSIDE_WORKSPACE' ? 403 : 503);
+  }
+  return res.json({ ...result, approved: false, executionAllowed: false });
 });
 terminal.post('/executions', requireAuth(), async (req: Request, res: Response) => {
   const validation = validatePreflightInput(req.body);
   if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
   const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
+  const redactedCmd = redactCommandSecrets(validation.value.command);
   const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
   const workerPolicy = workspaceRoot
     ? validateWorkerJob({ command: validation.value.command, cwd: validation.value.cwd, workspaceRoot })
@@ -189,6 +262,15 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Claim Approval ไม่สำเร็จ จึงไม่ Execute', 503);
     }
     if (!claim.ok) {
+      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
+        sessionId: validation.value.sessionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        command: redactedCmd.sanitized,
+        wasRedacted: redactedCmd.redacted,
+        cwd: validation.value.cwd,
+        commandSha256,
+        reason: claim.error,
+      });
       return res.status(409).json({
         ok: false, state: 'BLOCKED', code: 'APPROVAL_NOT_GRANTED',
         message: 'ไม่มี Approval ที่ใช้ได้สำหรับคำสั่งนี้ จึงไม่ Execute',
@@ -197,15 +279,36 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       });
     }
     try {
-      await registerExecutionControl(validation.value.executionId, identity.subject);
+      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
+        sessionId: validation.value.sessionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        command: redactedCmd.sanitized,
+        wasRedacted: redactedCmd.redacted,
+        cwd: validation.value.cwd,
+        commandSha256,
+      });
       const execution = await runWorkerJob(workerPolicy.value, {
         executionId: validation.value.executionId,
         ownerSubject: identity.subject,
-        isCancellationRequested: () => isExecutionCancellationRequested(validation.value.executionId),
-        onFinished: (status) => finishExecutionControl(
-          validation.value.executionId,
-          status === 'CANCELLED' ? 'CANCELLED' : status === 'COMPLETED' ? 'COMPLETED' : 'FAILED',
-        ),
+        sessionId: validation.value.sessionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+      });
+      const eventType = execution.status === 'COMPLETED'
+        ? 'EXECUTION_COMPLETED'
+        : execution.status === 'STOPPED'
+          ? 'EXECUTION_STOPPED'
+          : 'EXECUTION_FAILED';
+      await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
+        sessionId: validation.value.sessionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        command: redactedCmd.sanitized,
+        wasRedacted: redactedCmd.redacted,
+        cwd: validation.value.cwd,
+        commandSha256,
+        status: execution.status,
+        exitCode: execution.exitCode,
+        durationMs: execution.durationMs,
+        outputBytes: execution.outputBytes,
       });
       return res.status(200).json({
         ok: true, state: execution.status, code: 'EXECUTED',
@@ -214,6 +317,15 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         commandSha256, blockers: [], execution, isolation, resourceLimits, persistence,
       });
     } catch {
+      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
+        sessionId: validation.value.sessionId,
+        workspaceProjectId: validation.value.workspaceProjectId,
+        command: redactedCmd.sanitized,
+        wasRedacted: redactedCmd.redacted,
+        cwd: validation.value.cwd,
+        commandSha256,
+        reason: 'WORKER_EXECUTION_FAILED',
+      });
       return res.status(500).json({
         ok: false, state: 'FAILED', code: 'WORKER_EXECUTION_FAILED',
         message: 'Approval ถูกใช้ไปแล้ว แต่ Worker ทำงานไม่สำเร็จ ต้องขอ Approval ใหม่หากจะลองอีกครั้ง',
@@ -257,43 +369,202 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
     persistence,
   });
 });
-terminal.post('/executions/:executionId/stop', requireAuth(), async (req: Request, res: Response) => {
-  if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
-    return sendBlocked(res, 'INVALID_REQUEST', 'Execution ID ไม่ถูกต้อง', 400);
+terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Response) => {
+  const validation = validatePreflightInput(req.body);
+  if (!validation.valid) return sendBlocked(res, 'INVALID_REQUEST', validation.reason, 400);
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity!;
+  const redactedCmd = redactCommandSecrets(validation.value.command);
+  const workspaceRoot = process.env.ZYRQUEN_WORKSPACE_ROOT?.trim() || '';
+  const workerPolicy = workspaceRoot
+    ? validateWorkerJob({ command: validation.value.command, cwd: validation.value.cwd, workspaceRoot })
+    : null;
+  if (workerPolicy && !workerPolicy.valid) {
+    return sendBlocked(res, 'WORKER_POLICY_REJECTED', workerPolicy.reason, 400);
   }
-  const identity = (req as Request & { authIdentity?: AuthenticatedIdentity }).authIdentity!;
-  const adminRole = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
-  const result = await requestExecutionCancellation(
-    req.params.executionId,
-    identity.subject,
-    identity.roles.includes(adminRole),
-  );
-  if (result === 'NOT_FOUND') {
-    return sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'ไม่พบ Execution ที่กำลังทำงานอยู่', 404);
-  }
-  if (result === 'FORBIDDEN') {
-    return sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'ไม่มีสิทธิ์ยกเลิก Execution นี้', 403);
-  }
-  if (result === 'ALREADY_STOPPING') {
-    signalLocalProcess(req.params.executionId);
-    return res.status(202).json({
-      ok: true,
-      state: 'CANCELLING',
-      code: 'EXECUTION_CANCELLATION_IN_PROGRESS',
-      executionId: req.params.executionId,
-      approved: false,
-      executionAllowed: false,
+  const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]);
+  const commandSha256 = executionRequestSha256(validation.value);
+  const blockers: string[] = [
+    ...(!persistence.configured ? ['PERSISTENCE_NOT_CONFIGURED'] : !persistence.connected ? ['PERSISTENCE_NOT_CONNECTED'] : []),
+    ...(workspaceRoot ? [] : ['WORKSPACE_ROOT_NOT_CONFIGURED']),
+    ...isolation.blockers,
+    ...resourceLimits.blockers,
+  ];
+  if (blockers.length > 0 || !workerPolicy || !workerPolicy.valid) {
+    return res.status(409).json({
+      ok: false, state: 'BLOCKED', code: 'EXECUTION_DISABLED',
+      message: 'Gate ยังไม่ครบ จึงไม่ Execute',
+      approved: false, executionAllowed: false, commandSha256, blockers, isolation, resourceLimits, persistence,
     });
   }
-  if (result === 'COMPLETED') {
-    return sendBlocked(res, 'EXECUTION_NOT_CANCELLABLE', 'Execution จบไปแล้วและยกเลิกไม่ได้', 409);
+  let claim: Awaited<ReturnType<typeof claimApproval>>;
+  try {
+    claim = await claimApproval({
+      sessionId: validation.value.sessionId,
+      executionId: validation.value.executionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      commandSha256,
+      requesterSubject: identity.subject,
+    });
+  } catch {
+    return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Claim Approval ไม่สำเร็จ จึงไม่ Execute', 503);
   }
-  signalLocalProcess(req.params.executionId);
-  return res.status(202).json({
+  if (!claim.ok) {
+    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
+      sessionId: validation.value.sessionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      command: redactedCmd.sanitized,
+      wasRedacted: redactedCmd.redacted,
+      cwd: validation.value.cwd,
+      commandSha256,
+      reason: claim.error,
+    });
+    return res.status(409).json({
+      ok: false, state: 'BLOCKED', code: 'APPROVAL_NOT_GRANTED',
+      message: 'ไม่มี Approval ที่ใช้ได้สำหรับคำสั่งนี้ จึงไม่ Execute',
+      approved: false, executionAllowed: false, commandSha256, blockers: [claim.error], isolation, resourceLimits, persistence,
+    });
+  }
+
+  res.status(200);
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.setHeader('Cache-Control', 'no-store');
+  res.flushHeaders?.();
+
+  let streamClosed = false;
+  let executionFinished = false;
+  const writeEvent = (payload: Record<string, unknown>) => {
+    if (streamClosed || res.writableEnded) return;
+    try {
+      res.write(`${JSON.stringify(payload)}\n`);
+    } catch {
+      streamClosed = true;
+    }
+  };
+  req.on('close', () => {
+    streamClosed = true;
+    if (!executionFinished) {
+      void stopWorkerExecution(validation.value.executionId, identity.subject, true, 500);
+    }
+  });
+
+  writeEvent({
+    type: 'queued',
+    executionId: validation.value.executionId,
+    sessionId: validation.value.sessionId,
+    commandSha256,
+    timestamp: new Date().toISOString(),
+  });
+
+  try {
+    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
+      sessionId: validation.value.sessionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      command: redactedCmd.sanitized,
+      wasRedacted: redactedCmd.redacted,
+      cwd: validation.value.cwd,
+      commandSha256,
+    });
+    const execution = await runWorkerJob(workerPolicy.value, {
+      executionId: validation.value.executionId,
+      ownerSubject: identity.subject,
+      sessionId: validation.value.sessionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      onStart: (info) => {
+        writeEvent({ type: 'started', executionId: info.executionId, startedAt: info.startedAt });
+      },
+      onChunk: (chunk) => {
+        writeEvent({ type: 'chunk', stream: chunk.stream, text: chunk.text, bytes: chunk.bytes, timestamp: chunk.timestamp });
+      },
+    });
+    executionFinished = true;
+    const eventType = execution.status === 'COMPLETED'
+      ? 'EXECUTION_COMPLETED'
+      : execution.status === 'STOPPED'
+        ? 'EXECUTION_STOPPED'
+        : 'EXECUTION_FAILED';
+    await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
+      sessionId: validation.value.sessionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      command: redactedCmd.sanitized,
+      wasRedacted: redactedCmd.redacted,
+      cwd: validation.value.cwd,
+      commandSha256,
+      status: execution.status,
+      exitCode: execution.exitCode,
+      durationMs: execution.durationMs,
+      outputBytes: execution.outputBytes,
+    });
+    writeEvent({
+      type: 'result',
+      ok: true,
+      state: execution.status,
+      approved: true,
+      executionAllowed: true,
+      approvalVerified: true,
+      commandSha256,
+      execution,
+    });
+  } catch {
+    executionFinished = true;
+    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
+      sessionId: validation.value.sessionId,
+      workspaceProjectId: validation.value.workspaceProjectId,
+      command: redactedCmd.sanitized,
+      wasRedacted: redactedCmd.redacted,
+      cwd: validation.value.cwd,
+      commandSha256,
+      reason: 'WORKER_EXECUTION_FAILED',
+    });
+    writeEvent({
+      type: 'error',
+      ok: false,
+      state: 'FAILED',
+      code: 'WORKER_EXECUTION_FAILED',
+      message: 'Approval ถูกใช้ไปแล้ว แต่ Worker ทำงานไม่สำเร็จ',
+    });
+  } finally {
+    if (!res.writableEnded) res.end();
+  }
+});
+terminal.get('/executions/:executionId', requireAuth(), (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity!;
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'executionId ไม่ถูกต้อง', 400);
+  }
+  const snapshot = getExecutionSnapshot(req.params.executionId, identity.subject, isAdminIdentity(identity));
+  if (!snapshot.ok) {
+    return sendBlocked(
+      res,
+      snapshot.code === 'FORBIDDEN' ? 'FORBIDDEN' : 'EXECUTION_NOT_FOUND',
+      snapshot.code === 'FORBIDDEN' ? 'ไม่มีสิทธิ์ตรวจสอบ Execution นี้' : 'ไม่พบ Execution ที่กำลังทำงานหรือเพิ่งสิ้นสุด',
+      snapshot.code === 'FORBIDDEN' ? 403 : 404,
+    );
+  }
+  return res.json({ ok: true, execution: snapshot.execution, approved: false, executionAllowed: false });
+});
+terminal.post('/executions/:executionId/stop', requireAuth(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity!;
+  if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'executionId ไม่ถูกต้อง', 400);
+  }
+  const result = await stopWorkerExecution(req.params.executionId, identity.subject, isAdminIdentity(identity), 2_000);
+  if (!result.ok) {
+    return sendBlocked(
+      res,
+      result.code === 'FORBIDDEN' ? 'FORBIDDEN' : 'EXECUTION_NOT_FOUND',
+      result.code === 'FORBIDDEN' ? 'ไม่มีสิทธิ์หยุด Execution นี้' : 'ไม่พบ Process ที่กำลังทำงานสำหรับ Execution ID นี้',
+      result.code === 'FORBIDDEN' ? 403 : 404,
+    );
+  }
+  return res.status(result.confirmed ? 200 : 202).json({
     ok: true,
-    state: 'CANCELLING',
-    code: 'EXECUTION_CANCELLATION_REQUESTED',
-    executionId: req.params.executionId,
+    confirmed: result.confirmed,
+    state: result.confirmed ? result.execution.state : 'STOPPING',
+    execution: result.execution,
+    message: result.confirmed
+      ? 'ยืนยันว่า Process สิ้นสุดแล้ว'
+      : 'ส่งสัญญาณหยุดแล้ว แต่ยังรอ Process ปิดตัวจริง',
     approved: false,
     executionAllowed: false,
   });
@@ -322,6 +593,329 @@ app.get('/api/workspace/status', async (_req: Request, res: Response) => {
 });
 app.use('/api/workspace', workspaceRouter);
 app.use('/api/workflow', workflowRouter);
+
+const appBuilderRouter = express.Router();
+
+appBuilderRouter.get('/status', async (_req: Request, res: Response) => {
+  const storage = probeSandboxStorage();
+  const android = probeAndroidToolchain();
+  const [persistence, isolation, resourceLimits] = await Promise.all([
+    persistenceHealth(),
+    getIsolationStatus(),
+    getResourceLimitsStatus(),
+  ]);
+  const worker = terminalStatus(
+    authConfigurationStatus().configured,
+    persistence,
+    isolation,
+    resourceLimits,
+    Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim()),
+  );
+  res.json({
+    ok: true,
+    storage,
+    android,
+    worker: {
+      controlPlane: worker.controlPlane,
+      execution: worker.execution,
+      executionAllowed: worker.executionAllowed,
+      blockers: worker.blockers,
+    },
+    allowedWebDependencies: [...ALLOWED_WEB_DEPENDENCIES],
+    approved: false,
+    executionAllowed: false,
+  });
+});
+
+appBuilderRouter.get('/workspaces', async (_req: Request, res: Response) => {
+  try {
+    const workspaces = await listWorkspaces();
+    res.json({ ok: true, workspaces, storage: probeSandboxStorage() });
+  } catch (err) {
+    res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'WORKSPACE_LIST_FAILED' });
+  }
+});
+
+appBuilderRouter.post('/workspaces', async (req: Request, res: Response) => {
+  try {
+    const workspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : '';
+    const wsPath = await resolveWorkspaceDir(workspaceId, true);
+    res.status(201).json({ ok: true, workspaceId: workspaceId.trim(), path: wsPath });
+  } catch (err) {
+    res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'WORKSPACE_CREATE_FAILED' });
+  }
+});
+
+appBuilderRouter.post('/plan', async (req: Request, res: Response) => {
+  try {
+    const goal = typeof req.body?.goal === 'string' ? req.body.goal : '';
+    const workspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : undefined;
+    const spec = req.body?.spec;
+    const result = await planAppFromPrompt(goal, workspaceId, spec);
+    if (result.ambiguous) {
+      return res.json({
+        ok: true,
+        status: 'NEEDS_SPEC',
+        ambiguous: true,
+        clarificationQuestions: result.clarificationQuestions,
+        approved: false,
+        executionAllowed: false,
+        plan: null,
+      });
+    }
+    return res.json({ ok: true, status: 'AWAITING_APPROVAL', ambiguous: false, plan: result.plan });
+  } catch (err) {
+    return res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'PLAN_FAILED' });
+  }
+});
+
+appBuilderRouter.post('/apply', async (req: Request, res: Response) => {
+  try {
+    const workspaceId = typeof req.body?.workspaceId === 'string' ? req.body.workspaceId : '';
+    const planId = typeof req.body?.planId === 'string' ? req.body.planId : '';
+    const planSha256 = typeof req.body?.planSha256 === 'string' ? req.body.planSha256 : '';
+    const confirmedByButton = req.body?.confirmedByButton === true;
+    const result = await applyApprovedPlan({
+      workspaceId,
+      planId,
+      planSha256,
+      confirmedByButton,
+      actor: 'approval-gate-ui',
+    });
+    const [persistence, isolation, resourceLimits] = await Promise.all([
+      persistenceHealth(),
+      getIsolationStatus(),
+      getResourceLimitsStatus(),
+    ]);
+    const worker = terminalStatus(
+      authConfigurationStatus().configured,
+      persistence,
+      isolation,
+      resourceLimits,
+      Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim()),
+    );
+    res.json({
+      ok: true,
+      ...result,
+      buildGate: {
+        ready: worker.executionAllowed,
+        state: worker.executionAllowed ? 'READY' : 'BLOCKED',
+        blockers: worker.blockers,
+        android: probeAndroidToolchain(),
+      },
+    });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'APPLY_FAILED';
+    const status = code === 'APPROVAL_REQUIRED' || code === 'PLAN_HASH_MISMATCH' ? 403 : 400;
+    res.status(status).json({ ok: false, code, approved: false, executionAllowed: false });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/files', async (req: Request, res: Response) => {
+  try {
+    const files = await listWorkspaceFiles(req.params.workspaceId);
+    const snapshots = await listSnapshots(req.params.workspaceId);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, files, snapshots });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'LIST_FILES_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/file', async (req: Request, res: Response) => {
+  try {
+    const relPath = typeof req.query.path === 'string' ? req.query.path : '';
+    const file = await readWorkspaceFile(req.params.workspaceId, relPath);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, file });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'READ_FILE_FAILED';
+    res.status(code === 'FILE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.put('/workspaces/:workspaceId/file', async (req: Request, res: Response) => {
+  try {
+    const relPath = typeof req.body?.path === 'string' ? req.body.path : '';
+    const content = typeof req.body?.content === 'string' ? req.body.content : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'manual_edit';
+    const result = await writeWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, content, reason);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'WRITE_FILE_FAILED' });
+  }
+});
+
+appBuilderRouter.post('/workspaces/:workspaceId/file', async (req: Request, res: Response) => {
+  try {
+    const relPath = typeof req.body?.path === 'string' ? req.body.path : '';
+    const content = typeof req.body?.content === 'string' ? req.body.content : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'ui_create';
+    const result = await createWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, content, reason);
+    res.status(201).json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'CREATE_FILE_FAILED';
+    res.status(code === 'FILE_ALREADY_EXISTS' ? 409 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.delete('/workspaces/:workspaceId/file', async (req: Request, res: Response) => {
+  try {
+    const relPath =
+      typeof req.query.path === 'string'
+        ? req.query.path
+        : typeof req.body?.path === 'string'
+          ? req.body.path
+          : '';
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'ui_delete';
+    const result = await deleteWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, reason);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'DELETE_FILE_FAILED';
+    res.status(code === 'FILE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/search', async (req: Request, res: Response) => {
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
+    const result = await searchWorkspaceFiles(req.params.workspaceId, q);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'SEARCH_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.post('/workspaces/:workspaceId/diagnose', async (req: Request, res: Response) => {
+  try {
+    const report = await diagnoseAndProposeRepairs(req.params.workspaceId);
+    res.json(report);
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'DIAGNOSE_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/preview', async (req: Request, res: Response) => {
+  try {
+    const preview = await buildSandboxPreviewHtml(req.params.workspaceId);
+    res.json(preview);
+  } catch (err) {
+    const typed = err as Error & { verifyReport?: unknown; repairProposals?: unknown };
+    const code = typed?.message || 'PREVIEW_FAILED';
+    const status =
+      code === 'WORKSPACE_NOT_FOUND'
+        ? 404
+        : code === 'PREVIEW_BLOCKED_BY_VERIFY'
+          ? 422
+          : 400;
+    res.status(status).json({
+      ok: false,
+      code,
+      mode: 'client_sandbox_esbuild',
+      isWorkerBuild: false,
+      verifyReport: typed?.verifyReport ?? null,
+      repairProposals: typed?.repairProposals ?? [],
+    });
+  }
+});
+
+appBuilderRouter.post('/workspaces/:workspaceId/rollback', async (req: Request, res: Response) => {
+  try {
+    const snapshotId = typeof req.body?.snapshotId === 'string' ? req.body.snapshotId : '';
+    const result = await rollbackSnapshot(req.params.workspaceId, snapshotId);
+    res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
+  } catch (err) {
+    res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'ROLLBACK_FAILED' });
+  }
+});
+
+appBuilderRouter.post('/workspaces/:workspaceId/verify', async (req: Request, res: Response) => {
+  try {
+    const report = await verifyWorkspaceCode(req.params.workspaceId);
+    res.json(report);
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'VERIFY_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/export.zip', async (req: Request, res: Response) => {
+  try {
+    const [exported, verify] = await Promise.all([
+      exportWorkspaceZip(req.params.workspaceId),
+      verifyWorkspaceCode(req.params.workspaceId).catch(() => null),
+    ]);
+    const issueCount = verify
+      ? verify.syntaxErrors.length +
+        verify.dependencyViolations.length +
+        verify.secretFindings.length +
+        verify.dangerousFindings.length
+      : -1;
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}"`);
+    res.setHeader('X-Content-SHA256', exported.sha256);
+    res.setHeader('X-Export-File-Count', String(exported.fileCount));
+    res.setHeader('X-Export-Skipped-Count', String(exported.skippedFiles.length));
+    res.setHeader('X-Verify-Ok', verify ? String(verify.ok) : 'unknown');
+    res.setHeader('X-Verify-Issues', String(issueCount));
+    res.setHeader('Content-Length', String(exported.bytes));
+    res.end(exported.buffer);
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'EXPORT_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.get('/workspaces/:workspaceId/export.sha256', async (req: Request, res: Response) => {
+  try {
+    const exported = await exportWorkspaceZip(req.params.workspaceId);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}.sha256"`);
+    res.setHeader('X-Content-SHA256', exported.sha256);
+    res.send(`${exported.sha256}  ${exported.filename}\n`);
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'EXPORT_FAILED';
+    res.status(code === 'WORKSPACE_NOT_FOUND' ? 404 : 400).json({ ok: false, code });
+  }
+});
+
+appBuilderRouter.post('/workspaces/:workspaceId/build', async (req: Request, res: Response) => {
+  const target = req.body?.target === 'android' ? 'android' : 'web';
+  const [persistence, isolation, resourceLimits] = await Promise.all([
+    persistenceHealth(),
+    getIsolationStatus(),
+    getResourceLimitsStatus(),
+  ]);
+  const worker = terminalStatus(
+    authConfigurationStatus().configured,
+    persistence,
+    isolation,
+    resourceLimits,
+    Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim()),
+  );
+  const android = probeAndroidToolchain();
+  const blockers = [
+    ...worker.blockers,
+    ...(target === 'android' ? android.blockers : []),
+  ];
+  // Never fake a build or preview when Worker security gate or Android toolchain is not ready
+  return res.status(409).json({
+    ok: false,
+    code: target === 'android' ? 'ANDROID_BUILD_BLOCKED' : 'BUILD_BLOCKED',
+    target,
+    message:
+      target === 'android'
+        ? 'ไม่สามารถ Build APK ได้: ยังไม่ผ่านประตูความปลอดภัย Worker และ/หรือขาด Android SDK/Gradle'
+        : 'ไม่สามารถ Build/Preview Web App ได้: ประตูความปลอดภัย Worker ยัง BLOCKED (Fail-closed)',
+    blockers: [...new Set(blockers)],
+    android,
+    approved: false,
+    executionAllowed: false,
+  });
+});
+
+app.use('/api/app-builder', appBuilderRouter);
 
 const auth = express.Router();
 auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...authConfigurationStatus() }));

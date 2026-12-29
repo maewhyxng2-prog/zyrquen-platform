@@ -1,0 +1,81 @@
+{
+  "snapshotId": "snap_1798560033253_dfbb3d",
+  "workspaceId": "expense-tracker-web",
+  "reason": "apply:plan_1798560033244_8b3cc4",
+  "createdAt": "2026-12-29T16:00:33.275Z",
+  "files": [
+    {
+      "path": "package.json",
+      "existed": true,
+      "sha256": "25c2f0b747595591c8d4f8065d880a84b48cb1330ea6631a9ec67294b0d7f7c0",
+      "backupKey": "7ae45ad102eab3b6d7e7896acd08c427a9b25b346470d7bc6507b6481575d519"
+    },
+    {
+      "path": "tsconfig.json",
+      "existed": true,
+      "sha256": "ad328846d8a7e1c513091c352761dc2646dda8ab933d74ad991faddf0a0681b5",
+      "backupKey": "b55cdbef4907b7045f32cc5360d48d262cca5f94062e353089f189f4460039e0"
+    },
+    {
+      "path": "vite.config.ts",
+      "existed": true,
+      "sha256": "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115",
+      "backupKey": "6a3b01ba97829c9566ef2d8dc466ffcffb4bdac08706d3d6319e42e0aa6890dd"
+    },
+    {
+      "path": "capacitor.config.ts",
+      "existed": true,
+      "sha256": "b0d75af074f65606ef4d3abcdba4347e55a78001bdb6abc1a4310c8c40cfb00f",
+      "backupKey": "cc7bbd9d83faa38b4df37d38bfa2a22f9154663864dec880283b29423be70cc9"
+    },
+    {
+      "path": "index.html",
+      "existed": true,
+      "sha256": "594f40c33e3c1bbdfc7cbbd8ef35c8b5402ac629942089708be7a88d26b8a784",
+      "backupKey": "0eb547304658805aad788d320f10bf1f292797b5e6d745a3bf617584da017051"
+    },
+    {
+      "path": "src/types.ts",
+      "existed": true,
+      "sha256": "ac8bc31eb1df03d0a5a4b2abbe2c03ea35696aed1904407c22da817ac203e472",
+      "backupKey": "c54113cf61ec99691748a3890bfbeb00e10efb3f0a76f03a0fd9ec49072e410a"
+    },
+    {
+      "path": "src/storage.ts",
+      "existed": true,
+      "sha256": "16237dbfa6550fb7ab2790b979dde293ace5c66aac67fe475054fb0bb6780173",
+      "backupKey": "10d5d48c419530b01c345d22a42140d1a726097de84b7525de74f8d5f6fbccc7"
+    },
+    {
+      "path": "src/index.css",
+      "existed": true,
+      "sha256": "3e93cadbf84734e9e58ee8d7663dcdc1f3d4ec8ae37617d51fbb8821899352d1",
+      "backupKey": "85da366246340e911d7a0eb9153e64137a1b31f0686c74d9aef9ae4f032cb09e"
+    },
+    {
+      "path": "src/main.tsx",
+      "existed": true,
+      "sha256": "8c9f8791b7df941efb1b1e10fdd916ca34d52ecc342f90e9c5bc742fc8628425",
+      "backupKey": "1cd8b18798a1a103bfe13bef54354c1f3a3bea29a31c8eea1a0c67a3a839b811"
+    },
+    {
+      "path": "src/App.tsx",
+      "existed": true,
+      "sha256": "a6b23d6b84db4a3772a0d10e026ba80233374df889bd13e69605d8753cadf176",
+      "backupKey": "26ad4b834941d9b19ebf9db8082bd202aaf72ea0ddea85f5a8a0cb3c729cc6f2"
+    },
+    {
+      "path": "app.spec.json",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "README.md",
+      "existed": true,
+      "sha256": "4bc473b8150420a8f1ff1d8bb3613ff4e396b0446cbd8e8bb66ed7fb6bb352e2",
+      "backupKey": "b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5"
+    }
+  ],
+  "manifestSha256": "83d9be1860eeed53abb691bdb22f8b374e851db07f672844aeed343fa8d493ec"
+}

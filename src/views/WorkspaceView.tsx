@@ -17,6 +17,7 @@ import {
   Trash2,
   Wrench,
 } from 'lucide-react';
+import { SandboxWorkspacePanel } from '../components/workspace/SandboxWorkspacePanel';
 import type {
   ActivityEntry,
   ChecklistItem,
@@ -54,6 +55,11 @@ interface WorkspaceViewProps {
   externalSelectedFileId?: string | null;
   externalActiveFolder?: FileFolder | null;
   onSelectedFileChange?: (fileId: string | null, folder: FileFolder | null) => void;
+  initialSandboxWorkspaceId?: string | null;
+  initialSandboxFilePath?: string | null;
+  sandboxFocusSeq?: number;
+  onOpenChat?: () => void;
+  onOpenTerminal?: () => void;
 }
 
 const FOLDERS: FileFolder[] = ['documents', 'datasets', 'templates', 'notes'];
@@ -88,6 +94,11 @@ export function WorkspaceView({
   externalSelectedFileId,
   externalActiveFolder,
   onSelectedFileChange,
+  initialSandboxWorkspaceId,
+  initialSandboxFilePath,
+  sandboxFocusSeq,
+  onOpenChat,
+  onOpenTerminal,
 }: WorkspaceViewProps) {
   const activeProject =
     projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? null;
@@ -104,6 +115,12 @@ export function WorkspaceView({
   );
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
+  const [workspaceMode, setWorkspaceMode] = useState<'local' | 'sandbox'>('sandbox');
+  useEffect(() => {
+    if (initialSandboxWorkspaceId) {
+      setWorkspaceMode('sandbox');
+    }
+  }, [initialSandboxWorkspaceId, sandboxFocusSeq]);
   const [rightTab, setRightTab] = useState<'tools' | 'activity'>('tools');
   const [mobilePane, setMobilePane] = useState<'editor' | 'files' | 'tools' | 'activity'>('editor');
 
@@ -179,21 +196,67 @@ export function WorkspaceView({
     [activeFile?.content]
   );
 
+  const modeTabBar = (
+    <div className="px-4 sm:px-6 py-2 bg-[#0b111d] border-b border-[rgba(148,163,184,0.14)] flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={() => setWorkspaceMode('sandbox')}
+        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+          workspaceMode === 'sandbox'
+            ? 'bg-[#6d4aff]/25 border border-[#7c5cff]/50 text-white'
+            : 'border border-transparent text-[#8796a9] hover:text-[#edf2f7]'
+        }`}
+      >
+        Sandbox App Builder (ไฟล์จริง)
+      </button>
+      <button
+        type="button"
+        onClick={() => setWorkspaceMode('local')}
+        className={`px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+          workspaceMode === 'local'
+            ? 'bg-[#7aa7d9]/18 border border-[#7aa7d9]/40 text-white'
+            : 'border border-transparent text-[#8796a9] hover:text-[#edf2f7]'
+        }`}
+      >
+        โปรเจกต์ในเครื่อง
+      </button>
+    </div>
+  );
+
+  if (workspaceMode === 'sandbox') {
+    return (
+      <div className="flex flex-col h-[calc(100vh-3.5rem)] min-h-[560px]">
+        {modeTabBar}
+        <SandboxWorkspacePanel
+          onNotify={onNotify}
+          initialWorkspaceId={initialSandboxWorkspaceId}
+          initialFilePath={initialSandboxFilePath}
+          focusSeq={sandboxFocusSeq}
+          onOpenChat={onOpenChat}
+          onOpenTerminal={onOpenTerminal}
+        />
+      </div>
+    );
+  }
+
   if (!activeProject) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
-        <h1 className="text-xl font-semibold text-[#edf2f7]">ยังไม่มีโปรเจกต์ใน Workspace</h1>
-        <p className="text-sm text-[#9aa7b8]">
-          สร้างโปรเจกต์แรกของคุณเพื่อเริ่มจัดการไฟล์ เอกสาร และเครื่องมือภายในพื้นที่ทำงาน
-        </p>
-        <button
-          type="button"
-          onClick={onCreateProject}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7aa7d9] hover:bg-[#90b9e5] text-[#07101c] text-sm font-semibold transition-colors cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>สร้างโปรเจกต์ใหม่</span>
-        </button>
+      <div className="flex flex-col h-[calc(100vh-3.5rem)] min-h-[560px]">
+        {modeTabBar}
+        <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-4">
+          <h1 className="text-xl font-semibold text-[#edf2f7]">ยังไม่มีโปรเจกต์ใน Workspace</h1>
+          <p className="text-sm text-[#9aa7b8]">
+            สร้างโปรเจกต์แรกของคุณเพื่อเริ่มจัดการไฟล์ เอกสาร และเครื่องมือภายในพื้นที่ทำงาน
+          </p>
+          <button
+            type="button"
+            onClick={onCreateProject}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7aa7d9] hover:bg-[#90b9e5] text-[#07101c] text-sm font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>สร้างโปรเจกต์ใหม่</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -580,6 +643,7 @@ export function WorkspaceView({
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] min-h-[560px]">
+      {modeTabBar}
       {/* Project Overview Bar */}
       <div className="px-4 sm:px-6 py-3 bg-[#0b111d] border-b border-[rgba(148,163,184,0.12)] flex flex-col lg:flex-row lg:items-center justify-between gap-3 shrink-0">
         <div className="flex flex-wrap items-center gap-3 min-w-0">

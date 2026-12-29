@@ -1,0 +1,15 @@
+{
+  "snapshotId": "snap_1798560562127_107253",
+  "workspaceId": "shop-inventory-web",
+  "reason": "ui_delete",
+  "createdAt": "2026-12-29T16:09:22.130Z",
+  "files": [
+    {
+      "path": "src/m43-note.ts",
+      "existed": true,
+      "sha256": "8a54d4ceeef272d2d0c23b2638bc4cd8fe3a0b6bb4215e79db07f0731c22afbe",
+      "backupKey": "1e491c65d1d251c14abb84a85a6ce9d32eea75b208aab07fdf600e6025de9756"
+    }
+  ],
+  "manifestSha256": "746453449a7fc33ab19de90f9e4b59efeb75f631e4916918f817e46d1e50ed2b"
+}

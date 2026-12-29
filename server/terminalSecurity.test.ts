@@ -118,8 +118,8 @@ test('status enables execution only when every system gate is ready, without pre
   assert.equal(status.execution, 'ENABLED');
   assert.equal(status.controlPlane, 'READY');
   assert.equal(status.capabilities.execution, true);
-  assert.equal(status.capabilities.cancellation, false);
-  assert.equal(status.capabilities.stdoutStreaming, false);
+  assert.equal(status.capabilities.cancellation, true);
+  assert.equal(status.capabilities.stdoutStreaming, true);
   assert.deepEqual(status.blockers, []);
 });
 

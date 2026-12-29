@@ -1,0 +1,96 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0b1020;
+  color: #eef2ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #0b1020;
+}
+
+.app-shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card {
+  background: #121a33;
+  border: 1px solid rgba(148, 163, 214, 0.2);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #a5b4fc;
+}
+
+.card p {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.panel {
+  background: #10172e;
+  border: 1px solid rgba(148, 163, 214, 0.18);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.grid-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+input, select, button {
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 214, 0.28);
+  background: #0a0f20;
+  color: #eef2ff;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+
+button.primary {
+  background: #6d4aff;
+  border-color: #7c5cff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: #0a0f20;
+  border: 1px solid rgba(148, 163, 214, 0.14);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.income { color: #4ade80; }
+.expense { color: #f87171; }

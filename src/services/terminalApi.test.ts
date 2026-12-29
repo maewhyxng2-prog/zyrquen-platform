@@ -113,3 +113,103 @@ test('missing token fails before any request', async () => {
   );
   assert.equal(calls.length, 0);
 });
+
+import {
+  executeTerminalCommandStream,
+  fetchTerminalEvidence,
+  fetchTerminalHistory,
+  getTerminalExecutionStatus,
+  stopTerminalExecution,
+} from './terminalApi';
+
+function streamResponse(lines: string[], status = 200): typeof fetch {
+  return (async () => {
+    const encoder = new TextEncoder();
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const line of lines) controller.enqueue(encoder.encode(line + '\n'));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      status,
+      headers: { 'Content-Type': 'application/x-ndjson' },
+    });
+  }) as typeof fetch;
+}
+
+test('streaming execution emits chunks and resolves only after confirmed result', async () => {
+  const events: string[] = [];
+  const result = await executeTerminalCommandStream(
+    'token-1',
+    {
+      sessionId: SESSION_ID,
+      executionId: EXECUTION_ID,
+      workspaceProjectId: 'proj-1',
+      command: 'echo hi',
+      cwd: 'projects/proj-1',
+    },
+    {
+      onQueued: () => events.push('queued'),
+      onStarted: () => events.push('started'),
+      onChunk: (c) => events.push(`chunk:${c.stream}:${c.text.trim()}`),
+    },
+    {
+      fetchImpl: streamResponse([
+        JSON.stringify({ type: 'queued', executionId: EXECUTION_ID, sessionId: SESSION_ID, commandSha256: SHA, timestamp: 't0' }),
+        JSON.stringify({ type: 'started', executionId: EXECUTION_ID, startedAt: 't1' }),
+        JSON.stringify({ type: 'chunk', stream: 'stdout', text: 'line1\n', bytes: 6, timestamp: 't2' }),
+        JSON.stringify({
+          type: 'result',
+          ok: true,
+          execution: { status: 'COMPLETED', exitCode: 0, signal: null, stdout: 'line1\n', stderr: '', outputBytes: 6, truncated: false, durationMs: 25 },
+        }),
+      ]),
+    },
+  );
+  assert.deepEqual(events, ['queued', 'started', 'chunk:stdout:line1']);
+  assert.equal(result.status, 'COMPLETED');
+  assert.equal(result.exitCode, 0);
+});
+
+test('interrupted stream fails closed without claiming completion', async () => {
+  await assert.rejects(
+    executeTerminalCommandStream(
+      'token-1',
+      {
+        sessionId: SESSION_ID,
+        executionId: EXECUTION_ID,
+        workspaceProjectId: 'proj-1',
+        command: 'echo hi',
+        cwd: 'projects/proj-1',
+      },
+      {},
+      {
+        fetchImpl: streamResponse([
+          JSON.stringify({ type: 'started', executionId: EXECUTION_ID, startedAt: 't1' }),
+          JSON.stringify({ type: 'chunk', stream: 'stdout', text: 'partial', bytes: 7, timestamp: 't2' }),
+        ]),
+      },
+    ),
+    (err: unknown) => err instanceof TerminalApiError && err.code === 'STREAM_INTERRUPTED',
+  );
+});
+
+test('stop, status, history, and evidence parse backend responses', async () => {
+  const { calls, transport } = fakeTransport([
+    { status: 200, data: { ok: true, confirmed: true, state: 'STOPPED', message: 'stopped' } },
+    { status: 200, data: { ok: true, execution: { executionId: EXECUTION_ID, state: 'RUNNING' } } },
+    { status: 200, data: { ok: true, items: [{ eventId: 'e1', actorSubject: 'u1', eventType: 'EXECUTION_COMPLETED', targetId: EXECUTION_ID, details: {}, eventHash: SHA, createdAt: '2026-01-01T00:00:00Z' }] } },
+    { status: 200, data: { ok: true, projectId: 'proj-1', cwd: 'projects/proj-1', files: [], truncated: false, git: { available: false, statusShort: [], diff: '', diffTruncated: false, diffRedacted: false }, generatedAt: '2026-01-01T00:00:00Z' } },
+  ]);
+  const stopRes = await stopTerminalExecution('token-1', EXECUTION_ID, { transport });
+  assert.equal(stopRes.confirmed, true);
+  assert.equal(stopRes.state, 'STOPPED');
+  const statusRes = await getTerminalExecutionStatus('token-1', EXECUTION_ID, { transport });
+  assert.equal(statusRes.state, 'RUNNING');
+  const histRes = await fetchTerminalHistory('token-1', { projectId: 'proj-1', limit: 10 }, { transport });
+  assert.equal(histRes.length, 1);
+  const evRes = await fetchTerminalEvidence('token-1', 'proj-1', 'documents', { transport });
+  assert.equal(evRes.projectId, 'proj-1');
+  assert.equal(calls.length, 4);
+});

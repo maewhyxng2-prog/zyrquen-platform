@@ -226,3 +226,274 @@ export async function executeTerminalCommand(
     reason: typeof execution.reason === 'string' ? execution.reason : undefined,
   };
 }
+
+export interface TerminalStreamHandlers {
+  onQueued?: (info: { executionId: string; sessionId: string; commandSha256: string; timestamp: string }) => void;
+  onStarted?: (info: { executionId: string; startedAt: string }) => void;
+  onChunk?: (chunk: { stream: 'stdout' | 'stderr'; text: string; bytes: number; timestamp: string }) => void;
+}
+
+export interface TerminalStopResult {
+  confirmed: boolean;
+  state: string;
+  message: string;
+}
+
+export interface TerminalHistoryRecord {
+  eventId: string;
+  actorSubject: string;
+  eventType: string;
+  targetId: string;
+  details: Record<string, unknown>;
+  eventHash: string;
+  createdAt: string;
+}
+
+export interface WorkspaceEvidence {
+  projectId: string;
+  cwd: string;
+  files: Array<{
+    path: string;
+    sizeBytes: number;
+    sha256: string | null;
+    skippedReason?: string;
+  }>;
+  truncated: boolean;
+  git: {
+    available: boolean;
+    statusShort: string[];
+    diff: string;
+    diffTruncated: boolean;
+    diffRedacted: boolean;
+  };
+  generatedAt: string;
+}
+
+function parseWorkerExecutionObject(execution: unknown): TerminalWorkerExecution {
+  if (
+    !isRecord(execution) ||
+    typeof execution.status !== 'string' ||
+    typeof execution.stdout !== 'string' ||
+    typeof execution.stderr !== 'string' ||
+    typeof execution.durationMs !== 'number' ||
+    typeof execution.truncated !== 'boolean'
+  ) {
+    throw new TerminalApiError('TERMINAL_RESPONSE_INVALID', 0, 'Backend ไม่ได้คืนผล Execution ที่ตรวจสอบได้');
+  }
+  return {
+    status: execution.status,
+    exitCode: typeof execution.exitCode === 'number' ? execution.exitCode : null,
+    signal: typeof execution.signal === 'string' ? execution.signal : null,
+    stdout: execution.stdout,
+    stderr: execution.stderr,
+    outputBytes: typeof execution.outputBytes === 'number' ? execution.outputBytes : 0,
+    truncated: execution.truncated,
+    durationMs: execution.durationMs,
+    reason: typeof execution.reason === 'string' ? execution.reason : undefined,
+  };
+}
+
+export async function executeTerminalCommandStream(
+  accessToken: string | null,
+  input: TerminalExecutionInput,
+  handlers: TerminalStreamHandlers = {},
+  options: { signal?: AbortSignal; fetchImpl?: typeof fetch } = {},
+): Promise<TerminalWorkerExecution> {
+  const token = requireToken(accessToken);
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  const response = await fetchFn('/api/terminal/executions/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ ...input }),
+    signal: options.signal,
+  });
+
+  if (!response.ok) {
+    let data: unknown = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    const code = isRecord(data) && typeof data.code === 'string' ? data.code : `TERMINAL_HTTP_${response.status}`;
+    const message = isRecord(data) && typeof data.message === 'string' ? data.message : code;
+    throw new TerminalApiError(code, response.status, message, isRecord(data) ? stringArray(data.blockers) : []);
+  }
+
+  if (!response.body) {
+    throw new TerminalApiError('STREAM_UNAVAILABLE', response.status, 'Browser ไม่รองรับ streaming response');
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let finalResult: TerminalWorkerExecution | null = null;
+
+  const processLine = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      return;
+    }
+    if (!isRecord(parsed) || typeof parsed.type !== 'string') return;
+    if (parsed.type === 'queued' && typeof parsed.executionId === 'string') {
+      handlers.onQueued?.({
+        executionId: parsed.executionId,
+        sessionId: typeof parsed.sessionId === 'string' ? parsed.sessionId : input.sessionId,
+        commandSha256: typeof parsed.commandSha256 === 'string' ? parsed.commandSha256 : '',
+        timestamp: typeof parsed.timestamp === 'string' ? parsed.timestamp : new Date().toISOString(),
+      });
+    } else if (parsed.type === 'started' && typeof parsed.executionId === 'string') {
+      handlers.onStarted?.({
+        executionId: parsed.executionId,
+        startedAt: typeof parsed.startedAt === 'string' ? parsed.startedAt : new Date().toISOString(),
+      });
+    } else if (
+      parsed.type === 'chunk' &&
+      (parsed.stream === 'stdout' || parsed.stream === 'stderr') &&
+      typeof parsed.text === 'string'
+    ) {
+      handlers.onChunk?.({
+        stream: parsed.stream,
+        text: parsed.text,
+        bytes: typeof parsed.bytes === 'number' ? parsed.bytes : parsed.text.length,
+        timestamp: typeof parsed.timestamp === 'string' ? parsed.timestamp : new Date().toISOString(),
+      });
+    } else if (parsed.type === 'result') {
+      finalResult = parseWorkerExecutionObject(parsed.execution);
+    } else if (parsed.type === 'error') {
+      const code = typeof parsed.code === 'string' ? parsed.code : 'WORKER_EXECUTION_FAILED';
+      const message = typeof parsed.message === 'string' ? parsed.message : code;
+      throw new TerminalApiError(code, 500, message);
+    }
+  };
+
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) processLine(line);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) processLine(buffer);
+  } finally {
+    reader.releaseLock();
+  }
+
+  if (!finalResult) {
+    throw new TerminalApiError(
+      'STREAM_INTERRUPTED',
+      0,
+      'การเชื่อมต่อ streaming ขาดก่อน Worker ยืนยันผลลัพธ์สุดท้าย',
+    );
+  }
+  return finalResult;
+}
+
+export async function stopTerminalExecution(
+  accessToken: string | null,
+  executionId: string,
+  options: TerminalApiOptions = {},
+): Promise<TerminalStopResult> {
+  const data = await postTerminal(
+    `/api/terminal/executions/${encodeURIComponent(executionId)}/stop`,
+    requireToken(accessToken),
+    {},
+    options,
+    10_000,
+  );
+  return {
+    confirmed: data.confirmed === true,
+    state: typeof data.state === 'string' ? data.state : 'STOPPING',
+    message: typeof data.message === 'string' ? data.message : 'ส่งคำขอหยุดแล้ว',
+  };
+}
+
+export async function getTerminalExecutionStatus(
+  accessToken: string | null,
+  executionId: string,
+  options: TerminalApiOptions = {},
+): Promise<Record<string, unknown>> {
+  const token = requireToken(accessToken);
+  const transport = options.transport ?? requestJsonTransport;
+  const result = await transport(
+    `/api/terminal/executions/${encodeURIComponent(executionId)}`,
+    { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
+    { signal: options.signal, timeoutMs: options.timeoutMs ?? 8_000 },
+  );
+  const data: unknown = result.data;
+  if (!result.ok || (isRecord(data) && data.ok === false)) {
+    const code = isRecord(data) && typeof data.code === 'string' ? data.code : `TERMINAL_HTTP_${result.status}`;
+    const message = isRecord(data) && typeof data.message === 'string' ? data.message : code;
+    throw new TerminalApiError(code, result.status, message);
+  }
+  if (!isRecord(data) || !isRecord(data.execution)) {
+    throw new TerminalApiError('TERMINAL_RESPONSE_INVALID', result.status);
+  }
+  return data.execution;
+}
+
+export async function fetchTerminalHistory(
+  accessToken: string | null,
+  query: { projectId?: string; sessionId?: string; limit?: number } = {},
+  options: TerminalApiOptions = {},
+): Promise<TerminalHistoryRecord[]> {
+  const token = requireToken(accessToken);
+  const params = new URLSearchParams();
+  if (query.projectId) params.set('projectId', query.projectId);
+  if (query.sessionId) params.set('sessionId', query.sessionId);
+  if (query.limit) params.set('limit', String(query.limit));
+  const qs = params.toString();
+  const transport = options.transport ?? requestJsonTransport;
+  const result = await transport(
+    `/api/terminal/history${qs ? `?${qs}` : ''}`,
+    { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
+    { signal: options.signal, timeoutMs: options.timeoutMs ?? 10_000 },
+  );
+  const data: unknown = result.data;
+  if (!result.ok || (isRecord(data) && data.ok === false)) {
+    const code = isRecord(data) && typeof data.code === 'string' ? data.code : `TERMINAL_HTTP_${result.status}`;
+    const message = isRecord(data) && typeof data.message === 'string' ? data.message : code;
+    throw new TerminalApiError(code, result.status, message);
+  }
+  if (!isRecord(data) || !Array.isArray(data.items)) {
+    throw new TerminalApiError('TERMINAL_RESPONSE_INVALID', result.status);
+  }
+  return data.items as TerminalHistoryRecord[];
+}
+
+export async function fetchTerminalEvidence(
+  accessToken: string | null,
+  projectId: string,
+  folder?: string | null,
+  options: TerminalApiOptions = {},
+): Promise<WorkspaceEvidence> {
+  const token = requireToken(accessToken);
+  const params = new URLSearchParams({ projectId });
+  if (folder) params.set('folder', folder);
+  const transport = options.transport ?? requestJsonTransport;
+  const result = await transport(
+    `/api/terminal/evidence?${params.toString()}`,
+    { method: 'GET', headers: { Authorization: `Bearer ${token}` } },
+    { signal: options.signal, timeoutMs: options.timeoutMs ?? 10_000 },
+  );
+  const data: unknown = result.data;
+  if (!result.ok || (isRecord(data) && data.ok === false)) {
+    const code = isRecord(data) && typeof data.code === 'string' ? data.code : `TERMINAL_HTTP_${result.status}`;
+    const message = isRecord(data) && typeof data.message === 'string' ? data.message : code;
+    throw new TerminalApiError(code, result.status, message);
+  }
+  if (!isRecord(data) || !Array.isArray(data.files) || !isRecord(data.git)) {
+    throw new TerminalApiError('TERMINAL_RESPONSE_INVALID', result.status);
+  }
+  return data as unknown as WorkspaceEvidence;
+}

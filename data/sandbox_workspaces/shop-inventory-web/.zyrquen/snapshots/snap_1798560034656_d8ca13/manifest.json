@@ -1,0 +1,15 @@
+{
+  "snapshotId": "snap_1798560034656_d8ca13",
+  "workspaceId": "shop-inventory-web",
+  "reason": "live_m42_demo",
+  "createdAt": "2026-12-29T16:00:34.658Z",
+  "files": [
+    {
+      "path": "README.md",
+      "existed": true,
+      "sha256": "9d2afb26ff948d83e562525c483c7b3a07f4fa101aed87a255ac710a82497a4a",
+      "backupKey": "b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5"
+    }
+  ],
+  "manifestSha256": "30647f44e5fe445afb305946c85b8392fe1e168dcc0a96839614f2a7bacd6dee"
+}

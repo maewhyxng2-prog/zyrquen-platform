@@ -1,0 +1,7 @@
+# จัดการรายรับรายจ่าย
+
+สร้างจากเทมเพลตมาตรฐานของ ZYRQUEN App Builder (React + Vite + TypeScript + Capacitor-ready)
+
+- Web Build: ต้องรันผ่าน Worker ที่ผ่านประตูความปลอดภัย (`npm run build`, `npm run lint`)
+- Android APK: วางไฟล์ `capacitor.config.ts` ไว้รองรับขั้นตอน M5 แล้ว (ต้องมี Java + Android SDK + Gradle บน Worker จริง)
+- ข้อมูล: เก็บใน `localStorage` ฝั่ง client ไม่มี Secret ฝังในโค้ด

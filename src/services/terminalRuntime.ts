@@ -129,8 +129,8 @@ class BackendRuntimeAdapter implements ITerminalRuntime {
   readonly requiredBridgeNote =
     'Execute ได้เฉพาะเมื่อ Backend status ยืนยัน gate ทุกตัวผ่านจริง และ Admin Approval รายคำสั่งถูก claim แล้วเท่านั้น';
   readonly capabilities: TerminalRuntimeCapabilities = {
-    supportsStreaming: false,
-    supportsCancellation: false,
+    supportsStreaming: true,
+    supportsCancellation: true,
     processIsolation: false,
     backendAuthRequired: true,
   };

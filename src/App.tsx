@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShieldCheck } from 'lucide-react';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/common/Toast';
 import { Sidebar } from './components/layout/Sidebar';
@@ -26,7 +27,7 @@ import { SettingsView } from './views/SettingsView';
 import { SystemCenterView } from './views/SystemCenterView';
 import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
 import { loadRemoteWorkspace } from './services/remoteWorkspace';
-import { fetchWorkspaceSnapshot, saveWorkspacePreferences } from './services/workspaceApi';
+import { fetchWorkspaceSnapshot, fetchWorkspaceStatus, saveWorkspacePreferences } from './services/workspaceApi';
 import { toZyrquenSnapshot } from './services/workspaceSnapshotAdapter';
 import {
   applySnapshotSync,
@@ -34,9 +35,10 @@ import {
   planSnapshotSync,
   WorkspaceSyncError,
 } from './services/workspaceSync';
+import { AgentChat } from './components/agent/AgentChat';
 import { TerminalView } from './views/TerminalView';
 import { ToolsView } from './views/ToolsView';
-import { AgentWorkflowView } from './views/AgentWorkflowView';
+import { AgentWorkflowView, type AgentWorkspaceTab } from './views/AgentWorkflowView';
 import { WorkspaceView } from './views/WorkspaceView';
 
 const VALID_ROUTES: RouteKey[] = [
@@ -62,8 +64,12 @@ export default function App() {
     zyrquenRepository.loadSnapshot()
   );
 
-  const [activeRoute, setActiveRoute] = useState<RouteKey>(() =>
-    readRouteFromHash(snapshot.preferences.defaultRoute)
+  const [activeRoute, setActiveRoute] = useState<RouteKey>(() => {
+    const initial = readRouteFromHash(snapshot.preferences.defaultRoute);
+    return initial === 'terminal' ? 'agent' : initial;
+  });
+  const [agentTab, setAgentTab] = useState<AgentWorkspaceTab>(() =>
+    readRouteFromHash(snapshot.preferences.defaultRoute) === 'terminal' ? 'terminal' : 'chat'
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     () => snapshot.preferences.sidebarCollapsedByDefault
@@ -72,6 +78,8 @@ export default function App() {
   const [dataMode, setDataMode] = useState<'local' | 'remote'>('local');
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const [syncTick, setSyncTick] = useState(0);
+  const [apiReachable, setApiReachable] = useState<boolean | null>(null);
+  const [dbConnected, setDbConnected] = useState(false);
   const lastSyncedSnapshotRef = useRef<ZyrquenSnapshot | null>(null);
   const syncInFlightRef = useRef(false);
   const syncBlockedRef = useRef(false);
@@ -85,6 +93,11 @@ export default function App() {
       snapshot.files.find((f) => f.projectId === snapshot.projects[0]?.id)?.id ??
       null
   );
+  const [sandboxFocus, setSandboxFocus] = useState<{
+    workspaceId: string;
+    filePath?: string;
+    seq: number;
+  } | null>(null);
 
   const [projectModalOpen, setProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -108,6 +121,31 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
+
+  // Monitor real API/database availability for TopHeader and footer status bar
+  useEffect(() => {
+    let cancelled = false;
+    const checkStatus = async () => {
+      try {
+        const ws = await fetchWorkspaceStatus({ timeoutMs: 5000 });
+        if (cancelled) return;
+        setApiReachable(true);
+        const persistence = ws.persistence as { connected?: boolean } | undefined;
+        setDbConnected(persistence?.connected === true);
+      } catch {
+        if (!cancelled) {
+          setApiReachable(false);
+          setDbConnected(false);
+        }
+      }
+    };
+    void checkStatus();
+    const timer = window.setInterval(() => void checkStatus(), 25000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // Sync changes to LocalRepository
   useEffect(() => {
@@ -167,16 +205,44 @@ export default function App() {
     );
   }, [snapshot.preferences.reduceMotion]);
 
-  // Keep SPA hash navigation synchronized (zero reload)
+  // Keep SPA hash navigation synchronized (zero reload) — redirect legacy #/terminal to Agent Terminal tab
   useEffect(() => {
+    if (window.location.hash.replace(/^#\/?/, '').trim() === 'terminal') {
+      window.history.replaceState(null, '', '#/agent');
+    }
     const onHashChange = () => {
-      setActiveRoute(readRouteFromHash(snapshot.preferences.defaultRoute));
+      const next = readRouteFromHash(snapshot.preferences.defaultRoute);
+      if (next === 'terminal') {
+        setActiveRoute('agent');
+        setAgentTab('terminal');
+        window.history.replaceState(null, '', '#/agent');
+        return;
+      }
+      setActiveRoute(next);
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, [snapshot.preferences.defaultRoute]);
 
   const navigate = useCallback((route: RouteKey) => {
+    if (route === 'terminal') {
+      setActiveRoute('agent');
+      setAgentTab('terminal');
+      if (window.location.hash !== '#/agent') {
+        window.history.replaceState(null, '', '#/agent');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    if (route === 'agent') {
+      setActiveRoute('agent');
+      setAgentTab('chat');
+      if (window.location.hash !== '#/agent') {
+        window.history.replaceState(null, '', '#/agent');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     setActiveRoute(route);
     if (window.location.hash !== `#/${route}`) {
       window.history.replaceState(null, '', `#/${route}`);
@@ -689,7 +755,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#080d16] text-[#edf2f7]">
+    <div className="min-h-screen flex bg-[#070a14] text-[#eef2ff]">
       <Sidebar
         activeRoute={activeRoute}
         onNavigate={navigate}
@@ -704,9 +770,17 @@ export default function App() {
         <TopHeader
           activeRoute={activeRoute}
           activeProjectName={activeProject?.name}
+          preferences={snapshot.preferences}
+          projects={snapshot.projects}
+          files={snapshot.files}
+          resources={snapshot.resources}
+          activities={snapshot.activities}
+          apiReachable={apiReachable}
+          dbConnected={dbConnected}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           onCreateProject={handleOpenCreateModal}
-          onNavigateHome={() => navigate('home')}
+          onNavigate={navigate}
+          onOpenWorkspace={handleOpenWorkspace}
         />
 
         <div className="flex-1 min-w-0">
@@ -762,46 +836,71 @@ export default function App() {
                 setActiveFileId(fileId);
                 if (folder !== undefined) setActiveFolder(folder);
               }}
+              initialSandboxWorkspaceId={sandboxFocus?.workspaceId ?? null}
+              initialSandboxFilePath={sandboxFocus?.filePath ?? null}
+              sandboxFocusSeq={sandboxFocus?.seq ?? 0}
+              onOpenChat={() => navigate('agent')}
+              onOpenTerminal={() => navigate('terminal')}
             />
           )}
 
-          {activeRoute === 'terminal' && (
-            <TerminalView
-              projects={snapshot.projects}
-              activeProjectId={activeProjectId}
-              activeFolder={activeFolder}
-              selectedFileId={activeFileId}
-              files={snapshot.files}
-              onSelectProject={(projectId) => {
-                setActiveProjectId(projectId);
-                const firstFile = snapshot.files.find((f) => f.projectId === projectId);
-                setActiveFolder(firstFile?.folder ?? null);
-                setActiveFileId(firstFile?.id ?? null);
-              }}
-              onSelectWorkingDirectory={(folder, fileId) => {
-                setActiveFolder(folder);
-                if (fileId !== undefined) setActiveFileId(fileId);
-              }}
-              onOpenFileInWorkspace={(projectId, fileId) => {
-                const file = snapshot.files.find((f) => f.id === fileId);
-                setActiveProjectId(projectId);
-                setActiveFolder(file?.folder ?? null);
-                setActiveFileId(fileId);
-                navigate('workspace');
-              }}
-              onRecordActivity={recordActivity}
-              onNotify={(msg) => notify(msg)}
-              getAccessToken={() => authSessionStore.getAccessToken()}
-            />
-          )}
-
-          {activeRoute === 'agent' && (
+          {(activeRoute === 'agent' || activeRoute === 'terminal') && (
             <AgentWorkflowView
               projects={snapshot.projects}
               files={snapshot.files}
               dataMode={dataMode}
               getAccessToken={() => authSessionStore.getAccessToken()}
               onNotify={(msg) => notify(msg)}
+              activeTab={activeRoute === 'terminal' ? 'terminal' : agentTab}
+              onTabChange={setAgentTab}
+              agentChat={
+                <AgentChat
+                  projects={snapshot.projects}
+                  activeProjectId={activeProjectId}
+                  dataMode={dataMode}
+                  getAccessToken={() => authSessionStore.getAccessToken()}
+                  onNotify={(msg) => notify(msg)}
+                  onOpenTerminal={() => setAgentTab('terminal')}
+                  onOpenSettings={() => navigate('settings')}
+                  onOpenInWorkspace={(workspaceId, filePath) => {
+                    setSandboxFocus((prev) => ({
+                      workspaceId,
+                      filePath,
+                      seq: (prev?.seq ?? 0) + 1,
+                    }));
+                    navigate('workspace');
+                  }}
+                />
+              }
+              terminalPanel={
+                <TerminalView
+                  projects={snapshot.projects}
+                  activeProjectId={activeProjectId}
+                  activeFolder={activeFolder}
+                  selectedFileId={activeFileId}
+                  files={snapshot.files}
+                  onSelectProject={(projectId) => {
+                    setActiveProjectId(projectId);
+                    const firstFile = snapshot.files.find((f) => f.projectId === projectId);
+                    setActiveFolder(firstFile?.folder ?? null);
+                    setActiveFileId(firstFile?.id ?? null);
+                  }}
+                  onSelectWorkingDirectory={(folder, fileId) => {
+                    setActiveFolder(folder);
+                    if (fileId !== undefined) setActiveFileId(fileId);
+                  }}
+                  onOpenFileInWorkspace={(projectId, fileId) => {
+                    const file = snapshot.files.find((f) => f.id === fileId);
+                    setActiveProjectId(projectId);
+                    setActiveFolder(file?.folder ?? null);
+                    setActiveFileId(fileId);
+                    navigate('workspace');
+                  }}
+                  onRecordActivity={recordActivity}
+                  onNotify={(msg) => notify(msg)}
+                  getAccessToken={() => authSessionStore.getAccessToken()}
+                />
+              }
             />
           )}
 
@@ -841,6 +940,44 @@ export default function App() {
             />
           )}
         </div>
+
+        <footer className="mt-auto border-t border-[rgba(148,163,214,0.12)] bg-[#090d1b]/95 px-4 sm:px-6 h-11 flex items-center justify-between gap-4 text-xs text-[#b6c0df] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  apiReachable === null
+                    ? 'bg-[#94a3b8]'
+                    : !apiReachable
+                      ? 'bg-[#ef4444]'
+                      : dbConnected
+                        ? 'bg-[#22c55e]'
+                        : 'bg-[#f59e0b]'
+                }`}
+                aria-hidden="true"
+              />
+              {apiReachable === false
+                ? 'API ออฟไลน์'
+                : dbConnected
+                  ? 'ระบบทำงานปกติ'
+                  : 'โหมดในเครื่อง (API พร้อม)'}
+            </span>
+          </div>
+
+          <div className="hidden md:flex items-center gap-3 text-[#8f9bc2] whitespace-nowrap">
+            <span className="w-28 h-[3px] rounded-full bg-gradient-to-r from-[#7c3aed] to-[#2563eb]" aria-hidden="true" />
+            <span>พร้อมใช้งาน · ZYRQUEN Platform</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('system')}
+            className="inline-flex items-center gap-1.5 text-[#c7d2fe] hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <ShieldCheck className="w-4 h-4 text-[#60a5fa]" />
+            <span>ปลอดภัยด้วย ApprovalGate</span>
+          </button>
+        </footer>
       </div>
 
       <CreateProjectModal

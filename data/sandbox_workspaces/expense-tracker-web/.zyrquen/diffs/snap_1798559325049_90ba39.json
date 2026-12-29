@@ -1,0 +1,96 @@
+{
+  "snapshotId": "snap_1798559325049_90ba39",
+  "planId": "plan_1798559325031_dd4cea",
+  "appliedAt": "2026-12-29T15:48:45.118Z",
+  "actor": "approval-gate-ui",
+  "diffs": [
+    {
+      "path": "package.json",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "25c2f0b747595591c8d4f8065d880a84b48cb1330ea6631a9ec67294b0d7f7c0",
+      "bytesAfter": 478,
+      "unifiedDiff": "--- /dev/null\n+++ b/package.json\n@@ -0,0 +1,24 @@\n+{\n+  \"name\": \"expense-tracker-web\",\n+  \"private\": true,\n+  \"version\": \"0.1.0\",\n+  \"type\": \"module\",\n+  \"scripts\": {\n+    \"dev\": \"vite\",\n+    \"build\": \"vite build\",\n+    \"preview\": \"vite preview\",\n+    \"lint\": \"tsc --noEmit\"\n+  },\n+  \"dependencies\": {\n+    \"react\": \"^19.0.1\",\n+    \"react-dom\": \"^19.0.1\"\n+  },\n+  \"devDependencies\": {\n+    \"@types/react\": \"^19.0.0\",\n+    \"@types/react-dom\": \"^19.0.0\",\n+    \"@vitejs/plugin-react\": \"^4.3.4\",\n+    \"typescript\": \"^5.7.2\",\n+    \"vite\": \"^6.0.5\"\n+  }\n+}\n+"
+    },
+    {
+      "path": "tsconfig.json",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "ad328846d8a7e1c513091c352761dc2646dda8ab933d74ad991faddf0a0681b5",
+      "bytesAfter": 303,
+      "unifiedDiff": "--- /dev/null\n+++ b/tsconfig.json\n@@ -0,0 +1,20 @@\n+{\n+  \"compilerOptions\": {\n+    \"target\": \"ES2022\",\n+    \"lib\": [\n+      \"ES2022\",\n+      \"DOM\",\n+      \"DOM.Iterable\"\n+    ],\n+    \"module\": \"ESNext\",\n+    \"moduleResolution\": \"Bundler\",\n+    \"jsx\": \"react-jsx\",\n+    \"strict\": true,\n+    \"noEmit\": true,\n+    \"skipLibCheck\": true\n+  },\n+  \"include\": [\n+    \"src\"\n+  ]\n+}\n+"
+    },
+    {
+      "path": "vite.config.ts",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115",
+      "bytesAfter": 136,
+      "unifiedDiff": "--- /dev/null\n+++ b/vite.config.ts\n@@ -0,0 +1,7 @@\n+import { defineConfig } from 'vite';\n+import react from '@vitejs/plugin-react';\n+\n+export default defineConfig({\n+  plugins: [react()],\n+});\n+"
+    },
+    {
+      "path": "capacitor.config.ts",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "b0d75af074f65606ef4d3abcdba4347e55a78001bdb6abc1a4310c8c40cfb00f",
+      "bytesAfter": 397,
+      "unifiedDiff": "--- /dev/null\n+++ b/capacitor.config.ts\n@@ -0,0 +1,12 @@\n+// โครง Capacitor เตรียมพร้อมสำหรับ M5 Android Build (ยังไม่ได้ติดตั้ง Android SDK/Gradle บน Worker)\n+const config = {\n+  appId: 'app.zyrquen.expensetracker',\n+  appName: 'จัดการรายรับรายจ่าย',\n+  webDir: 'dist',\n+  server: {\n+    androidScheme: 'https',\n+  },\n+};\n+\n+export default config;\n+"
+    },
+    {
+      "path": "index.html",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "594f40c33e3c1bbdfc7cbbd8ef35c8b5402ac629942089708be7a88d26b8a784",
+      "bytesAfter": 344,
+      "unifiedDiff": "--- /dev/null\n+++ b/index.html\n@@ -0,0 +1,13 @@\n+<!doctype html>\n+<html lang=\"th\">\n+  <head>\n+    <meta charset=\"UTF-8\" />\n+    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n+    <title>จัดการรายรับรายจ่าย</title>\n+  </head>\n+  <body>\n+    <div id=\"root\"></div>\n+    <script type=\"module\" src=\"/src/main.tsx\"></script>\n+  </body>\n+</html>\n+"
+    },
+    {
+      "path": "src/types.ts",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "ac8bc31eb1df03d0a5a4b2abbe2c03ea35696aed1904407c22da817ac203e472",
+      "bytesAfter": 202,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/types.ts\n@@ -0,0 +1,12 @@\n+export type EntryType = 'income' | 'expense';\n+\n+export interface CashflowEntry {\n+  id: string;\n+  type: EntryType;\n+  title: string;\n+  category: string;\n+  amount: number;\n+  date: string;\n+  note: string;\n+}\n+"
+    },
+    {
+      "path": "src/storage.ts",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "16237dbfa6550fb7ab2790b979dde293ace5c66aac67fe475054fb0bb6780173",
+      "bytesAfter": 513,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/storage.ts\n@@ -0,0 +1,19 @@\n+import type { CashflowEntry } from './types';\n+\n+const STORAGE_KEY = 'zyrquen_expense_tracker_entries_v1';\n+\n+export function loadEntries(): CashflowEntry[] {\n+  try {\n+    const raw = localStorage.getItem(STORAGE_KEY);\n+    if (!raw) return [];\n+    const parsed: unknown = JSON.parse(raw);\n+    return Array.isArray(parsed) ? (parsed as CashflowEntry[]) : [];\n+  } catch {\n+    return [];\n+  }\n+}\n+\n+export function saveEntries(entries: CashflowEntry[]): void {\n+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));\n+}\n+"
+    },
+    {
+      "path": "src/index.css",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "3e93cadbf84734e9e58ee8d7663dcdc1f3d4ec8ae37617d51fbb8821899352d1",
+      "bytesAfter": 1519,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/index.css\n@@ -0,0 +1,97 @@\n+:root {\n+  color-scheme: dark;\n+  font-family: system-ui, -apple-system, sans-serif;\n+  background: #0b1020;\n+  color: #eef2ff;\n+}\n+\n+* {\n+  box-sizing: border-box;\n+}\n+\n+body {\n+  margin: 0;\n+  background: #0b1020;\n+}\n+\n+.app-shell {\n+  max-width: 900px;\n+  margin: 0 auto;\n+  padding: 20px 16px 40px;\n+}\n+\n+.cards {\n+  display: grid;\n+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));\n+  gap: 12px;\n+  margin-bottom: 16px;\n+}\n+\n+.card {\n+  background: #121a33;\n+  border: 1px solid rgba(148, 163, 214, 0.2);\n+  border-radius: 14px;\n+  padding: 14px;\n+}\n+\n+.card h2 {\n+  margin: 0 0 6px;\n+  font-size: 12px;\n+  color: #a5b4fc;\n+}\n+\n+.card p {\n+  margin: 0;\n+  font-size: 20px;\n+  font-weight: 700;\n+}\n+\n+.panel {\n+  background: #10172e;\n+  border: 1px solid rgba(148, 163, 214, 0.18);\n+  border-radius: 14px;\n+  padding: 16px;\n+  margin-bottom: 16px;\n+}\n+\n+.grid-form {\n+  display: grid;\n+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));\n+  gap: 10px;\n+}\n+\n+input, select, button {\n+  border-radius: 10px;\n+  border: 1px solid rgba(148, 163, 214, 0.28);\n+  background: #0a0f20;\n+  color: #eef2ff;\n+  padding: 9px 12px;\n+  font-size: 14px;\n+}\n+\n+button.primary {\n+  background: #6d4aff;\n+  border-color: #7c5cff;\n+  font-weight: 600;\n+  cursor: pointer;\n+}\n+\n+.list {\n+  display: grid;\n+  gap: 8px;\n+}\n+\n+.item {\n+  display: flex;\n+  justify-content: space-between;\n+  align-items: center;\n+  gap: 10px;\n+  background: #0a0f20;\n+  border: 1px solid rgba(148, 163, 214, 0.14);\n+  border-radius: 10px;\n+  padding: 10px 12px;\n+}\n+\n+.income { color: #4ade80; }\n+.expense { color: #f87171; }\n+"
+    },
+    {
+      "path": "src/main.tsx",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "8c9f8791b7df941efb1b1e10fdd916ca34d52ecc342f90e9c5bc742fc8628425",
+      "bytesAfter": 231,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/main.tsx\n@@ -0,0 +1,11 @@\n+import { StrictMode } from 'react';\n+import { createRoot } from 'react-dom/client';\n+import App from './App';\n+import './index.css';\n+\n+createRoot(document.getElementById('root')!).render(\n+  <StrictMode>\n+    <App />\n+  </StrictMode>,\n+);\n+"
+    },
+    {
+      "path": "src/App.tsx",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "a6b23d6b84db4a3772a0d10e026ba80233374df889bd13e69605d8753cadf176",
+      "bytesAfter": 6232,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/App.tsx\n@@ -0,0 +1,154 @@\n+import { useEffect, useMemo, useState, type FormEvent } from 'react';\n+import { loadEntries, saveEntries } from './storage';\n+import type { CashflowEntry, EntryType } from './types';\n+\n+function formatBaht(value: number): string {\n+  return new Intl.NumberFormat('th-TH', {\n+    style: 'currency',\n+    currency: 'THB',\n+    maximumFractionDigits: 2,\n+  }).format(value);\n+}\n+\n+export default function App() {\n+  const [entries, setEntries] = useState<CashflowEntry[]>(() => loadEntries());\n+  const [type, setType] = useState<EntryType>('expense');\n+  const [title, setTitle] = useState('');\n+  const [category, setCategory] = useState('ทั่วไป');\n+  const [amount, setAmount] = useState('');\n+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));\n+  const [note, setNote] = useState('');\n+  const [search, setSearch] = useState('');\n+  const [filterType, setFilterType] = useState<'all' | EntryType>('all');\n+\n+  useEffect(() => {\n+    saveEntries(entries);\n+  }, [entries]);\n+\n+  const totals = useMemo(() => {\n+    let income = 0;\n+    let expense = 0;\n+    for (const item of entries) {\n+      if (item.type === 'income') income += item.amount;\n+      else expense += item.amount;\n+    }\n+    return { income, expense, balance: income - expense };\n+  }, [entries]);\n+\n+  const filtered = useMemo(() => {\n+    const q = search.trim().toLowerCase();\n+    return entries.filter((item) => {\n+      if (filterType !== 'all' && item.type !== filterType) return false;\n+      if (!q) return true;\n+      return (\n+        item.title.toLowerCase().includes(q) ||\n+        item.category.toLowerCase().includes(q) ||\n+        item.note.toLowerCase().includes(q)\n+      );\n+    });\n+  }, [entries, filterType, search]);\n+\n+  const handleAdd = (e: FormEvent) => {\n+    e.preventDefault();\n+    const numericAmount = Number(amount);\n+    if (!title.trim() || !Number.isFinite(numericAmount) || numericAmount <= 0) return;\n+    const next: CashflowEntry = {\n+      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),\n+      type,\n+      title: title.trim(),\n+      category: category.trim() || 'ทั่วไป',\n+      amount: numericAmount,\n+      date,\n+      note: note.trim(),\n+    };\n+    setEntries((prev) => [next, ...prev]);\n+    setTitle('');\n+    setAmount('');\n+    setNote('');\n+  };\n+\n+  return (\n+    <main className=\"app-shell\">\n+      <h1>จัดการรายรับรายจ่าย</h1>\n+      <p style={{ color: '#94a3b8', marginTop: 4 }}>\n+        Dashboard สรุปรายรับ-รายจ่าย บันทึกข้อมูลถาวรใน localStorage\n+      </p>\n+\n+      <section className=\"cards\">\n+        <div className=\"card\">\n+          <h2>รายรับรวม</h2>\n+          <p className=\"income\">{formatBaht(totals.income)}</p>\n+        </div>\n+        <div className=\"card\">\n+          <h2>รายจ่ายรวม</h2>\n+          <p className=\"expense\">{formatBaht(totals.expense)}</p>\n+        </div>\n+        <div className=\"card\">\n+          <h2>ยอดคงเหลือ</h2>\n+          <p>{formatBaht(totals.balance)}</p>\n+        </div>\n+      </section>\n+\n+      <section className=\"panel\">\n+        <h2 style={{ marginTop: 0 }}>เพิ่มรายการ</h2>\n+        <form onSubmit={handleAdd} className=\"grid-form\">\n+          <select value={type} onChange={(e) => setType(e.target.value as EntryType)}>\n+            <option value=\"income\">รายรับ</option>\n+            <option value=\"expense\">รายจ่าย</option>\n+          </select>\n+          <input placeholder=\"ชื่อรายการ\" value={title} onChange={(e) => setTitle(e.target.value)} required />\n+          <input placeholder=\"หมวดหมู่\" value={category} onChange={(e) => setCategory(e.target.value)} />\n+          <input type=\"number\" step=\"0.01\" min=\"0.01\" placeholder=\"จำนวนเงิน\" value={amount} onChange={(e) => setAmount(e.target.value)} required />\n+          <input type=\"date\" value={date} onChange={(e) => setDate(e.target.value)} />\n+          <input placeholder=\"หมายเหตุ\" value={note} onChange={(e) => setNote(e.target.value)} />\n+          <button type=\"submit\" className=\"primary\">บันทึกรายการ</button>\n+        </form>\n+      </section>\n+\n+      <section className=\"panel\">\n+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>\n+          <input\n+            style={{ flex: 1, minWidth: 180 }}\n+            placeholder=\"ค้นหาชื่อรายการ หมวดหมู่ หรือหมายเหตุ...\"\n+            value={search}\n+            onChange={(e) => setSearch(e.target.value)}\n+          />\n+          <select value={filterType} onChange={(e) => setFilterType(e.target.value as 'all' | EntryType)}>\n+            <option value=\"all\">ทั้งหมด</option>\n+            <option value=\"income\">รายรับ</option>\n+            <option value=\"expense\">รายจ่าย</option>\n+          </select>\n+        </div>\n+\n+        <div className=\"list\">\n+          {filtered.length === 0 ? (\n+            <p style={{ color: '#94a3b8' }}>ยังไม่มีรายการที่ตรงกับเงื่อนไข</p>\n+          ) : (\n+            filtered.map((item) => (\n+              <div key={item.id} className=\"item\">\n+                <div>\n+                  <strong>{item.title}</strong>\n+                  <div style={{ fontSize: 12, color: '#94a3b8' }}>\n+                    {item.date} · {item.category}{item.note ? ' · ' + item.note : ''}\n+                  </div>\n+                </div>\n+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>\n+                  <span className={item.type}>\n+                    {item.type === 'income' ? '+' : '-'}{formatBaht(item.amount)}\n+                  </span>\n+                  <button\n+                    type=\"button\"\n+                    onClick={() => setEntries((prev) => prev.filter((x) => x.id !== item.id))}\n+                  >\n+                    ลบ\n+                  </button>\n+                </div>\n+              </div>\n+            ))\n+          )}\n+        </div>\n+      </section>\n+    </main>\n+  );\n+}\n+"
+    },
+    {
+      "path": "README.md",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "4bc473b8150420a8f1ff1d8bb3613ff4e396b0446cbd8e8bb66ed7fb6bb352e2",
+      "bytesAfter": 689,
+      "unifiedDiff": "--- /dev/null\n+++ b/README.md\n@@ -0,0 +1,8 @@\n+# จัดการรายรับรายจ่าย\n+\n+สร้างจากเทมเพลตมาตรฐานของ ZYRQUEN App Builder (React + Vite + TypeScript + Capacitor-ready)\n+\n+- Web Build: ต้องรันผ่าน Worker ที่ผ่านประตูความปลอดภัย (`npm run build`, `npm run lint`)\n+- Android APK: วางไฟล์ `capacitor.config.ts` ไว้รองรับขั้นตอน M5 แล้ว (ต้องมี Java + Android SDK + Gradle บน Worker จริง)\n+- ข้อมูล: เก็บใน `localStorage` ฝั่ง client ไม่มี Secret ฝังในโค้ด\n+"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+export type EntryType = 'income' | 'expense';
+
+export interface CashflowEntry {
+  id: string;
+  type: EntryType;
+  title: string;
+  category: string;
+  amount: number;
+  date: string;
+  note: string;
+}

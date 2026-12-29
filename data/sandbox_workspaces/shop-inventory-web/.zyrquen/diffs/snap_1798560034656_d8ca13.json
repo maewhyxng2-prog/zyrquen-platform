@@ -1,0 +1,15 @@
+{
+  "snapshotId": "snap_1798560034656_d8ca13",
+  "reason": "live_m42_demo",
+  "appliedAt": "2026-12-29T16:00:34.660Z",
+  "diffs": [
+    {
+      "path": "README.md",
+      "action": "update",
+      "beforeSha256": "9d2afb26ff948d83e562525c483c7b3a07f4fa101aed87a255ac710a82497a4a",
+      "afterSha256": "702c2c13b16fbaf743c68a93aadd73a7878e7f659c03248e8f4fabaf8c9ce45b",
+      "bytesAfter": 954,
+      "unifiedDiff": "--- a/README.md\n+++ b/README.md\n@@ -1,10 +1,12 @@\n - ความปลอดภัย: ไม่มี Secret ฝังในโค้ด ใช้เฉพาะ dependency ใน allowlist\n \n+- Live edit test line\n+"
+    }
+  ]
+}

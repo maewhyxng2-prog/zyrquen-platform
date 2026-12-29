@@ -1,0 +1,15 @@
+{
+  "snapshotId": "snap_1798560562077_338da3",
+  "reason": "ui_create",
+  "appliedAt": "2026-12-29T16:09:22.082Z",
+  "diffs": [
+    {
+      "path": "src/m43-note.ts",
+      "action": "create",
+      "beforeSha256": null,
+      "afterSha256": "8a54d4ceeef272d2d0c23b2638bc4cd8fe3a0b6bb4215e79db07f0731c22afbe",
+      "bytesAfter": 40,
+      "unifiedDiff": "--- /dev/null\n+++ b/src/m43-note.ts\n@@ -0,0 +1,2 @@\n+export const marker = \"M43_LIVE_TOKEN\";\n+"
+    }
+  ]
+}

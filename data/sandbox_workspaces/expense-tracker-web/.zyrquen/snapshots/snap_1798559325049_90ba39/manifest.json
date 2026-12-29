@@ -1,0 +1,75 @@
+{
+  "snapshotId": "snap_1798559325049_90ba39",
+  "workspaceId": "expense-tracker-web",
+  "reason": "apply:plan_1798559325031_dd4cea",
+  "createdAt": "2026-12-29T15:48:45.062Z",
+  "files": [
+    {
+      "path": "package.json",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "tsconfig.json",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "vite.config.ts",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "capacitor.config.ts",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "index.html",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "src/types.ts",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "src/storage.ts",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "src/index.css",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "src/main.tsx",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "src/App.tsx",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    },
+    {
+      "path": "README.md",
+      "existed": false,
+      "sha256": null,
+      "backupKey": null
+    }
+  ],
+  "manifestSha256": "e60b05092f579ca8ffeb436eeed298916ff28ccafc61cf3c3e64238517d98305"
+}

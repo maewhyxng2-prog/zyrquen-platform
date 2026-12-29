@@ -1,0 +1,241 @@
+{
+  "plan": {
+    "planId": "plan_1798560034497_479036",
+    "planSha256": "7bee7a8bace92f66e51547d43f4ed00c600db4cfd512c921c243d7e27b7c9b83",
+    "workspaceId": "shop-inventory-web",
+    "appName": "จัดการสินค้าในร้านค้า",
+    "templateId": "inventory_web",
+    "templateLabel": "Web App จัดการสินค้าในร้านค้า (Spec CRUD · React + Vite + TypeScript)",
+    "target": "web",
+    "capacitorScaffoldIncluded": true,
+    "planSource": "deterministic_template",
+    "isAiGenerated": false,
+    "goal": "สร้างแอปจัดการสินค้าในร้านค้า มี SKU ราคา สต็อก หมวดหมู่ ค้นหา และ Dashboard",
+    "createdAt": "2026-12-29T16:00:34.497Z",
+    "approved": false,
+    "executionAllowed": false,
+    "status": "AWAITING_APPROVAL",
+    "appSpec": {
+      "appName": "จัดการสินค้าในร้านค้า",
+      "workspaceId": "shop-inventory-web",
+      "entityName": "ProductItem",
+      "entityLabel": "สินค้า",
+      "description": "บริหารสต็อกสินค้า ราคา หมวดหมู่ สถานะพร้อมขาย พร้อม Dashboard สรุปมูลค่าสต็อกและค้นหา",
+      "views": {
+        "dashboard": true,
+        "list": true,
+        "form": true,
+        "search": true
+      },
+      "fields": [
+        {
+          "name": "sku",
+          "label": "รหัสสินค้า (SKU)",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "name",
+          "label": "ชื่อสินค้า",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "category",
+          "label": "หมวดหมู่",
+          "type": "select",
+          "required": true,
+          "options": [
+            "เครื่องดื่ม",
+            "ขนม",
+            "ของใช้",
+            "อิเล็กทรอนิกส์",
+            "ทั่วไป"
+          ],
+          "summaryRole": "category"
+        },
+        {
+          "name": "price",
+          "label": "ราคาขาย (บาท)",
+          "type": "number",
+          "required": true,
+          "summaryRole": "sum"
+        },
+        {
+          "name": "stock",
+          "label": "จำนวนคงเหลือ",
+          "type": "number",
+          "required": true,
+          "summaryRole": "sum"
+        },
+        {
+          "name": "restockDate",
+          "label": "วันที่นำเข้าล่าสุด",
+          "type": "date",
+          "required": false
+        },
+        {
+          "name": "available",
+          "label": "เปิดขาย",
+          "type": "boolean",
+          "required": false
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "package.json",
+        "bytes": 477,
+        "sha256": "4ec96c3345a0e4e8b41f10f371422931d04d471246414e87a574f0ed3694f89b",
+        "language": "json",
+        "action": "create"
+      },
+      {
+        "path": "tsconfig.json",
+        "bytes": 303,
+        "sha256": "ad328846d8a7e1c513091c352761dc2646dda8ab933d74ad991faddf0a0681b5",
+        "language": "json",
+        "action": "create"
+      },
+      {
+        "path": "vite.config.ts",
+        "bytes": 136,
+        "sha256": "0709465427668ae85ef999f63762d7a06fd92962363fe8cc142ad656d3548115",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "capacitor.config.ts",
+        "bytes": 421,
+        "sha256": "51a16a600fd16c202d483e585dc1c826e9a3ea1a83de40a0e58f890110c01f3b",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "index.html",
+        "bytes": 350,
+        "sha256": "31bae735300f0094084f2c37e68b6ca8d51cf052395ebc27f220856782e5bb5d",
+        "language": "html",
+        "action": "create"
+      },
+      {
+        "path": "src/types.ts",
+        "bytes": 198,
+        "sha256": "34885374260a2c39e02269844b0c23f3ec23767db84869837d21f06a08f92610",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "src/storage.ts",
+        "bytes": 500,
+        "sha256": "358c1ef6ce54590bf49e3c083edf516d24108bd2812df144b36da717f241e9ef",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "src/index.css",
+        "bytes": 2502,
+        "sha256": "8c421f615ebead58905674234048d60b8f94141d378bd1a07faf38c4aac7d180",
+        "language": "css",
+        "action": "create"
+      },
+      {
+        "path": "src/main.tsx",
+        "bytes": 231,
+        "sha256": "8c9f8791b7df941efb1b1e10fdd916ca34d52ecc342f90e9c5bc742fc8628425",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "src/App.tsx",
+        "bytes": 11085,
+        "sha256": "39aff58181e46c09956945b3470dc02287a0d9345fefab4bf58896cb896e95de",
+        "language": "typescript",
+        "action": "create"
+      },
+      {
+        "path": "app.spec.json",
+        "bytes": 1803,
+        "sha256": "19b55b7076bbd857d918b494bd6ca24f785543a463523a454e9908f5214effd9",
+        "language": "json",
+        "action": "create"
+      },
+      {
+        "path": "README.md",
+        "bytes": 931,
+        "sha256": "9d2afb26ff948d83e562525c483c7b3a07f4fa101aed87a255ac710a82497a4a",
+        "language": "markdown",
+        "action": "create"
+      }
+    ],
+    "notes": [
+      "แผนนี้สร้างจาก Spec และกฎที่กำหนดไว้ชัดเจน (deterministic_template, isAiGenerated: false)",
+      "ข้อมูลหลัก: ProductItem (7 ฟิลด์) · CRUD ครบ + Dashboard + ค้นหา + ตรวจฟอร์ม",
+      "ต้องกดปุ่มอนุมัติผ่าน ApprovalGate ก่อนสร้างไฟล์จริงทุกครั้ง (พิมพ์ \"อนุมัติ\" ในแชทแทนไม่ได้)",
+      "ไม่ติดตั้ง dependency นอก allowlist และไม่มี Secret ฝังในไฟล์ที่สร้าง",
+      "รองรับโครง capacitor.config.ts ไว้สำหรับขั้นตอน Android APK (ยังไม่ออก APK จนกว่าจะพร้อม)"
+    ]
+  },
+  "files": [
+    {
+      "path": "package.json",
+      "language": "json",
+      "content": "{\n  \"name\": \"shop-inventory-web\",\n  \"private\": true,\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"vite build\",\n    \"preview\": \"vite preview\",\n    \"lint\": \"tsc --noEmit\"\n  },\n  \"dependencies\": {\n    \"react\": \"^19.0.1\",\n    \"react-dom\": \"^19.0.1\"\n  },\n  \"devDependencies\": {\n    \"@types/react\": \"^19.0.0\",\n    \"@types/react-dom\": \"^19.0.0\",\n    \"@vitejs/plugin-react\": \"^4.3.4\",\n    \"typescript\": \"^5.7.2\",\n    \"vite\": \"^6.0.5\"\n  }\n}\n"
+    },
+    {
+      "path": "tsconfig.json",
+      "language": "json",
+      "content": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"lib\": [\n      \"ES2022\",\n      \"DOM\",\n      \"DOM.Iterable\"\n    ],\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"jsx\": \"react-jsx\",\n    \"strict\": true,\n    \"noEmit\": true,\n    \"skipLibCheck\": true\n  },\n  \"include\": [\n    \"src\"\n  ]\n}\n"
+    },
+    {
+      "path": "vite.config.ts",
+      "language": "typescript",
+      "content": "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\n\nexport default defineConfig({\n  plugins: [react()],\n});\n"
+    },
+    {
+      "path": "capacitor.config.ts",
+      "language": "typescript",
+      "content": "// โครง Capacitor รองรับการ Build Android APK ในขั้นตอนถัดไป (ต้องติดตั้ง Java/Android SDK/Gradle บน Worker จริง)\nconst config = {\n  appId: 'app.zyrquen.shopinventoryweb',\n  appName: 'จัดการสินค้าในร้านค้า',\n  webDir: 'dist',\n  server: { androidScheme: 'https' },\n};\n\nexport default config;\n"
+    },
+    {
+      "path": "index.html",
+      "language": "html",
+      "content": "<!doctype html>\n<html lang=\"th\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>จัดการสินค้าในร้านค้า</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>\n"
+    },
+    {
+      "path": "src/types.ts",
+      "language": "typescript",
+      "content": "export interface ProductItem {\n  id: string;\n  sku: string;\n  name: string;\n  category: string;\n  price: number;\n  stock: number;\n  restockDate: string;\n  available: boolean;\n  updatedAt: string;\n}\n"
+    },
+    {
+      "path": "src/storage.ts",
+      "language": "typescript",
+      "content": "import type { ProductItem } from './types';\n\nconst STORAGE_KEY = 'zyrquen_shop_inventory_web_v1';\n\nexport function loadRecords(): ProductItem[] {\n  try {\n    const raw = localStorage.getItem(STORAGE_KEY);\n    if (!raw) return [];\n    const parsed: unknown = JSON.parse(raw);\n    return Array.isArray(parsed) ? (parsed as ProductItem[]) : [];\n  } catch {\n    return [];\n  }\n}\n\nexport function saveRecords(records: ProductItem[]): void {\n  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));\n}\n"
+    },
+    {
+      "path": "src/index.css",
+      "language": "css",
+      "content": ":root {\n  color-scheme: dark;\n  font-family: system-ui, -apple-system, sans-serif;\n  background: #0b1020;\n  color: #eef2ff;\n}\n* { box-sizing: border-box; }\nbody { margin: 0; background: #0b1020; }\n.app-shell { max-width: 960px; margin: 0 auto; padding: 16px 14px 40px; }\n.hero h1 { margin: 0; font-size: 24px; }\n.hero p { margin: 6px 0 16px; color: #94a3b8; font-size: 13px; }\n.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }\n.card { background: #121a33; border: 1px solid rgba(148,163,214,0.2); border-radius: 14px; padding: 12px; }\n.card h2 { margin: 0 0 6px; font-size: 11px; color: #a5b4fc; font-weight: 500; }\n.card p { margin: 0; font-size: 20px; font-weight: 700; }\n.panel { background: #10172e; border: 1px solid rgba(148,163,214,0.18); border-radius: 14px; padding: 14px; margin-bottom: 14px; }\n.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }\n.panel-head h2 { margin: 0; font-size: 16px; }\n.error-box { background: rgba(127,29,29,0.35); border: 1px solid rgba(248,113,113,0.45); color: #fecaca; border-radius: 10px; padding: 8px 12px; font-size: 12px; margin-bottom: 10px; }\n.grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; align-items: end; }\n.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #cbd5e1; }\n.field.check { flex-direction: row; align-items: center; gap: 8px; min-height: 38px; }\ninput, select, button { border-radius: 10px; border: 1px solid rgba(148,163,214,0.28); background: #0a0f20; color: #eef2ff; padding: 8px 10px; font-size: 13px; }\nbutton { cursor: pointer; }\nbutton.primary { background: #6d4aff; border-color: #7c5cff; font-weight: 600; }\nbutton.danger { border-color: rgba(248,113,113,0.4); color: #fca5a5; }\n.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }\n.search-input { flex: 1; min-width: 170px; }\n.list { display: grid; gap: 8px; }\n.item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; background: #0a0f20; border: 1px solid rgba(148,163,214,0.14); border-radius: 10px; padding: 10px 12px; }\n.item-body { min-width: 0; flex: 1; }\n.item-meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; font-size: 12px; color: #94a3b8; }\n.item-actions { display: flex; gap: 6px; flex-shrink: 0; }\n.empty { color: #94a3b8; text-align: center; font-size: 13px; }\n"
+    },
+    {
+      "path": "src/main.tsx",
+      "language": "typescript",
+      "content": "import { StrictMode } from 'react';\nimport { createRoot } from 'react-dom/client';\nimport App from './App';\nimport './index.css';\n\ncreateRoot(document.getElementById('root')!).render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n);\n"
+    },
+    {
+      "path": "src/App.tsx",
+      "language": "typescript",
+      "content": "import { useEffect, useMemo, useState, type FormEvent } from 'react';\nimport { loadRecords, saveRecords } from './storage';\nimport type { ProductItem } from './types';\n\ninterface FormState {\n  sku: string;\n  name: string;\n  category: string;\n  price: string;\n  stock: string;\n  restockDate: string;\n  available: boolean;\n}\n\nfunction emptyForm(): FormState {\n  return {\n  sku: '',\n  name: '',\n  category: 'เครื่องดื่ม',\n  price: '',\n  stock: '',\n  restockDate: new Date().toISOString().slice(0, 10),\n  available: true,\n  };\n}\n\nfunction formatNumber(value: number): string {\n  return new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(value);\n}\n\nexport default function App() {\n  const [items, setItems] = useState<ProductItem[]>(() => loadRecords());\n  const [form, setForm] = useState<FormState>(() => emptyForm());\n  const [editingId, setEditingId] = useState<string | null>(null);\n  const [errors, setErrors] = useState<string[]>([]);\n  const [search, setSearch] = useState('');\n  const [filterSelect, setFilterSelect] = useState('all');\n  const [filterBool, setFilterBool] = useState<'all' | 'true' | 'false'>('all');\n\n  useEffect(() => {\n    saveRecords(items);\n  }, [items]);\n\n  const summary = useMemo(() => {\n    const sum_price = items.reduce((acc, it) => acc + (Number.isFinite(it.price) ? it.price : 0), 0);\n    const sum_stock = items.reduce((acc, it) => acc + (Number.isFinite(it.stock) ? it.stock : 0), 0);\n    const activeCount = items.filter((it) => it.available).length;\n    return {\n      sum_price,\n      sum_stock,\n      activeCount,\n    };\n  }, [items]);\n\n  const filtered = useMemo(() => {\n    const q = search.trim().toLowerCase();\n    return items.filter((item) => {\n      if (filterSelect !== 'all' && item.category !== filterSelect) return false;\n      if (filterBool === 'true' && !item.available) return false;\n      if (filterBool === 'false' && item.available) return false;\n      if (!q) return true;\n      return item.sku.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q);\n    });\n  }, [items, search, filterSelect, filterBool]);\n\n  const handleSubmit = (e: FormEvent) => {\n    e.preventDefault();\n    const errs: string[] = [];\n    if (!form.sku.trim()) { errs.push('กรุณากรอก รหัสสินค้า (SKU)'); }\n    if (!form.name.trim()) { errs.push('กรุณากรอก ชื่อสินค้า'); }\n    if (!form.category.trim()) { errs.push('กรุณากรอก หมวดหมู่'); }\n    if (form.price.trim() === '' || !Number.isFinite(Number(form.price)) || Number(form.price) <= 0) { errs.push('กรุณากรอก ราคาขาย (บาท) เป็นตัวเลขมากกว่า 0'); }\n    if (form.stock.trim() === '' || !Number.isFinite(Number(form.stock)) || Number(form.stock) <= 0) { errs.push('กรุณากรอก จำนวนคงเหลือ เป็นตัวเลขมากกว่า 0'); }\n    if (errs.length > 0) {\n      setErrors(errs);\n      return;\n    }\n    setErrors([]);\n    const payload = {\n      sku: form.sku.trim(),\n      name: form.name.trim(),\n      category: form.category.trim(),\n      price: Number(form.price || 0),\n      stock: Number(form.stock || 0),\n      restockDate: form.restockDate.trim(),\n      available: form.available,\n    };\n    if (editingId) {\n      setItems((prev) =>\n        prev.map((item) =>\n          item.id === editingId ? { ...item, ...payload, updatedAt: new Date().toISOString() } : item,\n        ),\n      );\n      setEditingId(null);\n    } else {\n      const created: ProductItem = {\n        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),\n        ...payload,\n        updatedAt: new Date().toISOString(),\n      };\n      setItems((prev) => [created, ...prev]);\n    }\n    setForm(emptyForm());\n  };\n\n  const startEdit = (item: ProductItem) => {\n    setEditingId(item.id);\n    setErrors([]);\n    setForm({\n      sku: item.sku,\n      name: item.name,\n      category: item.category,\n      price: String(item.price),\n      stock: String(item.stock),\n      restockDate: item.restockDate,\n      available: item.available,\n    });\n  };\n\n  return (\n    <main className=\"app-shell\">\n      <header className=\"hero\">\n        <h1>จัดการสินค้าในร้านค้า</h1>\n        <p>บริหารสต็อกสินค้า ราคา หมวดหมู่ สถานะพร้อมขาย พร้อม Dashboard สรุปมูลค่าสต็อกและค้นหา</p>\n      </header>\n\n      <section className=\"cards\" aria-label=\"Dashboard สรุปข้อมูล\">\n        <div className=\"card\"><h2>จำนวนสินค้าทั้งหมด</h2><p>{items.length}</p></div>\n        <div className=\"card\"><h2>รวมราคาขาย (บาท)</h2><p>{formatNumber(summary.sum_price)}</p></div>\n        <div className=\"card\"><h2>รวมจำนวนคงเหลือ</h2><p>{formatNumber(summary.sum_stock)}</p></div>\n        <div className=\"card\"><h2>เปิดขาย (เปิด)</h2><p>{summary.activeCount}</p></div>\n      </section>\n\n      <section className=\"panel\">\n        <div className=\"panel-head\">\n          <h2>{editingId ? 'แก้ไขสินค้า' : 'เพิ่มสินค้า'}</h2>\n          {editingId && (\n            <button type=\"button\" onClick={() => { setEditingId(null); setForm(emptyForm()); setErrors([]); }}>\n              ยกเลิกการแก้ไข\n            </button>\n          )}\n        </div>\n        {errors.length > 0 && (\n          <div className=\"error-box\" role=\"alert\">\n            {errors.map((err, i) => <div key={i}>• {err}</div>)}\n          </div>\n        )}\n        <form onSubmit={handleSubmit} className=\"grid-form\">\n          <label className=\"field\"><span>รหัสสินค้า (SKU) *</span><input type=\"text\" value={form.sku} onChange={(e) => setForm((p) => ({ ...p, sku: e.target.value }))} placeholder=\"รหัสสินค้า (SKU)\" /></label>\n          <label className=\"field\"><span>ชื่อสินค้า *</span><input type=\"text\" value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder=\"ชื่อสินค้า\" /></label>\n          <label className=\"field\"><span>หมวดหมู่ *</span><select value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))}><option value=\"เครื่องดื่ม\">เครื่องดื่ม</option><option value=\"ขนม\">ขนม</option><option value=\"ของใช้\">ของใช้</option><option value=\"อิเล็กทรอนิกส์\">อิเล็กทรอนิกส์</option><option value=\"ทั่วไป\">ทั่วไป</option></select></label>\n          <label className=\"field\"><span>ราคาขาย (บาท) *</span><input type=\"number\" step=\"any\" value={form.price} onChange={(e) => setForm((p) => ({ ...p, price: e.target.value }))} placeholder=\"ราคาขาย (บาท)\" /></label>\n          <label className=\"field\"><span>จำนวนคงเหลือ *</span><input type=\"number\" step=\"any\" value={form.stock} onChange={(e) => setForm((p) => ({ ...p, stock: e.target.value }))} placeholder=\"จำนวนคงเหลือ\" /></label>\n          <label className=\"field\"><span>วันที่นำเข้าล่าสุด</span><input type=\"date\" value={form.restockDate} onChange={(e) => setForm((p) => ({ ...p, restockDate: e.target.value }))} /></label>\n          <label className=\"field check\"><input type=\"checkbox\" checked={form.available} onChange={(e) => setForm((p) => ({ ...p, available: e.target.checked }))} /><span>เปิดขาย</span></label>\n          <button type=\"submit\" className=\"primary\">\n            {editingId ? 'บันทึกการแก้ไข' : 'เพิ่มรายการ'}\n          </button>\n        </form>\n      </section>\n\n      <section className=\"panel\">\n        <div className=\"toolbar\">\n          <input\n            className=\"search-input\"\n            placeholder=\"ค้นหาสินค้า...\"\n            value={search}\n            onChange={(e) => setSearch(e.target.value)}\n          />\n          <select value={filterSelect} onChange={(e) => setFilterSelect(e.target.value)}>\n            <option value=\"all\">ทุกหมวดหมู่</option>\n            <option value=\"เครื่องดื่ม\">เครื่องดื่ม</option>\n            <option value=\"ขนม\">ขนม</option>\n            <option value=\"ของใช้\">ของใช้</option>\n            <option value=\"อิเล็กทรอนิกส์\">อิเล็กทรอนิกส์</option>\n            <option value=\"ทั่วไป\">ทั่วไป</option>\n          </select>\n          <select value={filterBool} onChange={(e) => setFilterBool(e.target.value as 'all' | 'true' | 'false')}>\n            <option value=\"all\">ทุกสถานะ</option>\n            <option value=\"true\">เปิดขาย: ใช่</option>\n            <option value=\"false\">เปิดขาย: ไม่</option>\n          </select>\n        </div>\n        <div className=\"list\">\n          {filtered.length === 0 ? (\n            <p className=\"empty\">ยังไม่มีข้อมูลสินค้าที่ตรงกับเงื่อนไข</p>\n          ) : (\n            filtered.map((item) => (\n              <article key={item.id} className=\"item\">\n                <div className=\"item-body\">\n                  <strong>{String(item.sku)}</strong>\n                  <div className=\"item-meta\">\n                    <span>ชื่อสินค้า: {item.name || '-'}</span>\n                    <span>หมวดหมู่: {item.category || '-'}</span>\n                    <span>ราคาขาย (บาท): {formatNumber(item.price)}</span>\n                    <span>จำนวนคงเหลือ: {formatNumber(item.stock)}</span>\n                    <span>วันที่นำเข้าล่าสุด: {item.restockDate || '-'}</span>\n                    <span>เปิดขาย: {item.available ? 'ใช่' : 'ไม่'}</span>\n                  </div>\n                </div>\n                <div className=\"item-actions\">\n                  <button type=\"button\" onClick={() => startEdit(item)}>แก้ไข</button>\n                  <button\n                    type=\"button\"\n                    className=\"danger\"\n                    onClick={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}\n                  >\n                    ลบ\n                  </button>\n                </div>\n              </article>\n            ))\n          )}\n        </div>\n      </section>\n    </main>\n  );\n}\n"
+    },
+    {
+      "path": "app.spec.json",
+      "language": "json",
+      "content": "{\n  \"appName\": \"จัดการสินค้าในร้านค้า\",\n  \"workspaceId\": \"shop-inventory-web\",\n  \"entityName\": \"ProductItem\",\n  \"entityLabel\": \"สินค้า\",\n  \"description\": \"บริหารสต็อกสินค้า ราคา หมวดหมู่ สถานะพร้อมขาย พร้อม Dashboard สรุปมูลค่าสต็อกและค้นหา\",\n  \"views\": {\n    \"dashboard\": true,\n    \"list\": true,\n    \"form\": true,\n    \"search\": true\n  },\n  \"fields\": [\n    {\n      \"name\": \"sku\",\n      \"label\": \"รหัสสินค้า (SKU)\",\n      \"type\": \"text\",\n      \"required\": true\n    },\n    {\n      \"name\": \"name\",\n      \"label\": \"ชื่อสินค้า\",\n      \"type\": \"text\",\n      \"required\": true\n    },\n    {\n      \"name\": \"category\",\n      \"label\": \"หมวดหมู่\",\n      \"type\": \"select\",\n      \"required\": true,\n      \"options\": [\n        \"เครื่องดื่ม\",\n        \"ขนม\",\n        \"ของใช้\",\n        \"อิเล็กทรอนิกส์\",\n        \"ทั่วไป\"\n      ],\n      \"summaryRole\": \"category\"\n    },\n    {\n      \"name\": \"price\",\n      \"label\": \"ราคาขาย (บาท)\",\n      \"type\": \"number\",\n      \"required\": true,\n      \"summaryRole\": \"sum\"\n    },\n    {\n      \"name\": \"stock\",\n      \"label\": \"จำนวนคงเหลือ\",\n      \"type\": \"number\",\n      \"required\": true,\n      \"summaryRole\": \"sum\"\n    },\n    {\n      \"name\": \"restockDate\",\n      \"label\": \"วันที่นำเข้าล่าสุด\",\n      \"type\": \"date\",\n      \"required\": false\n    },\n    {\n      \"name\": \"available\",\n      \"label\": \"เปิดขาย\",\n      \"type\": \"boolean\",\n      \"required\": false\n    }\n  ]\n}\n"
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "content": "# จัดการสินค้าในร้านค้า\n\nสร้างจากตัวสร้างแอป deterministic ของ ZYRQUEN App Builder (`planSource: deterministic_template`, `isAiGenerated: false`)\n\n- ข้อมูลหลัก (Entity): `ProductItem` (สินค้า)\n- จำนวนฟิลด์: 7 (sku:text, name:text, category:select, price:number, stock:number, restockDate:date, available:boolean)\n- Web Build: React + Vite + TypeScript (ต้องรันผ่าน Worker ที่ผ่านประตูความปลอดภัย)\n- Android APK: วาง `capacitor.config.ts` ไว้รองรับขั้นตอนถัดไป (ต้องมี Java + Android SDK + Gradle บน Worker จริง)\n- ความปลอดภัย: ไม่มี Secret ฝังในโค้ด ใช้เฉพาะ dependency ใน allowlist\n"
+    }
+  ]
+}

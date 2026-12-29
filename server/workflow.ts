@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout, workflowRunLockKeys, projectWriteLockKeys } from './workflowEngine.ts';
+import { TOOL_REGISTRY, deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout, workflowRunLockKeys, projectWriteLockKeys } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -2651,6 +2651,31 @@ async function createWorkflowRun(
 }
 
 router.use(requireAuth());
+router.get('/tools', (_req, res) => {
+  const tools = Object.entries(TOOL_REGISTRY)
+    .map(([name, contract]) => ({
+      name,
+      readOnly: contract.readOnly,
+      permission: contract.permission,
+      timeoutMs: contract.timeoutMs,
+      idempotencyClass: contract.idempotencyClass,
+      approvalRequired: contract.approvalRequired,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const readOnly = tools.filter((tool) => tool.readOnly).length;
+  return res.json({
+    ok: true,
+    source: 'registry',
+    summary: {
+      total: tools.length,
+      readOnly,
+      writeApprovalRequired: tools.length - readOnly,
+    },
+    tools,
+    approved: false,
+    executionAllowed: false,
+  });
+});
 router.use(async (_req, res, next) => {
   try { await initializeSchema(); await ensureWorkflowRetrySchema(); next(); }
   catch { blocked(res, 'PERSISTENCE_UNAVAILABLE'); }
