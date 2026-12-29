@@ -4,7 +4,7 @@ import type { NormalizedWorkerJob } from './workerPolicy.ts';
 import { parseCommand } from './commandPolicy.ts';
 export { ALLOWED_EXECUTABLES, parseCommand, type CommandParse } from './commandPolicy.ts';
 import { buildPrlimitArgs, DEFAULT_RESOURCE_LIMITS, findExecutableSync, probeResourceLimits } from './resourceLimits.ts';
-import { probeIsolation } from './workerIsolation.ts';
+import { buildBubblewrapArgs, probeIsolation } from './workerIsolation.ts';
 
 const KILL_GRACE_MS = 500;
 
@@ -60,17 +60,6 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
     return rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN');
   }
 
-  const env: NodeJS.ProcessEnv = { ...job.env };
-  if (!env.PATH && process.env.PATH) env.PATH = process.env.PATH;
-  const isTermux = Boolean(
-    process.env.TERMUX_VERSION || process.env.PREFIX?.includes('com.termux'),
-  );
-  if (isTermux) {
-    for (const key of ['LD_PRELOAD', 'LD_LIBRARY_PATH'] as const) {
-      if (!env[key] && process.env[key]) env[key] = process.env[key];
-    }
-  }
-
   return new Promise((resolve) => {
     let child: ChildProcessByStdio<null, Readable, Readable>;
     try {
@@ -86,17 +75,29 @@ export async function runWorkerJob(job: NormalizedWorkerJob): Promise<WorkerRunR
         resolve(rejected(startedAt, 'EXECUTABLE_NOT_FOUND'));
         return;
       }
+      const bubblewrap = isolation.executables.bubblewrap;
+      if (isolation.backend !== 'bubblewrap' || !bubblewrap) {
+        resolve(rejected(startedAt, 'WORKER_SECURITY_GATES_NOT_PROVEN'));
+        return;
+      }
+      const sandboxArgs = buildBubblewrapArgs({
+        workspaceRoot: job.workspaceRoot,
+        cwd: job.cwd,
+        env: job.env,
+        executable: executablePath,
+        args: parsed.args,
+      });
       const limitedArgs = buildPrlimitArgs(
         {
           ...DEFAULT_RESOURCE_LIMITS,
           cpuSeconds: Math.max(1, Math.ceil(job.timeoutMs / 1000) + 2),
         },
-        executablePath,
-        parsed.args,
+        bubblewrap,
+        sandboxArgs,
       );
       child = spawn(prlimit, limitedArgs, {
-        cwd: job.cwd,
-        env,
+        cwd: job.workspaceRoot,
+        env: { PATH: process.env.PATH ?? '' },
         shell: false,
         detached: true,
         windowsHide: true,

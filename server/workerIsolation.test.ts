@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evaluateIsolation, findExecutable } from './workerIsolation';
+import {
+  buildBubblewrapArgs,
+  evaluateIsolation,
+  findExecutable,
+} from './workerIsolation';
 
 test('isolation evaluation rejects missing and proot-only backends', () => {
   const none = evaluateIsolation({
@@ -24,7 +28,7 @@ test('isolation evaluation rejects missing and proot-only backends', () => {
 
 test('isolation evaluation rejects namespaces without filesystem proof', () => {
   const result = evaluateIsolation({
-    backend: 'unshare',
+    backend: 'bubblewrap',
     filesystemIsolation: false,
     namespaces: { user: true, network: true, pid: true, mount: true },
   });
@@ -34,7 +38,7 @@ test('isolation evaluation rejects namespaces without filesystem proof', () => {
 
 test('isolation evaluation rejects a missing user namespace even when other gates pass', () => {
   const result = evaluateIsolation({
-    backend: 'unshare',
+    backend: 'bubblewrap',
     filesystemIsolation: true,
     namespaces: { user: false, network: true, pid: true, mount: true },
   });
@@ -44,7 +48,7 @@ test('isolation evaluation rejects a missing user namespace even when other gate
 
 test('isolation evaluation rejects a missing mount namespace even when filesystem is claimed', () => {
   const result = evaluateIsolation({
-    backend: 'unshare',
+    backend: 'bubblewrap',
     filesystemIsolation: true,
     namespaces: { user: true, network: true, pid: true, mount: false },
   });
@@ -60,6 +64,61 @@ test('isolation evaluation accepts proven bubblewrap isolation', () => {
   });
   assert.equal(result.ready, true);
   assert.deepEqual(result.blockers, []);
+});
+
+test('isolation evaluation rejects unshare even when every namespace is claimed', () => {
+  const result = evaluateIsolation({
+    backend: 'unshare',
+    filesystemIsolation: true,
+    namespaces: { user: true, network: true, pid: true, mount: true },
+  });
+  assert.equal(result.ready, false);
+  assert.deepEqual(result.blockers, ['ISOLATION_BACKEND_INSUFFICIENT']);
+});
+
+test('bubblewrap profile binds only the workspace and drops host access', () => {
+  const args = buildBubblewrapArgs({
+    workspaceRoot: '/srv/workspaces/owner/repo',
+    cwd: '/srv/workspaces/owner/repo/packages/app',
+    env: { NODE_ENV: 'test', LD_PRELOAD: '/evil.so', PATH: '/evil' },
+    executable: '/usr/local/bin/node',
+    args: ['-e', 'console.log(1)'],
+  });
+
+  for (let i = 0; i < args.length; i += 1) {
+    assert.ok(
+      !(args[i] === '--ro-bind' && args[i + 1] === '/' && args[i + 2] === '/'),
+      'profile must not bind the host root',
+    );
+  }
+  assert.ok(args.includes('--unshare-user'));
+  assert.ok(args.includes('--unshare-net'));
+  assert.ok(args.includes('--unshare-pid'));
+  assert.ok(args.includes('--clearenv'));
+  const capDrop = args.indexOf('--cap-drop');
+  assert.equal(args[capDrop + 1], 'ALL');
+  const bind = args.indexOf('--bind');
+  assert.equal(args[bind + 1], '/srv/workspaces/owner/repo');
+  assert.equal(args[bind + 2], '/workspace');
+  const chdir = args.indexOf('--chdir');
+  assert.equal(args[chdir + 1], '/workspace/packages/app');
+  assert.ok(!args.includes('/evil.so'));
+  assert.ok(!args.includes('/evil'));
+  assert.deepEqual(args.slice(-4), ['--', '/usr/local/bin/node', '-e', 'console.log(1)']);
+});
+
+test('bubblewrap profile binds a non-/usr runtime prefix read-only', () => {
+  const args = buildBubblewrapArgs({
+    workspaceRoot: '/srv/workspaces/owner/repo',
+    cwd: '/srv/workspaces/owner/repo',
+    env: {},
+    executable: '/opt/hostedtoolcache/node/20.0.0/x64/bin/node',
+    args: ['--version'],
+  });
+  const bind = args.indexOf('/opt/hostedtoolcache/node/20.0.0/x64');
+  assert.ok(bind > 0);
+  assert.equal(args[bind - 1], '--ro-bind');
+  assert.equal(args[bind + 1], '/opt/hostedtoolcache/node/20.0.0/x64');
 });
 
 test('findExecutable resolves PATH entries and rejects missing tools', async () => {
