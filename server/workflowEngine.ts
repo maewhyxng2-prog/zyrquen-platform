@@ -1365,14 +1365,28 @@ export function validateAgentInputShape(
 export function validateAgentStepShape(
   step: Record<string, unknown>,
   template: string): AgentInputValidationError | null {
+  const batchLimit = ['import_project_bundle', 'restore_project_bundle',
+    'export_project_bundle'].includes(template) ? 500
+    : template === 'scaffold_workspace_files' ? 20 : 50;
   for (const field of ['sourceNames', 'files', 'fileIds']) {
-    if (Array.isArray(step[field]) && (step[field] as unknown[]).length > 50) {
+    if (Array.isArray(step[field]) &&
+        (step[field] as unknown[]).length > batchLimit) {
       return { invalidCode: 'AGENT_BATCH_LIMIT_EXCEEDED', invalidNames: [] };
     }
   }
   if (step.sourceNames !== undefined) {
     const bad = validateAgentSourceNames(step.sourceNames);
     if (bad) return bad;
+  }
+  if (step.files !== undefined && !Array.isArray(step.files)) {
+    return { invalidCode: 'AGENT_BATCH_INVALID_FILE', invalidNames: ['files'] };
+  }
+  if (step.fileIds !== undefined && !Array.isArray(step.fileIds)) {
+    return { invalidCode: 'AGENT_BATCH_INVALID_FILE_ID',
+      invalidNames: ['fileIds'] };
+  }
+  if (step.patches !== undefined && !Array.isArray(step.patches)) {
+    return { invalidCode: 'AGENT_PATCHES_INVALID', invalidNames: ['patches'] };
   }
   if (Array.isArray(step.files)) {
     if (step.files.length === 0) {
@@ -1386,6 +1400,15 @@ export function validateAgentStepShape(
         Boolean(rec.sourceName.trim()) && rec.sourceName.length <= 255;
       const hasName = typeof rec.name === 'string' &&
         Boolean(rec.name.trim()) && rec.name.length <= 255;
+      if (rec.fileId !== undefined && !validAgentId(rec.fileId)) return true;
+      if (rec.sourceName !== undefined && !hasSourceName) return true;
+      if (rec.name !== undefined && !hasName) return true;
+      if (rec.content !== undefined) {
+        const maxContent = template === 'scaffold_workspace_files'
+          ? 200000 : 1000000;
+        if (typeof rec.content !== 'string' ||
+            rec.content.length > maxContent) return true;
+      }
       return !validAgentId(rec.fileId) && !hasSourceName && !hasName;
     });
     if (hasInvalidFile) {
@@ -1572,6 +1595,90 @@ export function validateAgentStepShape(
       return { invalidCode: 'AGENT_MANIFEST_INVALID',
         invalidNames: ['manifest'] };
     }
+  }
+  for (const field of ['startLine', 'endLine', 'fromLine', 'toLine',
+      'lineNumber']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'number' ||
+        !Number.isInteger(value) || value < 1 || value > 1000000)) {
+      return { invalidCode: 'AGENT_LINE_INVALID', invalidNames: [field] };
+    }
+  }
+  if (typeof step.startLine === 'number' &&
+      typeof step.endLine === 'number' && step.endLine < step.startLine) {
+    return { invalidCode: 'AGENT_LINE_INVALID', invalidNames: ['endLine'] };
+  }
+  if (typeof step.fromLine === 'number' &&
+      typeof step.toLine === 'number' && step.toLine < step.fromLine) {
+    return { invalidCode: 'AGENT_LINE_INVALID', invalidNames: ['toLine'] };
+  }
+  if (step.actions !== undefined) {
+    if (!Array.isArray(step.actions) || step.actions.length === 0 ||
+        step.actions.length > 50) {
+      return { invalidCode: 'AGENT_ACTIONS_INVALID',
+        invalidNames: ['actions'] };
+    }
+    const hasInvalid = (step.actions as unknown[]).some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return true;
+      const rec = item as Record<string, unknown>;
+      if (rec.toolName !== undefined &&
+          (typeof rec.toolName !== 'string' || !rec.toolName.trim() ||
+           rec.toolName.length > 120)) return true;
+      if (rec.template !== undefined &&
+          (typeof rec.template !== 'string' || !rec.template.trim() ||
+           rec.template.length > 120)) return true;
+      if (rec.input !== undefined &&
+          (!rec.input || typeof rec.input !== 'object' ||
+           Array.isArray(rec.input))) return true;
+      return false;
+    });
+    if (hasInvalid) {
+      return { invalidCode: 'AGENT_ACTIONS_INVALID',
+        invalidNames: ['actions'] };
+    }
+  }
+  for (const field of ['expectedSha', 'expectedSha256', 'sha256']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        !/^[a-f0-9]{64}$/i.test(value))) {
+      return { invalidCode: 'AGENT_SHA_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['status', 'targetStatus', 'projectStatus']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'string' ||
+        value.length > 32 || !/^[a-z][a-z0-9_]*$/.test(value))) {
+      return { invalidCode: 'AGENT_STATUS_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['dryRun', 'force', 'overwrite', 'includeContent',
+      'recursive', 'createIfMissing']) {
+    if (step[field] !== undefined && typeof step[field] !== 'boolean') {
+      return { invalidCode: 'AGENT_BOOLEAN_INVALID', invalidNames: [field] };
+    }
+  }
+  for (const field of ['limit', 'maxFiles']) {
+    const value = step[field];
+    if (value !== undefined && (typeof value !== 'number' ||
+        !Number.isInteger(value) || value < 1 || value > 500)) {
+      return { invalidCode: 'AGENT_NUMERIC_INVALID', invalidNames: [field] };
+    }
+  }
+  if (step.maxBytes !== undefined && (typeof step.maxBytes !== 'number' ||
+      !Number.isInteger(step.maxBytes) || step.maxBytes < 0 ||
+      step.maxBytes > 100000000)) {
+    return { invalidCode: 'AGENT_NUMERIC_INVALID',
+      invalidNames: ['maxBytes'] };
+  }
+  if (step.timeoutMs !== undefined && (typeof step.timeoutMs !== 'number' ||
+      !Number.isInteger(step.timeoutMs) || step.timeoutMs < 100 ||
+      step.timeoutMs > 120000)) {
+    return { invalidCode: 'AGENT_NUMERIC_INVALID',
+      invalidNames: ['timeoutMs'] };
+  }
+  if (Object.keys(step).length > 50) {
+    return { invalidCode: 'AGENT_STEP_INPUT_TOO_LARGE',
+      invalidNames: ['agentStepInputs'] };
   }
   return null;
 }

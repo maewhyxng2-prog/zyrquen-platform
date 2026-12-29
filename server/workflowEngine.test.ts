@@ -688,3 +688,108 @@ test('target name and manifest validation enforces shape', () => {
     [{ fileId: 'f1', name: 'a.txt', bytes: 3,
        sha256: 'a'.repeat(64) }] }, 'verify_project_snapshot'), null);
 });
+
+
+test('batch fields reject non-array values', () => {
+  const t = 'append_files_batch';
+  assert.equal(validateAgentStepShape({ files: 'bad' }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ fileIds: 'f1' }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE_ID');
+  assert.equal(validateAgentStepShape({ patches: {} }, t)?.invalidCode,
+    'AGENT_PATCHES_INVALID');
+});
+
+test('files entries validate id name and content deeply', () => {
+  const t = 'create_files_batch';
+  assert.equal(validateAgentStepShape({ files:
+    [{ fileId: 'bad id!', name: 'x.txt', content: 'x' }] },
+    t)?.invalidCode, 'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ files:
+    [{ name: '', content: 'x' }] }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ files:
+    [{ name: 'x.txt', content: 123 }] }, t)?.invalidCode,
+    'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ files:
+    [{ sourceName: 123 }] }, t)?.invalidCode, 'AGENT_BATCH_INVALID_FILE');
+});
+
+test('batch limit follows template', () => {
+  const files21 = Array.from({ length: 21 },
+    (_, i) => ({ name: 'f' + i + '.txt', content: 'x' }));
+  assert.equal(validateAgentStepShape({ files: files21 },
+    'scaffold_workspace_files')?.invalidCode, 'AGENT_BATCH_LIMIT_EXCEEDED');
+  const files100 = Array.from({ length: 100 },
+    (_, i) => ({ fileId: 'f' + i, name: 'f' + i + '.txt', content: 'x' }));
+  assert.equal(validateAgentStepShape({ files: files100 },
+    'import_project_bundle'), null);
+  assert.equal(validateAgentStepShape({ files: files100 },
+    'create_files_batch')?.invalidCode, 'AGENT_BATCH_LIMIT_EXCEEDED');
+});
+
+test('files content limit follows template', () => {
+  assert.equal(validateAgentStepShape({ files:
+    [{ name: 'x.txt', content: 'x'.repeat(200001) }] },
+    'scaffold_workspace_files')?.invalidCode, 'AGENT_BATCH_INVALID_FILE');
+  assert.equal(validateAgentStepShape({ files:
+    [{ name: 'x.txt', content: 'x'.repeat(200001) }] },
+    'create_files_batch'), null);
+  assert.equal(validateAgentStepShape({ files:
+    [{ name: 'x.txt', content: 'x'.repeat(1000001) }] },
+    'create_files_batch')?.invalidCode, 'AGENT_BATCH_INVALID_FILE');
+});
+
+test('line fields must be positive integers in order', () => {
+  const t = 'replace_file_lines';
+  assert.deepEqual(validateAgentStepShape({ startLine: 0 }, t),
+    { invalidCode: 'AGENT_LINE_INVALID', invalidNames: ['startLine'] });
+  assert.deepEqual(validateAgentStepShape(
+    { startLine: 5, endLine: 4 }, t),
+    { invalidCode: 'AGENT_LINE_INVALID', invalidNames: ['endLine'] });
+  assert.equal(validateAgentStepShape(
+    { startLine: 2, endLine: 4 }, t), null);
+});
+
+test('actions shape validation rejects invalid entries', () => {
+  const t = 'execute_action_plan';
+  assert.equal(validateAgentStepShape({ actions: 'bad' }, t)?.invalidCode,
+    'AGENT_ACTIONS_INVALID');
+  assert.equal(validateAgentStepShape({ actions: [] }, t)?.invalidCode,
+    'AGENT_ACTIONS_INVALID');
+  assert.equal(validateAgentStepShape({ actions: [123] }, t)?.invalidCode,
+    'AGENT_ACTIONS_INVALID');
+  assert.equal(validateAgentStepShape({ actions:
+    [{ toolName: 'workspace.read_file', input: { fileId: 'f1' } }] },
+    t), null);
+});
+
+test('sha fields must be sha256 hex', () => {
+  const t = 'patch_workspace_file';
+  assert.deepEqual(validateAgentStepShape({ expectedSha: 'bad' }, t),
+    { invalidCode: 'AGENT_SHA_INVALID', invalidNames: ['expectedSha'] });
+  assert.equal(validateAgentStepShape(
+    { expectedSha: 'a'.repeat(64) }, t), null);
+});
+
+test('status boolean and numeric fields validate shape', () => {
+  const t = 'archive_project';
+  assert.equal(validateAgentStepShape(
+    { status: 'BAD STATUS' }, t)?.invalidCode, 'AGENT_STATUS_INVALID');
+  assert.equal(validateAgentStepShape(
+    { dryRun: 'yes' }, t)?.invalidCode, 'AGENT_BOOLEAN_INVALID');
+  assert.equal(validateAgentStepShape(
+    { limit: 0 }, t)?.invalidCode, 'AGENT_NUMERIC_INVALID');
+  assert.equal(validateAgentStepShape(
+    { timeoutMs: 50 }, t)?.invalidCode, 'AGENT_NUMERIC_INVALID');
+  assert.equal(validateAgentStepShape(
+    { status: 'archived', dryRun: true, limit: 10,
+      timeoutMs: 1000 }, t), null);
+});
+
+test('step input rejects too many keys', () => {
+  const step = {};
+  for (let i = 0; i < 51; i++) step['k' + i] = i;
+  assert.equal(validateAgentStepShape(step,
+    'append_files_batch')?.invalidCode, 'AGENT_STEP_INPUT_TOO_LARGE');
+});
