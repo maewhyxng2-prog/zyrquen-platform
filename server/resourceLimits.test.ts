@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildPrlimitArgs,
   DEFAULT_RESOURCE_LIMITS,
+  didProcessFailForResourceLimit,
   evaluateResourceLimits,
   isAndroidRuntime,
 } from './resourceLimits.ts';
@@ -47,4 +48,17 @@ test('android runtime detection uses Termux markers', () => {
   assert.equal(isAndroidRuntime('linux', { TERMUX_VERSION: '0.118.0' }), true);
   assert.equal(isAndroidRuntime('linux', { PREFIX: '/data/data/com.termux/files/usr' }), true);
   assert.equal(isAndroidRuntime('linux', {}), false);
+});
+
+
+test('resource failure probe rejects spawn errors and timeouts as proof', () => {
+  assert.equal(didProcessFailForResourceLimit(null), false);
+  assert.equal(didProcessFailForResourceLimit({ code: 'ENOENT' }), false);
+  assert.equal(didProcessFailForResourceLimit({ code: 'ETIMEDOUT' }), false);
+  assert.equal(didProcessFailForResourceLimit({ code: 0 }), false);
+});
+
+test('resource failure probe accepts a nonzero child exit or terminating signal', () => {
+  assert.equal(didProcessFailForResourceLimit({ code: 1 }), true);
+  assert.equal(didProcessFailForResourceLimit({ signal: 'SIGKILL' }), true);
 });
