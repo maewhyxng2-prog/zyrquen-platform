@@ -102,7 +102,7 @@ test('P200 UI route nav and real workspace guard are wired', () => {
     new URL('../views/AgentWorkflowView.tsx', import.meta.url), 'utf8');
   assert.ok(app.includes("activeRoute === 'agent'"));
   assert.ok(app.includes('<AgentWorkflowView'));
-  assert.ok(sidebar.includes("key: 'agent', label: 'Agent Workflow'"));
+  assert.ok(sidebar.includes("key: 'agent', label: 'เวิร์กโฟลว์ Agent'"));
   assert.ok(view.includes('!project.isDemoData'));
   assert.ok(view.includes("dataMode !== 'remote'"));
 });
