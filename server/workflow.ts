@@ -2298,6 +2298,18 @@ async function executeStep(subject: string, projectId: string, runId: string,
     "WHERE run_id=$1 AND step_key=$2 AND state='pending' RETURNING id",
     [runId, step.key, leaseToken, runId + ':' + step.key]);
   if (!claimed.rowCount) return 'claimed_elsewhere';
+  const cancelCheck = await database().query(
+    'SELECT cancel_requested FROM workflow_runs WHERE id=$1', [runId]);
+  if (cancelCheck.rows[0]?.cancel_requested === true) {
+    await database().query(
+      "UPDATE workflow_steps SET state='skipped', error='RUN_CANCELLED', " +
+      "lease_owner=NULL, lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() " +
+      "WHERE run_id=$1 AND step_key=$2 AND lease_owner=$3",
+      [runId, step.key, leaseToken]);
+    await recordEvent(subject, runId, 'step_cancelled', step.key, null,
+      { toolName: step.toolName });
+    return 'cancelled';
+  }
   const toolName = String(step.toolName);
   const ledgerKey = runId + ':' + step.key;
   let ledgerClaimed = false;
@@ -2396,6 +2408,14 @@ async function executeRunLocked(subject: string, runId: string) {
   for (let guard = 0; guard < 100; guard++) {
     const loaded = await loadRun(subject, runId);
     if (!loaded) return null;
+    if (loaded.cancelRequested) {
+      await database().query(
+        "UPDATE workflow_steps SET state='skipped', error='RUN_CANCELLED', " +
+        "lease_owner=NULL, lease_expires_at=NULL, next_retry_at=NULL, updated_at=now() " +
+        "WHERE run_id=$1 AND state IN ('pending','waiting_approval')",
+        [runId]);
+      return syncRunState(subject, runId);
+    }
     const retryRows = await database().query(
       "SELECT step_key, attempts, next_retry_at FROM workflow_steps WHERE run_id=$1",
       [runId]);
@@ -2976,11 +2996,11 @@ router.post('/runs/:runId/cancel', async (req, res) => {
       return blocked(res, 'WORKFLOW_RUN_NOT_CANCELLABLE', 409);
     }
     await database().query(
-      "UPDATE workflow_steps SET state='skipped', updated_at=now() " +
-      "WHERE run_id=$1 AND state IN ('pending','waiting_approval')",
+      'UPDATE workflow_runs SET cancel_requested=true, updated_at=now() WHERE id=$1',
       [req.params.runId]);
     await database().query(
-      'UPDATE workflow_runs SET cancel_requested=true, updated_at=now() WHERE id=$1',
+      "UPDATE workflow_steps SET state='skipped', error='RUN_CANCELLED', updated_at=now() " +
+      "WHERE run_id=$1 AND state IN ('pending','waiting_approval')",
       [req.params.runId]);
     await recordEvent(subject, req.params.runId, 'run_cancelled', null, subject);
     const run = await syncRunState(subject, req.params.runId);
@@ -2993,6 +3013,9 @@ router.post('/runs/:runId/resume', async (req, res) => {
     const subject = owner(req);
     const existing = await loadRun(subject, req.params.runId);
     if (!existing) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    if (existing.cancelRequested || existing.state === 'cancelled') {
+      return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
+    }
     // Lease-aware recovery: unexpired leases are left alone, expired
     // read-only steps reset, expired write steps fail as outcome unknown.
     await recoverExpiredSteps(subject, req.params.runId);
@@ -3026,8 +3049,13 @@ router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, 
       return blocked(res, 'INVALID_REQUEST', 400);
     }
     const runRow = await database().query(
-      'SELECT owner_subject FROM workflow_runs WHERE id=$1', [req.params.runId]);
+      'SELECT owner_subject, cancel_requested, state FROM workflow_runs WHERE id=$1',
+      [req.params.runId]);
     if (!runRow.rowCount) return blocked(res, 'WORKFLOW_RUN_NOT_FOUND', 404);
+    if (runRow.rows[0].cancel_requested === true ||
+        runRow.rows[0].state === 'cancelled') {
+      return blocked(res, 'WORKFLOW_RUN_CANCELLED', 409);
+    }
     const runOwner = runRow.rows[0].owner_subject as string;
     const updated = await database().query(
       `UPDATE workflow_steps SET state=$4, approved_by=$5, decided_at=now(),
