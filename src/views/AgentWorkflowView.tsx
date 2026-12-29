@@ -51,7 +51,7 @@ export function AgentWorkflowView({
   const refresh = useCallback(async () => {
     if (dataMode !== 'remote') return;
     const token = getAccessToken();
-    if (!token) { setError('AUTH_NOT_CONFIGURED: กรุณาเข้าสู่ระบบก่อนใช้ Agent Workflow'); return; }
+    if (!token) { setError('AUTH_NOT_CONFIGURED: กรุณาเข้าสู่ระบบก่อนใช้ เวิร์กโฟลว์ Agent'); return; }
     try {
       const [nextRuns, nextApprovals] = await Promise.all([
         listWorkflowRuns(token), listWorkflowApprovals(token),
@@ -115,7 +115,7 @@ export function AgentWorkflowView({
         <div>
           <h1 className="text-xl font-semibold">Agent Workflow</h1>
           <p className="text-sm text-[#9aa7b8]">
-            ส่งเป้าหมายให้ Agent วางแผน งานเขียนทุกงานต้องรอการอนุมัติก่อนเสมอ
+            กำหนดเป้าหมาย ตรวจแผน และติดตามงาน โดยการเปลี่ยนแปลงที่ต้องอนุมัติจะรอผู้ดูแลเสมอ
           </p>
         </div>
         <button type="button" className={buttonClass} disabled={busy}
