@@ -2,7 +2,7 @@ import express, { type Request, type Response } from 'express';
 import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
-import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout } from './workflowEngine.ts';
+import { deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout, workflowRunLockKeys, projectWriteLockKeys } from './workflowEngine.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -15,7 +15,7 @@ function database(): pg.Pool {
   if (!pool) {
     pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      max: 5,
+      max: 10,
       connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 30000,
       ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}),
@@ -2252,22 +2252,26 @@ async function recoverExpiredSteps(subject: string, runId: string) {
     const readOnly = getToolContract(toolName)
       ?.readOnly === true;
     if (readOnly) {
-      await database().query(
+      const recoveredRead = await database().query(
         "UPDATE workflow_steps SET state='pending', lease_owner=NULL, " +
         "lease_expires_at=NULL, updated_at=now() " +
-        "WHERE run_id=$1 AND step_key=$2 AND state='running'",
+        "WHERE run_id=$1 AND step_key=$2 AND state='running' " +
+        "AND (lease_expires_at IS NULL OR lease_expires_at < now()) RETURNING id",
         [runId, row.step_key]);
-      reset++;
+      if (recoveredRead.rowCount) reset++;
     } else {
-      await database().query(
+      const recoveredWrite = await database().query(
         "UPDATE workflow_steps SET state='failed', " +
         "error='STEP_OUTCOME_UNKNOWN_AFTER_CRASH', lease_owner=NULL, " +
         "lease_expires_at=NULL, updated_at=now() " +
-        "WHERE run_id=$1 AND step_key=$2 AND state='running'",
+        "WHERE run_id=$1 AND step_key=$2 AND state='running' " +
+        "AND (lease_expires_at IS NULL OR lease_expires_at < now()) RETURNING id",
         [runId, row.step_key]);
-      await recordEvent(subject, runId, 'step_outcome_unknown', row.step_key, null,
-        { toolName });
-      unknown++;
+      if (recoveredWrite.rowCount) {
+        await recordEvent(subject, runId, 'step_outcome_unknown', row.step_key, null,
+          { toolName });
+        unknown++;
+      }
     }
   }
   return { reset, unknown };
@@ -2320,6 +2324,20 @@ async function ensureWorkflowRetrySchema() {
   workflowRetrySchemaReady = true;
 }
 
+const projectWriteQueues = new Map<string, Promise<void>>();
+async function acquireProjectWriteMutex(key: string): Promise<() => void> {
+  const previous = projectWriteQueues.get(key) ?? Promise.resolve();
+  let release: () => void = () => {};
+  const current = new Promise<void>((resolve) => { release = resolve; });
+  const queued = previous.then(() => current);
+  projectWriteQueues.set(key, queued);
+  await previous;
+  return () => {
+    release();
+    if (projectWriteQueues.get(key) === queued) projectWriteQueues.delete(key);
+  };
+}
+
 async function executeStep(subject: string, projectId: string, runId: string,
   step: any, attemptsBefore: number, runSteps: any[] = []): Promise<string> {
   const leaseToken = randomUUID();
@@ -2346,12 +2364,33 @@ async function executeStep(subject: string, projectId: string, runId: string,
   const toolName = String(step.toolName);
   const ledgerKey = runId + ':' + step.key;
   let ledgerClaimed = false;
+  let writeLockClient: any = null;
+  let writeLockKeysHeld: [string, string] | null = null;
+  let releaseWriteMutex: (() => void) | null = null;
   try {
     const contract = getToolContract(toolName);
     if (!contract) throw new Error('TOOL_NOT_REGISTERED');
     if (contract.approvalRequired &&
         !hasApprovedApprovalDependency(runSteps, step.key)) {
       throw new Error('APPROVAL_REQUIRED');
+    }
+    if (!contract.readOnly) {
+      const writeLockKeys = projectWriteLockKeys(subject, projectId);
+      releaseWriteMutex = await acquireProjectWriteMutex(writeLockKeys[1]);
+      const lockClient = await database().connect();
+      try {
+        await lockClient.query("SELECT set_config('lock_timeout', $1, false)",
+          [String(contract.timeoutMs) + 'ms']);
+        await lockClient.query(
+          'SELECT pg_advisory_lock(hashtext($1), hashtext($2))', writeLockKeys);
+      } catch {
+        await lockClient.query("SELECT set_config('lock_timeout', '0', false)")
+          .catch(() => {});
+        lockClient.release();
+        throw new Error('WRITE_LOCK_TIMEOUT');
+      }
+      writeLockClient = lockClient;
+      writeLockKeysHeld = writeLockKeys;
     }
     let cachedOutput: any = null;
     if (contract.idempotencyClass === 'ledger_required') {
@@ -2440,6 +2479,16 @@ async function executeStep(subject: string, projectId: string, runId: string,
     await recordEvent(subject, runId, 'step_failed', step.key, null,
       { toolName: step.toolName, error: code });
     return 'failed';
+  } finally {
+    if (writeLockClient && writeLockKeysHeld) {
+      await writeLockClient.query(
+        'SELECT pg_advisory_unlock(hashtext($1), hashtext($2))', writeLockKeysHeld)
+        .catch(() => {});
+      await writeLockClient.query("SELECT set_config('lock_timeout', '0', false)")
+        .catch(() => {});
+      writeLockClient.release();
+    }
+    releaseWriteMutex?.();
   }
 }
 
@@ -2525,13 +2574,15 @@ async function executeRun(subject: string, runId: string) {
   let locked = false;
   try {
     const lock = await client.query(
-      'SELECT pg_try_advisory_lock(hashtext($1)) AS locked', [runId]);
+      'SELECT pg_try_advisory_lock(hashtext($1), hashtext($2)) AS locked',
+      workflowRunLockKeys(runId));
     locked = lock.rows[0]?.locked === true;
     if (!locked) return loadRun(subject, runId);
     return await executeRunLocked(subject, runId);
   } finally {
     if (locked) {
-      await client.query('SELECT pg_advisory_unlock(hashtext($1))', [runId])
+      await client.query('SELECT pg_advisory_unlock(hashtext($1), hashtext($2))',
+        workflowRunLockKeys(runId))
         .catch(() => {});
     }
     client.release();

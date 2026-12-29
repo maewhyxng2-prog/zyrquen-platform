@@ -141,6 +141,14 @@ export function validateToolRegistry(
   return errors.sort();
 }
 
+export function workflowRunLockKeys(runId: string): [string, string] {
+  return ['zyrquen:workflow-run', runId];
+}
+
+export function projectWriteLockKeys(subject: string, projectId: string): [string, string] {
+  return ['zyrquen:project-write', subject + ':' + projectId];
+}
+
 export async function withToolTimeout<T>(
   operation: Promise<T>, timeoutMs: number, toolName: string,
 ): Promise<T> {
