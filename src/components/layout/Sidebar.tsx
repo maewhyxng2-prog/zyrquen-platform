@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Gauge,
   TerminalSquare,
   Wrench,
   X,
@@ -31,6 +32,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { key: 'resources', label: 'คลังข้อมูล', icon: Database },
   { key: 'tools', label: 'เครื่องมือ', icon: Wrench },
   { key: 'activity', label: 'กิจกรรมและผลลัพธ์', icon: Activity },
+  { key: 'system', label: 'สถานะระบบ', icon: Gauge },
   { key: 'settings', label: 'ตั้งค่า', icon: Settings },
 ];
 
