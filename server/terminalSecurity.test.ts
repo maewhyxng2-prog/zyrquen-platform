@@ -28,7 +28,7 @@ test('status never grants approval or execution before security dependencies exi
   assert.equal(status.executionAllowed, false);
   assert.equal(status.resourceLimitsEnforced, false);
   assert.equal(status.authentication, 'NOT_CONFIGURED');
-  assert.equal(status.worker, 'NOT_CONNECTED');
+  assert.equal(status.worker, 'NOT_READY');
 });
 
 test('configured but unreachable persistence reports NOT_CONNECTED, not NOT_CONFIGURED', () => {
@@ -43,6 +43,7 @@ test('configured but unreachable persistence reports NOT_CONNECTED, not NOT_CONF
 test('auth and connected persistence clear only their own blockers', () => {
   const status = terminalStatus(true, { configured: true, connected: true });
   assert.deepEqual(status.blockers, [
+    'WORKSPACE_ROOT_NOT_CONFIGURED',
     'ISOLATED_WORKER_NOT_CONFIGURED',
     'RESOURCE_LIMITS_NOT_ENFORCED',
   ]);
@@ -101,4 +102,37 @@ test('status surfaces resource limit blockers without granting execution', () =>
   assert.equal(status.executionAllowed, false);
   assert.ok(status.blockers.includes('RESOURCE_LIMIT_BACKEND_NOT_FOUND'));
   assert.ok(!status.blockers.includes('RESOURCE_LIMITS_NOT_ENFORCED'));
+});
+
+test('status enables execution only when every system gate is ready, without pre-granting approval', () => {
+  const status = terminalStatus(
+    true,
+    { configured: true, connected: true },
+    { isolationReady: true, backend: 'bubblewrap', blockers: [] },
+    { resourceLimitsReady: true, backend: 'prlimit', blockers: [] },
+    true,
+  );
+  assert.equal(status.executionAllowed, true);
+  assert.equal(status.approved, false);
+  assert.equal(status.worker, 'READY');
+  assert.equal(status.execution, 'ENABLED');
+  assert.equal(status.controlPlane, 'READY');
+  assert.equal(status.capabilities.execution, true);
+  assert.equal(status.capabilities.cancellation, false);
+  assert.equal(status.capabilities.stdoutStreaming, false);
+  assert.deepEqual(status.blockers, []);
+});
+
+test('ready worker alone does not enable execution without a workspace root', () => {
+  const status = terminalStatus(
+    true,
+    { configured: true, connected: true },
+    { isolationReady: true, backend: 'bubblewrap', blockers: [] },
+    { resourceLimitsReady: true, backend: 'prlimit', blockers: [] },
+    false,
+  );
+  assert.equal(status.worker, 'READY');
+  assert.equal(status.executionAllowed, false);
+  assert.equal(status.execution, 'DISABLED');
+  assert.ok(status.blockers.includes('WORKSPACE_ROOT_NOT_CONFIGURED'));
 });

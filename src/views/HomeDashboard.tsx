@@ -276,8 +276,8 @@ export function HomeDashboard({
         </div>
         <div className="flex items-center gap-2 sm:justify-end shrink-0">
           <span className="rounded-md border border-[rgba(212,163,93,0.25)] bg-[rgba(212,163,93,0.08)] px-2.5 py-1.5 text-[11px] font-medium text-[#d9b77e]">
-            {backendStatus?.executionAllowed === true && backendStatus?.approved === true
-              ? 'Execute ผ่าน Gate'
+            {backendStatus?.executionAllowed === true
+              ? 'Execute พร้อมเมื่อมี Approval รายคำสั่ง'
               : 'Execute ปิดอยู่เพื่อความปลอดภัย'}
           </span>
           <span className="text-[11px] text-[#6f7f94]">

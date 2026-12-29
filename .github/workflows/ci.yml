@@ -70,3 +70,15 @@ jobs:
           assert report['blockers'] == [], report
           print('RESOURCE_LIMIT_PROOF_OK')
           PY
+      - name: Prove worker execution
+        run: |
+          ./node_modules/.bin/tsx server/workerExecutionProbe.ts | tee /tmp/execution-probe.json
+          python3 - <<'PY'
+          import json
+          report = json.load(open('/tmp/execution-probe.json'))
+          assert report['isolationReady'] is True, report
+          assert report['resourceLimitsReady'] is True, report
+          assert all(report['checks'].values()), report
+          assert report['executionProofReady'] is True, report
+          print('WORKER_EXECUTION_PROOF_OK')
+          PY
