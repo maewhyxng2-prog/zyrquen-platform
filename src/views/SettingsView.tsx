@@ -145,7 +145,7 @@ export function SettingsView({
   const handleSaveProfile = (event: FormEvent) => {
     event.preventDefault();
     onUpdatePreferences({
-      displayName: displayName.trim() || 'ผู้ใช้งานต้นแบบ',
+      displayName: displayName.trim() || 'ผู้ใช้งาน',
       roleLabel: roleLabel.trim() || 'Product Workspace',
     });
   };
@@ -160,7 +160,7 @@ export function SettingsView({
           Settings
         </h1>
         <p className="text-sm text-[#8796a9]">
-          ปรับแต่งการทำงานของต้นแบบ ZYRQUEN (บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+          ปรับแต่งการทำงานของ ZYRQUEN (บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น)
         </p>
       </div>
 

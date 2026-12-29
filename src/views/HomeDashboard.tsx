@@ -154,7 +154,7 @@ export function HomeDashboard({
       <section className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[rgba(148,163,184,0.12)]">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs text-[#8796a9]">
-            พื้นที่ทำงานต้นแบบ · แสดงข้อมูลตัวอย่าง (Demo Data) · ยังไม่ได้เชื่อมต่อ Backend
+            พื้นที่ทำงาน ZYRQUEN · ข้อมูลจริงในเครื่องนี้ · เชื่อม Backend เมื่อเข้าสู่ระบบ
           </p>
           <h1
             className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#edf2f7]"
@@ -164,7 +164,7 @@ export function HomeDashboard({
           </h1>
           <p className="text-sm sm:text-[15px] text-[#9aa7b8] leading-relaxed">
             ภาพรวมโปรเจกต์ พื้นที่จัดเก็บข้อมูล ทรัพยากร และกิจกรรมล่าสุดภายใน ZYRQUEN
-            ทุกการแก้ไขในต้นแบบนี้บันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น
+            การแก้ไขในโหมดเครื่องนี้บันทึกไว้ในเบราว์เซอร์ของคุณ และซิงก์เมื่อเชื่อมต่อ Backend
           </p>
         </div>
 
@@ -345,7 +345,6 @@ export function HomeDashboard({
                         </p>
                         <p className="text-xs text-[#6f7f94] mt-0.5 truncate">
                           {project.category} · {project.owner} · {fileCount} ไฟล์
-                          {project.isDemoData ? ' · Demo Data' : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-4 text-xs shrink-0 tabular-nums">
@@ -494,7 +493,6 @@ export function HomeDashboard({
                     </p>
                     <p className="text-[11px] text-[#6f7f94] mt-1 tabular-nums">
                       {formatThaiDateTime(entry.timestamp)}
-                      {entry.isDemoData ? ' · Demo Data' : ''}
                     </p>
                   </div>
                 ))}

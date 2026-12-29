@@ -59,14 +59,23 @@ test('legacy demo storage is stripped and real local items kept', () => {
   assert.deepEqual(snapshot.activities, []);
   assert.equal(snapshot.preferences.displayName, '');
   assert.equal(storage.getItem('zyrquen.workspace.demo.v1'), null);
-  assert.ok(storage.getItem('zyrquen.workspace.v2'));
+  assert.ok(storage.getItem('zyrquen.workspace.v3'));
 });
 test('saveSnapshot never persists demo items', () => {
   storage.values.clear();
   zyrquenRepository.saveSnapshot(
     snapshotWithDemo() as never);
-  const saved = JSON.parse(storage.getItem('zyrquen.workspace.v2') ?? '{}');
+  const saved = JSON.parse(storage.getItem('zyrquen.workspace.v3') ?? '{}');
   assert.deepEqual(saved.projects.map((p: { id: string }) => p.id), ['real-1']);
+});
+test('v2 storage migrates to v3 with demo stripped', () => {
+  storage.values.clear();
+  storage.setItem('zyrquen.workspace.v2',
+    JSON.stringify(snapshotWithDemo()));
+  const snapshot = zyrquenRepository.loadSnapshot();
+  assert.deepEqual(snapshot.projects.map((p) => p.id), ['real-1']);
+  assert.equal(storage.getItem('zyrquen.workspace.v2'), null);
+  assert.ok(storage.getItem('zyrquen.workspace.v3'));
 });
 test('clearSnapshot returns empty snapshot', () => {
   const snapshot = zyrquenRepository.clearSnapshot();

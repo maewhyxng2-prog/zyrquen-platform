@@ -1,6 +1,7 @@
 import type { ZyrquenSnapshot } from '../types/zyrquen';
 
-const STORAGE_KEY = 'zyrquen.workspace.v2';
+const STORAGE_KEY = 'zyrquen.workspace.v3';
+const PREVIOUS_STORAGE_KEY = 'zyrquen.workspace.v2';
 const LEGACY_DEMO_STORAGE_KEY = 'zyrquen.workspace.demo.v1';
 
 export interface IZyrquenRepository {
@@ -73,7 +74,8 @@ class LocalRepository implements IZyrquenRepository {
     const storage = browserStorage();
     if (!storage) return emptySnapshot();
     try {
-      const raw = storage.getItem(STORAGE_KEY);
+      const raw = storage.getItem(STORAGE_KEY) ?? storage.getItem(PREVIOUS_STORAGE_KEY);
+      storage.removeItem(PREVIOUS_STORAGE_KEY);
       const legacyRaw = storage.getItem(LEGACY_DEMO_STORAGE_KEY);
       if (legacyRaw !== null) storage.removeItem(LEGACY_DEMO_STORAGE_KEY);
       if (raw) {
@@ -112,6 +114,7 @@ class LocalRepository implements IZyrquenRepository {
   clearSnapshot(): ZyrquenSnapshot {
     const empty = emptySnapshot();
     try {
+      browserStorage()?.removeItem(PREVIOUS_STORAGE_KEY);
       browserStorage()?.removeItem(LEGACY_DEMO_STORAGE_KEY);
     } catch {
       // Ignore storage cleanup failure.

@@ -158,7 +158,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => handleSelect('settings')}
-            title={collapsed ? `${preferences.displayName} · ข้อมูลตัวอย่าง` : undefined}
+            title={collapsed ? `${preferences.displayName || 'ผู้ใช้งาน'} · ${preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}` : undefined}
             className={`w-full flex items-center rounded-lg hover:bg-[#131c2c] transition-colors ${
               collapsed ? 'justify-center p-1.5' : 'gap-3 px-2.5 py-2 text-left'
             }`}
@@ -169,10 +169,10 @@ export function Sidebar({
             {!collapsed && (
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-medium text-[#edf2f7] truncate">
-                  {preferences.displayName}
+                  {preferences.displayName || 'ผู้ใช้งาน'}
                 </p>
                 <p className="text-[11px] text-[#6f7f94] truncate">
-                  ต้นแบบ UI · Demo Data
+                  {preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}
                 </p>
               </div>
             )}
@@ -256,10 +256,10 @@ export function Sidebar({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-[#edf2f7] truncate">
-                  {preferences.displayName}
+                  {preferences.displayName || 'ผู้ใช้งาน'}
                 </p>
                 <p className="text-xs text-[#6f7f94] truncate">
-                  ต้นแบบ UI · Demo Data
+                  {preferences.roleLabel || 'พื้นที่ทำงานในเครื่อง'}
                 </p>
               </div>
             </button>

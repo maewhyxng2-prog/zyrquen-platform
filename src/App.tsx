@@ -330,7 +330,7 @@ export default function App() {
       createdAt: now,
       updatedAt: now,
       isDemoData: false,
-      content: `# ${payload.name}\n\n${payload.description}\n\n## บันทึกเริ่มต้น\n- สร้างเมื่อผ่านต้นแบบ ZYRQUEN\n- แก้ไขหรือเพิ่มไฟล์ได้จากแถบ File Explorer`,
+      content: `# ${payload.name}\n\n${payload.description}\n\n## บันทึกเริ่มต้น\n- สร้างในพื้นที่ทำงาน ZYRQUEN\n- แก้ไขหรือเพิ่มไฟล์ได้จากแถบ File Explorer`,
     };
 
     setSnapshot((prev) => ({

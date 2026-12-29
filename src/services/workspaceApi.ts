@@ -143,7 +143,7 @@ export async function fetchWorkspaceStatus(
   options: RequestOptions = {},
 ): Promise<WorkspaceStatus> {
   return parseWorkspaceStatus(
-    await requestJson('/api/workspace/status', { method: 'GET' }, options),
+    await requestJson('/api/workspace/status', { method: 'GET' }, { ...options, timeoutMs: options.timeoutMs ?? 15000 }),
   );
 }
 

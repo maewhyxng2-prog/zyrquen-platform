@@ -123,6 +123,7 @@ export async function requestJson(
     try {
       return await xhrRequest(path, init, options, timeoutMs);
     } catch (error) {
+      if (error instanceof HttpJsonTimeoutError) throw error;
       if (error instanceof Error && error.name === 'AbortError') throw error;
       return fetchRequest(path, init, options, Math.min(timeoutMs, 3000));
     }

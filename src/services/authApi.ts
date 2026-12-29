@@ -109,7 +109,7 @@ export async function fetchAuthConfig(
   options: RequestOptions = {},
 ): Promise<AuthConfig> {
   try {
-    const result = await requestJson('/api/auth/config', { method: 'GET' }, options);
+    const result = await requestJson('/api/auth/config', { method: 'GET' }, { ...options, timeoutMs: options.timeoutMs ?? 15000 });
     if (!result.ok) {
       const code =
         isRecord(result.data) && typeof result.data.code === 'string'

@@ -9,7 +9,7 @@ interface ToolsViewProps {
 
 const SAMPLE_JSON = `{
   "workspace": "ZYRQUEN",
-  "mode": "Demo Data",
+  "mode": "Local Workspace",
   "modules": ["projects", "workspace", "resources", "tools"]
 }`;
 
