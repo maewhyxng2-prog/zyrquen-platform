@@ -10,30 +10,33 @@
       "title": "A Data Protection Approach for Cloud-Native Applications",
       "publisher": "NIST",
       "status": "FINAL",
-      "url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "publication_date": "2024-09-30",
       "license_review": "PENDING",
-      "validation_note": "Official NIST record confirms final publication and scope covering cloud-native, multi-cloud, service-mesh, hybrid environments, in-transit data classification, and WASM; full document section mapping and license review remain pending."
+      "validation_note": "Official NIST record confirms final publication and scope covering cloud-native, multi-cloud, service-mesh, hybrid environments, in-transit data classification, and WASM; full document section mapping and license review remain pending.",
+      "license_review_result": "REVIEWED_CONDITIONAL: each NIST publication lists non-NIST contributors; third-party content clearance remains pending."
     },
     {
       "source_id": "NIST_SP_800_233",
       "title": "Service Mesh Proxy Models for Cloud-Native Applications",
       "publisher": "NIST",
       "status": "FINAL",
-      "url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "publication_date": "2024-10-16",
       "license_review": "PENDING",
-      "validation_note": "Official NIST record confirms final publication and threat-profile analysis of service-mesh data-plane proxy architectures; full document section mapping and license review remain pending."
+      "validation_note": "Official NIST record confirms final publication and threat-profile analysis of service-mesh data-plane proxy architectures; full document section mapping and license review remain pending.",
+      "license_review_result": "REVIEWED_CONDITIONAL: each NIST publication lists non-NIST contributors; third-party content clearance remains pending."
     },
     {
       "source_id": "NIST_SP_800_204D",
       "title": "Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines",
       "publisher": "NIST",
       "status": "FINAL",
-      "url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "publication_date": "2024-02-12",
       "license_review": "PENDING",
-      "validation_note": "Official NIST record confirms final publication and focus on integrating software-supply-chain security measures into DevSecOps CI/CD; full document section mapping and license review remain pending."
+      "validation_note": "Official NIST record confirms final publication and focus on integrating software-supply-chain security measures into DevSecOps CI/CD; full document section mapping and license review remain pending.",
+      "license_review_result": "REVIEWED_CONDITIONAL: each NIST publication lists non-NIST contributors; third-party content clearance remains pending."
     }
   ],
   "research_controls": {
@@ -52,405 +55,619 @@
       "source_id": "NIST_IR_8505",
       "topic": "cloud_data_protection",
       "task_prompt": "Locate the document's stated goals for protecting data in cloud-native application environments.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report proposes data-protection strategies for cloud-native, multi-cloud, service-mesh, and hybrid infrastructures to protect sensitive data in transit.",
+      "evidence_locator": "Abstract; 1.3 Objective and Scope",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_002",
       "source_id": "NIST_IR_8505",
       "topic": "data_classification",
       "task_prompt": "Extract how the publication extends data-classification concepts to cloud-native systems.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "It extends data-classification concepts to data in transit, aligning protection approaches with characteristics and unknowns of data moving across services.",
+      "evidence_locator": "Abstract; 3.1 Data Categorization Techniques",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_003",
       "source_id": "NIST_IR_8505",
       "topic": "in_transit_classification",
       "task_prompt": "Identify the framework described for classifying data while it is in transit.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "It uses in-transit data categorization: classify moving data and analyze it in real time so controls can be applied to traffic content and context.",
+      "evidence_locator": "3.1 Data Categorization Techniques; 3.2 Application Scenarios",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_004",
       "source_id": "NIST_IR_8505",
       "topic": "east_west_paths",
       "task_prompt": "Locate the discussion of data protection for east-west communication paths.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "East-west paths are service-to-service communications inside cloud-native environments; the report applies in-transit categorization to these paths.",
+      "evidence_locator": "Abstract; 3.2 Application Scenarios",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_005",
       "source_id": "NIST_IR_8505",
       "topic": "north_south_paths",
       "task_prompt": "Locate the discussion of data protection for north-south communication paths.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "North-south paths connect cloud-native services with external clients or systems; the report includes these paths in its data-protection approach.",
+      "evidence_locator": "Abstract; 3.2 Application Scenarios",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_006",
       "source_id": "NIST_IR_8505",
       "topic": "service_mesh_role",
       "task_prompt": "Explain the role assigned to service-mesh architecture in the proposed data-protection approach.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The service mesh is centralized runtime infrastructure for microservices; its proxies form the data plane and host in-line data-protection functions, including WASM modules.",
+      "evidence_locator": "1.3 Objective and Scope; 2 Execution Environment for WASM Modules",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_007",
       "source_id": "NIST_IR_8505",
       "topic": "wasm_capabilities",
       "task_prompt": "Identify the WebAssembly capabilities discussed for protecting data in transit.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "WASM modules can perform in-line L4–L7 traffic analysis and implement dynamic data masking, user/entity behavior analytics, and data-loss prevention.",
+      "evidence_locator": "2 Execution Environment; 3.2.1 Web Traffic Data Protection",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_008",
       "source_id": "NIST_IR_8505",
       "topic": "multi_cloud_scope",
       "task_prompt": "Summarize the multi-cloud environment considerations explicitly covered by the report.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report explicitly covers multi-cloud architectures and the need for consistent data-in-transit categorization and protection across cloud environments.",
+      "evidence_locator": "Abstract; 1.3 Objective and Scope",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_009",
       "source_id": "NIST_IR_8505",
       "topic": "hybrid_infrastructure",
       "task_prompt": "Extract the report's stated considerations for hybrid cloud-native infrastructures.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report covers hybrid infrastructures combining on-premises and cloud-based components.",
+      "evidence_locator": "Abstract; 1.3 Objective and Scope",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_010",
       "source_id": "NIST_IR_8505",
       "topic": "sensitive_data",
       "task_prompt": "Identify how the report frames protection of sensitive data during network transmission.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Sensitive data is protected while transmitted over east-west and north-south paths through real-time categorization and in-line traffic analysis.",
+      "evidence_locator": "Abstract; 3.1–3.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_011",
       "source_id": "NIST_IR_8505",
       "topic": "unknown_transit_context",
       "task_prompt": "Explain what the report means by unknowns associated with data in transit, using its terminology.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "'Unknowns of data in transit' concerns the difficulty of understanding content and context as data moves across services and protocols; data may be structured or unstructured.",
+      "evidence_locator": "Abstract; 3.1 Data Categorization Techniques",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_012",
       "source_id": "NIST_IR_8505",
       "topic": "architecture_mapping",
       "task_prompt": "Map the report's described data-protection approach to the cloud-native architecture elements it names.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The architecture includes a service mesh, proxies as its data plane, a WASM host environment/runtime, and in-line traffic analysis across L4–L7.",
+      "evidence_locator": "1.3–1.4; 2 Execution Environment for WASM Modules",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_013",
       "source_id": "NIST_IR_8505",
       "topic": "protection_boundaries",
       "task_prompt": "Locate how the report treats data-protection boundaries across service communication paths.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Protection boundaries follow service communication paths; the report considers east-west and north-south traffic and categorization across HTTP/2 and gRPC.",
+      "evidence_locator": "Abstract; 3.2.1 Web Traffic Data Protection",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_014",
       "source_id": "NIST_IR_8505",
       "topic": "implementation_evidence",
       "task_prompt": "Identify concrete implementation considerations or examples stated in the report; cite the relevant section.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Examples include HTTP/2 and gRPC traffic categorization, dynamic data masking, user/entity behavior analytics, and data-loss prevention in WASM modules.",
+      "evidence_locator": "3.1; 3.2.1 Web Traffic Data Protection",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_ir8505_015",
       "source_id": "NIST_IR_8505",
       "topic": "scope_limits",
       "task_prompt": "List explicit scope limitations or assumptions stated in the report, with section references.",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2024/NIST.IR.8505.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The scope is a practical framework using service-mesh architecture and WASM for in-line L4–L7 analysis in multi-cloud and hybrid environments; evolving artifact specifications are outside the stated scope.",
+      "evidence_locator": "1.2–1.4",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_001",
       "source_id": "NIST_SP_800_233",
       "topic": "service_mesh_data_plane",
       "task_prompt": "Explain how the publication defines the data plane in a service-mesh architecture.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The data plane handles application traffic at runtime and enforces policy; proxies provide its runtime functions.",
+      "evidence_locator": "Executive Summary; 1 Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_002",
       "source_id": "NIST_SP_800_233",
       "topic": "proxy_architecture",
       "task_prompt": "Identify the proxy-model architectures compared by the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication compares four proxy models/data-plane architectures used by service-mesh implementations.",
+      "evidence_locator": "1.2 Objective and Target Audience; 3 Proxy Models",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_003",
       "source_id": "NIST_SP_800_233",
       "topic": "layer_four_seven",
       "task_prompt": "Extract how Layer 4 and Layer 7 network functions are distributed across proxy models.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "L4 functions include connection management, TLS, and identity/authentication/authorization; L7 functions include service discovery, request-level resilience, and observability.",
+      "evidence_locator": "1.1 L4 and L7 Functions; 2 Typical Capabilities",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_004",
       "source_id": "NIST_SP_800_233",
       "topic": "proxy_granularity",
       "task_prompt": "Compare the proxy-association granularities described for services and computing nodes.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "A proxy may be associated with a single microservice, an entire service, or a group of services, and may run in the service's network space, on its node, or on a dedicated proxy node.",
+      "evidence_locator": "1.1 Granularity of Association",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_005",
       "source_id": "NIST_SP_800_233",
       "topic": "threat_profile",
       "task_prompt": "Locate the threat-profile method or dimensions used to analyze each data-plane architecture.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The method identifies common threats and scores impact and likelihood for each proxy architecture; the scores produce an overall threat profile.",
+      "evidence_locator": "4 Threat Scenarios and Analysis Methodology",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_006",
       "source_id": "NIST_SP_800_233",
       "topic": "access_control_path",
       "task_prompt": "Trace how access-control functions are provided through service-mesh proxies, according to the source.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "L4 access control includes network- and service-identity policies; L7 can enforce request-level policies using paths, verbs, and user credentials/scopes, including external authorization.",
+      "evidence_locator": "2 Table 1, Security Capabilities",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_007",
       "source_id": "NIST_SP_800_233",
       "topic": "network_connectivity",
       "task_prompt": "Identify the network-connectivity functions attributed to the proxy data plane.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The data plane provides L4 connection establishment/management, TLS and resiliency, plus L7 service discovery and request-level resilience.",
+      "evidence_locator": "1.1; 2 Typical Service Mesh Data Plane Capabilities",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_008",
       "source_id": "NIST_SP_800_233",
       "topic": "architecture_comparison",
       "task_prompt": "Build a source-grounded comparison of the proxy models and cite the relevant sections.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report compares four proxy models by L4/L7 function distribution, proxy association granularity, threat profile, and security trade-offs.",
+      "evidence_locator": "1.1–1.2; 3–6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_009",
       "source_id": "NIST_SP_800_233",
       "topic": "risk_profile_mapping",
       "task_prompt": "Determine how the publication relates proxy-model applicability to different security risk profiles.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Proxy-model applicability is related to application risk profiles by scoring threat impact and likelihood and recommending architectures for different risk profiles.",
+      "evidence_locator": "4–6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_010",
       "source_id": "NIST_SP_800_233",
       "topic": "proxy_trust_boundaries",
       "task_prompt": "Locate the trust boundaries or security assumptions discussed for the proxy architectures.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The control plane supports the data plane by defining configurations, injecting programs, and providing security artifacts such as certificates; proxies form the data plane.",
+      "evidence_locator": "1 Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_011",
       "source_id": "NIST_SP_800_233",
       "topic": "control_plane_relationship",
       "task_prompt": "Extract the described relationship between control-plane functions and proxy data-plane models.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The control plane defines configurations, injects software programs, and provides security artifacts; proxies perform runtime functions and enforce policy.",
+      "evidence_locator": "1 Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_012",
       "source_id": "NIST_SP_800_233",
       "topic": "deployment_tradeoffs",
       "task_prompt": "Identify the security trade-offs the publication associates with alternative proxy distributions.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Trade-offs depend on attack surface, number of services served, and L4/L7 function complexity; the report also considers resource/performance effects of proxy distribution.",
+      "evidence_locator": "Executive Summary; 1.1; 4–6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_013",
       "source_id": "NIST_SP_800_233",
       "topic": "threat_mitigation",
       "task_prompt": "Map each documented threat to the corresponding recommendation, using only the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report maps 10 common threats to impact/likelihood scores for each architecture and uses resulting profiles to recommend suitable models.",
+      "evidence_locator": "4–6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_014",
       "source_id": "NIST_SP_800_233",
       "topic": "selection_criteria",
       "task_prompt": "Extract the source's criteria for selecting a proxy model for a cloud-native application.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Selection criteria include L4/L7 distribution, proxy association granularity, threat profile, application risk profile, and performance/resource considerations.",
+      "evidence_locator": "1.1–1.2; 4–6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800233_015",
       "source_id": "NIST_SP_800_233",
       "topic": "limitations_and_assumptions",
       "task_prompt": "List explicit limitations, assumptions, or exclusions in the publication with section references.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-233.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report covers four proxy models used by common service-mesh offerings and notes other theoretical models are not all considered; it focuses on data-plane proxy architectures.",
+      "evidence_locator": "1.1–1.3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_001",
       "source_id": "NIST_SP_800_204D",
       "topic": "ssc_pipeline_stages",
       "task_prompt": "Identify the CI/CD pipeline stages discussed in the publication and explain their place in the software supply chain.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The pipeline stages are build, test, package, and deploy; together they move source code through software-supply-chain operations to deliver a new version.",
+      "evidence_locator": "Abstract; 1.1 Purpose",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_002",
       "source_id": "NIST_SP_800_204D",
       "topic": "ssc_security_measures",
       "task_prompt": "Extract the software-supply-chain security measures the publication recommends integrating into CI/CD.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Measures include hardened isolated CI/CD environments, defined actor roles, granular authorization, automation, SBOMs, provenance, signed evidence, and monitoring.",
+      "evidence_locator": "1.1–1.2; 3.2; 5",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_003",
       "source_id": "NIST_SP_800_204D",
       "topic": "artifact_provenance",
       "task_prompt": "Locate the source's treatment of artifact provenance and its role in supply-chain assurance.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Provenance is supported by attestations linking source materials, build processes, and produced artifacts; the report describes environment, process, materials, and artifact attestations, plus hashes and signatures.",
+      "evidence_locator": "5.1.1; 5.1.3; 5.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_004",
       "source_id": "NIST_SP_800_204D",
       "topic": "repository_controls",
       "task_prompt": "Identify repository-related security considerations described by the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Repository security includes controlled write access, code review before merge, trusted-source policies, signed source packages, vulnerability scanning, and protections against malicious pull requests and secret theft.",
+      "evidence_locator": "3.2.2; 5.1.2; 5.1.4",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_005",
       "source_id": "NIST_SP_800_204D",
       "topic": "sbom_role",
       "task_prompt": "Explain the role of software bills of materials (SBOMs) as covered by the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "An SBOM inventories components and dependencies to help track software defects and risks. Its detailed specification and mandatory constituents are expressly outside this document's scope.",
+      "evidence_locator": "1.2 Scope; 2.4; 3.2.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_006",
       "source_id": "NIST_SP_800_204D",
       "topic": "attestation",
       "task_prompt": "Extract how attestations are used or discussed in the CI/CD software-supply-chain context.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Attestations provide evidence about environment, process, materials, and resulting artifacts and may include metadata, hashes, and digital signatures.",
+      "evidence_locator": "5.1.1; 5.1.3; 5.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_007",
       "source_id": "NIST_SP_800_204D",
       "topic": "build_stage",
       "task_prompt": "Identify security measures associated with the build stage and cite the source sections.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Secure build requires an isolated, hardened build platform, documented build policies, authenticated/authorized developers, policy enforcement, concurrent evidence generation, artifact hashes, and signed attestations.",
+      "evidence_locator": "5.1.1 Secure Build",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_008",
       "source_id": "NIST_SP_800_204D",
       "topic": "test_stage",
       "task_prompt": "Identify security measures associated with the test stage and cite the source sections.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The CI workflow includes security testing such as SAST, DAST, and software-composition analysis. The document notes that tamper-proof records of test runs/results are beyond its scope.",
+      "evidence_locator": "1.1; 5.1.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_009",
       "source_id": "NIST_SP_800_204D",
       "topic": "package_stage",
       "task_prompt": "Identify security measures associated with the package stage and cite the source sections.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Package assurance uses artifact integrity/provenance evidence, signatures, repository scanning, and checks that packages and dependencies are trusted before use.",
+      "evidence_locator": "3.2.1–3.2.2; 5.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_010",
       "source_id": "NIST_SP_800_204D",
       "topic": "deploy_stage",
       "task_prompt": "Identify security measures associated with the deploy stage and cite the source sections.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Deployment measures include restricted privileges, defined roles and granular authorization, repository scanning for secrets, and integrity/provenance checks for deployable artifacts.",
+      "evidence_locator": "5.2–5.3; Deployment requirements",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_011",
       "source_id": "NIST_SP_800_204D",
       "topic": "slsa_relationship",
       "task_prompt": "Locate the publication's discussion of SLSA and explain its stated relationship to supply-chain security.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "SLSA is referenced as a software-supply-chain security framework; this document focuses on integrating security-assurance building blocks into CI/CD rather than defining SLSA itself.",
+      "evidence_locator": "Abstract keywords; 1.2; 5.1.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_012",
       "source_id": "NIST_SP_800_204D",
       "topic": "actor_roles",
       "task_prompt": "Identify the actors involved in software-supply-chain operations and the responsibilities attributed to them.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Actors include application updaters, package managers, deployment specialists, developers, security teams, and CI/CD operators; the report calls for roles and granular authorizations.",
+      "evidence_locator": "5 CI/CD Pipelines; 5.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_013",
       "source_id": "NIST_SP_800_204D",
       "topic": "pipeline_integrity",
       "task_prompt": "Extract controls or practices intended to protect the integrity of CI/CD pipeline operations.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Pipeline integrity uses isolated hardened environments, role-based access, granular authorization, policy enforcement, signed evidence, hashes, audits, and monitoring/alerting.",
+      "evidence_locator": "3.2; 5.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_014",
       "source_id": "NIST_SP_800_204D",
       "topic": "cloud_native_context",
       "task_prompt": "Explain how the publication connects DevSecOps pipelines with cloud-native microservice architectures.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report links DevSecOps CI/CD pipelines to cloud-native applications built from loosely coupled microservices and sometimes a service mesh.",
+      "evidence_locator": "Abstract; 1 Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82f_sp800204d_015",
       "source_id": "NIST_SP_800_204D",
       "topic": "assurance_mapping",
       "task_prompt": "Map the publication's security-assurance building blocks to pipeline stages, with source citations.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-204D.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Building blocks include SBOMs, attestations, provenance, metadata, digital signatures, vulnerability scanning, and evidence generation across build, repository, test, package, and deployment workflows.",
+      "evidence_locator": "1.2; 3.2; 5",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     }
+  ],
+  "dedup_rejected_candidates": [],
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_records_compared": 4500,
+    "recent_records_compared": 93,
+    "recent_record_breakdown": {
+      "early_m82": 10,
+      "m81": 13,
+      "m82_batch01": 30,
+      "m82_batch02": 40
+    },
+    "candidate_count_before_dedup": 45,
+    "dedup_dropped_count": 0,
+    "dropped": [],
+    "result": "COMPLETED_AGAINST_4500_PLUS_93"
+  },
+  "controls": {
+    "full_primary_document_review": "SOURCE_SECTIONS_REVIEWED_FOR_ALL_45_TARGETS",
+    "license_admission_review": "REVIEWED_CONDITIONAL; THIRD-PARTY CONTENT CLEARANCE PENDING FOR ALL THREE NIST PUBLICATIONS",
+    "historical_semantic_dedup": "COMPLETED_AGAINST_4500_PLUS_93",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "model_training": "NOT_RUN",
+    "corpus_admission": "BLOCKED_PENDING_LICENSE_CLEARANCE",
+    "verified_count_change": 0,
+    "target_filled_count": 45,
+    "prompt_only_count": 0,
+    "dedup_retained_count": 45,
+    "dedup_rejected_count": 0,
+    "promoted_to_verified_count": 0
+  },
+  "notes": [
+    "All original candidate_id and task_prompt values are unchanged. Targets are factual paraphrases grounded in cited NIST sections.",
+    "Semantic dedup compared the complete 4,500-record M8.0 corpus plus all 93 identified recent records."
   ]
 }
