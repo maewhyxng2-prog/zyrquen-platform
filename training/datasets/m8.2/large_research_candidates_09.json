@@ -1,0 +1,458 @@
+{
+  "milestone": "M8.2I",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_228_UPD1",
+      "title": "Guidelines for API Protection for Cloud-Native Systems",
+      "publisher": "NIST",
+      "status": "FINAL_UPDATED",
+      "url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "publication_date": "2025-06 (updated 2026-03-13)",
+      "license_review": "PENDING",
+      "version_note": "Use the updated final record only. The original 2025 final record was withdrawn on 2026-03-13 and superseded by this updated final version, which adds Appendices D and E.",
+      "validation_note": "Official NIST page confirms updated final record, API lifecycle risk/control scope, and additions of Appendix D (API risks by risk category) and Appendix E (recommended controls by API lifecycle stage). Full-document mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_215",
+      "title": "Guide to a Secure Enterprise Network Landscape",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "publication_date": "2022-11-17",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms Final publication and scope covering enterprise network security, cloud access, network visibility, ZTNA, microsegmentation, SDP, SASE, and SD-WAN. Full-document mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_IR_8547",
+      "title": "Transition to Post-Quantum Cryptography Standards",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "publication_date": "2026-10-27",
+      "license_review": "PENDING",
+      "version_note": "Use the Final 2026-10-27 report, not the superseded 2024 initial public draft.",
+      "validation_note": "Official NIST record confirms Final publication and migration scope from quantum-vulnerable algorithms to post-quantum digital-signature and key-establishment standards. Full-document mapping and license review remain pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH_FOR_ALL_THREE_SOURCE_IDS",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82i_sp800228upd1_001",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_lifecycle_scope",
+      "task_prompt": "Map the API lifecycle stages explicitly covered by the updated final publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_002",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_risk_identification",
+      "task_prompt": "Extract the source's method for identifying API risks across development and runtime activities.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_003",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "pre_runtime_controls",
+      "task_prompt": "Identify the basic controls recommended before an API enters runtime.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_004",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "runtime_controls",
+      "task_prompt": "Identify the runtime protection controls and the conditions under which the source recommends them.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_005",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "basic_vs_advanced_controls",
+      "task_prompt": "Compare basic and advanced API protection controls using the publication's own distinctions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_006",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_endpoint_risks",
+      "task_prompt": "Classify API endpoint risks using the updated publication's risk categories.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_007",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_schema_risks",
+      "task_prompt": "Locate the risks associated with API schemas and explain the relevant source-grounded controls.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_008",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_gateway_controls",
+      "task_prompt": "Extract the API gateway protection measures discussed by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_009",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "api_key_protection",
+      "task_prompt": "Identify API-key-related risks and the protection measures described by the source.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_010",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "web_application_firewall",
+      "task_prompt": "Explain the role and limitations of web application firewall controls in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_011",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "implementation_options",
+      "task_prompt": "Compare implementation options for API protection and report the stated advantages and disadvantages.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_012",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "risk_based_adoption",
+      "task_prompt": "Describe how the publication supports incremental, risk-based adoption of API controls.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_013",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "appendix_d_mapping",
+      "task_prompt": "Use updated Appendix D to map API risk categories to the risks listed by the source.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_014",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "appendix_e_mapping",
+      "task_prompt": "Use updated Appendix E to map recommended controls to API lifecycle stages.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800228upd1_015",
+      "source_id": "NIST_SP_800_228_UPD1",
+      "topic": "control_traceability",
+      "task_prompt": "Build a traceability matrix linking API lifecycle stage, risk category, and recommended control using only the updated publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/228/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_001",
+      "source_id": "NIST_SP_800_215",
+      "topic": "enterprise_landscape_drivers",
+      "task_prompt": "Identify the enterprise technology changes that motivate the secure network landscape guidance.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_002",
+      "source_id": "NIST_SP_800_215",
+      "topic": "perimeter_assumptions",
+      "task_prompt": "Explain the publication's treatment of the traditional enterprise network perimeter.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_003",
+      "source_id": "NIST_SP_800_215",
+      "topic": "network_attack_surface",
+      "task_prompt": "Extract the factors that increase attack surface in distributed enterprise environments.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_004",
+      "source_id": "NIST_SP_800_215",
+      "topic": "legacy_access_limitations",
+      "task_prompt": "Identify the security limitations of traditional enterprise network access solutions discussed by NIST.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_005",
+      "source_id": "NIST_SP_800_215",
+      "topic": "vpn_security_considerations",
+      "task_prompt": "Summarize the publication's stated security considerations for VPN-based access.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_006",
+      "source_id": "NIST_SP_800_215",
+      "topic": "point_security_solutions",
+      "task_prompt": "Map point security solutions to the enterprise security functions they support.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_007",
+      "source_id": "NIST_SP_800_215",
+      "topic": "cloud_access_security",
+      "task_prompt": "Identify the cloud-services access security capabilities discussed in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_008",
+      "source_id": "NIST_SP_800_215",
+      "topic": "device_endpoint_security",
+      "task_prompt": "Extract the network security functions relevant to devices and endpoints.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_009",
+      "source_id": "NIST_SP_800_215",
+      "topic": "network_visibility",
+      "task_prompt": "Explain how network visibility supports secure enterprise network operations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_010",
+      "source_id": "NIST_SP_800_215",
+      "topic": "monitoring_provisioning",
+      "task_prompt": "Identify monitoring and provisioning capabilities considered by the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_011",
+      "source_id": "NIST_SP_800_215",
+      "topic": "ztna_framework",
+      "task_prompt": "Explain the role of zero-trust network access in the integrated security landscape.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_012",
+      "source_id": "NIST_SP_800_215",
+      "topic": "microsegmentation",
+      "task_prompt": "Describe the role of microsegmentation and the network configurations it supports.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_013",
+      "source_id": "NIST_SP_800_215",
+      "topic": "software_defined_perimeter",
+      "task_prompt": "Identify the software-defined perimeter concepts and their relationship to secure access.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_014",
+      "source_id": "NIST_SP_800_215",
+      "topic": "sase_architecture",
+      "task_prompt": "Map SASE and its point-of-presence model to the WAN and security services described by NIST.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_sp800215_015",
+      "source_id": "NIST_SP_800_215",
+      "topic": "sd_wan_relationship",
+      "task_prompt": "Explain how SD-WAN contributes to the evolving enterprise WAN security landscape.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/215/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_001",
+      "source_id": "NIST_IR_8547",
+      "topic": "transition_objective",
+      "task_prompt": "State the objective of NIST's final transition plan for post-quantum cryptography.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_002",
+      "source_id": "NIST_IR_8547",
+      "topic": "vulnerable_algorithm_inventory",
+      "task_prompt": "Identify the classes of quantum-vulnerable cryptographic standards covered by the transition report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_003",
+      "source_id": "NIST_IR_8547",
+      "topic": "pqc_target_standards",
+      "task_prompt": "Map the quantum-resistant standards identified by the report to the cryptographic functions they replace.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_004",
+      "source_id": "NIST_IR_8547",
+      "topic": "digital_signature_transition",
+      "task_prompt": "Extract the transition considerations for post-quantum digital-signature algorithms.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_005",
+      "source_id": "NIST_IR_8547",
+      "topic": "key_establishment_transition",
+      "task_prompt": "Extract the transition considerations for post-quantum key-establishment schemes.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_006",
+      "source_id": "NIST_IR_8547",
+      "topic": "migration_scope",
+      "task_prompt": "Identify the types of information-technology products, services, and infrastructure included in the migration scope.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_007",
+      "source_id": "NIST_IR_8547",
+      "topic": "agency_prioritization",
+      "task_prompt": "Explain the report's direction for prioritizing sensitive systems during migration.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_008",
+      "source_id": "NIST_IR_8547",
+      "topic": "migration_timeline",
+      "task_prompt": "Extract the official transition milestones and timelines stated in the final report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_009",
+      "source_id": "NIST_IR_8547",
+      "topic": "algorithm_inventory_method",
+      "task_prompt": "Describe how an organization can use the report's standards inventory to identify cryptographic dependencies.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_010",
+      "source_id": "NIST_IR_8547",
+      "topic": "crypto_dependency_mapping",
+      "task_prompt": "Construct a source-grounded method for mapping vulnerable algorithms to replacement standards.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_011",
+      "source_id": "NIST_IR_8547",
+      "topic": "interoperability_considerations",
+      "task_prompt": "Identify interoperability considerations that arise during the transition, as described by the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_012",
+      "source_id": "NIST_IR_8547",
+      "topic": "implementation_planning",
+      "task_prompt": "Extract the implementation-planning considerations NIST gives for organizations migrating to PQC.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_013",
+      "source_id": "NIST_IR_8547",
+      "topic": "standards_relationships",
+      "task_prompt": "Map the report's references to NIST post-quantum signature and key-establishment standards.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_014",
+      "source_id": "NIST_IR_8547",
+      "topic": "policy_drivers",
+      "task_prompt": "Identify the executive and policy directives that the final report says support the migration.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82i_ir8547_015",
+      "source_id": "NIST_IR_8547",
+      "topic": "draft_final_version_control",
+      "task_prompt": "Distinguish the 2024 initial public draft from the 2026 final report and identify which version governs the current transition plan.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8547/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
