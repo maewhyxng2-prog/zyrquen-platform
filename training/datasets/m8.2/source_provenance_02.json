@@ -1,0 +1,30 @@
+{
+  "milestone": "M8.2B",
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_18_REV2",
+      "url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "publication_date": "2026-06-30",
+      "source_status": "FINAL",
+      "license_review": "PENDING",
+      "primary_source": "NIST CSRC"
+    },
+    {
+      "source_id": "NIST_PRIVACY_FRAMEWORK_1_1",
+      "url": "https://csrc.nist.gov/pubs/cswp/40/nist-privacy-framework-11/final",
+      "publication_date": "2026-12-08",
+      "source_status": "FINAL",
+      "license_review": "PENDING",
+      "primary_source": "NIST CSRC"
+    },
+    {
+      "source_id": "W3C_WCAG_2_2",
+      "url": "https://www.w3.org/TR/wcag/",
+      "publication_date": "2024-12-12",
+      "source_status": "W3C_RECOMMENDATION",
+      "license_review": "PENDING",
+      "primary_source": "W3C"
+    }
+  ],
+  "policy": "Retain short factual paraphrases and source locators; confirm applicable reuse/license terms before admission."
+}
