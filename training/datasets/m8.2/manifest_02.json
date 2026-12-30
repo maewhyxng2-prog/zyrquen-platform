@@ -1,0 +1,19 @@
+{
+  "schema_version": "zyrquen.dataset_manifest.v1",
+  "milestone": "M8.2B",
+  "artifact": "training/datasets/m8.2/large_research_candidates_02.json",
+  "encoding": "UTF-8",
+  "byte_length": 24999,
+  "sha256": "761f05d815dc803bd5e86ddac981bbe4a07ce7b394b1a0289b3514dcfd04ca53",
+  "github_blob_sha": "f7abae0521f23f2334b0a317babb3584c3074cee",
+  "candidate_count": 40,
+  "source_count": 3,
+  "unique_candidate_ids": 40,
+  "origin_type": "SOURCE_FACT",
+  "admission_status": "PENDING_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+  "historical_semantic_dedup": "NOT RUN",
+  "split_assignment": "NOT RUN",
+  "model_training": "NOT RUN",
+  "readback_verification": "PASS",
+  "created_commit": "dcfa9db3694a8833292efe69eaa10a8c88c12a5d"
+}
