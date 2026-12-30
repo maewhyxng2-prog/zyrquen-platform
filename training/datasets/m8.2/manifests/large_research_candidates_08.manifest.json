@@ -1,0 +1,38 @@
+{
+  "schema_version": "zyrquen.dataset_manifest.v1",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_08.json",
+  "branch": "research/m81-primary-source-intake-20261230",
+  "milestone": "M8.2H",
+  "source_candidate_counts": {
+    "NIST_SP_800_204A": 15,
+    "NIST_SP_800_204B": 15,
+    "NIST_IR_8320A": 15
+  },
+  "original_candidate_count": 45,
+  "target_filled": 45,
+  "prompt_only_remaining": 0,
+  "corpus_records_compared": 4593,
+  "lexical_dedup": {
+    "comparison_records": 4593,
+    "within_batch_original": 45,
+    "exact_prompt_matches": 0,
+    "high_similarity_3gram_jaccard_ge_0_78": 0,
+    "total_removed": 0,
+    "conceptual_semantic_review": "PENDING"
+  },
+  "full_document_review": "PENDING",
+  "license_review": "PENDING third-party rights and attribution clearance",
+  "license_notes": {
+    "NIST_SP_800_204A": "Non-NIST co-author Zack Butcher (Tetrate); clearance pending.",
+    "NIST_SP_800_204B": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); clearance pending.",
+    "NIST_IR_8320A": "Contributors from Intel, AMI and Scarfone Cybersecurity; clearance pending."
+  },
+  "admission_status": "BLOCKED",
+  "verified_count_before": 4500,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT RUN",
+  "training": "NOT RUN",
+  "artifact_bytes": 46868,
+  "artifact_sha256": "3e6be1e7a05e8109bf0dbcf6549cae67202875c8c375a89f558c04c36e3e5051",
+  "readback_verification": "PENDING"
+}
