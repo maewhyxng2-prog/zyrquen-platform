@@ -7,11 +7,13 @@
   "sources": [
     {
       "source_id": "NIST_SP_800_207A",
-      "title": "A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Location Environments",
+      "title": "A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments",
       "publisher": "NIST",
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
-      "license_review": "PENDING"
+      "license_review": "PENDING",
+      "publication_date": "2023-09-13",
+      "validation_note": "Official NIST metadata confirms final publication and multi-cloud/hybrid scope; exact section mapping still pending."
     },
     {
       "source_id": "NIST_SP_800_53B",
@@ -19,15 +21,18 @@
       "publisher": "NIST",
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
-      "license_review": "PENDING"
+      "license_review": "PENDING",
+      "publication_date": "2020-09 (publication metadata; update history includes 2025-08-27 release 5.2.0)",
+      "validation_note": "Not a newly published source. NIST states Release 5.2.0 made no changes to baselines; retain only as a candidate source pending historical source-ID and semantic overlap checks."
     },
     {
       "source_id": "W3C_WEBDRIVER_2",
       "title": "WebDriver",
       "publisher": "W3C",
-      "status": "W3C_RECOMMENDATION",
+      "status": "WORKING_DRAFT_2026-11-26",
       "url": "https://www.w3.org/TR/webdriver2/",
-      "license_review": "PENDING"
+      "license_review": "PENDING",
+      "validation_note": "Correction: current surfaced W3C document is a Working Draft, not a W3C Recommendation; W3C explicitly says Working Draft publication does not imply endorsement and should be cited as work in progress."
     }
   ],
   "candidates": [
@@ -492,12 +497,14 @@
     "corpus_admission": "PENDING_ALL_REVIEWS",
     "verified_count_change": 0,
     "synthetic_task_count": 0,
-    "derived_example_count": 0
+    "derived_example_count": 0,
+    "source_metadata_spot_check": "PARTIAL_PASS_WITH_CORRECTIONS"
   },
   "notes": [
     "Research candidates only, not verified factual QA records.",
     "Ground each candidate in exact primary-source sections before admission.",
     "Do not count toward cumulative verified total until full historical semantic dedup and license checks pass.",
-    "Keep previous milestones immutable."
+    "Keep previous milestones immutable.",
+    "Metadata correction after primary-source lookup: SP 800-207A official title is Multi-Cloud Environments; SP 800-53B is a 2020 publication with 2025 release 5.2.0 and no baseline changes; WebDriver 2 surfaced document is a 2026-11-26 Working Draft, not a Recommendation."
   ]
 }
