@@ -1,0 +1,61 @@
+{
+  "artifact_sha256s": {
+    "cumulative_verified.jsonl": "e3f92df68144cecc01e150c1f06c8dc6f72df6b94ddee093e9b48196aff62ea4",
+    "new_failed.jsonl": "bdb7efc6acaee1045d200a08031502b31603014cbf6dc4e0fddf738a3be52fca",
+    "new_quarantined.jsonl": "c06dcb3e6eece69cc6d97be41aaa658b618581ad606ce82a3e9de010fd9b5ebd",
+    "new_unverified.jsonl": "ea6f417e5f8f459f3a3020c2bfd14043ba0ec95802ee84aa60dcddf2926193c9",
+    "new_verified.jsonl": "d4fbbc9867a73c67ede49e04d4895f725fce66f59e47a0de3ac9166f1b501098",
+    "replay/replay_curated.jsonl": "35030c486135554a09100817258c01384c2d0ef9981251a37b70b78e74ce6a4f",
+    "verification-ledger.jsonl": "42c9f61d30a1f42ec94ab2a34d943490ddfc3c592badbbd9f53d8b55858e5a58"
+  },
+  "baseline_dropped_at_070_count": 0,
+  "baseline_verified_count": 3640,
+  "continuous_acquisition_ready": true,
+  "cumulative_buckets": {
+    "FAILED": 292,
+    "QUARANTINED": 135,
+    "UNVERIFIED": 151,
+    "VERIFIED": 3760
+  },
+  "cumulative_verified_count": 3760,
+  "dedup_semantic_threshold": 0.7,
+  "immutable_baselines_referenced": [
+    "m5.2",
+    "m5.3",
+    "m5.3.1",
+    "m5.4",
+    "m5.5",
+    "m5.6",
+    "m6.0",
+    "m6.1",
+    "m6.2",
+    "m6.3",
+    "m6.4",
+    "m6.5",
+    "m6.6",
+    "m6.7",
+    "m6.8",
+    "m6.9",
+    "m7.0",
+    "m7.1",
+    "m7.2",
+    "m7.3",
+    "m7.4",
+    "m7.5",
+    "m7.6"
+  ],
+  "manifest_id": "ZYRQUEN-CONSOLIDATED-3760-M7.7",
+  "milestone": "M7.7",
+  "model_training": "NOT RUN",
+  "new_verified_count": 120,
+  "next_milestone": "M7.8",
+  "origin_type_counts": {
+    "derived_example_count": 60,
+    "source_verified_count": 12,
+    "synthetic_task_count": 48
+  },
+  "overwrites_any_baseline": false,
+  "target_ceiling": null,
+  "timestamp": "2026-12-30T03:35:33.847884Z",
+  "training_readiness": "BLOCKED"
+}

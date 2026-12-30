@@ -1,0 +1,50 @@
+{
+  "milestone": "M7.9",
+  "new_by_difficulty": {
+    "easy": 99,
+    "medium": 21
+  },
+  "new_by_domain": {
+    "agent_tool_selection_m79": 8,
+    "formal_m79": 32,
+    "software_engineering_m79": 16,
+    "source_facts_m79": 12,
+    "standards_derived_m79": 52
+  },
+  "new_by_kind": {
+    "factual_knowledge": 12,
+    "reasoning": 92,
+    "software_engineering": 16
+  },
+  "new_by_origin_type": {
+    "DERIVED_EXAMPLE": 60,
+    "SOURCE_FACT": 12,
+    "SYNTHETIC_TASK": 48
+  },
+  "origin_separation_audit": {
+    "derived_example_count": 60,
+    "source_verified_count": 12,
+    "synthetic_or_derived_counted_as_source_fact": false,
+    "synthetic_task_count": 48
+  },
+  "size_and_tokens": {
+    "cumulative": {
+      "approx_regex_subtokens": 362803,
+      "approx_whitespace_tokens": 188523,
+      "prompt_utf8_bytes": 1048773,
+      "record_count": 4000,
+      "target_utf8_bytes": 509398,
+      "total_utf8_bytes": 1558171
+    },
+    "new": {
+      "approx_regex_subtokens": 7307,
+      "approx_whitespace_tokens": 3975,
+      "prompt_utf8_bytes": 25892,
+      "record_count": 120,
+      "target_utf8_bytes": 7586,
+      "total_utf8_bytes": 33478
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:43:19.902783Z"
+}

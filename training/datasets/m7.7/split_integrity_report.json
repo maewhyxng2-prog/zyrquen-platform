@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 77,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.5833,
+      "batch_max_pair": [
+        "m70_fm_07_mod_inv_17_43",
+        "m77_fm_12_mod_inv_3_11"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.6786,
+      "batch_max_pair": [
+        "m77_fm_26_cone_vol_ratio",
+        "m77_fm_25_cylinder_vol"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 546,
+      "cumulative_count": 564,
+      "expansion_count": 18,
+      "sha256": "c4a66f2bf566e9860498f7889d70cab45241fb16dba7dea6f762da5cc5a77586",
+      "size_bytes": 605160
+    },
+    "train": {
+      "baseline_count": 2366,
+      "cumulative_count": 2444,
+      "expansion_count": 78,
+      "sha256": "cd70c283db41a3addaab2d2e55414513246515d87e54cc0e162242e504c31880",
+      "size_bytes": 2627107
+    },
+    "unseen_test": {
+      "baseline_count": 364,
+      "cumulative_count": 376,
+      "expansion_count": 12,
+      "sha256": "f2827a5ca594861ad404d69e7588c140bb998d917897ea96507c970e0b1f761a",
+      "size_bytes": 404334
+    },
+    "validation": {
+      "baseline_count": 364,
+      "cumulative_count": 376,
+      "expansion_count": 12,
+      "sha256": "43c7f7f4a7d0e88b942b0be4000d12b4ba04ebbd42ad8d8204f12f41eec746ac",
+      "size_bytes": 402010
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:35:33.177806Z",
+  "total_cumulative": 3760
+}

@@ -1,0 +1,138 @@
+{
+  "baseline_cumulative_records_checked": 3760,
+  "exact_hits_vs_history": [],
+  "intra_batch_shingle_hits_ge_threshold": [],
+  "max_intra_batch_shingle_jaccard": 0.359,
+  "max_intra_batch_shingle_pair": [
+    "m78_sf_01_rfc9800_csid",
+    "m78_sf_08_rfc9839_unicode"
+  ],
+  "max_shingle_jaccard_vs_history": 0.3182,
+  "max_shingle_pair_vs_history": [
+    "m78_de_59_tool_restore_unicode",
+    "m74_de_59_tool_restore_smtp"
+  ],
+  "max_word_jaccard_vs_history": 0.6364,
+  "max_word_pair_vs_history": [
+    "m78_de_08_9807_json",
+    "m76_de_32_lrr_json"
+  ],
+  "milestones_checked": {
+    "m5.3": {
+      "exists": true,
+      "path": "training/datasets/m5.3/outputs/deduplicated_verified.jsonl",
+      "record_count": 72
+    },
+    "m5.3.1": {
+      "exists": true,
+      "path": "training/datasets/m5.3.1/outputs/cumulative_verified.jsonl",
+      "record_count": 144
+    },
+    "m5.5": {
+      "exists": true,
+      "path": "training/datasets/m5.5/outputs/cumulative_verified.jsonl",
+      "record_count": 239
+    },
+    "m5.6": {
+      "exists": true,
+      "path": "training/datasets/m5.6/outputs/cumulative_verified.jsonl",
+      "record_count": 500
+    },
+    "m6.0": {
+      "exists": true,
+      "path": "training/datasets/m6.0/cumulative_verified.jsonl",
+      "record_count": 840
+    },
+    "m6.1": {
+      "exists": true,
+      "path": "training/datasets/m6.1/cumulative_verified.jsonl",
+      "record_count": 984
+    },
+    "m6.2": {
+      "exists": true,
+      "path": "training/datasets/m6.2/cumulative_verified.jsonl",
+      "record_count": 1336
+    },
+    "m6.3": {
+      "exists": true,
+      "path": "training/datasets/m6.3/cumulative_verified.jsonl",
+      "record_count": 1624
+    },
+    "m6.4": {
+      "exists": true,
+      "path": "training/datasets/m6.4/cumulative_verified.jsonl",
+      "record_count": 2000
+    },
+    "m6.5": {
+      "exists": true,
+      "path": "training/datasets/m6.5/cumulative_verified.jsonl",
+      "record_count": 2384
+    },
+    "m6.6": {
+      "exists": true,
+      "path": "training/datasets/m6.6/cumulative_verified.jsonl",
+      "record_count": 2504
+    },
+    "m6.7": {
+      "exists": true,
+      "path": "training/datasets/m6.7/cumulative_verified.jsonl",
+      "record_count": 2600
+    },
+    "m6.8": {
+      "exists": true,
+      "path": "training/datasets/m6.8/cumulative_verified.jsonl",
+      "record_count": 2680
+    },
+    "m6.9": {
+      "exists": true,
+      "path": "training/datasets/m6.9/cumulative_verified.jsonl",
+      "record_count": 2800
+    },
+    "m7.0": {
+      "exists": true,
+      "path": "training/datasets/m7.0/cumulative_verified.jsonl",
+      "record_count": 2920
+    },
+    "m7.1": {
+      "exists": true,
+      "path": "training/datasets/m7.1/cumulative_verified.jsonl",
+      "record_count": 3040
+    },
+    "m7.2": {
+      "exists": true,
+      "path": "training/datasets/m7.2/cumulative_verified.jsonl",
+      "record_count": 3160
+    },
+    "m7.3": {
+      "exists": true,
+      "path": "training/datasets/m7.3/cumulative_verified.jsonl",
+      "record_count": 3280
+    },
+    "m7.4": {
+      "exists": true,
+      "path": "training/datasets/m7.4/cumulative_verified.jsonl",
+      "record_count": 3400
+    },
+    "m7.5": {
+      "exists": true,
+      "path": "training/datasets/m7.5/cumulative_verified.jsonl",
+      "record_count": 3520
+    },
+    "m7.6": {
+      "exists": true,
+      "path": "training/datasets/m7.6/cumulative_verified.jsonl",
+      "record_count": 3640
+    },
+    "m7.7": {
+      "exists": true,
+      "path": "training/datasets/m7.7/cumulative_verified.jsonl",
+      "record_count": 3760
+    }
+  },
+  "new_candidates_checked": 120,
+  "shingle_hits_ge_threshold_vs_history": [],
+  "status": "PASS",
+  "threshold": 0.7,
+  "timestamp": "2026-12-30T03:35:43.227616Z",
+  "word_hits_ge_threshold_vs_history": []
+}

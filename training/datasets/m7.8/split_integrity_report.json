@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 78,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.6296,
+      "batch_max_pair": [
+        "m78_de_11_9810_span_4210",
+        "m77_de_15_9720_obs_span"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.6786,
+      "batch_max_pair": [
+        "m78_fm_02_methane_mass",
+        "m78_fm_01_water_molar_mass"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 564,
+      "cumulative_count": 582,
+      "expansion_count": 18,
+      "sha256": "0432a2e7221bb669a3cfb530f93da6b0d9ee9b6171532155b323fb51d086754a",
+      "size_bytes": 623410
+    },
+    "train": {
+      "baseline_count": 2444,
+      "cumulative_count": 2522,
+      "expansion_count": 78,
+      "sha256": "a5afdd6f0a34e28163175692d42242ef7cbe7e7a3c9a858cf1f6a66a49cb781d",
+      "size_bytes": 2701319
+    },
+    "unseen_test": {
+      "baseline_count": 376,
+      "cumulative_count": 388,
+      "expansion_count": 12,
+      "sha256": "660d3352d0f25041299667b2c8fbfb9fdf60be0b69860473a7c26520be91b021",
+      "size_bytes": 416320
+    },
+    "validation": {
+      "baseline_count": 376,
+      "cumulative_count": 388,
+      "expansion_count": 12,
+      "sha256": "cf4347e6ca4240b7f82ecfb236efd3c2e2405d9f14eecc05a10e36ab239ee637",
+      "size_bytes": 413011
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:37:26.026076Z",
+  "total_cumulative": 3880
+}

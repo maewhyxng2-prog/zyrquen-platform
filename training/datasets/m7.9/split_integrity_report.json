@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 79,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.5854,
+      "batch_max_pair": [
+        "m75_de_57_tool_import_kdf",
+        "m79_de_57_tool_import_kw"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.55,
+      "batch_max_pair": [
+        "m79_fm_28_sqrt_225",
+        "m64_lm_01_det_2x2_simple"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 582,
+      "cumulative_count": 600,
+      "expansion_count": 18,
+      "sha256": "d77d01accf7ea56b73b9d533c8ea0ad73ece20b528050346be51c347d61f65b0",
+      "size_bytes": 640549
+    },
+    "train": {
+      "baseline_count": 2522,
+      "cumulative_count": 2600,
+      "expansion_count": 78,
+      "sha256": "68e442ec667c766d087e72cddc9e5270cc39b87efbfbb8a018b15bbc08accad6",
+      "size_bytes": 2775247
+    },
+    "unseen_test": {
+      "baseline_count": 388,
+      "cumulative_count": 400,
+      "expansion_count": 12,
+      "sha256": "f23f4463281795c8c10a3bd959d76b742272a2d71b8e8cd4c0f4c2fcf439909b",
+      "size_bytes": 427775
+    },
+    "validation": {
+      "baseline_count": 388,
+      "cumulative_count": 400,
+      "expansion_count": 12,
+      "sha256": "2da95283960e96818ac506fd954aca1e9d5d2c3350424181a73d8e6cc3a800d1",
+      "size_bytes": 424980
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:43:19.522322Z",
+  "total_cumulative": 4000
+}
