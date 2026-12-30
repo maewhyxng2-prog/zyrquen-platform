@@ -1,0 +1,28 @@
+{
+  "app_or_backend_modified": false,
+  "background_only": true,
+  "continuous_acquisition_ready": true,
+  "dataset_checks": {
+    "baseline_records_dropped_at_070": 0,
+    "cumulative_verified": 4500,
+    "dedup_threshold": 0.7,
+    "derived_example_count": 250,
+    "duplicates_dropped": 0,
+    "historical_dedup_audit": "PASS",
+    "licensing_audit": "PASS",
+    "new_failed": 25,
+    "new_quarantined": 15,
+    "new_unverified": 15,
+    "new_verified": 500,
+    "replay_integrity": "PASS",
+    "source_verified_count": 50,
+    "split_isolation": "PASS",
+    "synthetic_task_count": 200
+  },
+  "github_sync": "NOT RUN",
+  "milestone": "M8.0",
+  "model_training": "NOT RUN",
+  "next_milestone": "M8.1",
+  "target_ceiling": null,
+  "training_readiness": "BLOCKED"
+}

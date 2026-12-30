@@ -1,0 +1,13 @@
+{
+  "external_copyrighted_text_copied": false,
+  "quarantined_tasks_blocked": 15,
+  "status": "PASS",
+  "timestamp": "2026-12-30T05:52:03.505058Z",
+  "verified_task_count_by_license": {
+    "CC0-1.0": 180,
+    "IETF Trust Legal Provisions (TLP / BSD-3-Clause code)": 187,
+    "Repository-Internal (Read-Only Probe)": 8,
+    "U.S. Government Public Domain (17 U.S.C. 105)": 67,
+    "W3C Software and Document License": 58
+  }
+}
