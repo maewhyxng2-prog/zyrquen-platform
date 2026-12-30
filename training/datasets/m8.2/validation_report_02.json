@@ -1,0 +1,24 @@
+{
+  "milestone": "M8.2B",
+  "validation_scope": "JSON structure and GitHub read-back only",
+  "results": {
+    "json_parse": "PASS",
+    "candidate_count_check": "PASS",
+    "source_count_check": "PASS",
+    "unique_candidate_id_check": "PASS",
+    "origin_type_check": "PASS",
+    "source_id_exact_search": "NO_MATCHES_IN_REPOSITORY_DEFAULT_BRANCH_SEARCH",
+    "primary_source_record_review": "PENDING",
+    "license_review": "PENDING",
+    "historical_semantic_dedup": "NOT RUN",
+    "split_integrity": "NOT RUN",
+    "training": "NOT RUN"
+  },
+  "cumulative_verified_count": 4500,
+  "cumulative_count_change": 0,
+  "notes": [
+    "This candidate batch is not admitted to the verified corpus.",
+    "Exact source-ID search is not semantic deduplication.",
+    "No training or split assignment was performed."
+  ]
+}
