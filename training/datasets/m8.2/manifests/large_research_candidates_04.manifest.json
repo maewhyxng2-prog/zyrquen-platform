@@ -1,0 +1,39 @@
+{
+  "schema_version": "zyrquen.research_candidate_manifest.v1",
+  "manifest_id": "M8.2D_TARGET_FILL_20261230",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_04.json",
+  "artifact_blob_sha": "165e39794df03c6cc7e7290104162e8d4efa4aa9",
+  "artifact_sha256": "6a2062a2f09681d77e4765a2f8d7c54d8c0f997615f493976252918387284f8b",
+  "artifact_bytes": 59389,
+  "readback_status": "PASS",
+  "json_parse_status": "PASS",
+  "candidate_count_before_dedup": 60,
+  "target_filled_count": 60,
+  "prompt_only_count": 0,
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_cumulative_verified_records_compared": 4500,
+    "recent_records_compared": 93,
+    "recent_record_breakdown": {
+      "early_m82": 10,
+      "m81": 13,
+      "m82_batch01": 30,
+      "m82_batch02": 40
+    },
+    "status": "COMPLETED_AGAINST_4500_PLUS_93",
+    "dropped_count": 0,
+    "dropped": []
+  },
+  "license_review": {
+    "NIST_IR_8587": "REVIEWED_CONDITIONAL; external contributors listed, third-party content clearance pending",
+    "NIST_SP_800_81R3": "REVIEWED_CONDITIONAL; external contributors listed, third-party content clearance pending",
+    "NIST_SP_800_234": "REVIEWED_CONDITIONAL; external contributors listed, third-party content clearance pending",
+    "overall": "REVIEWED_CONDITIONAL_NOT_CLEARED"
+  },
+  "corpus_admission": "BLOCKED_PENDING_LICENSE_CLEARANCE",
+  "promoted_to_verified_count": 0,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT_RUN",
+  "model_training": "NOT_RUN",
+  "generated_at": "2026-12-30"
+}
