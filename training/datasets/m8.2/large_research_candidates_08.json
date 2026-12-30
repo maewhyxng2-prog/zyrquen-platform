@@ -38,13 +38,25 @@
   ],
   "research_controls": {
     "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH_FOR_ALL_THREE_SOURCE_IDS",
-    "historical_semantic_dedup": "NOT_RUN",
-    "full_primary_document_review": "NOT_RUN",
-    "license_review": "PENDING",
+    "historical_semantic_dedup": "AUTOMATED_EXACT_AND_LEXICAL_SCREEN_COMPLETE; HUMAN_CONCEPTUAL_SEMANTIC_REVIEW_PENDING",
+    "full_primary_document_review": "SECTION_LEVEL_FACT_CHECKS_COMPLETED; FULL_DOCUMENT_REVIEW_PENDING",
+    "license_review": "THIRD_PARTY_RIGHTS_AND_ATTRIBUTION_CLEARANCE_PENDING_FOR_ALL_THREE_PUBLICATIONS",
     "train_validation_unseen_test_split": "NOT_RUN",
-    "corpus_admission": "PENDING",
+    "corpus_admission": "BLOCKED_PENDING_FULL_DOCUMENT_REVIEW_LICENSE_CLEARANCE_AND_CONCEPTUAL_SEMANTIC_REVIEW",
     "training": "NOT_RUN",
-    "verified_count_change": 0
+    "verified_count_change": 0,
+    "target_filled": 45,
+    "prompt_only_remaining": 0,
+    "dedup_removed": 0,
+    "retained_candidates": 45,
+    "exact_and_lexical_screen": {
+      "comparison_records": 4593,
+      "within_batch_original": 45,
+      "exact_prompt_matches": 0,
+      "high_similarity_3gram_jaccard_ge_0_78": 0,
+      "total_removed": 0,
+      "conceptual_semantic_review": "PENDING"
+    }
   },
   "candidates": [
     {
@@ -54,7 +66,11 @@
       "task_prompt": "Identify the service-mesh architecture scope used by the publication to secure microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "SM-AR3: a dedicated infrastructure layer with one sidecar proxy per microservice instance, mediating client/service and service/service communication without modifying application code.",
+      "evidence_locator": "Sections 1.1–1.2; Executive Summary.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_002",
@@ -63,7 +79,11 @@
       "task_prompt": "Extract the microservice security threats or concerns that motivate the architecture.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Threats include numerous links to protect, dynamic service instances, no network perimeter, treating services as untrusted, and need for consistent fine-grained authorization.",
+      "evidence_locator": "Executive Summary; Sections 1–2.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_003",
@@ -72,7 +92,11 @@
       "task_prompt": "Identify the service-mesh components described and explain each component's responsibility.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "A mesh is a dedicated layer of lightweight proxies providing discovery, routing/load balancing, traffic configuration, encryption, authentication, authorization, metrics and monitoring; ingress/egress controllers are covered.",
+      "evidence_locator": "Sections 3.1–3.1.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_004",
@@ -81,7 +105,11 @@
       "task_prompt": "Locate the mechanisms used to protect communication between microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The publication requires secure communication protocols and describes proxy-mediated service traffic, encryption, authentication and authorization; deployment guidance includes proxy communication and IAM configuration.",
+      "evidence_locator": "Abstract; Sections 3 and 4.1, 4.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_005",
@@ -90,7 +118,11 @@
       "task_prompt": "Explain how workload or service identity is established and used in the architecture.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Identity management is handled through the mesh's identity and access-management configuration; the source does not establish one universal workload identity issuance mechanism.",
+      "evidence_locator": "Sections 2.1 and 4.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_006",
@@ -99,7 +131,11 @@
       "task_prompt": "Extract the authentication mechanisms discussed for service-to-service interactions.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Authentication policies cover public, private and partner APIs; certificate-based authentication requires PKI for certificate and key management.",
+      "evidence_locator": "Sections 2.1 and 4.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_007",
@@ -108,7 +144,11 @@
       "task_prompt": "Identify how authorization decisions are enforced between microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Fine-grained authorization modules/policies must cover service requests across microservices; mesh IAM and independently deployed proxies provide the common enforcement infrastructure.",
+      "evidence_locator": "Sections 2.1, 3.1 and 4.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_008",
@@ -117,7 +157,11 @@
       "task_prompt": "Describe the source's approach to protecting data exchanged between services.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The source calls for secure communication protocols and encryption services; proxy-based mesh deployment provides a consistent layer for configuring protected service communication.",
+      "evidence_locator": "Abstract; Executive Summary; Section 4.1.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_009",
@@ -126,7 +170,11 @@
       "task_prompt": "Locate where security policies are applied and enforced in the service mesh.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Security functionality is placed in independently deployed service proxies; deployment guidance addresses IAM and proxy communication, keeping these functions decoupled from application code.",
+      "evidence_locator": "Sections 1.2, 3.1, 4.1–4.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_010",
@@ -135,7 +183,11 @@
       "task_prompt": "Identify traffic-management functions that contribute to the secure operation of microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Functions include routing, load balancing, circuit breaking, throttling/rate limiting, blue-green deployment and canary releases.",
+      "evidence_locator": "Sections 2.3 and 3; Section 4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_011",
@@ -144,7 +196,11 @@
       "task_prompt": "Extract the monitoring or visibility capabilities relevant to security operations.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Monitoring includes distributed logging, metrics, analytics and tracing of traffic to detect attacks and service degradation; mesh proxies collect health metrics.",
+      "evidence_locator": "Sections 2.4 and 3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_012",
@@ -153,7 +209,11 @@
       "task_prompt": "Explain security-relevant resilience considerations discussed for the microservices architecture.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Resilience uses load distribution, circuit breakers to stop forwarding to failing instances and reduce cascading failures, rate limiting, and controlled blue-green/canary rollouts.",
+      "evidence_locator": "Section 2.3; Section 4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_013",
@@ -162,7 +222,11 @@
       "task_prompt": "Identify deployment or configuration considerations required by the reference architecture.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The scoped deployment uses a sidecar proxy per microservice instance; configuration topics include proxy communication, ingress, external services, IAM, monitoring, resilience, CORS and admin permissions.",
+      "evidence_locator": "Section 1.2; Sections 4.1–4.8.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_014",
@@ -171,7 +235,11 @@
       "task_prompt": "Map the trust boundaries described between services, proxies, and infrastructure components.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "SM-AR3 separates application code from mesh proxies; platform isolation ensures each microservice's traffic is mediated by its dedicated proxy.",
+      "evidence_locator": "Sections 1.1–1.2 and 3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204a_015",
@@ -180,7 +248,11 @@
       "task_prompt": "Create a source-grounded mapping between the publication's security requirements and the architecture components.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The source maps security needs to discovery and authentication/authorization (2.1–2.2), resilience and monitoring (2.3–2.4), and proxy/ingress/external access, IAM, monitoring, resilience, CORS and admin permissions (4.1–4.8).",
+      "evidence_locator": "Executive Summary; Sections 2 and 4.1–4.8.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-author Zack Butcher (Tetrate); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_001",
@@ -189,7 +261,11 @@
       "task_prompt": "State how the publication defines attribute-based access control in the context of microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "ABAC is presented as an expressive, scalable access-control model for policies across identities, resources and deployment context in microservices.",
+      "evidence_locator": "Abstract; Section 3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_002",
@@ -198,7 +274,11 @@
       "task_prompt": "Identify the main architectural elements used to provide ABAC through a service mesh.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The framework includes service runtime identity, end-user credentials, encrypted service communication, a separately deployable PEP, a PDP implemented in sidecars or externally, and policy telemetry.",
+      "evidence_locator": "Executive Summary; Sections 3.1, 4 and 5.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_003",
@@ -207,7 +287,11 @@
       "task_prompt": "Extract the subject attributes considered by the publication's access-control model.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The model considers identities and attributes for the requesting user/service, target resource, requested operation and contextual request metadata; the source does not prescribe one exhaustive subject-attribute list.",
+      "evidence_locator": "Section 3; Sections 4.4–4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_004",
@@ -216,7 +300,11 @@
       "task_prompt": "Identify resource attributes used when making access decisions between microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Resource scope can identify namespace, service name and version, with target resources further scoped by paths, host names or network ports.",
+      "evidence_locator": "Section 4.6.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_005",
@@ -225,7 +313,11 @@
       "task_prompt": "Locate environmental or contextual attributes considered in authorization decisions.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Contextual constraints are request-metadata key/value conditions; examples include user-agent information and destination IP ranges and ports.",
+      "evidence_locator": "Section 4.6.5.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_006",
@@ -234,7 +326,11 @@
       "task_prompt": "Explain how ABAC policies are represented or evaluated according to the publication.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Policies use an ABAC/NGAC-oriented model; policy elements include type, target/scope, authorized sources, operations and request-metadata conditions, evaluated by the PDP.",
+      "evidence_locator": "Sections 3, 4.5–4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_007",
@@ -243,7 +339,11 @@
       "task_prompt": "Identify the role of the policy decision function or component in the described architecture.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The PDP computes permit/deny decisions for access requests to resources and exchanges requests/responses with the PEP.",
+      "evidence_locator": "Section 3; Executive Summary.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_008",
@@ -252,7 +352,11 @@
       "task_prompt": "Locate the enforcement point and explain how a decision is applied to service traffic.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The PEP is the enforcement point; a service-mesh sidecar can act as PEP and call a PDP, which may be in the sidecar or an external service.",
+      "evidence_locator": "Executive Summary; Sections 3 and 5.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_009",
@@ -261,7 +365,11 @@
       "task_prompt": "Explain how service identity is associated with attributes used for authorization.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The framework authenticates service runtime identity and end-user credentials, then uses those identities with request/resource context for authorization.",
+      "evidence_locator": "Executive Summary; Sections 4.4–4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_010",
@@ -270,7 +378,11 @@
       "task_prompt": "Identify the sources or mechanisms used to obtain attributes for access decisions.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Attribute/context sources include service runtime identity, end-user credentials such as JWTs, sidecar request/resource/action context, and external authentication/authorization systems when configured.",
+      "evidence_locator": "Executive Summary; Sections 4.4 and 4.6.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_011",
@@ -279,7 +391,11 @@
       "task_prompt": "Trace the source-described authorization flow for a request between microservices.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The PEP receives a request, submits authorization context to the PDP, and enforces the PDP's permit/deny response on service traffic.",
+      "evidence_locator": "Section 3; Sections 5.1–5.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_012",
@@ -288,7 +404,11 @@
       "task_prompt": "Extract how access is handled when the required attributes or policy conditions are not satisfied.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Default policy rejects unauthenticated requests, requires service and end-user credentials, limits communication to the application's namespace, and requires explicit policy for cross-namespace traffic.",
+      "evidence_locator": "Section 4.6.6; Appendix A, APE-SR-3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_013",
@@ -297,7 +417,11 @@
       "task_prompt": "Identify considerations for updating or distributing access-control policies.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The report defines policy elements and mesh deployment alternatives but does not specify a universal policy update protocol or cadence; updates must retain consistent enforcement across the mesh.",
+      "evidence_locator": "Sections 4.2, 4.5–4.6 and 5.2–5.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_014",
@@ -306,7 +430,11 @@
       "task_prompt": "Summarize operational assumptions or limitations stated for the ABAC service-mesh approach.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The approach assumes mesh proxies, authenticated identities, encryption, PEP/PDP capability and policy telemetry; its reference platforms are illustrative guidance, not a universal turnkey product.",
+      "evidence_locator": "Abstract; Executive Summary; Sections 2 and 5.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_sp800204b_015",
@@ -315,7 +443,11 @@
       "task_prompt": "Map ABAC model elements to the service-mesh components identified by the publication.",
       "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "ABAC elements (PDP, PEP, policy type, target/scope, sources, operations, conditions) map to sidecar proxies and external policy services in the deployment architecture.",
+      "evidence_locator": "Sections 3.1, 4.6 and 5.1–5.4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Non-NIST co-authors Zack Butcher (Tetrate) and Aradhna Chetal (TIAA); third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_001",
@@ -324,7 +456,11 @@
       "task_prompt": "State the platform-security goal of the container deployment prototype.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The prototype aims to safeguard containers in multi-tenant clouds by establishing trust in the physical platform beneath workloads so higher-layer controls can rely on platform protections.",
+      "evidence_locator": "Abstract; Sections 1.1 and 2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_002",
@@ -333,7 +469,11 @@
       "task_prompt": "Identify the multi-tenant cloud environment assumptions addressed by the prototype.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Scope is container deployment in multi-tenant cloud environments, separating trusted server resources from untrusted/commodity resources for workload placement.",
+      "evidence_locator": "Abstract; Sections 1.1 and 2.1–2.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_003",
@@ -342,7 +482,11 @@
       "task_prompt": "Explain what the report means by hardware-enabled security in its container-platform context.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Hardware-enabled security uses hardware roots of trust and platform measurement/attestation to establish confidence in the server platform before trusting higher-layer software and workloads.",
+      "evidence_locator": "Abstract; Section 2.2; Appendix A.2–A.3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_004",
@@ -351,7 +495,11 @@
       "task_prompt": "Describe the role of the physical platform as the foundation of the layered security approach.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The physical platform is the first security layer; its initial protections and trust evidence support confidence in higher-layer controls and workload execution.",
+      "evidence_locator": "Abstract; Sections 1.1 and 2.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_005",
@@ -360,7 +508,11 @@
       "task_prompt": "Locate the hardware-root-of-trust concepts used or discussed by the prototype.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The report discusses TPM, Intel TXT, measured launch and remote attestation as hardware-root-of-trust concepts that provide cryptographic evidence about platform measurements.",
+      "evidence_locator": "Appendix A.2–A.3; Sections 3.1–3.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_006",
@@ -369,7 +521,11 @@
       "task_prompt": "Explain the trusted-compute-pool concept as presented in the report.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Trusted compute pools aggregate trusted systems and segregate them from untrusted resources, separating sensitive workloads from commodity application/data workloads.",
+      "evidence_locator": "Section 2.2; Section 3.1; Figure 1.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_007",
@@ -378,7 +534,11 @@
       "task_prompt": "Identify platform measurement or verification capabilities described in the prototype.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "BIOS and OS components are cryptographically measured during platform launch and the values are stored in the server hardware security module for management-server trust evaluation.",
+      "evidence_locator": "Section 3.2; Appendix A.2–A.3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_008",
@@ -387,7 +547,11 @@
       "task_prompt": "Extract how the approach supports isolation or protection of container workloads.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The approach measures and attests the host, then places workloads only on hosts that pass trust audits; it is intended to reduce workload compromise risk rather than define container-level isolation primitives.",
+      "evidence_locator": "Sections 2.2.1–2.2.2 and 3–4.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_009",
@@ -396,7 +560,11 @@
       "task_prompt": "Describe the virtualization or platform boundary relevant to container security in the report.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The physical/virtualized server platform is the trusted foundation for containers; Appendix A describes hardware architecture, Intel TXT and TPM prerequisites and platform attestation.",
+      "evidence_locator": "Sections 1.1–2.2; Appendix A.1–A.3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_010",
@@ -405,7 +573,11 @@
       "task_prompt": "Identify attestation-related functions or trust evidence discussed in the prototype.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Attestation supplies cryptographic proof of compliance using roots of trust; remote attestation conveys signed measurements and logs for BIOS/firmware, drivers and OS to a challenger.",
+      "evidence_locator": "Appendix A.3; Sections 3.1–3.2.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_011",
@@ -414,7 +586,11 @@
       "task_prompt": "Summarize the intended role of the proof-of-concept as a reusable deployment blueprint.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "The proof of concept is intended as a blueprint/template for the security community, illustrating a staged approach rather than claiming to be a universal product.",
+      "evidence_locator": "Abstract; Sections 1.1 and 1.3.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_012",
@@ -423,7 +599,11 @@
       "task_prompt": "Map the hardware-enabled controls to the higher-layer security controls they are intended to support.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Hardware trust evidence supports higher-layer controls; the staged design links platform attestation to trusted workload placement and asset-tag/location policy.",
+      "evidence_locator": "Abstract; Sections 2.2.1–2.2.3 and 3–5.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_013",
@@ -432,7 +612,11 @@
       "task_prompt": "Identify the platform-level threat-surface concerns motivating the proposed approach.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Motivating issues include expanded cloud/edge attack surfaces, industrialized hacking and incoherent/inconsistent security controls; the platform must be secured as the base for workloads and data.",
+      "evidence_locator": "Abstract; Section 1.1.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_014",
@@ -441,7 +625,11 @@
       "task_prompt": "List the major prototype components and describe their documented responsibilities.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Components include server hardware with TPM/Intel TXT, attestation agent/authority and management server, cloud control plane/orchestrator, and later-stage asset-tagging and Kubernetes components.",
+      "evidence_locator": "Sections 3.2, 4.2, 5.2; Appendices A–C.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     },
     {
       "candidate_id": "m82h_ir8320a_015",
@@ -450,7 +638,11 @@
       "task_prompt": "Extract explicit assumptions, limitations, or deployment considerations stated in the report.",
       "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "TARGET_FILLED; AUTOMATED_LEXICAL_SCREEN_PENDING; FULL_DOCUMENT_AND_LICENSE_REVIEW_PENDING",
+      "target": "Assumptions include trusted platform configuration/measurement, attestation before workload placement, scheduling only to audited trusted hosts, and asset-tag/location policy checks; implementation prerequisites are in Appendices A–C.",
+      "evidence_locator": "Sections 2.2.1–2.2.3, 3–5; Appendices A–C.",
+      "verification_status": "SOURCE_FACT_SECTION_CHECKED; FULL_DOCUMENT_REVIEW_PENDING; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "Contributors from Intel, AMI and Scarfone Cybersecurity; third-party rights/clearance pending."
     }
   ]
 }
