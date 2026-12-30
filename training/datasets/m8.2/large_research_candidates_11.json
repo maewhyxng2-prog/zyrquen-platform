@@ -1,0 +1,456 @@
+{
+  "milestone": "M8.2K",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_SP_1326",
+      "title": "NIST Cybersecurity Supply Chain Risk Management: Due Diligence Assessment Quick-Start Guide",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "publication_date": "2026-07-08",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST publication listing identifies SP 1326 as Final, dated 2026-07-08. The guide is based on SP 800-161 Rev. 1 and focuses on due-diligence research of suppliers/products for acquisition and existing-system decisions. Full document and license review remain pending."
+    },
+    {
+      "source_id": "NIST_CSWP_39_UPD1",
+      "title": "Considerations for Achieving Crypto Agility: Strategies and Practices",
+      "publisher": "NIST",
+      "status": "FINAL_UPDATED",
+      "url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "publication_date": "2026-06-29",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record identifies CSWP 39upd1 as Final, dated 2026-06-29. It surveys approaches for replacing/adapting cryptographic algorithms across protocols, applications, software, hardware, firmware, and infrastructure while preserving security and operations. Full document and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_126_REV4",
+      "title": "Technical Specification for the Security Content Automation Protocol (SCAP): SCAP Version 1.4",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "publication_date": "2026-06-08",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record identifies SP 800-126 Rev. 4 as Final, dated 2026-06-08. The specification standardizes formats and nomenclature for communicating software flaw and security-configuration information to machines and people. Full document and license review remain pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH_FOR_ALL_THREE_SOURCE_IDS",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82k_sp1326_001",
+      "source_id": "NIST_SP_1326",
+      "topic": "due_diligence_definition",
+      "task_prompt": "Define cybersecurity supply-chain due diligence as described by the guide and identify its decision-support purpose.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_002",
+      "source_id": "NIST_SP_1326",
+      "topic": "supplier_research_scope",
+      "task_prompt": "Identify the categories of supplier and product information that the guide says should be researched.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_003",
+      "source_id": "NIST_SP_1326",
+      "topic": "acquisition_decisions",
+      "task_prompt": "Explain how due-diligence findings inform decisions about new acquisitions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_004",
+      "source_id": "NIST_SP_1326",
+      "topic": "existing_system_decisions",
+      "task_prompt": "Explain how due-diligence research supports decisions about systems already in operation.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_005",
+      "source_id": "NIST_SP_1326",
+      "topic": "risk_context",
+      "task_prompt": "Identify the organizational and system context needed before conducting supplier due diligence.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_006",
+      "source_id": "NIST_SP_1326",
+      "topic": "supplier_identity",
+      "task_prompt": "Extract the supplier identity and ownership information relevant to a due-diligence assessment.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_007",
+      "source_id": "NIST_SP_1326",
+      "topic": "product_security_posture",
+      "task_prompt": "Identify product security information that can inform an assessment of supplier or product risk.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_008",
+      "source_id": "NIST_SP_1326",
+      "topic": "public_information_sources",
+      "task_prompt": "Classify the types of publicly available information sources the guide recommends considering.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_009",
+      "source_id": "NIST_SP_1326",
+      "topic": "evidence_quality",
+      "task_prompt": "Explain how an assessor should evaluate the relevance and reliability of collected due-diligence evidence.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_010",
+      "source_id": "NIST_SP_1326",
+      "topic": "risk_indicators",
+      "task_prompt": "Identify source-described indicators that may warrant additional investigation of a supplier or product.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_011",
+      "source_id": "NIST_SP_1326",
+      "topic": "assessment_workflow",
+      "task_prompt": "Map the guide's due-diligence activities into an ordered assessment workflow.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_012",
+      "source_id": "NIST_SP_1326",
+      "topic": "risk_treatment_link",
+      "task_prompt": "Explain how due-diligence findings can inform cybersecurity supply-chain risk-management decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_013",
+      "source_id": "NIST_SP_1326",
+      "topic": "proportionality",
+      "task_prompt": "Describe how the depth of due diligence can be aligned with the importance and risk of the acquisition.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_014",
+      "source_id": "NIST_SP_1326",
+      "topic": "documentation",
+      "task_prompt": "Identify what information should be retained to make due-diligence decisions traceable.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp1326_015",
+      "source_id": "NIST_SP_1326",
+      "topic": "800_161r1_relationship",
+      "task_prompt": "Explain how SP 1326 builds on the broader C-SCRM guidance in SP 800-161 Rev. 1.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/1326/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_001",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "crypto_agility_definition",
+      "task_prompt": "Define cryptographic agility using the updated NIST white paper's terminology and scope.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_002",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "agility_drivers",
+      "task_prompt": "Identify the operational and security drivers for adopting cryptographic agility.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_003",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "algorithm_inventory",
+      "task_prompt": "Explain why organizations need an inventory of cryptographic algorithms and dependencies.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_004",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "protocol_dependencies",
+      "task_prompt": "Identify how cryptographic algorithms are embedded in protocol dependencies that affect replacement planning.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_005",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "application_dependencies",
+      "task_prompt": "Map application-level dependencies that can complicate cryptographic algorithm replacement.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_006",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "software_hardware_firmware_scope",
+      "task_prompt": "Compare the cryptographic agility considerations across software, hardware, and firmware.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_007",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "infrastructure_scope",
+      "task_prompt": "Identify infrastructure components that must be considered in an organization-wide crypto-agility strategy.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_008",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "replacement_strategy",
+      "task_prompt": "Extract the strategy considerations for replacing cryptographic algorithms while preserving security.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_009",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "operational_continuity",
+      "task_prompt": "Explain how the updated paper addresses continuity of operations during cryptographic transitions.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_010",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "interoperability",
+      "task_prompt": "Identify interoperability challenges that may arise when cryptographic algorithms are changed.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_011",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "testing_validation",
+      "task_prompt": "Describe the role of testing and validation before deploying cryptographic changes.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_012",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "governance_roles",
+      "task_prompt": "Identify governance and organizational responsibilities needed to sustain crypto agility.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_013",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "risk_prioritization",
+      "task_prompt": "Explain how organizations can prioritize cryptographic dependencies and migration work based on risk.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_014",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "standards_alignment",
+      "task_prompt": "Map the paper's strategy guidance to relevant cryptographic standards and transition considerations it cites.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_cswp39upd1_015",
+      "source_id": "NIST_CSWP_39_UPD1",
+      "topic": "updated_version_scope",
+      "task_prompt": "Identify the purpose and scope of the 2026 update and distinguish it from the earlier CSWP 39 publication.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/39/upd1/considerations-for-achieving-crypto-agility/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_001",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "scap_purpose",
+      "task_prompt": "State the purpose of SCAP and the information-exchange problem the specification is intended to address.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_002",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "scap_components",
+      "task_prompt": "Identify the SCAP component specifications included or referenced by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_003",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "machine_human_exchange",
+      "task_prompt": "Explain how SCAP standardizes security information for both machine and human consumption.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_004",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "naming_conventions",
+      "task_prompt": "Describe the role of standardized nomenclature in communicating software flaws and security configurations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_005",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "data_format_interoperability",
+      "task_prompt": "Explain how standardized data formats support interoperability among security tools.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_006",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "vulnerability_information",
+      "task_prompt": "Identify how SCAP represents or communicates software vulnerability information.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_007",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "configuration_information",
+      "task_prompt": "Identify how SCAP represents or communicates security configuration information.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_008",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "content_validation",
+      "task_prompt": "Extract the validation considerations for SCAP content and data structures.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_009",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "tool_implementation",
+      "task_prompt": "Identify the implementation responsibilities or conformance considerations for tools using SCAP.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_010",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "version_compatibility",
+      "task_prompt": "Explain how the specification handles versioning and compatibility considerations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_011",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "automated_assessment",
+      "task_prompt": "Describe how SCAP enables automated security assessment and reporting.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_012",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "human_readable_results",
+      "task_prompt": "Identify how standardized SCAP information can be presented for human interpretation.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_013",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "scap_workflow",
+      "task_prompt": "Map the flow from security content creation through machine processing and assessment output.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_014",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "annex_relationship",
+      "task_prompt": "Explain the relationship between SP 800-126 Rev. 4 and its associated annex or companion material.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82k_sp800126r4_015",
+      "source_id": "NIST_SP_800_126_REV4",
+      "topic": "revision_traceability",
+      "task_prompt": "Identify the scope of changes or technical clarifications introduced by Rev. 4 using the official publication text.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
