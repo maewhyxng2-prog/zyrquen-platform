@@ -1,0 +1,456 @@
+{
+  "milestone": "M8.2H",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_204A",
+      "title": "Building Secure Microservices-based Applications Using Service-Mesh Architecture",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "publication_date": "2020-05-27",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST cloud-computing publication listing confirms title, Final status, and 2020-05-27 release. Full publication section mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_204B",
+      "title": "Attribute-based Access Control for Microservices-based Applications using a Service Mesh",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "publication_date": "2021-08-06",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST cloud-computing publication listing confirms title, Final status, and 2021-08-06 release. Full publication section mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_IR_8320A",
+      "title": "Hardware-Enabled Security: Container Platform Security Prototype",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "publication_date": "2021-06-17",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms Final status (2021-06-17) and prototype scope: hardware-enabled security techniques for safeguarding container deployments in multi-tenant cloud environments. Full document section mapping and license review remain pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH_FOR_ALL_THREE_SOURCE_IDS",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82h_sp800204a_001",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "architecture_scope",
+      "task_prompt": "Identify the service-mesh architecture scope used by the publication to secure microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_002",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "microservice_threats",
+      "task_prompt": "Extract the microservice security threats or concerns that motivate the architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_003",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "service_mesh_components",
+      "task_prompt": "Identify the service-mesh components described and explain each component's responsibility.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_004",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "service_to_service_security",
+      "task_prompt": "Locate the mechanisms used to protect communication between microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_005",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "identity_management",
+      "task_prompt": "Explain how workload or service identity is established and used in the architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_006",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "authentication",
+      "task_prompt": "Extract the authentication mechanisms discussed for service-to-service interactions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_007",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "authorization",
+      "task_prompt": "Identify how authorization decisions are enforced between microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_008",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "secure_communication",
+      "task_prompt": "Describe the source's approach to protecting data exchanged between services.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_009",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "policy_enforcement",
+      "task_prompt": "Locate where security policies are applied and enforced in the service mesh.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_010",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "traffic_management",
+      "task_prompt": "Identify traffic-management functions that contribute to the secure operation of microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_011",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "monitoring_visibility",
+      "task_prompt": "Extract the monitoring or visibility capabilities relevant to security operations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_012",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "resilience",
+      "task_prompt": "Explain security-relevant resilience considerations discussed for the microservices architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_013",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "deployment_considerations",
+      "task_prompt": "Identify deployment or configuration considerations required by the reference architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_014",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "trust_boundaries",
+      "task_prompt": "Map the trust boundaries described between services, proxies, and infrastructure components.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204a_015",
+      "source_id": "NIST_SP_800_204A",
+      "topic": "control_mapping",
+      "task_prompt": "Create a source-grounded mapping between the publication's security requirements and the architecture components.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_001",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "abac_definition",
+      "task_prompt": "State how the publication defines attribute-based access control in the context of microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_002",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "abac_architecture",
+      "task_prompt": "Identify the main architectural elements used to provide ABAC through a service mesh.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_003",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "subject_attributes",
+      "task_prompt": "Extract the subject attributes considered by the publication's access-control model.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_004",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "resource_attributes",
+      "task_prompt": "Identify resource attributes used when making access decisions between microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_005",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "environment_attributes",
+      "task_prompt": "Locate environmental or contextual attributes considered in authorization decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_006",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "policy_model",
+      "task_prompt": "Explain how ABAC policies are represented or evaluated according to the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_007",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "policy_decision",
+      "task_prompt": "Identify the role of the policy decision function or component in the described architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_008",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "policy_enforcement",
+      "task_prompt": "Locate the enforcement point and explain how a decision is applied to service traffic.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_009",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "identity_binding",
+      "task_prompt": "Explain how service identity is associated with attributes used for authorization.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_010",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "attribute_sources",
+      "task_prompt": "Identify the sources or mechanisms used to obtain attributes for access decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_011",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "request_flow",
+      "task_prompt": "Trace the source-described authorization flow for a request between microservices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_012",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "deny_behavior",
+      "task_prompt": "Extract how access is handled when the required attributes or policy conditions are not satisfied.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_013",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "policy_updates",
+      "task_prompt": "Identify considerations for updating or distributing access-control policies.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_014",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "operational_constraints",
+      "task_prompt": "Summarize operational assumptions or limitations stated for the ABAC service-mesh approach.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_sp800204b_015",
+      "source_id": "NIST_SP_800_204B",
+      "topic": "architecture_traceability",
+      "task_prompt": "Map ABAC model elements to the service-mesh components identified by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/b/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_001",
+      "source_id": "NIST_IR_8320A",
+      "topic": "platform_security_goal",
+      "task_prompt": "State the platform-security goal of the container deployment prototype.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_002",
+      "source_id": "NIST_IR_8320A",
+      "topic": "multi_tenant_scope",
+      "task_prompt": "Identify the multi-tenant cloud environment assumptions addressed by the prototype.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_003",
+      "source_id": "NIST_IR_8320A",
+      "topic": "hardware_enabled_security",
+      "task_prompt": "Explain what the report means by hardware-enabled security in its container-platform context.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_004",
+      "source_id": "NIST_IR_8320A",
+      "topic": "physical_platform_role",
+      "task_prompt": "Describe the role of the physical platform as the foundation of the layered security approach.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_005",
+      "source_id": "NIST_IR_8320A",
+      "topic": "hardware_root_of_trust",
+      "task_prompt": "Locate the hardware-root-of-trust concepts used or discussed by the prototype.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_006",
+      "source_id": "NIST_IR_8320A",
+      "topic": "trusted_compute_pool",
+      "task_prompt": "Explain the trusted-compute-pool concept as presented in the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_007",
+      "source_id": "NIST_IR_8320A",
+      "topic": "platform_measurement",
+      "task_prompt": "Identify platform measurement or verification capabilities described in the prototype.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_008",
+      "source_id": "NIST_IR_8320A",
+      "topic": "workload_isolation",
+      "task_prompt": "Extract how the approach supports isolation or protection of container workloads.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_009",
+      "source_id": "NIST_IR_8320A",
+      "topic": "virtualization_boundary",
+      "task_prompt": "Describe the virtualization or platform boundary relevant to container security in the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_010",
+      "source_id": "NIST_IR_8320A",
+      "topic": "attestation",
+      "task_prompt": "Identify attestation-related functions or trust evidence discussed in the prototype.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_011",
+      "source_id": "NIST_IR_8320A",
+      "topic": "deployment_blueprint",
+      "task_prompt": "Summarize the intended role of the proof-of-concept as a reusable deployment blueprint.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_012",
+      "source_id": "NIST_IR_8320A",
+      "topic": "security_layers",
+      "task_prompt": "Map the hardware-enabled controls to the higher-layer security controls they are intended to support.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_013",
+      "source_id": "NIST_IR_8320A",
+      "topic": "threat_surface",
+      "task_prompt": "Identify the platform-level threat-surface concerns motivating the proposed approach.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_014",
+      "source_id": "NIST_IR_8320A",
+      "topic": "prototype_components",
+      "task_prompt": "List the major prototype components and describe their documented responsibilities.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82h_ir8320a_015",
+      "source_id": "NIST_IR_8320A",
+      "topic": "assumptions_limitations",
+      "task_prompt": "Extract explicit assumptions, limitations, or deployment considerations stated in the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8320/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
