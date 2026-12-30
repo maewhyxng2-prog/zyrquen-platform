@@ -1,0 +1,503 @@
+{
+  "milestone": "M8.2E",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 50,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_207A",
+      "title": "A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Location Environments",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "license_review": "PENDING"
+    },
+    {
+      "source_id": "NIST_SP_800_53B",
+      "title": "Control Baselines for Information Systems and Organizations",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "license_review": "PENDING"
+    },
+    {
+      "source_id": "W3C_WEBDRIVER_2",
+      "title": "WebDriver",
+      "publisher": "W3C",
+      "status": "W3C_RECOMMENDATION",
+      "url": "https://www.w3.org/TR/webdriver2/",
+      "license_review": "PENDING"
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_001",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "zero_trust_cloud_native",
+      "task_prompt": "Identify the cloud-native components and architectural considerations described for zero-trust architectures.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_002",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "service_identity",
+      "task_prompt": "Extract the role of service identities in the publication's zero-trust architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_003",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "policy_enforcement",
+      "task_prompt": "Identify how policy enforcement is described for cloud-native applications.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_004",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "application_gateway",
+      "task_prompt": "Locate the publication's treatment of application gateways and access decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_005",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "sidecar_proxy",
+      "task_prompt": "Verify the role and limitations of sidecar proxies described by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_006",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "service_mesh",
+      "task_prompt": "Extract the security functions attributed to service-mesh technologies.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_007",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "telemetry",
+      "task_prompt": "Identify telemetry inputs used to inform zero-trust access decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_008",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "policy_administration",
+      "task_prompt": "Explain the policy-administration role using the source's terminology.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_009",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "policy_decision",
+      "task_prompt": "Explain the policy-decision role and its relationship to enforcement.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_010",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "workload_access",
+      "task_prompt": "Identify controls relevant to workload-to-workload access.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_011",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "deployment_models",
+      "task_prompt": "Compare the cloud-native deployment models discussed in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_012",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "hybrid_cloud",
+      "task_prompt": "Extract considerations for implementing zero trust across hybrid environments.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_013",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "multi_cloud",
+      "task_prompt": "Identify multi-cloud considerations stated in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_014",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "resource_protection",
+      "task_prompt": "Explain how the publication frames protection of individual resources.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_015",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "continuous_monitoring",
+      "task_prompt": "Locate continuous monitoring considerations for cloud-native zero trust.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_016",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "identity_federation",
+      "task_prompt": "Identify how federated identity is used in the architecture examples.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_017",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "microservices",
+      "task_prompt": "Extract security considerations specific to microservice architectures.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_018",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "api_protection",
+      "task_prompt": "Identify how APIs are treated as protected resources in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_019",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "trust_assessment",
+      "task_prompt": "Explain how trust is evaluated before granting access to resources.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_207a_020",
+      "source_id": "NIST_SP_800_207A",
+      "topic": "migration",
+      "task_prompt": "Identify the migration considerations for adopting cloud-native zero-trust architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_021",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "control_baselines",
+      "task_prompt": "Identify the purpose of security and privacy control baselines in SP 800-53B.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_022",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "low_baseline",
+      "task_prompt": "Identify the scope and purpose of the low-impact baseline.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_023",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "moderate_baseline",
+      "task_prompt": "Identify the scope and purpose of the moderate-impact baseline.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_024",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "high_baseline",
+      "task_prompt": "Identify the scope and purpose of the high-impact baseline.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_025",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "privacy_baseline",
+      "task_prompt": "Explain the privacy control baseline described in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_026",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "tailoring",
+      "task_prompt": "Extract the publication's guidance on tailoring control baselines.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_027",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "overlay",
+      "task_prompt": "Explain the purpose of overlays and how they relate to baselines.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_028",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "organization_defined_parameters",
+      "task_prompt": "Identify the role of organization-defined parameters in baselines.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_029",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "control_selection",
+      "task_prompt": "Extract the stated relationship between impact categorization and control selection.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_nist_sp_800_53b_030",
+      "source_id": "NIST_SP_800_53B",
+      "topic": "baseline_revision",
+      "task_prompt": "Verify the revision/update history and scope of the current SP 800-53B publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_031",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "protocol_scope",
+      "task_prompt": "Identify the scope and purpose of the WebDriver protocol specification.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_032",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "remote_end",
+      "task_prompt": "Explain the remote end concept in the WebDriver architecture.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_033",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "local_end",
+      "task_prompt": "Explain the local end concept in the WebDriver architecture.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_034",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "sessions",
+      "task_prompt": "Identify how WebDriver sessions are created and managed.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_035",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "capabilities",
+      "task_prompt": "Explain the role of capabilities in session negotiation.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_036",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "timeouts",
+      "task_prompt": "Identify the timeout categories defined by WebDriver.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_037",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "navigation",
+      "task_prompt": "Extract the specification's navigation command behavior.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_038",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "element_retrieval",
+      "task_prompt": "Explain the element retrieval strategy defined by the specification.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_039",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "element_interaction",
+      "task_prompt": "Identify the behavior required for element interaction commands.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_040",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "script_execution",
+      "task_prompt": "Identify the distinction between synchronous and asynchronous script execution.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_041",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "cookies",
+      "task_prompt": "Extract the WebDriver commands and rules concerning cookies.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_042",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "windows",
+      "task_prompt": "Explain how the specification models browsing contexts and windows.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_043",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "actions",
+      "task_prompt": "Identify the input source and action concepts defined by WebDriver.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_044",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "user_prompts",
+      "task_prompt": "Extract how WebDriver handles user prompts.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_045",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "error_handling",
+      "task_prompt": "Identify the error model and response structure defined by the protocol.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_046",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "processing_model",
+      "task_prompt": "Explain the command processing model defined by WebDriver.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_047",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "security_considerations",
+      "task_prompt": "Locate the security considerations stated by the specification.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_048",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "interoperability",
+      "task_prompt": "Identify interoperability requirements and normative language in the specification.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_049",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "conformance",
+      "task_prompt": "Explain the conformance classes and requirements defined by WebDriver.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82e_w3c_webdriver_2_050",
+      "source_id": "W3C_WEBDRIVER_2",
+      "topic": "accessibility_automation",
+      "task_prompt": "Identify the specification's relationship to browser automation and user-agent behavior.",
+      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ],
+  "controls": {
+    "exact_source_id_search": "NOT RUN",
+    "historical_semantic_dedup": "NOT RUN",
+    "full_primary_document_review": "NOT RUN",
+    "license_admission_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT RUN",
+    "model_training": "NOT RUN",
+    "corpus_admission": "PENDING_ALL_REVIEWS",
+    "verified_count_change": 0,
+    "synthetic_task_count": 0,
+    "derived_example_count": 0
+  },
+  "notes": [
+    "Research candidates only, not verified factual QA records.",
+    "Ground each candidate in exact primary-source sections before admission.",
+    "Do not count toward cumulative verified total until full historical semantic dedup and license checks pass.",
+    "Keep previous milestones immutable."
+  ]
+}
