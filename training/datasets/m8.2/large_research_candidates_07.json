@@ -1,0 +1,456 @@
+{
+  "milestone": "M8.2G",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_204C",
+      "title": "Implementation of DevSecOps for a Microservices-based Application with Service Mesh",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "publication_date": "2022-03-08",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication. It describes five code types in cloud-native applications and DevSecOps primitives across CI/CD and operations; detailed section mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_190",
+      "title": "Application Container Security Guide",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "publication_date": "2017-09-25",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication and container security concerns/recommendations. This is an older foundational source, not a new publication; historical semantic overlap remains a key gate."
+    },
+    {
+      "source_id": "NIST_IR_8176",
+      "title": "Security Assurance Requirements for Linux Application Container Deployments",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "publication_date": "2017-10-11",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication and Linux-container security assurance scope. This is an older foundational source; detailed section mapping and historical semantic overlap remain pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82g_sp800204c_001",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "application_code",
+      "task_prompt": "Identify the application-code category and its role in the reference cloud-native application.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_002",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "application_services_code",
+      "task_prompt": "Explain the application-services code category using the source's definition and examples.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_003",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "infrastructure_as_code",
+      "task_prompt": "Extract the purpose and scope of infrastructure as code in the described architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_004",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "policy_as_code",
+      "task_prompt": "Identify how policy as code is represented and used in the publication's architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_005",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "observability_as_code",
+      "task_prompt": "Explain the role of observability as code in monitoring application runtime state.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_006",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "ci_pipeline",
+      "task_prompt": "Locate the CI workflow stages described for the reference DevSecOps implementation.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_007",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "cd_pipeline",
+      "task_prompt": "Extract the continuous-delivery and deployment workflow elements described by the source.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_008",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "static_ast",
+      "task_prompt": "Identify the role of static application security testing in the publication's workflow.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_009",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "dynamic_ast",
+      "task_prompt": "Explain the dynamic application security testing approach discussed in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_010",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "interactive_ast",
+      "task_prompt": "Locate how interactive application security testing is incorporated into the workflow.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_011",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "sca",
+      "task_prompt": "Identify the software composition analysis activities described by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_012",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "gitops",
+      "task_prompt": "Extract the source's description of GitOps and its relationship to application delivery.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_013",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "feedback_mechanisms",
+      "task_prompt": "Explain how automated feedback mechanisms are used across the pipeline stages.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_014",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "c_ato",
+      "task_prompt": "Locate the publication's discussion of continuous authority to operate and its supporting practices.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800204c_015",
+      "source_id": "NIST_SP_800_204C",
+      "topic": "code_type_mapping",
+      "task_prompt": "Map the five code types to the lifecycle stages or security activities described by the source.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/c/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_001",
+      "source_id": "NIST_SP_800_190",
+      "topic": "container_lifecycle",
+      "task_prompt": "Describe the container lifecycle stages covered by the guide, citing the relevant sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_002",
+      "source_id": "NIST_SP_800_190",
+      "topic": "container_image_security",
+      "task_prompt": "Identify the security concerns and recommendations related to container images.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_003",
+      "source_id": "NIST_SP_800_190",
+      "topic": "container_registry_security",
+      "task_prompt": "Extract the guide's recommendations for securing container registries.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_004",
+      "source_id": "NIST_SP_800_190",
+      "topic": "orchestrator_security",
+      "task_prompt": "Identify the container-orchestrator security concerns addressed by the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_005",
+      "source_id": "NIST_SP_800_190",
+      "topic": "container_runtime_security",
+      "task_prompt": "Summarize the security recommendations for running containers.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_006",
+      "source_id": "NIST_SP_800_190",
+      "topic": "host_os_security",
+      "task_prompt": "Explain the host operating-system security considerations described in the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_007",
+      "source_id": "NIST_SP_800_190",
+      "topic": "hardware_security",
+      "task_prompt": "Locate the hardware-level security considerations included in the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_008",
+      "source_id": "NIST_SP_800_190",
+      "topic": "isolation",
+      "task_prompt": "Extract the guide's discussion of container isolation and its security implications.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_009",
+      "source_id": "NIST_SP_800_190",
+      "topic": "image_integrity",
+      "task_prompt": "Identify controls or practices discussed for maintaining container image integrity.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_010",
+      "source_id": "NIST_SP_800_190",
+      "topic": "vulnerability_management",
+      "task_prompt": "Explain how vulnerability management applies to container images and environments in the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_011",
+      "source_id": "NIST_SP_800_190",
+      "topic": "configuration_management",
+      "task_prompt": "Locate configuration-management recommendations specific to application containers.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_012",
+      "source_id": "NIST_SP_800_190",
+      "topic": "access_control",
+      "task_prompt": "Identify access-control considerations for container platforms and their components.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_013",
+      "source_id": "NIST_SP_800_190",
+      "topic": "logging_monitoring",
+      "task_prompt": "Extract logging or monitoring recommendations for containerized environments.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_014",
+      "source_id": "NIST_SP_800_190",
+      "topic": "incident_response",
+      "task_prompt": "Locate incident-response considerations relevant to application container deployments.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_sp800190_015",
+      "source_id": "NIST_SP_800_190",
+      "topic": "shared_responsibility",
+      "task_prompt": "Explain the distinct security concerns across image, registry, orchestrator, container, host OS, and hardware layers.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/190/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_001",
+      "source_id": "NIST_IR_8176",
+      "topic": "assurance_objectives",
+      "task_prompt": "Identify the security-assurance objectives defined for Linux application container deployments.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_002",
+      "source_id": "NIST_IR_8176",
+      "topic": "linux_scope",
+      "task_prompt": "Explain why the report limits its detailed assurance focus to Linux-based container environments.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_003",
+      "source_id": "NIST_IR_8176",
+      "topic": "capabilities",
+      "task_prompt": "Extract the assurance requirements related to Linux capabilities in container deployments.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_004",
+      "source_id": "NIST_IR_8176",
+      "topic": "cgroups",
+      "task_prompt": "Identify the role of control groups (cgroups) in the report's container assurance requirements.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_005",
+      "source_id": "NIST_IR_8176",
+      "topic": "namespaces",
+      "task_prompt": "Explain how Linux namespaces are addressed in the security assurance analysis.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_006",
+      "source_id": "NIST_IR_8176",
+      "topic": "container_image",
+      "task_prompt": "Locate assurance requirements related to container images.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_007",
+      "source_id": "NIST_IR_8176",
+      "topic": "container_registry",
+      "task_prompt": "Extract assurance requirements for container registries and image storage.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_008",
+      "source_id": "NIST_IR_8176",
+      "topic": "kernel_modules",
+      "task_prompt": "Identify the report's treatment of kernel loadable modules and associated assurance needs.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_009",
+      "source_id": "NIST_IR_8176",
+      "topic": "tpm",
+      "task_prompt": "Explain the Trusted Platform Module considerations included in the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_010",
+      "source_id": "NIST_IR_8176",
+      "topic": "kernel_security",
+      "task_prompt": "Locate the Linux-kernel security requirements or assumptions described in the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_011",
+      "source_id": "NIST_IR_8176",
+      "topic": "control_mapping",
+      "task_prompt": "Map the security countermeasures from related container guidance to assurance requirements in this report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_012",
+      "source_id": "NIST_IR_8176",
+      "topic": "effectiveness_assessment",
+      "task_prompt": "Explain how the report proposes assessing whether implemented security solutions meet their intended objectives.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_013",
+      "source_id": "NIST_IR_8176",
+      "topic": "platform_dependencies",
+      "task_prompt": "Identify platform dependencies that affect the assurance requirements described.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_014",
+      "source_id": "NIST_IR_8176",
+      "topic": "assurance_evidence",
+      "task_prompt": "Extract what evidence or validation is needed to demonstrate that container security solutions meet requirements.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82g_ir8176_015",
+      "source_id": "NIST_IR_8176",
+      "topic": "limitations",
+      "task_prompt": "List explicit scope limitations, assumptions, or exclusions stated by the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8176/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
