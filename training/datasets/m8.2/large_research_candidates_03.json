@@ -1,0 +1,449 @@
+{
+  "milestone": "M8.2C",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 40,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_63_4",
+      "title": "Digital Identity Guidelines",
+      "publisher": "NIST",
+      "publication_date": "2025-07-31",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "license_review": "PENDING; confirm public-domain status and third-party material before admission",
+      "evidence_scope": "Official publication metadata and abstract identify identity proofing, enrollment, authenticators, management processes, authentication protocols, federation, assertions, technical requirements and recommendations."
+    },
+    {
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "title": "OWASP API Security Top 10 2023",
+      "publisher": "OWASP API Security Project",
+      "publication_date": "2023",
+      "status": "PUBLISHED",
+      "url": "https://api-security.owasp.org/",
+      "license": "CC-BY-SA-4.0",
+      "license_review": "PENDING attribution and share-alike compatibility review",
+      "evidence_scope": "Official project page lists ten risk categories API1:2023 through API10:2023 and states CC BY-SA 4.0 licensing."
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "m82c_nist63_001",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Identify the stated purpose and user populations covered by NIST SP 800-63-4 identity proofing guidance.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "identity_proofing_scope"
+    },
+    {
+      "candidate_id": "m82c_nist63_002",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Extract the enrollment topics and requirements explicitly specified in SP 800-63-4.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "enrollment_requirements"
+    },
+    {
+      "candidate_id": "m82c_nist63_003",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Catalogue authenticator-related terms and distinctions defined in SP 800-63-4.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "authenticator_types"
+    },
+    {
+      "candidate_id": "m82c_nist63_004",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Locate requirements concerning authenticator management processes.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "authenticator_lifecycle"
+    },
+    {
+      "candidate_id": "m82c_nist63_005",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Identify the authentication protocol requirements stated by the guideline.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "authentication_protocols"
+    },
+    {
+      "candidate_id": "m82c_nist63_006",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Distinguish the roles involved in identity federation using the guideline's terminology.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "federation_roles"
+    },
+    {
+      "candidate_id": "m82c_nist63_007",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Extract what the guideline says about related assertions.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "assertion_scope"
+    },
+    {
+      "candidate_id": "m82c_nist63_008",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Find how the guideline describes digital identity assurance levels.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "assurance_levels"
+    },
+    {
+      "candidate_id": "m82c_nist63_009",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Verify the risk-management changes described in the SP 800-63-4 implementation resources.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "risk_management_updates"
+    },
+    {
+      "candidate_id": "m82c_nist63_010",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Locate recommendations concerning continuous evaluation metrics.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "continuous_evaluation"
+    },
+    {
+      "candidate_id": "m82c_nist63_011",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Identify fraud-related requirements or recommendations for identity proofing.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "fraud_controls"
+    },
+    {
+      "candidate_id": "m82c_nist63_012",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Extract privacy-related considerations that apply to digital identity services.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "privacy_requirements"
+    },
+    {
+      "candidate_id": "m82c_nist63_013",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Identify customer-experience considerations mentioned by the guideline.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "customer_experience"
+    },
+    {
+      "candidate_id": "m82c_nist63_014",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Define the credential service provider role using the primary source.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "credential_service_provider"
+    },
+    {
+      "candidate_id": "m82c_nist63_015",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Locate the guideline's description of relying-party responsibilities.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "relying_party"
+    },
+    {
+      "candidate_id": "m82c_nist63_016",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Verify the treatment of subscriber attributes in federation guidance.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "subscriber_attributes"
+    },
+    {
+      "candidate_id": "m82c_nist63_017",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Extract the identity-provider role and its requirements from the relevant part.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "identity_provider"
+    },
+    {
+      "candidate_id": "m82c_nist63_018",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Distinguish enrollment from identity proofing according to the source.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "enrollment_vs_proofing"
+    },
+    {
+      "candidate_id": "m82c_nist63_019",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Explain the separate scopes of SP 800-63A-4, 63B-4, and 63C-4 from their official pages.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "parts_relationship"
+    },
+    {
+      "candidate_id": "m82c_nist63_020",
+      "source_id": "NIST_SP_800_63_4",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
+      "source_status": "FINAL",
+      "task_prompt": "Verify which earlier NIST publication SP 800-63-4 supersedes and its final publication date.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "supersession_history"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_001",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Explain the risk category and scope of Broken Object Level Authorization (API1:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API1_object_authorization"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_002",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Identify the risk category and core concern of Broken Authentication (API2:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API2_authentication"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_003",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Explain Broken Object Property Level Authorization (API3:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API3_property_authorization"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_004",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Identify the risk category and scope of Unrestricted Resource Consumption (API4:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API4_resource_consumption"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_005",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Explain Broken Function Level Authorization (API5:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API5_function_authorization"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_006",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Identify the concern addressed by Unrestricted Access to Sensitive Business Flows (API6:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API6_sensitive_flows"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_007",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Explain the API security risk represented by Server Side Request Forgery (API7:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API7_ssrf"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_008",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Identify the scope of Security Misconfiguration (API8:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API8_misconfiguration"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_009",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Explain Improper Inventory Management (API9:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API9_inventory"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_010",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Identify the concern addressed by Unsafe Consumption of APIs (API10:2023).",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API10_unsafe_consumption"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_011",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for assessing object-level authorization failures.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API1_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_012",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for assessing API authentication failures.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API2_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_013",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for property-level authorization risks.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API3_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_014",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for resource-consumption risks.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API4_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_015",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for function-level authorization risks.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API5_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_016",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for sensitive business-flow access risks.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API6_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_017",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for SSRF risks in APIs.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API7_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_018",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for API security misconfiguration.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API8_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_019",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for API inventory-management risks.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API9_assessment"
+    },
+    {
+      "candidate_id": "m82c_owaspapi_020",
+      "source_id": "OWASP_API_SECURITY_TOP_10_2023",
+      "source_url": "https://api-security.owasp.org/",
+      "source_status": "PUBLISHED_PROJECT_DOCUMENT",
+      "task_prompt": "Locate the primary-source guidance for unsafe consumption of third-party APIs.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "topic": "API10_assessment"
+    }
+  ],
+  "controls": {
+    "exact_source_id_search": "NOT RUN",
+    "historical_semantic_dedup": "NOT RUN",
+    "full_primary_document_review": "NOT RUN",
+    "license_admission_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT RUN",
+    "model_training": "NOT RUN",
+    "corpus_admission": "PENDING_ALL_REVIEWS",
+    "verified_count_change": 0,
+    "synthetic_task_count": 0,
+    "derived_example_count": 0
+  },
+  "notes": [
+    "These are research prompts/candidates, not verified factual QA records.",
+    "Do not add to cumulative verified count until each prompt is grounded against the full primary source, license is approved, and full-corpus semantic dedup passes.",
+    "Keep prior milestones immutable."
+  ]
+}
