@@ -13,7 +13,8 @@
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/sp/800/63/4/final",
       "license_review": "PENDING; confirm public-domain status and third-party material before admission",
-      "evidence_scope": "Official publication metadata and abstract identify identity proofing, enrollment, authenticators, management processes, authentication protocols, federation, assertions, technical requirements and recommendations."
+      "evidence_scope": "Official publication metadata and abstract identify identity proofing, enrollment, authenticators, management processes, authentication protocols, federation, assertions, technical requirements and recommendations.",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST employee-authored works are public domain in the US, but NIST warns third-party-authored material may remain copyrighted; external contributors/content require item-level clearance."
     },
     {
       "source_id": "OWASP_API_SECURITY_TOP_10_2023",
@@ -24,7 +25,8 @@
       "url": "https://api-security.owasp.org/",
       "license": "CC-BY-SA-4.0",
       "license_review": "PENDING attribution and share-alike compatibility review",
-      "evidence_scope": "Official project page lists ten risk categories API1:2023 through API10:2023 and states CC BY-SA 4.0 licensing."
+      "evidence_scope": "Official project page lists ten risk categories API1:2023 through API10:2023 and states CC BY-SA 4.0 licensing.",
+      "license_review_result": "REVIEWED_CONDITIONAL: CC BY-SA 4.0 permits reuse/adaptation with attribution and requires adaptations to be shared under same or similar terms; dataset compatibility decision remains open."
     }
   ],
   "candidates": [
@@ -39,7 +41,7 @@
       "topic": "identity_proofing_scope",
       "target": "These guidelines cover identity proofing, authentication, and federation for users interacting with government information systems over networks. They apply to online services requiring digital-identity assurance, including public users, business partners, employees, and contractors; national-security systems are excluded.",
       "evidence_locator": "Scope and Applicability",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -53,7 +55,7 @@
       "topic": "enrollment_requirements",
       "target": "An applicant submits identity evidence and attributes to the CSP. The CSP resolves the user, validates the evidence's accuracy and authenticity, and validates the attributes. After successful proofing, the applicant is enrolled as a subscriber, a unique subscriber account is created, and one or more authenticators are registered to it.",
       "evidence_locator": "Digital Identity Model → Identity Proofing and Enrollment; Subscriber Accounts",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -67,7 +69,7 @@
       "topic": "authenticator_types",
       "target": "The guideline identifies three authentication-factor types: something you know, something you have, and something you are. Single-factor authentication uses one factor; multiple instances of the same factor remain single-factor. MFA uses more than one distinct factor.",
       "evidence_locator": "Digital Identity Model → Authentication and Authenticator Management → Authenticators",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -81,7 +83,7 @@
       "topic": "authenticator_lifecycle",
       "target": "SP 800-63B-4 provides the normative descriptions of permitted authenticator types, their characteristics (including phishing resistance), and authentication processes appropriate for each AAL. The top-level guideline points readers to that companion volume for detailed authenticator-management requirements.",
       "evidence_locator": "Digital Identity Model → Authentication and Authenticator Management; companion SP 800-63B-4",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -95,7 +97,7 @@
       "topic": "authentication_protocols",
       "target": "A successful authentication demonstrates that the claimant possesses and controls one or more valid authenticators bound to the subscriber identity. The claimant uses an authenticator to produce an output for the verifier; the verifier checks it and passes a positive result to the relying party, which opens an authenticated session. Well-designed protocols protect communication integrity and confidentiality during and after authentication.",
       "evidence_locator": "Digital Identity Model → Authentication; Authentication and Authenticator Management",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -109,7 +111,7 @@
       "topic": "federation_roles",
       "target": "The CSP performs identity proofing and enrollment, establishes subscriber accounts, and binds authenticators. The verifier checks the claimant's possession and control of authenticators and confirms their binding to an active subscriber account. The IdP manages primary authenticators and issues assertions. The RP provides online services and relies on a verifier's assertion to grant access.",
       "evidence_locator": "Digital Identity Model → Overview; roles and functions",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -123,7 +125,7 @@
       "topic": "assertion_scope",
       "target": "SP 800-63C-4 specifies federated identity architectures and assertions used to convey authentication results and relevant identity information to an application's organization. Federation conveys identity and authentication information across networked systems under trust agreements.",
       "evidence_locator": "Digital Identity Model → Federation and Assertions; companion SP 800-63C-4",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -137,7 +139,7 @@
       "topic": "assurance_levels",
       "target": "IAL applies to identity-proofing functions; AAL applies to authentication functions; FAL applies to federation functions when an RP connects to a CSP or IdP through a federated protocol.",
       "evidence_locator": "How to Use This Suite of SPs",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -151,7 +153,7 @@
       "topic": "risk_management_updates",
       "target": "Revision 4 updates the digital-identity risk-management context and process. It defines protected online services, user groups, and impacted entities, and allows additional assessments to tailor initial baseline-control selections.",
       "evidence_locator": "Change Log → SP 800-63-4",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -165,7 +167,7 @@
       "topic": "continuous_evaluation",
       "target": "Organizations must document their continuous-evaluation program, including collected metrics, data sources, and processes for timely action. Table 4 recommends measures covering proofing pass/fail/abandonment and completion time, authenticator use and authentication failures, recovery attempts, fraud, help-desk activity, customer satisfaction, and redress. The guideline does not prescribe one comprehensive metric set for every deployment.",
       "evidence_locator": "Digital Identity Risk Management → Continuous Evaluation → Evaluation Inputs and Performance Metrics (Table 4)",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -179,7 +181,7 @@
       "topic": "fraud_controls",
       "target": "The guideline calls for assessing identity-related fraud risks and the evolving threat environment. Revision 4 expands fraud measures, updates authentication risk and threat models, adds options for phishing-resistant authentication, introduces requirements addressing automated attacks against enrollment, and prepares for technologies such as mobile driver's licenses and verifiable credentials.",
       "evidence_locator": "Enterprise Risk Management Requirements and Considerations → Security, Fraud, and Threat Prevention",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -193,7 +195,7 @@
       "topic": "privacy_requirements",
       "target": "Privacy risks arise when digital-identity systems collect, store, use, or destroy personal information. Organizations should implement privacy-aware risk management, demonstrate how privacy policies and system requirements are implemented, and apply privacy guidance in each volume, including requirements concerning data collection, retention, and minimization.",
       "evidence_locator": "Enterprise Risk Management Requirements and Considerations → Privacy",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -207,7 +209,7 @@
       "topic": "customer_experience",
       "target": "The guideline makes customer experience part of risk-management decisions: organizations should understand user populations and capabilities, tailor controls based on risk, and establish continuous-improvement programs. It also calls for usability evaluations with representative users and realistic tasks, and for processes that make correct actions easy and recovery possible.",
       "evidence_locator": "Enterprise Risk Management Requirements and Considerations → Customer Experience",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -221,7 +223,7 @@
       "topic": "credential_service_provider",
       "target": "A CSP identifies and enrolls applicants, establishes subscriber accounts, and binds authenticators to those accounts. A subscriber account records the subscriber, their attributes, and associated authenticators.",
       "evidence_locator": "Digital Identity Model → Overview → Credential service provider (CSP)",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -235,7 +237,7 @@
       "topic": "relying_party",
       "target": "A relying party provides online transactions and services and relies on a verifier's assertion of a subscriber's identity to grant access. In federation, the RP receives account information through assertions from an identity provider.",
       "evidence_locator": "Digital Identity Model → Overview → Relying party (RP)",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -249,7 +251,7 @@
       "topic": "subscriber_attributes",
       "target": "In federation, a CSP can provide authentication attributes and, optionally, subscriber attributes to multiple separately administered relying parties.",
       "evidence_locator": "Digital Identity Model → Federation and Assertions; companion SP 800-63C-4",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -263,7 +265,7 @@
       "topic": "identity_provider",
       "target": "When federation is used, the identity provider manages the subscriber's primary authenticators and issues assertions derived from the subscriber account.",
       "evidence_locator": "Digital Identity Model → Overview → Identity provider (IdP)",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -277,7 +279,7 @@
       "topic": "enrollment_vs_proofing",
       "target": "Identity proofing resolves the applicant and validates the accuracy and authenticity of identity evidence and attributes. Enrollment follows successful proofing: the person becomes a subscriber, a subscriber account is created, and authenticators are registered to that account.",
       "evidence_locator": "Digital Identity Model → Identity Proofing and Enrollment; Subscriber Accounts",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -291,7 +293,7 @@
       "topic": "parts_relationship",
       "target": "The top-level SP 800-63-4 describes the digital-identity model, risk assessment, and assurance-level selection. SP 800-63A-4 covers identity proofing and enrollment; SP 800-63B-4 covers authentication and authenticator management; SP 800-63C-4 covers federation and assertions.",
       "evidence_locator": "How to Use This Suite of SPs",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -305,7 +307,7 @@
       "topic": "supersession_history",
       "target": "NIST SP 800-63-4 is the July 2025 final publication and supersedes NIST SP 800-63-3.",
       "evidence_locator": "Abstract; NIST publication metadata and Document History",
-      "license_review_status": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -319,7 +321,7 @@
       "topic": "API1_object_authorization",
       "target": "API1:2023 is Broken Object Level Authorization. APIs that use client-supplied object identifiers must check, for every function accessing a data source by such an ID, that the logged-in user may perform the requested action on that object.",
       "evidence_locator": "API1:2023 Broken Object Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -333,7 +335,7 @@
       "topic": "API2_authentication",
       "target": "API2:2023 is Broken Authentication. The source identifies weaknesses including credential stuffing, brute-force attempts without suitable protections, weak passwords, sensitive credentials in URLs, missing token authenticity or expiry checks, weak JWT signing, weak password storage, and weak keys.",
       "evidence_locator": "API2:2023 Broken Authentication → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -347,7 +349,7 @@
       "topic": "API3_property_authorization",
       "target": "API3:2023 is Broken Object Property Level Authorization. The check is whether an endpoint exposes sensitive object properties that the user should not read, or permits changes to sensitive properties the user should not modify; this combines excessive data exposure and mass assignment.",
       "evidence_locator": "API3:2023 Broken Object Property Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -361,7 +363,7 @@
       "topic": "API4_resource_consumption",
       "target": "API4:2023 is Unrestricted Resource Consumption. The source flags missing or inappropriate limits such as execution time, memory, file descriptors, processes, upload size, operations per request, records per page, and third-party spending limits.",
       "evidence_locator": "API4:2023 Unrestricted Resource Consumption → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -375,7 +377,7 @@
       "topic": "API5_function_authorization",
       "target": "API5:2023 is Broken Function Level Authorization. The assessment examines whether regular users can access administrative endpoints, perform unauthorized sensitive actions by changing HTTP methods, or access functions reserved for another group; URL paths alone do not establish privilege.",
       "evidence_locator": "API5:2023 Broken Function Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -389,7 +391,7 @@
       "topic": "API6_sensitive_flows",
       "target": "API6:2023 is Unrestricted Access to Sensitive Business Flows. Assess which business flow an endpoint exposes and whether excessive access could harm the business; an endpoint is vulnerable when it exposes a sensitive flow without appropriate access restrictions.",
       "evidence_locator": "API6:2023 Unrestricted Access to Sensitive Business Flows → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -403,7 +405,7 @@
       "topic": "API7_ssrf",
       "target": "API7:2023 is Server Side Request Forgery. The assessment asks whether an API fetches a remote resource using a user-supplied URL without validating it, potentially causing requests to unexpected destinations.",
       "evidence_locator": "API7:2023 Server Side Request Forgery → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -417,7 +419,7 @@
       "topic": "API8_misconfiguration",
       "target": "API8:2023 is Security Misconfiguration. The source's checklist includes missing hardening, outdated patches, unnecessary enabled features, inconsistent request handling, missing TLS, absent or incorrect security/cache directives or CORS policy, and error messages exposing stack traces or sensitive information.",
       "evidence_locator": "API8:2023 Security Misconfiguration → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -431,7 +433,7 @@
       "topic": "API9_inventory",
       "target": "API9:2023 is Improper Inventory Management. The source asks whether API hosts, environments, versions, documentation, retirement plans, and sensitive data flows are visible and current; missing or outdated inventory and undocumented API hosts/versions are warning signs.",
       "evidence_locator": "API9:2023 Improper Inventory Management → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -445,7 +447,7 @@
       "topic": "API10_unsafe_consumption",
       "target": "API10:2023 is Unsafe Consumption of APIs. The source flags third-party API interactions that use unencrypted channels, fail to validate and sanitize returned data, blindly follow redirects, lack resource limits, or omit timeouts.",
       "evidence_locator": "API10:2023 Unsafe Consumption of APIs → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -459,7 +461,7 @@
       "topic": "API1_assessment",
       "target": "API1:2023 is Broken Object Level Authorization. APIs that use client-supplied object identifiers must check, for every function accessing a data source by such an ID, that the logged-in user may perform the requested action on that object.",
       "evidence_locator": "API1:2023 Broken Object Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -473,7 +475,7 @@
       "topic": "API2_assessment",
       "target": "API2:2023 is Broken Authentication. The source identifies weaknesses including credential stuffing, brute-force attempts without suitable protections, weak passwords, sensitive credentials in URLs, missing token authenticity or expiry checks, weak JWT signing, weak password storage, and weak keys.",
       "evidence_locator": "API2:2023 Broken Authentication → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -487,7 +489,7 @@
       "topic": "API4_assessment",
       "target": "API4:2023 is Unrestricted Resource Consumption. The source flags missing or inappropriate limits such as execution time, memory, file descriptors, processes, upload size, operations per request, records per page, and third-party spending limits.",
       "evidence_locator": "API4:2023 Unrestricted Resource Consumption → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -501,7 +503,7 @@
       "topic": "API6_assessment",
       "target": "API6:2023 is Unrestricted Access to Sensitive Business Flows. Assess which business flow an endpoint exposes and whether excessive access could harm the business; an endpoint is vulnerable when it exposes a sensitive flow without appropriate access restrictions.",
       "evidence_locator": "API6:2023 Unrestricted Access to Sensitive Business Flows → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -515,7 +517,7 @@
       "topic": "API7_assessment",
       "target": "API7:2023 is Server Side Request Forgery. The assessment asks whether an API fetches a remote resource using a user-supplied URL without validating it, potentially causing requests to unexpected destinations.",
       "evidence_locator": "API7:2023 Server Side Request Forgery → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     },
     {
@@ -529,18 +531,18 @@
       "topic": "API10_assessment",
       "target": "API10:2023 is Unsafe Consumption of APIs. The source flags third-party API interactions that use unencrypted channels, fail to validate and sanitize returned data, blindly follow redirects, lack resource limits, or omit timeouts.",
       "evidence_locator": "API10:2023 Unsafe Consumption of APIs → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION"
     }
   ],
   "controls": {
     "exact_source_id_search": "NOT RUN IN THIS STEP",
-    "historical_semantic_dedup": "PARTIAL_BLOCKED_10_RECENT_RECORDS_UNLOCATED",
+    "historical_semantic_dedup": "COMPLETED_AGAINST_4500_PLUS_93",
     "full_primary_document_review": "SOURCE_SECTIONS_REVIEWED_FOR_ALL_40_TARGETS",
-    "license_admission_review": "NOT CLEARED; NIST THIRD-PARTY CONTENT REVIEW PENDING; OWASP CC-BY-SA-4.0 COMPATIBILITY DECISION PENDING",
+    "license_admission_review": "REVIEWED_CONDITIONAL; NIST THIRD_PARTY CONTENT CLEARANCE AND OWASP SHAREALIKE COMPATIBILITY REMAIN OPEN",
     "train_validation_unseen_test_split": "NOT RUN",
     "model_training": "NOT RUN",
-    "corpus_admission": "BLOCKED_PENDING_10_MISSING_RECENT_RECORDS_AND_LICENSE_REVIEW",
+    "corpus_admission": "BLOCKED_PENDING_LICENSE_CLEARANCE",
     "verified_count_change": 0,
     "synthetic_task_count": 0,
     "derived_example_count": 0,
@@ -555,21 +557,23 @@
     "Do not add to cumulative verified count until each prompt is grounded against the full primary source, license is approved, and full-corpus semantic dedup passes.",
     "Keep prior milestones immutable.",
     "All 40 targets are grounded in identified primary-source sections; this is source-grounding only, not final admission or VERIFIED status.",
-    "Historical semantic dedup compared the 4,500-record M8.0 cumulative_verified corpus plus 83 located recent records. The user-referenced set of 93 recent records could not be fully identified; 10 records remain unaccounted for, so dedup is PARTIAL.",
-    "No candidates are promoted to VERIFIED. Candidate records rejected by dedup are preserved under dedup_rejected_candidates with original IDs and prompts."
+    "No candidates are promoted to VERIFIED. Candidate records rejected by dedup are preserved under dedup_rejected_candidates with original IDs and prompts.",
+    "Historical semantic dedup compared the complete M8.0 cumulative_verified.jsonl (4,500 records) and all 93 identified recent records: 10 initial M8.2 review candidates, 13 M8.1 records, 30 M8.2 batch 01 candidates, and 40 M8.2 batch 02 candidates.",
+    "License review is recorded as conditional, not cleared: NIST warns that third-party-authored material may be copyrighted; OWASP API Security Project uses CC BY-SA 4.0 with attribution and share-alike obligations. Corpus admission remains blocked pending those decisions."
   ],
   "dedup": {
-    "algorithm": "training/scripts/dataset_deduplicator.py equivalent; exact + structural + token 3-shingle Jaccard threshold 0.70",
+    "algorithm": "training/scripts/dataset_deduplicator.py equivalent: exact + structural + token 3-shingle Jaccard >= 0.70",
     "baseline_records_compared": 4500,
-    "recent_records_compared": 83,
+    "recent_records_compared": 93,
     "recent_record_breakdown": {
-      "m81_verified": 13,
+      "early_m82_needs_independent_review": 10,
+      "m81_new_verified_pending_historical_dedup": 13,
       "m82_batch01": 30,
       "m82_batch02": 40
     },
     "requested_recent_count": 93,
-    "recent_records_unaccounted": 10,
-    "corpus_coverage": "PARTIAL",
+    "recent_records_unaccounted": 0,
+    "corpus_coverage": "COMPLETE",
     "candidate_count_before_dedup": 40,
     "dedup_dropped_count": 4,
     "dropped": [
@@ -598,7 +602,7 @@
         "similarity": 0.7
       }
     ],
-    "result": "PARTIAL_BLOCKED_10_RECENT_RECORDS_UNLOCATED"
+    "result": "COMPLETED_AGAINST_4500_PLUS_93"
   },
   "dedup_rejected_candidates": [
     {
@@ -612,7 +616,7 @@
       "topic": "API3_assessment",
       "target": "API3:2023 is Broken Object Property Level Authorization. The check is whether an endpoint exposes sensitive object properties that the user should not read, or permits changes to sensitive properties the user should not modify; this combines excessive data exposure and mass assignment.",
       "evidence_locator": "API3:2023 Broken Object Property Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
       "dedup_result": {
         "candidate_id": "m82c_owaspapi_013",
@@ -632,7 +636,7 @@
       "topic": "API5_assessment",
       "target": "API5:2023 is Broken Function Level Authorization. The assessment examines whether regular users can access administrative endpoints, perform unauthorized sensitive actions by changing HTTP methods, or access functions reserved for another group; URL paths alone do not establish privilege.",
       "evidence_locator": "API5:2023 Broken Function Level Authorization → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
       "dedup_result": {
         "candidate_id": "m82c_owaspapi_015",
@@ -652,7 +656,7 @@
       "topic": "API8_assessment",
       "target": "API8:2023 is Security Misconfiguration. The source's checklist includes missing hardening, outdated patches, unnecessary enabled features, inconsistent request handling, missing TLS, absent or incorrect security/cache directives or CORS policy, and error messages exposing stack traces or sensitive information.",
       "evidence_locator": "API8:2023 Security Misconfiguration → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
       "dedup_result": {
         "candidate_id": "m82c_owaspapi_018",
@@ -672,7 +676,7 @@
       "topic": "API9_assessment",
       "target": "API9:2023 is Improper Inventory Management. The source asks whether API hosts, environments, versions, documentation, retirement plans, and sensitive data flows are visible and current; missing or outdated inventory and undocumented API hosts/versions are warning signs.",
       "evidence_locator": "API9:2023 Improper Inventory Management → Is the API Vulnerable?",
-      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_OBLIGATIONS_PENDING_DATASET_COMPATIBILITY_DECISION",
+      "license_review_status": "REVIEWED_CC_BY_SA_4_0_ATTRIBUTION_AND_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
       "verification_status": "SOURCE_TEXT_GROUNDED; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
       "dedup_result": {
         "candidate_id": "m82c_owaspapi_019",
