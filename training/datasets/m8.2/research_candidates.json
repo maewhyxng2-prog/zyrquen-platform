@@ -1,0 +1,54 @@
+{
+  "milestone": "M8.2",
+  "created_at": "2026-12-30",
+  "status": "RESEARCH_CANDIDATES_NOT_VERIFIED",
+  "corpus_admission": "NOT_ELIGIBLE_PENDING_FACT_REVIEW_AND_HISTORICAL_DEDUP",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "source_count": 3,
+  "candidate_count": 10,
+  "sources": [
+    {
+      "source_id": "W3C_THREAT_MODELING_GUIDE_20260617",
+      "publisher": "W3C",
+      "title": "Threat Modeling Guide",
+      "url": "https://www.w3.org/TR/2026/DNOTE-threat-modeling-guide-20260617/",
+      "published_date": "2026-06-17",
+      "doc_status": "Group Note Draft; endorsed by W3C Security Interest Group, not endorsed by W3C or its Members",
+      "license_status": "NEEDS_LICENSE_CONFIRMATION",
+      "evidence_scope": "Abstract, status section, goals, threat-modeling guidance"
+    },
+    {
+      "source_id": "NIST_IR_8397",
+      "publisher": "NIST",
+      "title": "Guidelines on Minimum Standards for Developer Verification of Software",
+      "url": "https://csrc.nist.gov/pubs/ir/8397/final",
+      "published_date": "2021-10-06",
+      "doc_status": "Final; publication page current as of 2026-12-30",
+      "license_status": "US_GOVERNMENT_WORK_LICENSE_REVIEW_REQUIRED",
+      "evidence_scope": "Abstract and list of recommended verification techniques"
+    },
+    {
+      "source_id": "FEDRAMP_REV5_CONTROL_GUIDANCE_2026",
+      "publisher": "FedRAMP",
+      "title": "Rev5 Control Guidance — 2026",
+      "url": "https://www.fedramp.gov/2026/reference/rev5-control-guidance/",
+      "published_date": "2026-05-11 catalog update noted on page",
+      "doc_status": "Official control guidance page; NIST SP 800-53 Rev. 5.2.0 mappings",
+      "license_status": "NEEDS_LICENSE_CONFIRMATION",
+      "evidence_scope": "SA-11, SA-11(01), SA-11(02), SA-15 control summaries"
+    }
+  ],
+  "candidates": [
+    {"candidate_id":"m82_c001","source_id":"W3C_THREAT_MODELING_GUIDE_20260617","prompt":"What is the stated purpose of the W3C Threat Modeling Guide?","candidate_target":"Help specification developers understand threats and countermeasures early in specification development and document them in security considerations.","evidence":"Official W3C abstract.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c002","source_id":"W3C_THREAT_MODELING_GUIDE_20260617","prompt":"According to the W3C Threat Modeling Guide, what three broad elements are considered when describing a system's threat model?","candidate_target":"The system and its assets, threats, and responses/mitigations (including accepted threats and limitations).","evidence":"Official W3C guide, threat-modeling concepts section; wording requires direct page check.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c003","source_id":"W3C_THREAT_MODELING_GUIDE_20260617","prompt":"What is the stated security objective of the W3C Threat Modeling Guide?","candidate_target":"Improve the security, privacy, and reliability of the Web.","evidence":"Official W3C guide, goals section.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c004","source_id":"NIST_IR_8397","prompt":"How many developer-verification recommendations does NIST IR 8397 describe?","candidate_target":"Eleven recommendations.","evidence":"NIST publication abstract.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c005","source_id":"NIST_IR_8397","prompt":"Name four verification techniques included in NIST IR 8397.","candidate_target":"Examples include threat modeling, automated testing, static code scanning, and fuzzing.","evidence":"NIST publication abstract; ensure answer is not treated as exhaustive.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c006","source_id":"NIST_IR_8397","prompt":"Does NIST IR 8397 claim that its recommendations cover the entirety of software verification?","candidate_target":"No. It says the recommendations do not address the totality of software verification and instead identify broadly applicable minimum techniques.","evidence":"NIST publication abstract.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c007","source_id":"FEDRAMP_REV5_CONTROL_GUIDANCE_2026","prompt":"What evidence does FedRAMP SA-11 require developers to produce about security assessments?","candidate_target":"Evidence of assessment-plan execution and the results of testing and evaluation.","evidence":"Official FedRAMP SA-11 control text.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c008","source_id":"FEDRAMP_REV5_CONTROL_GUIDANCE_2026","prompt":"What does FedRAMP SA-11(01) require developers to use?","candidate_target":"Static code analysis tools to identify common flaws and document the results.","evidence":"Official FedRAMP SA-11(01) control text.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c009","source_id":"FEDRAMP_REV5_CONTROL_GUIDANCE_2026","prompt":"What activities are covered by FedRAMP SA-11(02)?","candidate_target":"Threat modeling and vulnerability analyses during development and subsequent testing and evaluation.","evidence":"Official FedRAMP SA-11(02) control text.","verification_status":"NEEDS_INDEPENDENT_REVIEW"},
+    {"candidate_id":"m82_c010","source_id":"FEDRAMP_REV5_CONTROL_GUIDANCE_2026","prompt":"What should a documented development process under FedRAMP SA-15 explicitly address?","candidate_target":"Security and privacy requirements, and identification of the standards and tools used in the development process.","evidence":"Official FedRAMP SA-15 control text.","verification_status":"NEEDS_INDEPENDENT_REVIEW"}
+  ]
+}
