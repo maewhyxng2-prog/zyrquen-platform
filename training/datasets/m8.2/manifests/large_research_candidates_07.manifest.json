@@ -1,0 +1,36 @@
+{
+  "schema_version": "zyrquen.research_candidate_manifest.v1",
+  "manifest_id": "M8.2G_TARGET_FILL_20261230",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_07.json",
+  "artifact_blob_sha": "2dfb89865e9c6bcffec461b0c6220728d07688b5",
+  "artifact_sha256": "de5ed70e90101096bcb5ea1541bdcfcfe69d2eebfa70229693cb489179b03e9b",
+  "artifact_bytes": 48299,
+  "readback_status": "PASS",
+  "json_parse_status": "PASS",
+  "candidate_count_before_dedup": 45,
+  "target_filled_count": 45,
+  "prompt_only_count": 0,
+  "dedup": {
+    "corpus_baseline_records": 4500,
+    "recent_records": 93,
+    "total_records": 4593,
+    "within_batch_records": 45,
+    "method": "Exact normalized prompt+target match and token 3-gram Jaccard >=0.78",
+    "high_similarity_removed": 0,
+    "removed": [],
+    "automated_lexical_screen": "COMPLETED",
+    "conceptual_semantic_review": "PENDING"
+  },
+  "license_review": {
+    "NIST_SP_800_204C": "NIST-authored publication; government-work status reviewed; third-party cited material check remains pending.",
+    "NIST_SP_800_190": "Co-authored by NIST, Twistlock, and Scarfone Cybersecurity; third-party co-author content clearance is pending.",
+    "NIST_IR_8176": "NIST-authored publication; government-work status reviewed; third-party cited material check remains pending.",
+    "overall": "CONDITIONAL_NOT_CLEARED_FOR_CORPUS_ADMISSION"
+  },
+  "corpus_admission": "BLOCKED_PENDING_FULL_REVIEW_AND_LICENSE_CLEARANCE",
+  "promoted_to_verified_count": 0,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT_RUN",
+  "model_training": "NOT_RUN",
+  "generated_at": "2026-12-30"
+}
