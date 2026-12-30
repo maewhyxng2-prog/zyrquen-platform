@@ -34,5 +34,7 @@
   "training": "NOT RUN",
   "artifact_bytes": 46868,
   "artifact_sha256": "3e6be1e7a05e8109bf0dbcf6549cae67202875c8c375a89f558c04c36e3e5051",
-  "readback_verification": "PENDING"
+  "readback_verification": "PASS",
+  "readback_artifact_sha256": "3e6be1e7a05e8109bf0dbcf6549cae67202875c8c375a89f558c04c36e3e5051",
+  "readback_artifact_bytes": 46868
 }
