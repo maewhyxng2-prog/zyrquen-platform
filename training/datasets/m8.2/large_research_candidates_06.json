@@ -1,0 +1,456 @@
+{
+  "milestone": "M8.2F",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_IR_8505",
+      "title": "A Data Protection Approach for Cloud-Native Applications",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "publication_date": "2024-09-30",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication and scope covering cloud-native, multi-cloud, service-mesh, hybrid environments, in-transit data classification, and WASM; full document section mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_233",
+      "title": "Service Mesh Proxy Models for Cloud-Native Applications",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "publication_date": "2024-10-16",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication and threat-profile analysis of service-mesh data-plane proxy architectures; full document section mapping and license review remain pending."
+    },
+    {
+      "source_id": "NIST_SP_800_204D",
+      "title": "Strategies for the Integration of Software Supply Chain Security in DevSecOps CI/CD Pipelines",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "publication_date": "2024-02-12",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms final publication and focus on integrating software-supply-chain security measures into DevSecOps CI/CD; full document section mapping and license review remain pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82f_ir8505_001",
+      "source_id": "NIST_IR_8505",
+      "topic": "cloud_data_protection",
+      "task_prompt": "Locate the document's stated goals for protecting data in cloud-native application environments.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_002",
+      "source_id": "NIST_IR_8505",
+      "topic": "data_classification",
+      "task_prompt": "Extract how the publication extends data-classification concepts to cloud-native systems.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_003",
+      "source_id": "NIST_IR_8505",
+      "topic": "in_transit_classification",
+      "task_prompt": "Identify the framework described for classifying data while it is in transit.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_004",
+      "source_id": "NIST_IR_8505",
+      "topic": "east_west_paths",
+      "task_prompt": "Locate the discussion of data protection for east-west communication paths.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_005",
+      "source_id": "NIST_IR_8505",
+      "topic": "north_south_paths",
+      "task_prompt": "Locate the discussion of data protection for north-south communication paths.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_006",
+      "source_id": "NIST_IR_8505",
+      "topic": "service_mesh_role",
+      "task_prompt": "Explain the role assigned to service-mesh architecture in the proposed data-protection approach.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_007",
+      "source_id": "NIST_IR_8505",
+      "topic": "wasm_capabilities",
+      "task_prompt": "Identify the WebAssembly capabilities discussed for protecting data in transit.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_008",
+      "source_id": "NIST_IR_8505",
+      "topic": "multi_cloud_scope",
+      "task_prompt": "Summarize the multi-cloud environment considerations explicitly covered by the report.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_009",
+      "source_id": "NIST_IR_8505",
+      "topic": "hybrid_infrastructure",
+      "task_prompt": "Extract the report's stated considerations for hybrid cloud-native infrastructures.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_010",
+      "source_id": "NIST_IR_8505",
+      "topic": "sensitive_data",
+      "task_prompt": "Identify how the report frames protection of sensitive data during network transmission.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_011",
+      "source_id": "NIST_IR_8505",
+      "topic": "unknown_transit_context",
+      "task_prompt": "Explain what the report means by unknowns associated with data in transit, using its terminology.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_012",
+      "source_id": "NIST_IR_8505",
+      "topic": "architecture_mapping",
+      "task_prompt": "Map the report's described data-protection approach to the cloud-native architecture elements it names.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_013",
+      "source_id": "NIST_IR_8505",
+      "topic": "protection_boundaries",
+      "task_prompt": "Locate how the report treats data-protection boundaries across service communication paths.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_014",
+      "source_id": "NIST_IR_8505",
+      "topic": "implementation_evidence",
+      "task_prompt": "Identify concrete implementation considerations or examples stated in the report; cite the relevant section.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_ir8505_015",
+      "source_id": "NIST_IR_8505",
+      "topic": "scope_limits",
+      "task_prompt": "List explicit scope limitations or assumptions stated in the report, with section references.",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8505/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_001",
+      "source_id": "NIST_SP_800_233",
+      "topic": "service_mesh_data_plane",
+      "task_prompt": "Explain how the publication defines the data plane in a service-mesh architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_002",
+      "source_id": "NIST_SP_800_233",
+      "topic": "proxy_architecture",
+      "task_prompt": "Identify the proxy-model architectures compared by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_003",
+      "source_id": "NIST_SP_800_233",
+      "topic": "layer_four_seven",
+      "task_prompt": "Extract how Layer 4 and Layer 7 network functions are distributed across proxy models.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_004",
+      "source_id": "NIST_SP_800_233",
+      "topic": "proxy_granularity",
+      "task_prompt": "Compare the proxy-association granularities described for services and computing nodes.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_005",
+      "source_id": "NIST_SP_800_233",
+      "topic": "threat_profile",
+      "task_prompt": "Locate the threat-profile method or dimensions used to analyze each data-plane architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_006",
+      "source_id": "NIST_SP_800_233",
+      "topic": "access_control_path",
+      "task_prompt": "Trace how access-control functions are provided through service-mesh proxies, according to the source.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_007",
+      "source_id": "NIST_SP_800_233",
+      "topic": "network_connectivity",
+      "task_prompt": "Identify the network-connectivity functions attributed to the proxy data plane.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_008",
+      "source_id": "NIST_SP_800_233",
+      "topic": "architecture_comparison",
+      "task_prompt": "Build a source-grounded comparison of the proxy models and cite the relevant sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_009",
+      "source_id": "NIST_SP_800_233",
+      "topic": "risk_profile_mapping",
+      "task_prompt": "Determine how the publication relates proxy-model applicability to different security risk profiles.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_010",
+      "source_id": "NIST_SP_800_233",
+      "topic": "proxy_trust_boundaries",
+      "task_prompt": "Locate the trust boundaries or security assumptions discussed for the proxy architectures.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_011",
+      "source_id": "NIST_SP_800_233",
+      "topic": "control_plane_relationship",
+      "task_prompt": "Extract the described relationship between control-plane functions and proxy data-plane models.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_012",
+      "source_id": "NIST_SP_800_233",
+      "topic": "deployment_tradeoffs",
+      "task_prompt": "Identify the security trade-offs the publication associates with alternative proxy distributions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_013",
+      "source_id": "NIST_SP_800_233",
+      "topic": "threat_mitigation",
+      "task_prompt": "Map each documented threat to the corresponding recommendation, using only the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_014",
+      "source_id": "NIST_SP_800_233",
+      "topic": "selection_criteria",
+      "task_prompt": "Extract the source's criteria for selecting a proxy model for a cloud-native application.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800233_015",
+      "source_id": "NIST_SP_800_233",
+      "topic": "limitations_and_assumptions",
+      "task_prompt": "List explicit limitations, assumptions, or exclusions in the publication with section references.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/233/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_001",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "ssc_pipeline_stages",
+      "task_prompt": "Identify the CI/CD pipeline stages discussed in the publication and explain their place in the software supply chain.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_002",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "ssc_security_measures",
+      "task_prompt": "Extract the software-supply-chain security measures the publication recommends integrating into CI/CD.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_003",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "artifact_provenance",
+      "task_prompt": "Locate the source's treatment of artifact provenance and its role in supply-chain assurance.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_004",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "repository_controls",
+      "task_prompt": "Identify repository-related security considerations described by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_005",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "sbom_role",
+      "task_prompt": "Explain the role of software bills of materials (SBOMs) as covered by the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_006",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "attestation",
+      "task_prompt": "Extract how attestations are used or discussed in the CI/CD software-supply-chain context.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_007",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "build_stage",
+      "task_prompt": "Identify security measures associated with the build stage and cite the source sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_008",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "test_stage",
+      "task_prompt": "Identify security measures associated with the test stage and cite the source sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_009",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "package_stage",
+      "task_prompt": "Identify security measures associated with the package stage and cite the source sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_010",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "deploy_stage",
+      "task_prompt": "Identify security measures associated with the deploy stage and cite the source sections.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_011",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "slsa_relationship",
+      "task_prompt": "Locate the publication's discussion of SLSA and explain its stated relationship to supply-chain security.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_012",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "actor_roles",
+      "task_prompt": "Identify the actors involved in software-supply-chain operations and the responsibilities attributed to them.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_013",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "pipeline_integrity",
+      "task_prompt": "Extract controls or practices intended to protect the integrity of CI/CD pipeline operations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_014",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "cloud_native_context",
+      "task_prompt": "Explain how the publication connects DevSecOps pipelines with cloud-native microservice architectures.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82f_sp800204d_015",
+      "source_id": "NIST_SP_800_204D",
+      "topic": "assurance_mapping",
+      "task_prompt": "Map the publication's security-assurance building blocks to pipeline stages, with source citations.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/204/d/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
