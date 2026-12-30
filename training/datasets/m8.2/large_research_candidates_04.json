@@ -1,0 +1,536 @@
+{
+  "milestone": "M8.2D",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 60,
+  "sources": [
+    {
+      "source_id": "NIST_IR_8587",
+      "title": "Protecting Tokens and Assertions from Forgery, Theft, and Misuse",
+      "publisher": "NIST",
+      "publication_date": "2026-09-15",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+    },
+    {
+      "source_id": "NIST_SP_800_81R3",
+      "title": "Secure Domain Name System (DNS) Deployment Guide",
+      "publisher": "NIST",
+      "publication_date": "2026-03-19",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+    },
+    {
+      "source_id": "NIST_SP_800_234",
+      "title": "High-Performance Computing (HPC) Security Overlay",
+      "publisher": "NIST",
+      "publication_date": "2026-05-04",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_id": "m82d_nist_ir_8587_001",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Extract the report's stated purpose and intended agency/cloud-provider audiences.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_002",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify the principles the report gives to cloud service providers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_003",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify the principles the report gives to consuming agencies.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_004",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Locate the architectural considerations for identity providers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_005",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Locate the architectural considerations for authorization servers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_006",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Extract the report's recommendations about key management.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_007",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Extract the report's recommendations about token verification.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_008",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify the lifecycle controls discussed for tokens and assertions.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_009",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Explain how the report addresses forged identity tokens.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_010",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Explain how the report addresses stolen identity tokens.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_011",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Explain how the report addresses misuse of assertions.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_012",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Locate the report's guidance relevant to single sign-on.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_013",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Locate the report's guidance relevant to federation.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_014",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Locate the report's guidance relevant to API access.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_015",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify the report's workload-identity considerations.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_016",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Verify the guidance on short-lived workload tokens versus static credentials.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_017",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Extract the report's emphasis on secure-by-design practices.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_018",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify configurability considerations stated in the report.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_019",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Identify interoperability considerations stated in the report.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_ir_8587_020",
+      "source_id": "NIST_IR_8587",
+      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "task_prompt": "Verify the report's continuous-monitoring recommendations.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_001",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Summarize the security role of DNS in enterprise network architecture.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_002",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify the security implications of an attack against enterprise DNS infrastructure.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_003",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Distinguish authoritative DNS from recursive DNS using the guide.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_004",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Extract guidance on protecting DNS protocol integrity.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_005",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Extract guidance on protecting DNS service availability.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_006",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Extract guidance on protecting DNS service confidentiality.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_007",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Explain the guide's treatment of DNS in zero-trust architecture.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_008",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify how DNS may act as a policy enforcement point.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_009",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify how DNS information may inform access-request evaluation.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_010",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Extract the guide's stated role of authoritative name servers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_011",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Locate the guide's DNSSEC recommendations for integrity.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_012",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Locate the guide's DNSSEC recommendations for authenticity.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_013",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Extract guidance for recursive DNS services.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_014",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify how recursive DNS guidance protects client-query confidentiality.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_015",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Locate recommendations for minimizing information leakage in DNS queries.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_016",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Locate recommendations for minimizing information leakage in DNS responses.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_017",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify DNS logging topics covered by the publication.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_018",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify protective DNS concepts referenced by the publication.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_019",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Identify encrypted DNS topics referenced by the publication.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_81r3_020",
+      "source_id": "NIST_SP_800_81R3",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "task_prompt": "Verify the publication's final date and the earlier revision it supersedes.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_001",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Explain why HPC systems require security guidance tailored to their characteristics.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_002",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the HPC workloads described in the publication abstract.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_003",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Explain the security importance of protecting AI models in HPC environments.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_004",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the sensitive-data protection objective stated for HPC systems.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_005",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Describe the specialized hardware characteristics relevant to HPC security.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_006",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Describe the software characteristics relevant to HPC security.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_007",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Describe the high-speed network characteristics relevant to HPC security.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_008",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Explain why performance is a fundamental requirement in HPC security design.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_009",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the baseline on which the HPC overlay is built.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_010",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Verify the number of NIST SP 800-53 controls tailored by the overlay.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_011",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Explain what supplemental guidance the overlay adds to selected controls.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_012",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the intended audience of IT security managers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_013",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the intended audience of compliance officers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_014",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the intended audience of HPC system administrators.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_015",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the intended audience of agency program managers.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_016",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Explain what performance-conscious security guidance means in the publication's stated scope.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_017",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the publication's stated customization allowance for operational needs.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_018",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Identify the publication's stated customization allowance for mission needs.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_019",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Locate how the overlay relates to NIST SP 800-53B moderate baseline.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82d_nist_sp_800_234_020",
+      "source_id": "NIST_SP_800_234",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "task_prompt": "Verify the final publication date and distinguish it from the earlier draft.",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ],
+  "controls": {
+    "exact_source_id_search": "NOT RUN",
+    "historical_semantic_dedup": "NOT RUN",
+    "full_primary_document_review": "NOT RUN",
+    "license_admission_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT RUN",
+    "model_training": "NOT RUN",
+    "corpus_admission": "PENDING_ALL_REVIEWS",
+    "verified_count_change": 0,
+    "synthetic_task_count": 0,
+    "derived_example_count": 0
+  },
+  "notes": [
+    "Research prompts only; not verified factual QA records.",
+    "Every task must be checked against the full primary publication and exact section/page before conversion to a verified record.",
+    "Do not count candidates toward the cumulative verified total.",
+    "Preserve prior milestone baselines as immutable."
+  ]
+}
