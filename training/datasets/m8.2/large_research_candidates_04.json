@@ -12,7 +12,8 @@
       "publication_date": "2026-09-15",
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/ir/8587/final",
-      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST states NIST-employee-authored works are public domain in the US, but third-party-authored material may be copyrighted. These publications list non-NIST contributors; item-level third-party content clearance remains pending."
     },
     {
       "source_id": "NIST_SP_800_81R3",
@@ -21,7 +22,8 @@
       "publication_date": "2026-03-19",
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
-      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST states NIST-employee-authored works are public domain in the US, but third-party-authored material may be copyrighted. These publications list non-NIST contributors; item-level third-party content clearance remains pending."
     },
     {
       "source_id": "NIST_SP_800_234",
@@ -30,507 +32,772 @@
       "publication_date": "2026-05-04",
       "status": "FINAL",
       "url": "https://csrc.nist.gov/pubs/sp/800/234/final",
-      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL"
+      "license_review": "PENDING_CONFIRMATION_FOR_REUSE_AND_ANY_THIRD_PARTY_MATERIAL",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST states NIST-employee-authored works are public domain in the US, but third-party-authored material may be copyrighted. These publications list non-NIST contributors; item-level third-party content clearance remains pending."
     }
   ],
   "candidates": [
     {
       "candidate_id": "m82d_nist_ir_8587_001",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Extract the report's stated purpose and intended agency/cloud-provider audiences.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "This report provides implementation guidelines to help federal agencies and cloud service providers protect identity tokens, access tokens, and assertions from forgery, theft, and misuse. Its intended audiences are federal agencies and CSPs.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_002",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify the principles the report gives to cloud service providers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "CSP principles include secure development and design, transparency, configurability, and interoperability; CSP systems should also support resilience, continuity of operations, rapid recovery, and redundancy.",
+      "evidence_locator": "Section 1.4, Principles for Cloud Service Providers",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_003",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify the principles the report gives to consuming agencies.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Consuming agencies should conduct risk assessment and control selection (including RMF and digital-identity risk assessment), tailor controls to operational and threat environments, and securely integrate and configure cloud services.",
+      "evidence_locator": "Section 1.5, Principles for Consuming Agencies",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_004",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Locate the architectural considerations for identity providers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Organizations must evaluate, design, and document an IAM architecture that meets their needs. Considerations include stateful versus stateless designs, assertion/token protocols such as SAML or OIDC, and identity/access-token mechanisms and hierarchies.",
+      "evidence_locator": "Section 4.1.1, Architecture and Design",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_005",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Locate the architectural considerations for authorization servers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "For authorization servers, the report calls for a documented architecture suited to organizational needs, selection of token/assertion protocols and stateful/stateless approaches, and consideration of how authorization systems fit into zero-trust architectures and access decisions.",
+      "evidence_locator": "Sections 4.1.1, Architecture and Design; 4.1.4, Authorization Systems and Zero Trust Architectures",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_006",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Extract the report's recommendations about key management.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Key-management guidance covers secure key generation, distribution, storage and isolation, usage periods and rotation, and revocation/destruction. Keys should be generated with cryptographically secure processes in validated cryptographic modules, tied to intended purposes and systems, and inventoried.",
+      "evidence_locator": "Section 5.1.1, Additional Guidelines for the Protection of Cryptographic Keys",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_007",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Extract the report's recommendations about token verification.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Issuers must properly format, structure, and sign assertions so relying parties can verify them. RPs must evaluate each token at the lowest level of use (domain, application, or data), verify the signature with the correct key, and check that the subject has appropriate permissions.",
+      "evidence_locator": "Section 5.2.1, Additional Guidelines for Verification of Identity Assertions and Access Tokens",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_008",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify the lifecycle controls discussed for tokens and assertions.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Token lifecycle controls include short validity periods and refresh, revocation, audience restriction, session monitoring and analysis, secure token protection, workload protections, and tamper-resistant logging.",
+      "evidence_locator": "Section 5.3.1, Additional Guidelines for Token Management",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_009",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Explain how the report addresses forged identity tokens.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "To address forged tokens or assertions, the report recommends cryptographically signing them, protecting signing keys through appropriate isolation, validating signatures before access, using sender-constrained tokens where feasible, and revoking or rotating keys as risk warrants.",
+      "evidence_locator": "Section 6, Threats and Attacks; Table 7, Assertion or Token Manufacture or Modification; Sections 5.1.1 and 5.2.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_010",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Explain how the report addresses stolen identity tokens.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "To reduce risks from stolen tokens, the report recommends short-lived tokens, sender-constrained mechanisms such as mTLS or DPoP, revocation and key rotation, monitoring for compromise, and preventing tokens from appearing in logs or build artifacts.",
+      "evidence_locator": "Section 6, Threats and Attacks; Table 7, Token Theft; Sections 5.3.1.1, 5.3.1.5, and 5.3.1.6",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_011",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Explain how the report addresses misuse of assertions.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Misuse of assertions is addressed through explicit audience restrictions, minimum necessary token scope, short validity, revocation, session monitoring, and sender-constrained protections; RPs should reject tokens with missing or incorrect audience fields.",
+      "evidence_locator": "Sections 5.3.1.2–5.3.1.4; Table 7, Assertion or Token Redirect and Replay",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_012",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Locate the report's guidance relevant to single sign-on.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report discusses SSO in its overview of assertions and tokens, including token-management methods and stateful/stateless architectures, and provides implementation recommendations for architecture, verification, validity, and lifecycle controls.",
+      "evidence_locator": "Section 2.3.2, Single Sign-On and Federation; Sections 4 and 5",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_013",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Locate the report's guidance relevant to federation.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Federation is covered in the overview and in guidance for key scoping, assertion verification, audience restriction, revocation, and interoperability across security domains.",
+      "evidence_locator": "Section 2.3.2, Single Sign-On and Federation; Sections 5.2.1 and 5.3.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_014",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Locate the report's guidance relevant to API access.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The report explicitly includes API access scenarios. RPs should evaluate tokens at the lowest level of use, including application and data resources, and verify that the token subject has permissions for the requested API/service.",
+      "evidence_locator": "Section 2.3.3, API Access Scenarios; Section 5.2.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_015",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify the report's workload-identity considerations.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Workload identities include non-person entities, automated services, and machine-to-machine processes. They must use tightly scoped, short-lived tokens issued through approved enterprise identity platforms; sender-constrained mechanisms are recommended, and SPIFFE/SVID identities can avoid long-lived static credentials.",
+      "evidence_locator": "Section 5.3.1.6, Workload Protections",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_016",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Verify the guidance on short-lived workload tokens versus static credentials.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Workload identities must use tightly scoped, short-lived tokens; SPIFFE-based identities/SVIDs are described as a way to eliminate long-lived static credentials. Tokens should be automatically rotated, cryptographically verifiable, and bound to the workload.",
+      "evidence_locator": "Section 5.3.1.6, Workload Protections",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_017",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Extract the report's emphasis on secure-by-design practices.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Security should be built into CSP systems and offerings, aligned with CISA Secure by Design and NIST secure software development guidance; systems should support continuity, rapid incident recovery, and redundancy.",
+      "evidence_locator": "Section 1.4, Principles for Cloud Service Providers → Secure Development and Design",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_018",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify configurability considerations stated in the report.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "CSP security features should be configurable so consumers can optimize mitigations for their risk tolerance and operational needs, including additional logging and monitoring; baseline mitigations should be provided by default with additional options and documentation/training.",
+      "evidence_locator": "Section 1.4, Principles for Cloud Service Providers → Configurability",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_019",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Identify interoperability considerations stated in the report.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Interoperability is supported by standards-based identity, authorization, and federation protocols such as OIDC, OAuth, and SAML, enabling hybrid/multi-cloud integration without mandating one token-management method.",
+      "evidence_locator": "Section 1.4, Principles for Cloud Service Providers → Interoperability",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_ir_8587_020",
       "source_id": "NIST_IR_8587",
-      "source_url": "https://csrc.nist.gov/pubs/ir/8587/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
       "task_prompt": "Verify the report's continuous-monitoring recommendations.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Continuous monitoring should cover components controlled by both CSPs and agencies. Agencies should monitor token/assertion-using entities and review access policies, entitlements, grants, and account status; logs and metrics support detection of vulnerabilities or incidents.",
+      "evidence_locator": "Section 1.6, Continuous Monitoring and Evaluation; Section 5.3.1.4, Session Monitoring and Analysis",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_001",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Summarize the security role of DNS in enterprise network architecture.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS is integral to enterprise network architecture: it performs name resolution by translating domain names into IP addresses and can serve as a foundational layer of network security.",
+      "evidence_locator": "Abstract; Section 1.1, Domain Name Systems",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_002",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify the security implications of an attack against enterprise DNS infrastructure.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "An attack against enterprise DNS infrastructure threatens every network operation; disruption or compromise can affect organization-wide name resolution and network activity.",
+      "evidence_locator": "Abstract; Executive Summary; Section 2.3, Protecting the DNS Service and Infrastructure",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_003",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Distinguish authoritative DNS from recursive DNS using the guide.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "An authoritative server answers queries for zones for which it is authoritative using its zone data. A recursive server resolves names for clients by using its cache, forwarding requests, or iteratively querying authoritative servers.",
+      "evidence_locator": "Section 3, Managing Threats to Authoritative Services; Section 4, Managing Threats to Recursive/Forwarding Services",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_004",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Extract guidance on protecting DNS protocol integrity.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS protocol integrity is protected through DNSSEC, which provides source authentication and integrity protection for DNS data. Encrypted DNS protects the query/response channel but does not replace DNSSEC's data-integrity function.",
+      "evidence_locator": "Sections 2.2.1–2.2.2; Section 3.8, DNSSEC Signing Considerations for Authoritative Service",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_005",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Extract guidance on protecting DNS service availability.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Availability guidance includes robust and secure network connectivity, dedicated and hardened DNS infrastructure, adequate capacity, and distributing authoritative name servers across separate network segments and geographic sites.",
+      "evidence_locator": "Sections 2.3 and 2.3.1, Dedicated DNS Services; Section 3, Managing Threats to Authoritative Services",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_006",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Extract guidance on protecting DNS service confidentiality.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS query confidentiality is protected by encrypted DNS protocols between stub resolvers and recursive DNS servers, including DoT, DoH, and DoQ. DNSSEC itself does not provide query/response confidentiality.",
+      "evidence_locator": "Section 2.2.2, Using Encrypted DNS and Authentication to Protect the Protocol; Section 4.2.1, Encrypted DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_007",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Explain the guide's treatment of DNS in zero-trust architecture.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "For zero trust, DNS can act as a policy enforcement point that blocks harmful traffic at name resolution and as an information source through real-time and historical query/response visibility for access evaluation and digital forensics.",
+      "evidence_locator": "Section 2.1, Protective DNS; Goals of Deploying Protective DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_008",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify how DNS may act as a policy enforcement point.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS can act as a policy enforcement point by blocking harmful traffic in real time at domain resolution, including policy-disallowed or known-malicious domains and misuse such as data exfiltration over DNS.",
+      "evidence_locator": "Section 2.1, Protective DNS → Goals of Deploying Protective DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_009",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify how DNS information may inform access-request evaluation.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS query and response information can improve zero-trust decisions by providing real-time and historical visibility and correlating DNS activity with assets, devices, workloads, and users; the guide describes DNS as an information source for access-request evaluation.",
+      "evidence_locator": "Section 2.1, Protective DNS → Goals of Deploying Protective DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_010",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Extract the guide's stated role of authoritative name servers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "An authoritative name server provides answers for zones it controls and stores zone files containing records such as A/AAAA and PTR mappings. Primary servers hold administrator-managed zone data; secondary servers replicate it.",
+      "evidence_locator": "Section 3, Managing Threats to Authoritative Services",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_011",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Locate the guide's DNSSEC recommendations for integrity.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNSSEC protects integrity by digitally signing resource-record sets with RRSIG records and validating them using DNSKEY records and a chain of trust. DNSSEC-validating clients can verify that name-resolution response data has not been tampered with.",
+      "evidence_locator": "Section 3.8, DNSSEC Signing Considerations for Authoritative Service",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_012",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Locate the guide's DNSSEC recommendations for authenticity.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNSSEC provides source authentication and integrity protection: validators build a chain of validated signatures and public keys to a preconfigured trusted key (trust anchor). It does not provide DNS query/response confidentiality.",
+      "evidence_locator": "Section 3.8, DNSSEC Signing Considerations for Authoritative Service",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_013",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Extract guidance for recursive DNS services.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "A recursive name server resolves names for a collection of clients. It may search its cache, forward requests to designated servers, or iteratively query authoritative servers; client access should be restricted and its security policy separated from authoritative service.",
+      "evidence_locator": "Section 4, Managing Threats to Recursive/Forwarding Services",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_014",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify how recursive DNS guidance protects client-query confidentiality.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Encrypted DNS protects confidentiality of queries between stub resolvers and recursive DNS servers. DoT uses TLS, DoH uses HTTPS/TLS, and DoQ uses QUIC; these protocols can also allow resolver authentication.",
+      "evidence_locator": "Section 4.2.1, Encrypted DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_015",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Locate recommendations for minimizing information leakage in DNS queries.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "QNAME minimization reduces query information leakage by having a recursive resolver expose only the minimum query-name information needed to obtain the next step in iterative resolution.",
+      "evidence_locator": "Section 4.2.3, QNAME Minimization",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_016",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Locate recommendations for minimizing information leakage in DNS responses.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "To reduce information leakage through DNS responses, exclude unnecessary HINFO, RP, and LOC records from internet-facing zones, assess TXT records case by case, and restrict zone transfers to known entities.",
+      "evidence_locator": "Section 3.5, Minimizing Information Leakage; Section 3.5.1, Resource Record Information; Section 3.1.1, Restricting Zone Transfer Transaction Entities",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_017",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify DNS logging topics covered by the publication.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "DNS logging should capture current and historical traffic for DFIR, correlate with other system logs, and improve visibility/auditability. Malicious or unauthorized DNS activity should be logged; selective methods can manage resource costs.",
+      "evidence_locator": "Section 2.1.3, DNS for Digital Forensics and Incident Response",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_018",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify protective DNS concepts referenced by the publication.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Protective DNS analyzes queries and responses and takes action against threats. It can block malicious websites and help prevent malware, ransomware, phishing, and related attacks; deployments may be cloud, on-premises, or hybrid.",
+      "evidence_locator": "Section 2.1, Protective DNS",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_019",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Identify encrypted DNS topics referenced by the publication.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Encrypted DNS topics include DoT, DoH, and DoQ, optional resolver authentication, FCEB agency use where technically supported, and considerations such as resolver-control bypass, resource overhead, and troubleshooting visibility.",
+      "evidence_locator": "Section 4.2.1, Encrypted DNS; Sections 4.2.1.1–4.2.1.3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_81r3_020",
       "source_id": "NIST_SP_800_81R3",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/81/r3/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-81r3.pdf",
       "task_prompt": "Verify the publication's final date and the earlier revision it supersedes.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "NIST SP 800-81 Rev. 3 was finalized on March 19, 2026, and supersedes SP 800-81-2, dated September 18, 2013.",
+      "evidence_locator": "Publication page → Document History",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_001",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Explain why HPC systems require security guidance tailored to their characteristics.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "HPC systems need tailored security guidance because they combine specialized hardware, software, and high-speed networks in complex user environments, while high performance remains a fundamental system requirement.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_002",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the HPC workloads described in the publication abstract.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication identifies large-scale and complex simulations, big-data analysis, and AI/ML model training as HPC workloads.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_003",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Explain the security importance of protecting AI models in HPC environments.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Protecting AI models is an explicit security objective for HPC systems, alongside protecting sensitive data and realizing HPC benefits.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_004",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the sensitive-data protection objective stated for HPC systems.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The stated objective is to protect sensitive data while securing HPC environments and realizing the benefits of HPC.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_005",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Describe the specialized hardware characteristics relevant to HPC security.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The abstract identifies specialized hardware, software, and high-speed networks operating within intricate user environments as HPC characteristics relevant to security.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_006",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Describe the software characteristics relevant to HPC security.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication identifies specialized software as one of the distinctive HPC characteristics the security overlay must address; the abstract does not provide a general software inventory.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_007",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Describe the high-speed network characteristics relevant to HPC security.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "High-speed networks are identified as a defining HPC characteristic and part of the environment the overlay is designed to secure.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_008",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Explain why performance is a fundamental requirement in HPC security design.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "High performance is a fundamental HPC requirement. The overlay therefore adds practical, performance-conscious guidance and tailors controls to HPC performance needs.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_009",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the baseline on which the HPC overlay is built.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The HPC security overlay is built on the moderate-impact baseline defined in NIST SP 800-53B.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_010",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Verify the number of NIST SP 800-53 controls tailored by the overlay.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The abstract states that the overlay tailors 60 security controls from NIST SP 800-53 for HPC contexts.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_011",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Explain what supplemental guidance the overlay adds to selected controls.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The 60 tailored controls receive supplemental guidance and/or discussion to improve their applicability to HPC environments.",
+      "evidence_locator": "Abstract; Section 3, Tailored Security Control Specifications",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_012",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the intended audience of IT security managers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The intended audience includes IT security managers responsible for securing HPC environments.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_013",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the intended audience of compliance officers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The intended audience includes compliance officers responsible for securing HPC environments.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_014",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the intended audience of HPC system administrators.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The intended audience includes HPC system administrators responsible for securing HPC environments.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_015",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the intended audience of agency program managers.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The intended audience includes agency program managers responsible for securing HPC environments.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_016",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Explain what performance-conscious security guidance means in the publication's stated scope.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Performance-conscious guidance means adapting security controls to HPC characteristics and performance requirements so the guidance can be practically adopted while accounting for performance impacts.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_017",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the publication's stated customization allowance for operational needs.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication allows further customization of the security framework to meet an organization's specific operational needs.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_018",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Identify the publication's stated customization allowance for mission needs.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication allows further customization of the security framework to meet an organization's specific mission needs.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_019",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Locate how the overlay relates to NIST SP 800-53B moderate baseline.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The baseline is the moderate-impact control baseline in NIST SP 800-53B; the publication explains that controls are tailored at whole-system and zone levels.",
+      "evidence_locator": "Section 1, Introduction; Section 2, HPC Security Overlay Summary",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82d_nist_sp_800_234_020",
       "source_id": "NIST_SP_800_234",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/234/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-234.pdf",
       "task_prompt": "Verify the final publication date and distinguish it from the earlier draft.",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_TEXT_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The final publication date is May 4, 2026; the earlier SP 800-234 draft was dated May 1, 2025.",
+      "evidence_locator": "Publication page → Document History",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "REVIEWED_CONDITIONAL_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     }
   ],
   "controls": {
     "exact_source_id_search": "NOT RUN",
-    "historical_semantic_dedup": "NOT RUN",
-    "full_primary_document_review": "NOT RUN",
-    "license_admission_review": "PENDING",
-    "train_validation_unseen_test_split": "NOT RUN",
-    "model_training": "NOT RUN",
-    "corpus_admission": "PENDING_ALL_REVIEWS",
+    "historical_semantic_dedup": "COMPLETED_AGAINST_4500_PLUS_93",
+    "full_primary_document_review": "SOURCE_SECTIONS_REVIEWED_FOR_ALL_60_TARGETS",
+    "license_admission_review": "REVIEWED_CONDITIONAL; THIRD_PARTY_CONTENT_CLEARANCE_PENDING_FOR_ALL_THREE_NIST_PUBLICATIONS",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "model_training": "NOT_RUN",
+    "corpus_admission": "BLOCKED_PENDING_LICENSE_CLEARANCE",
     "verified_count_change": 0,
     "synthetic_task_count": 0,
-    "derived_example_count": 0
+    "derived_example_count": 0,
+    "target_filled_count": 60,
+    "prompt_only_count": 0,
+    "dedup_retained_count": 60,
+    "dedup_rejected_count": 0,
+    "promoted_to_verified_count": 0
   },
   "notes": [
     "Research prompts only; not verified factual QA records.",
     "Every task must be checked against the full primary publication and exact section/page before conversion to a verified record.",
     "Do not count candidates toward the cumulative verified total.",
-    "Preserve prior milestone baselines as immutable."
-  ]
+    "Preserve prior milestone baselines as immutable.",
+    "Targets are factual paraphrases grounded in the cited primary-source sections. Candidate IDs and original task_prompt fields are unchanged.",
+    "Semantic dedup was run against the full 4,500-record M8.0 cumulative corpus plus all 93 identified recent records (10 early M8.2, 13 M8.1, 30 M8.2 batch 01, 40 M8.2 batch 02).",
+    "License review is conditional, not cleared: all three NIST publications list non-NIST contributors; NIST's general policy warns that third-party-authored material may remain copyrighted."
+  ],
+  "dedup_rejected_candidates": [],
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_records_compared": 4500,
+    "recent_records_compared": 93,
+    "recent_record_breakdown": {
+      "early_m82": 10,
+      "m81": 13,
+      "m82_batch01": 30,
+      "m82_batch02": 40
+    },
+    "candidate_count_before_dedup": 60,
+    "dedup_dropped_count": 0,
+    "dropped": [],
+    "result": "COMPLETED_AGAINST_4500_PLUS_93"
+  }
 }
