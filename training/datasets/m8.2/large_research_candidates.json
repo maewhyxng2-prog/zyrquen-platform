@@ -1,0 +1,313 @@
+{
+  "milestone": "M8.2",
+  "created_at": "2026-12-30",
+  "status": "RESEARCH_CANDIDATE_BATCH_NOT_VERIFIED",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 30,
+  "source_count": 2,
+  "corpus_admission": "PENDING_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+  "historical_semantic_dedup": "NOT RUN",
+  "train_validation_unseen_test_split": "NOT RUN",
+  "model_training": "NOT RUN",
+  "origin_type_counts": {
+    "SOURCE_FACT": 30,
+    "DERIVED_EXAMPLE": 0,
+    "SYNTHETIC_TASK": 0
+  },
+  "exact_source_id_search": {
+    "NIST_SP_800_218A": "NO_MATCHES_FOUND_IN_DEFAULT_BRANCH_SEARCH",
+    "OWASP_ASVS_5_0_0": "NO_MATCHES_FOUND_IN_DEFAULT_BRANCH_SEARCH",
+    "note": "Exact source-ID searches only; not a full semantic duplicate audit."
+  },
+  "sources": {
+    "NIST_SP_800_218A": {
+      "publisher": "NIST",
+      "title": "Secure Software Development Practices for Generative AI and Dual-Use Foundation Models: An SSDF Community Profile",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/a/final",
+      "published_date": "2024-07-26",
+      "status": "Final",
+      "license": "US government publication; attribution appreciated; review third-party material separately"
+    },
+    "OWASP_ASVS_5_0_0": {
+      "publisher": "OWASP",
+      "title": "Application Security Verification Standard 5.0.0",
+      "url": "https://asvs.owasp.org/",
+      "published_date": "2025-05-30",
+      "status": "Stable release",
+      "license": "NEEDS_EXPLICIT_LICENSE_REVIEW_FOR_EXTRACTED_REQUIREMENT_TEXT"
+    }
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82_sf_001",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "When was NIST SP 800-218A published?",
+      "target": "July 2024.",
+      "evidence": "NIST publication metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_002",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What is the full title of NIST SP 800-218A?",
+      "target": "Secure Software Development Practices for Generative AI and Dual-Use Foundation Models: An SSDF Community Profile.",
+      "evidence": "NIST publication metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_003",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Which earlier NIST framework does SP 800-218A augment?",
+      "target": "SP 800-218, Secure Software Development Framework (SSDF) Version 1.1.",
+      "evidence": "NIST abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_004",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What type of document is NIST SP 800-218A classified as?",
+      "target": "An SSDF Community Profile.",
+      "evidence": "NIST publication metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_005",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Which Executive Order does NIST SP 800-218A support?",
+      "target": "Executive Order 14110, Safe, Secure, and Trustworthy Development and Use of Artificial Intelligence.",
+      "evidence": "NIST abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_006",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What AI development scope does SP 800-218A specifically address?",
+      "target": "Secure development practices for generative AI and dual-use foundation models across the software development life cycle.",
+      "evidence": "NIST title and abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_007",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Name four kinds of additions SP 800-218A contributes to SSDF 1.1.",
+      "target": "Practices, tasks, recommendations, and considerations; it also adds notes and informative references.",
+      "evidence": "NIST abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_008",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Which three stakeholder groups does NIST identify as intended users of SP 800-218A?",
+      "target": "AI model producers, producers of AI systems that use those models, and acquirers of those AI systems.",
+      "evidence": "NIST abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_009",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Should SP 800-218A be used instead of SP 800-218, or alongside it?",
+      "target": "Alongside SP 800-218; the profile is intended to be used in conjunction with the SSDF.",
+      "evidence": "NIST abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_010",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Which institutional contributors are represented among the authors of SP 800-218A?",
+      "target": "NIST and CISA contributors are listed, alongside Karen Scarfone of Scarfone Cybersecurity.",
+      "evidence": "NIST author metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_011",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What is the draft-to-final publication history of SP 800-218A?",
+      "target": "Initial draft on April 29, 2024; final publication on July 26, 2024.",
+      "evidence": "NIST document history.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_012",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Which technology areas are listed for NIST SP 800-218A?",
+      "target": "Machine learning and software/firmware.",
+      "evidence": "NIST publication metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_013",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What risk-management areas are listed for SP 800-218A?",
+      "target": "Acquisition and risk management.",
+      "evidence": "NIST publication metadata.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_014",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "What does NIST say a Community Profile adds to the base SSDF?",
+      "target": "Use-case-specific practices and tasks, plus recommendations, considerations, notes, implementation examples, and informative references.",
+      "evidence": "NIST SSDF project page.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_015",
+      "source_id": "NIST_SP_800_218A",
+      "prompt": "Does NIST describe SP 800-218A as replacing the base SSDF?",
+      "target": "No. It supplements SP 800-218 and is intended to be used with it.",
+      "evidence": "NIST SSDF project page and SP 800-218A abstract.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_016",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What is the latest stable version shown on the OWASP ASVS overview page?",
+      "target": "OWASP Application Security Verification Standard version 5.0.0.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_017",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "When was OWASP ASVS 5.0.0 published?",
+      "target": "May 30, 2025.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_018",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What is the primary purpose of the OWASP ASVS project?",
+      "target": "To provide a basis for testing web-application technical security controls and a list of secure-development requirements for developers.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_019",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What three principal uses does OWASP list for ASVS requirements?",
+      "target": "As a metric, as guidance, and during procurement.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_020",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What is the general format of an OWASP ASVS requirement identifier?",
+      "target": "Three numeric components: chapter.section.requirement.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_021",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "How does OWASP recommend identifying a requirement from a specific ASVS version?",
+      "target": "Prefix the requirement identifier with the lowercase version tag, such as v5.0.0-1.2.5.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_022",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "Why does OWASP recommend including the ASVS version in requirement references?",
+      "target": "Requirement identifiers can change between versions, so the version tag makes the reference unambiguous.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_023",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "In ASVS 5.0.0, which chapter contains identifiers beginning with 1.#.#?",
+      "target": "Encoding and Sanitization.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_024",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "In the ASVS identifier example 1.2.5, what section is represented by 1.2.#?",
+      "target": "Injection Prevention within the Encoding and Sanitization chapter.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_025",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "Which formats does OWASP list for ASVS requirement data?",
+      "target": "CSV, JSON, and other formats.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_026",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "Which stable ASVS releases are listed on the downloads page?",
+      "target": "Version 5.0.0 and the previous stable release 4.0.3.",
+      "evidence": "OWASP ASVS downloads page.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_027",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What types of application are in the scope stated by the ASVS overview?",
+      "target": "Modern web applications and web services.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_028",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "Which two example vulnerability classes does OWASP cite when describing the technical controls ASVS helps verify?",
+      "target": "Cross-Site Scripting (XSS) and SQL injection.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_029",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What does OWASP say ASVS can help establish for a web application?",
+      "target": "A level of confidence in the application's security.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    },
+    {
+      "candidate_id": "m82_sf_030",
+      "source_id": "OWASP_ASVS_5_0_0",
+      "prompt": "What exact versioned identifier does OWASP give as an example for the fifth requirement in section 1.2 of ASVS 5.0.0?",
+      "target": "v5.0.0-1.2.5.",
+      "evidence": "OWASP ASVS overview.",
+      "origin_type": "SOURCE_FACT",
+      "verification_status": "PENDING_PRIMARY_SOURCE_REVIEW_AND_HISTORICAL_DEDUP"
+    }
+  ]
+}
