@@ -1,0 +1,33 @@
+{
+  "schema_version": "zyrquen.research_candidate_manifest.v1",
+  "manifest_id": "M8.2F_TARGET_FILL_20261230",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_06.json",
+  "artifact_blob_sha": "8cc98af72f989c3e13d0c75ffd51e874e343d283",
+  "artifact_sha256": "72366d57b8ac6e53c0f53a9e14e55ac8cdb09ecbfae0f3d52b664865e3f8c171",
+  "artifact_bytes": 46031,
+  "readback_status": "PASS",
+  "json_parse_status": "PASS",
+  "candidate_count_before_dedup": 45,
+  "target_filled_count": 45,
+  "prompt_only_count": 0,
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_cumulative_verified_records_compared": 4500,
+    "recent_records_compared": 93,
+    "status": "COMPLETED_AGAINST_4500_PLUS_93",
+    "dropped_count": 0,
+    "dropped": []
+  },
+  "license_review": {
+    "NIST_IR_8505": "REVIEWED_CONDITIONAL; external contributor material clearance pending",
+    "NIST_SP_800_233": "REVIEWED_CONDITIONAL; external contributor material clearance pending",
+    "NIST_SP_800_204D": "REVIEWED_CONDITIONAL; external contributor material clearance pending",
+    "overall": "REVIEWED_CONDITIONAL_NOT_CLEARED"
+  },
+  "corpus_admission": "BLOCKED_PENDING_LICENSE_CLEARANCE",
+  "promoted_to_verified_count": 0,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT_RUN",
+  "model_training": "NOT_RUN",
+  "generated_at": "2026-12-30"
+}
