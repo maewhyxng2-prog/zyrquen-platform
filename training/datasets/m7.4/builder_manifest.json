@@ -1,0 +1,14 @@
+{
+  "accepted_count": 120,
+  "counts_by_task_type": {
+    "python_bug_repair": 16,
+    "tool_use_planning": 8,
+    "verification_recovery": 96
+  },
+  "dataset_sha256": "e119a38fac861e821096a1ad8ca54b4bc297f868e7bb684e5fba182cdb470075",
+  "output_file": "/app/applet/training/datasets/m7.4/new_built_verified.jsonl",
+  "rejected": [],
+  "rejected_count": 0,
+  "status": "PASS",
+  "timestamp": "2026-12-30T02:57:03.788456Z"
+}

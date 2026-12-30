@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 76,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.5806,
+      "batch_max_pair": [
+        "m67_sw_08_transpose_matrix",
+        "m76_sw_12_matrix_transpose"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.6364,
+      "batch_max_pair": [
+        "m66_sw_08_merge_overlapping_intervals",
+        "m76_sw_09_merge_intervals"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 528,
+      "cumulative_count": 546,
+      "expansion_count": 18,
+      "sha256": "85e404f405dc9ae80d01a3f941fd4b0c340c2d38293b6c547ef71e6ee97357e4",
+      "size_bytes": 587743
+    },
+    "train": {
+      "baseline_count": 2288,
+      "cumulative_count": 2366,
+      "expansion_count": 78,
+      "sha256": "d2fa5a441866d66df9cd9d731596bb194069bd548d42dc2891a52aebf2a497f8",
+      "size_bytes": 2552136
+    },
+    "unseen_test": {
+      "baseline_count": 352,
+      "cumulative_count": 364,
+      "expansion_count": 12,
+      "sha256": "ffae30dd0ce983318d1bef3e4e4c5937c8b5d22f619ef0e101744a85fe952a5d",
+      "size_bytes": 393007
+    },
+    "validation": {
+      "baseline_count": 352,
+      "cumulative_count": 364,
+      "expansion_count": 12,
+      "sha256": "e7606f25d385a74434baad97c9342fbf35a136718e29d4f044dea815e67e1441",
+      "size_bytes": 390471
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:08:16.670505Z",
+  "total_cumulative": 3640
+}

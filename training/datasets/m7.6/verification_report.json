@@ -1,0 +1,13 @@
+{
+  "baseline_records_dropped_by_070": 0,
+  "candidates_total": 120,
+  "cumulative_validation_status": "PASS",
+  "dedup_threshold": 0.7,
+  "deliberate_failed_rejected_all": true,
+  "failed_candidates_unexpected": 0,
+  "milestone": "M7.6",
+  "new_validation_status": "PASS",
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:08:16.946897Z",
+  "verified_new_unique": 120
+}

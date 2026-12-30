@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 75,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.68,
+      "batch_max_pair": [
+        "m75_sf_09_w3c_webtransport",
+        "m75_sf_07_w3c_idb3_date"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.6333,
+      "batch_max_pair": [
+        "m75_de_42_rp_downgrade",
+        "m75_de_41_rp_strict_origin"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 510,
+      "cumulative_count": 528,
+      "expansion_count": 18,
+      "sha256": "f23f14ae21842b9b4adaf4262bd61e7ca2af9893c8f2691d444c7c3d912735e1",
+      "size_bytes": 569894
+    },
+    "train": {
+      "baseline_count": 2210,
+      "cumulative_count": 2288,
+      "expansion_count": 78,
+      "sha256": "379f6bb012afc8447ee6b4897772a7428f481241186aa4f5706437ae57c119a2",
+      "size_bytes": 2476753
+    },
+    "unseen_test": {
+      "baseline_count": 340,
+      "cumulative_count": 352,
+      "expansion_count": 12,
+      "sha256": "81c01e66310f69925ed14bbad397c7a2b59cc0cdf9f400647f556677c4bf3e15",
+      "size_bytes": 380426
+    },
+    "validation": {
+      "baseline_count": 340,
+      "cumulative_count": 352,
+      "expansion_count": 12,
+      "sha256": "ad5c2f430af091170a64bbf702a58a37f93defc0dd68fa0930131f31cf8691cc",
+      "size_bytes": 377930
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T03:01:54.865461Z",
+  "total_cumulative": 3520
+}
