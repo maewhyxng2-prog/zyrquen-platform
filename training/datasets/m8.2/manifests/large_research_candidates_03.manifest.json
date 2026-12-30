@@ -1,0 +1,59 @@
+{
+  "schema_version": "zyrquen.research_candidate_manifest.v1",
+  "manifest_id": "M8.2C_TARGET_FILL_20261230",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_03.json",
+  "artifact_blob_sha": "1fa3973083674ec2cc1e584fc9f6ee3a93de07c6",
+  "artifact_sha256": "81838ac4e0d5195f59476abe08a0eeea4737a538293914a7a1c9e10bbca65a54",
+  "artifact_bytes": 49054,
+  "readback_status": "PASS",
+  "json_parse_status": "PASS",
+  "candidate_count_before_dedup": 40,
+  "target_filled_count": 40,
+  "prompt_only_count": 0,
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_cumulative_verified_records_compared": 4500,
+    "recent_records_located_and_compared": 83,
+    "recent_records_requested": 93,
+    "recent_records_unaccounted": 10,
+    "status": "PARTIAL_BLOCKED",
+    "dropped_count": 4,
+    "dropped": [
+      {
+        "candidate_id": "m82c_owaspapi_013",
+        "duplicate_of": "m82c_owaspapi_003",
+        "reason": "SEMANTIC_DUPLICATE",
+        "similarity": 0.7358
+      },
+      {
+        "candidate_id": "m82c_owaspapi_015",
+        "duplicate_of": "m82c_owaspapi_005",
+        "reason": "SEMANTIC_DUPLICATE",
+        "similarity": 0.7255
+      },
+      {
+        "candidate_id": "m82c_owaspapi_018",
+        "duplicate_of": "m82c_owaspapi_008",
+        "reason": "SEMANTIC_DUPLICATE",
+        "similarity": 0.7547
+      },
+      {
+        "candidate_id": "m82c_owaspapi_019",
+        "duplicate_of": "m82c_owaspapi_009",
+        "reason": "SEMANTIC_DUPLICATE",
+        "similarity": 0.7
+      }
+    ]
+  },
+  "license_review": {
+    "NIST_SP_800_63_4": "PENDING_CONFIRMATION_OF_PUBLIC_DOMAIN_AND_THIRD_PARTY_CONTENT",
+    "OWASP_API_SECURITY_TOP_10_2023": "CC_BY_SA_4_0_IDENTIFIED; ATTRIBUTION_SHAREALIKE_COMPATIBILITY_DECISION_PENDING",
+    "overall": "NOT_CLEARED"
+  },
+  "corpus_admission": "BLOCKED",
+  "promoted_to_verified_count": 0,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT_RUN",
+  "model_training": "NOT_RUN",
+  "generated_at": "2026-12-30"
+}
