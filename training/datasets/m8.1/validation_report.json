@@ -1,0 +1,1 @@
+{"checked_records": 13, "content_sha256_contract": "PASS", "corpus_admission": "PENDING_HISTORICAL_DEDUP", "cumulative_count_changed": false, "errors": [], "historical_semantic_dedup": "NOT RUN", "invalid_records": 0, "milestone": "M8.1", "primary_source_fact_review": "PASS", "status": "PASS", "unique_task_ids": "PASS", "valid_records": 13}
