@@ -1,0 +1,458 @@
+{
+  "milestone": "M8.2J",
+  "created_date": "2026-12-30",
+  "baseline_milestone": "M8.0",
+  "baseline_cumulative_verified_count": 4500,
+  "candidate_count": 45,
+  "sources": [
+    {
+      "source_id": "NIST_SP_800_18_REV2",
+      "title": "Developing Security, Privacy, and Cybersecurity Supply Chain Risk Management Plans for Systems",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "publication_date": "2026-06-30",
+      "supersedes": "SP 800-18 Rev. 1 (2006-02-24)",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms Rev. 2 Final publication on 2026-06-30. Scope combines system security, system privacy, and cybersecurity supply-chain risk management plans; detailed document review and license review remain pending."
+    },
+    {
+      "source_id": "NIST_CSWP_52",
+      "title": "Firmware-Based Monitoring for Bus-Based Computer Systems",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "publication_date": "2026-04-15",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms Final publication on 2026-04-15. Abstract describes firmware-configured distributed forensic monitoring units that passively observe bus traffic and collaboratively detect compromised nodes; full-document and license review pending."
+    },
+    {
+      "source_id": "NIST_CSWP_50",
+      "title": "Small Business Cybersecurity: Non-Employer Firms",
+      "publisher": "NIST",
+      "status": "FINAL",
+      "url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "publication_date": "2026-11-02",
+      "supersedes": "NIST IR 7621 Rev. 1 (2016)",
+      "license_review": "PENDING",
+      "validation_note": "Official NIST record confirms Final publication on 2026-11-02 and supersession of IR 7621 Rev. 1. The guide targets non-employer firms using CSF 2.0, with growth/maturity considerations and separate appendix workbook; detailed section mapping and license review pending."
+    }
+  ],
+  "research_controls": {
+    "exact_source_id_search": "NO_MATCHES_IN_DEFAULT_BRANCH_GITHUB_CODE_SEARCH_FOR_ALL_THREE_SOURCE_IDS",
+    "historical_semantic_dedup": "NOT_RUN",
+    "full_primary_document_review": "NOT_RUN",
+    "license_review": "PENDING",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "corpus_admission": "PENDING",
+    "training": "NOT_RUN",
+    "verified_count_change": 0
+  },
+  "candidates": [
+    {
+      "candidate_id": "m82j_sp80018r2_001",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "system_plan_types",
+      "task_prompt": "Identify the three interconnected system-plan types defined by the publication and state the purpose of each.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_002",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "system_security_plan",
+      "task_prompt": "Extract the essential information elements that NIST expects in a system security plan.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_003",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "system_privacy_plan",
+      "task_prompt": "Identify the privacy-planning information elements described for a system privacy plan.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_004",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "cscrm_plan",
+      "task_prompt": "Extract the essential elements of a cybersecurity supply-chain risk management plan.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_005",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "authorization_boundary",
+      "task_prompt": "Explain how system plans describe an authorization boundary and interconnected systems.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_006",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "system_purpose",
+      "task_prompt": "Identify how a system plan records the system's purpose and mission context.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_007",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "control_status",
+      "task_prompt": "Explain how the plans document the operational status of selected and allocated controls.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_008",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "roles_responsibilities",
+      "task_prompt": "Extract how system plans record responsibilities and expected behavior of people who manage, support, or access systems.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_009",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "data_lifecycle",
+      "task_prompt": "Map the data lifecycle information that the plans are expected to capture, from creation through disposal.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_010",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "system_components",
+      "task_prompt": "Identify the system-component and operating-environment details that belong in the plans.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_011",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "data_flows",
+      "task_prompt": "Explain what internal and external data-flow information should be documented.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_012",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "risk_management_decisions",
+      "task_prompt": "Describe how the three plan types serve as a reference for risk-management decisions.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_013",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "rmf_alignment",
+      "task_prompt": "Map the plan-development elements to the relevant NIST Risk Management Framework steps and tasks.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_014",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "supplemental_templates",
+      "task_prompt": "Identify the purpose and intended use of the supplemental plan-outline templates.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_sp80018r2_015",
+      "source_id": "NIST_SP_800_18_REV2",
+      "topic": "plan_consistency",
+      "task_prompt": "Explain how the three plan types can collect consistent information across an organization while retaining their distinct purposes.",
+      "source_url": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_001",
+      "source_id": "NIST_CSWP_52",
+      "topic": "monitoring_architecture",
+      "task_prompt": "Describe the distributed firmware-based forensic monitoring architecture introduced by the paper.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_002",
+      "source_id": "NIST_CSWP_52",
+      "topic": "firmware_reconfiguration",
+      "task_prompt": "Identify how existing component firmware is repurposed as a monitoring unit.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_003",
+      "source_id": "NIST_CSWP_52",
+      "topic": "bus_traffic_observation",
+      "task_prompt": "Explain what bus traffic is observed and the passive monitoring role described by the source.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_004",
+      "source_id": "NIST_CSWP_52",
+      "topic": "forensic_data",
+      "task_prompt": "Identify the forensic data that the monitoring units are intended to extract and share, as specified by the paper.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_005",
+      "source_id": "NIST_CSWP_52",
+      "topic": "distributed_monitoring_units",
+      "task_prompt": "Explain how multiple firmware-based monitoring units cooperate in the described design.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_006",
+      "source_id": "NIST_CSWP_52",
+      "topic": "consensus_detection",
+      "task_prompt": "Describe the role of consensus-building algorithms in identifying potentially compromised nodes.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_007",
+      "source_id": "NIST_CSWP_52",
+      "topic": "zero_trust_alignment",
+      "task_prompt": "Explain how the proposed monitoring approach aligns with the zero-trust architecture context stated by NIST.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_008",
+      "source_id": "NIST_CSWP_52",
+      "topic": "compromised_node_detection",
+      "task_prompt": "Extract the paper's described method for detecting compromised nodes from distributed observations.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_009",
+      "source_id": "NIST_CSWP_52",
+      "topic": "monitoring_visibility",
+      "task_prompt": "Identify the security-visibility gap the firmware-based approach is intended to address.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_010",
+      "source_id": "NIST_CSWP_52",
+      "topic": "component_roles",
+      "task_prompt": "Map the roles of monitored components and firmware-based forensic units in the architecture.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_011",
+      "source_id": "NIST_CSWP_52",
+      "topic": "data_sharing",
+      "task_prompt": "Explain how forensic observations are shared among distributed monitoring units.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_012",
+      "source_id": "NIST_CSWP_52",
+      "topic": "design_mechanisms",
+      "task_prompt": "Identify the design mechanisms used to configure firmware as a network of forensic units.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_013",
+      "source_id": "NIST_CSWP_52",
+      "topic": "security_scope",
+      "task_prompt": "Define the bus-based computer-system security scope addressed by the paper.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_014",
+      "source_id": "NIST_CSWP_52",
+      "topic": "approach_limitations",
+      "task_prompt": "Extract explicitly stated assumptions, constraints, or limitations of the proposed monitoring approach.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp52_015",
+      "source_id": "NIST_CSWP_52",
+      "topic": "evidence_traceability",
+      "task_prompt": "Construct a traceability map from the paper's stated security objective to firmware reconfiguration, observation, collaboration, and detection.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/52/firmware-based-monitoring-for-bus-based-computer-s/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_001",
+      "source_id": "NIST_CSWP_50",
+      "topic": "intended_audience",
+      "task_prompt": "Identify the intended audience and the defining characteristics of a non-employer firm in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_002",
+      "source_id": "NIST_CSWP_50",
+      "topic": "csf2_adoption",
+      "task_prompt": "Explain how the guide helps non-employer firms use the NIST Cybersecurity Framework 2.0.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_003",
+      "source_id": "NIST_CSWP_50",
+      "topic": "program_fundamentals",
+      "task_prompt": "Extract the foundational elements of a small-business cybersecurity program described in the guide.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_004",
+      "source_id": "NIST_CSWP_50",
+      "topic": "risk_context",
+      "task_prompt": "Identify the organizational factors that affect how a firm implements cybersecurity risk management.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_005",
+      "source_id": "NIST_CSWP_50",
+      "topic": "resource_constraints",
+      "task_prompt": "Explain how the guide frames cybersecurity planning for firms with minimal IT infrastructure and limited resources.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_006",
+      "source_id": "NIST_CSWP_50",
+      "topic": "business_growth",
+      "task_prompt": "Extract how cybersecurity risk management considerations change as a business scales.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_007",
+      "source_id": "NIST_CSWP_50",
+      "topic": "sector_requirements",
+      "task_prompt": "Identify why sector-specific, contractual, and regulatory requirements affect implementation choices.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_008",
+      "source_id": "NIST_CSWP_50",
+      "topic": "nontechnical_guidance",
+      "task_prompt": "Describe the publication's approach to presenting cybersecurity fundamentals in non-technical language.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_009",
+      "source_id": "NIST_CSWP_50",
+      "topic": "supersession_history",
+      "task_prompt": "Trace the publication history from IR 7621 Rev. 1 to CSWP 50 Final using the official document record.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_010",
+      "source_id": "NIST_CSWP_50",
+      "topic": "scope_changes",
+      "task_prompt": "Identify the narrowed scope and audience compared with earlier versions of the small-business guidance.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_011",
+      "source_id": "NIST_CSWP_50",
+      "topic": "use_case_appendices",
+      "task_prompt": "Explain the role of the three notional use cases included in the appendices.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_012",
+      "source_id": "NIST_CSWP_50",
+      "topic": "appendix_workbook",
+      "task_prompt": "Identify the types of templates and editable worksheets supplied in the separate appendix workbook.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_013",
+      "source_id": "NIST_CSWP_50",
+      "topic": "csf_resource_mapping",
+      "task_prompt": "Map the guide's use of CSF 2.0 concepts to the cybersecurity program activities described in the publication.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_014",
+      "source_id": "NIST_CSWP_50",
+      "topic": "consultant_audience",
+      "task_prompt": "Identify how the publication can support consultants assisting small firms, based on its stated audience and scope.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    },
+    {
+      "candidate_id": "m82j_cswp50_015",
+      "source_id": "NIST_CSWP_50",
+      "topic": "implementation_limits",
+      "task_prompt": "Extract the publication's stated limitations and explain why it is not an all-encompassing cybersecurity implementation plan.",
+      "source_url": "https://csrc.nist.gov/pubs/cswp/50/small-business-cybersecurity-non-employer-firms/final",
+      "origin_type": "SOURCE_FACT",
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+    }
+  ]
+}
