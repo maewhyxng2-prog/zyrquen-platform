@@ -1,0 +1,33 @@
+{
+  "schema_version": "zyrquen.research_candidate_manifest.v1",
+  "manifest_id": "M8.2E_TARGET_FILL_20261230",
+  "artifact_path": "training/datasets/m8.2/large_research_candidates_05.json",
+  "artifact_blob_sha": "e52adcd7f03e2d40885abc5523afe182a236673d",
+  "artifact_sha256": "dec69b8f199a6f00ecf6a7c98d33c1e644356663c91474edec0d30b8ebd1ad13",
+  "artifact_bytes": 52266,
+  "readback_status": "PASS",
+  "json_parse_status": "PASS",
+  "candidate_count_before_dedup": 50,
+  "target_filled_count": 50,
+  "prompt_only_count": 0,
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_cumulative_verified_records_compared": 4500,
+    "recent_records_compared": 93,
+    "status": "COMPLETED_AGAINST_4500_PLUS_93",
+    "dropped_count": 0,
+    "dropped": []
+  },
+  "license_review": {
+    "NIST_SP_800_207A": "REVIEWED_CONDITIONAL; third-party contributor content clearance pending",
+    "NIST_SP_800_53B": "REVIEWED_CONDITIONAL; third-party content clearance pending",
+    "W3C_WEBDRIVER_2": "W3C permissive document license reviewed; latest source is a Working Draft dated 2026-12-23, not a Recommendation",
+    "overall": "REVIEWED_CONDITIONAL_NOT_CLEARED"
+  },
+  "corpus_admission": "BLOCKED_PENDING_NIST_THIRD_PARTY_LICENSE_CLEARANCE",
+  "promoted_to_verified_count": 0,
+  "verified_count_change": 0,
+  "train_validation_unseen_test_split": "NOT_RUN",
+  "model_training": "NOT_RUN",
+  "generated_at": "2026-12-30"
+}
