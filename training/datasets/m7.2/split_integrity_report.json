@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 72,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.6129,
+      "batch_max_pair": [
+        "m72_fm_01_stirling_second",
+        "m62_ab_04_stirling_s52"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.68,
+      "batch_max_pair": [
+        "m72_de_34_r9642_json",
+        "m72_de_30_r9641_json"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 456,
+      "cumulative_count": 474,
+      "expansion_count": 18,
+      "sha256": "cc9ee8ab3fee765f3b7d92d24ea34a69a2e1586856ed9b3b3eb50b60d2d44713",
+      "size_bytes": 515985
+    },
+    "train": {
+      "baseline_count": 1976,
+      "cumulative_count": 2054,
+      "expansion_count": 78,
+      "sha256": "4df04dce868c4b57b3f3d4de7bc4364689128a9a4be6472fb48ef874e1f913d6",
+      "size_bytes": 2248782
+    },
+    "unseen_test": {
+      "baseline_count": 304,
+      "cumulative_count": 316,
+      "expansion_count": 12,
+      "sha256": "767e096e81614cb092001f19a8186d798278b66dfb099dc91783b00dc81ef3aa",
+      "size_bytes": 345354
+    },
+    "validation": {
+      "baseline_count": 304,
+      "cumulative_count": 316,
+      "expansion_count": 12,
+      "sha256": "1145f23fc7cb407478b7dffc52ebb15fbdfe4eb63ad9eba8e8012ab654ac55d1",
+      "size_bytes": 340183
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T02:35:45.966360Z",
+  "total_cumulative": 3160
+}

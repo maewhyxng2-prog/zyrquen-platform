@@ -1,0 +1,31 @@
+{
+  "leakage_errors": [],
+  "seed": 72,
+  "source_file": "/app/applet/training/datasets/m7.2/new_verified.jsonl",
+  "source_sha256": "ce028e3550f56720d1eb51ebbc8bd76533c64b4aa459d142c6600f58f1758338",
+  "splits": {
+    "replay": {
+      "count": 18,
+      "path": "/app/applet/training/datasets/m7.2/expansion_splits/replay.jsonl",
+      "sha256": "16c4acd7080955f7ed76c73214b807d8d5a2c2060fbe629ac947074a139c0c0b"
+    },
+    "train": {
+      "count": 78,
+      "path": "/app/applet/training/datasets/m7.2/expansion_splits/train.jsonl",
+      "sha256": "60a61cb5ecf60bb1e174b0b894ed62e31835c5a29204106831414451eed99be1"
+    },
+    "unseen_test": {
+      "count": 12,
+      "path": "/app/applet/training/datasets/m7.2/expansion_splits/unseen_test.jsonl",
+      "sha256": "77f752f0c0b495e4dac09cfdce52787f0187560be2bffd90774cad8f31a185a4"
+    },
+    "validation": {
+      "count": 12,
+      "path": "/app/applet/training/datasets/m7.2/expansion_splits/validation.jsonl",
+      "sha256": "47170fcbaddbc52fd8d6d25c351d32fd9f7adc244c68eb59882c09fa76a3202e"
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T02:35:41.642751Z",
+  "total_count": 120
+}

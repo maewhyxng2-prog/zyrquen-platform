@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 73,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.6087,
+      "batch_max_pair": [
+        "m71_de_60_tool_refuse_unknown",
+        "m73_de_60_tool_refuse_fake_bios"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.5862,
+      "batch_max_pair": [
+        "m73_de_59_tool_restore_fips",
+        "m71_de_59_tool_restore_snapshot"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 474,
+      "cumulative_count": 492,
+      "expansion_count": 18,
+      "sha256": "d00117d6f4a5a796860480f8aab73bea15295ecce9143940db7e0bc848c20b49",
+      "size_bytes": 534650
+    },
+    "train": {
+      "baseline_count": 2054,
+      "cumulative_count": 2132,
+      "expansion_count": 78,
+      "sha256": "e77637dab5a7b3a888a51b23e8c3071e61a3269b2df22436f878638074a79dae",
+      "size_bytes": 2326647
+    },
+    "unseen_test": {
+      "baseline_count": 316,
+      "cumulative_count": 328,
+      "expansion_count": 12,
+      "sha256": "819e51b3489ea86de453f54dccb0a765631ba2f49dc3c0c72e0c656d6601f1a7",
+      "size_bytes": 356467
+    },
+    "validation": {
+      "baseline_count": 316,
+      "cumulative_count": 328,
+      "expansion_count": 12,
+      "sha256": "b3bd15cab10868774dbb407500d0f5083144c20a21000676c2978205f3e63a93",
+      "size_bytes": 352808
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-30T02:41:34.251634Z",
+  "total_cumulative": 3280
+}

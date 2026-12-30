@@ -1,0 +1,49 @@
+{
+  "dropped": [
+    {
+      "reason": "SEMANTIC_DUPLICATE:m55_rec_004",
+      "task_id": "m55_rec_014"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m56_rec_021",
+      "task_id": "m56_rec_022"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m56_rec_045",
+      "task_id": "m56_rec_046"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_rt_01",
+      "task_id": "m60_wf_rt_02"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_rt_08",
+      "task_id": "m60_wf_rt_11"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_rt_08",
+      "task_id": "m60_wf_rt_13"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_rt_17",
+      "task_id": "m60_wf_rt_18"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_rt_19",
+      "task_id": "m60_wf_rt_20"
+    },
+    {
+      "reason": "SEMANTIC_DUPLICATE:m60_wf_cnd_07",
+      "task_id": "m60_wf_cnd_09"
+    }
+  ],
+  "dropped_count": 9,
+  "input_count": 2920,
+  "input_file": "/app/applet/training/datasets/m7.0/cumulative_pre_dedup.jsonl",
+  "kept_count": 2911,
+  "output_file": "/app/applet/training/datasets/m7.0/.tmp_full_070_audit.jsonl",
+  "output_sha256": "582eea2dcf12f1c506527ab558416f6075fa040e2ed545149c400388d2c299c4",
+  "semantic_threshold": 0.7,
+  "status": "PASS",
+  "timestamp": "2026-12-29T21:59:47.016788Z"
+}

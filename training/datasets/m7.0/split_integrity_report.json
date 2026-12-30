@@ -1,0 +1,72 @@
+{
+  "leakage_errors": [],
+  "near_duplicate_threshold": 0.7,
+  "seed": 70,
+  "semantic_leakage": {
+    "train_vs_unseen_test": {
+      "batch_max_jaccard": 0.6364,
+      "batch_max_pair": [
+        "m70_fm_22_prob_two_aces",
+        "m69_fm_19_prob_cards_two_aces"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 100,
+      "max_jaccard": 0.875,
+      "max_pair": [
+        "m56_plan_048",
+        "m56_plan_049"
+      ],
+      "pairs_ge_threshold": 100,
+      "threshold": 0.7
+    },
+    "train_vs_validation": {
+      "batch_max_jaccard": 0.6667,
+      "batch_max_pair": [
+        "m67_fm_06_sum_squares_1_6",
+        "m70_fm_05_gcd_364_494"
+      ],
+      "batch_pairs_ge_threshold": 0,
+      "immutable_baseline_only_pairs_ge_threshold": 44,
+      "max_jaccard": 0.8333,
+      "max_pair": [
+        "m60_wf_tpl_16",
+        "m60_wf_tpl_14"
+      ],
+      "pairs_ge_threshold": 44,
+      "threshold": 0.7
+    }
+  },
+  "splits": {
+    "replay": {
+      "baseline_count": 420,
+      "cumulative_count": 438,
+      "expansion_count": 18,
+      "sha256": "37fe44ceef962ccd73c238a4ed087626f6eeb65be83b52e741b51240f16bb5c9",
+      "size_bytes": 478572
+    },
+    "train": {
+      "baseline_count": 1820,
+      "cumulative_count": 1898,
+      "expansion_count": 78,
+      "sha256": "8faf5806b45245e91be4a950eb325ee23b1a5acb18c6bee5c4176cb0c6dd8d98",
+      "size_bytes": 2094493
+    },
+    "unseen_test": {
+      "baseline_count": 280,
+      "cumulative_count": 292,
+      "expansion_count": 12,
+      "sha256": "92fe26049c2e4835560cacb3c41deafe64565c520b019cc5eed2153d2b3fffbe",
+      "size_bytes": 321963
+    },
+    "validation": {
+      "baseline_count": 280,
+      "cumulative_count": 292,
+      "expansion_count": 12,
+      "sha256": "f98883f66670988ee8aa53aa0eea4af9e2195b16bb7fb5a3a308d7be547af725",
+      "size_bytes": 316302
+    }
+  },
+  "status": "PASS",
+  "timestamp": "2026-12-29T22:00:11.437494Z",
+  "total_cumulative": 2920
+}

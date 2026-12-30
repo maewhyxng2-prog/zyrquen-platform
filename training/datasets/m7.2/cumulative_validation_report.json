@@ -1,0 +1,10 @@
+{
+  "dataset_file": "/app/applet/training/datasets/m7.2/cumulative_verified.jsonl",
+  "dataset_sha256": "f0875b5d0eee9853a232a040a402988bb73652774abfdfe4a9c9a3591011a87c",
+  "invalid_count": 0,
+  "invalid_examples": [],
+  "status": "PASS",
+  "timestamp": "2026-12-30T02:35:41.627885Z",
+  "total_count": 3160,
+  "valid_count": 3160
+}

@@ -1,0 +1,49 @@
+{
+  "chain": [
+    "m5.2",
+    "m5.3",
+    "m5.3.1",
+    "m5.4",
+    "m5.5",
+    "m5.6",
+    "m6.0",
+    "m6.1",
+    "m6.2",
+    "m6.3",
+    "m6.4",
+    "m6.5",
+    "m6.6",
+    "m6.7",
+    "m6.8",
+    "m6.9",
+    "m7.0",
+    "m7.1",
+    "m7.2"
+  ],
+  "counts_by_bucket": {
+    "FAILED": 232,
+    "QUARANTINED": 105,
+    "UNVERIFIED": 121,
+    "VERIFIED": 3160
+  },
+  "files": {
+    "cumulative_failed": "training/datasets/m7.2/cumulative_failed.jsonl",
+    "cumulative_quarantined": "training/datasets/m7.2/cumulative_quarantined.jsonl",
+    "cumulative_unverified": "training/datasets/m7.2/cumulative_unverified.jsonl",
+    "cumulative_verified": "training/datasets/m7.2/cumulative_verified.jsonl",
+    "historical_dedup_audit": "training/datasets/m7.2/historical_dedup_audit.json",
+    "new_verified": "training/datasets/m7.2/new_verified.jsonl",
+    "provenance": "training/datasets/m7.2/provenance.json",
+    "replay_curated": "training/datasets/m7.2/replay/replay_curated.jsonl"
+  },
+  "m72_dropped_baseline_at_070": [],
+  "milestone": "M7.2",
+  "replay_curated_count": 520,
+  "splits": {
+    "replay": 474,
+    "train": 2054,
+    "unseen_test": 316,
+    "validation": 316
+  },
+  "timestamp": "2026-12-30T02:35:46.485226Z"
+}

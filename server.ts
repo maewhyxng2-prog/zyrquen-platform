@@ -38,20 +38,40 @@ import { buildSandboxPreviewHtml, diagnoseAndProposeRepairs } from './server/app
 import { verifyWorkspaceCode } from './server/appVerify.ts';
 import { exportWorkspaceZip } from './server/workspaceExport.ts';
 
+function readCliFlag(name: string): string | undefined {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i += 1) {
+    const arg = args[i];
+    if (arg === `--${name}` && args[i + 1]) return args[i + 1];
+    if (arg.startsWith(`--${name}=`)) return arg.slice(name.length + 3);
+  }
+  return undefined;
+}
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
-const port = Number(process.env.PORT || 3000);
+const cliPort = Number(readCliFlag('port'));
+const envPort = Number(process.env.PORT);
+// In dev, nginx occupies 8080 inside the container, so prefer --port or 3000.
+const port = Number.isFinite(cliPort) && cliPort > 0
+  ? cliPort
+  : isProduction && Number.isFinite(envPort) && envPort > 0
+    ? envPort
+    : 3000;
+const host = readCliFlag('host') || '0.0.0.0';
 
 app.disable('x-powered-by');
 app.disable('etag');
 app.use((_req: Request, res: Response, next: NextFunction) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'DENY');
+  if (isProduction) {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  }
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('X-Request-Id', randomUUID());
   next();
 });
@@ -987,8 +1007,12 @@ if (isProduction) {
   app.use(vite.middlewares);
 }
 
-const server = app.listen(port, '0.0.0.0', () => {
-  process.stdout.write(`ZYRQUEN server listening on 0.0.0.0:${port}; terminal execution is fail-closed.\\n`);
+const server = app.listen(port, host, () => {
+  process.stdout.write(`ZYRQUEN server listening on ${host}:${port}; terminal execution is fail-closed.\n`);
+});
+server.on('error', (err) => {
+  process.stderr.write(`ZYRQUEN server failed to listen on ${host}:${port}: ${err.message}\n`);
+  process.exit(1);
 });
 function shutdown(signal: string) {
   process.stdout.write(`Received ${signal}; shutting down.\\n`);

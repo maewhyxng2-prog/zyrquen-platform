@@ -1,0 +1,16 @@
+{
+  "counts_by_task_type": {
+    "python_bug_repair": 92,
+    "python_code_gen": 24,
+    "repo_analysis_repair": 91,
+    "test_failure_diagnosis": 91,
+    "tool_use_planning": 91,
+    "verification_recovery": 91
+  },
+  "from_unseen_test_split": 0,
+  "from_validation_split": 0,
+  "replay_curated_count": 480,
+  "replay_curated_sha256": "3c7e2c47461bbc5b3cce3ee45b1f5ee37744c8231272d8227225ba3031d6fed8",
+  "status": "PASS",
+  "timestamp": "2026-12-29T22:00:11.585834Z"
+}
