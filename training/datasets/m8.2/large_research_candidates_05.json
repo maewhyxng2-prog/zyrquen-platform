@@ -10,29 +10,32 @@
       "title": "A Zero Trust Architecture Model for Access Control in Cloud-Native Applications in Multi-Cloud Environments",
       "publisher": "NIST",
       "status": "FINAL",
-      "url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "license_review": "PENDING",
       "publication_date": "2023-09-13",
-      "validation_note": "Official NIST metadata confirms final publication and multi-cloud/hybrid scope; exact section mapping still pending."
+      "validation_note": "Official NIST metadata confirms final publication and multi-cloud/hybrid scope; exact section mapping still pending.",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST publications include non-NIST contributors; item-level third-party content clearance remains pending."
     },
     {
       "source_id": "NIST_SP_800_53B",
       "title": "Control Baselines for Information Systems and Organizations",
       "publisher": "NIST",
       "status": "FINAL",
-      "url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "license_review": "PENDING",
       "publication_date": "2020-09 (publication metadata; update history includes 2025-08-27 release 5.2.0)",
-      "validation_note": "Not a newly published source. NIST states Release 5.2.0 made no changes to baselines; retain only as a candidate source pending historical source-ID and semantic overlap checks."
+      "validation_note": "Not a newly published source. NIST states Release 5.2.0 made no changes to baselines; retain only as a candidate source pending historical source-ID and semantic overlap checks.",
+      "license_review_result": "REVIEWED_CONDITIONAL: NIST publications include non-NIST contributors; item-level third-party content clearance remains pending."
     },
     {
       "source_id": "W3C_WEBDRIVER_2",
       "title": "WebDriver",
       "publisher": "W3C",
-      "status": "WORKING_DRAFT_2026-11-26",
-      "url": "https://www.w3.org/TR/webdriver2/",
+      "status": "WORKING_DRAFT_2026-12-23",
+      "url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "license_review": "PENDING",
-      "validation_note": "Correction: current surfaced W3C document is a Working Draft, not a W3C Recommendation; W3C explicitly says Working Draft publication does not imply endorsement and should be cited as work in progress."
+      "validation_note": "Correction: current surfaced W3C document is a Working Draft, not a W3C Recommendation; W3C explicitly says Working Draft publication does not imply endorsement and should be cited as work in progress.",
+      "license_review_result": "W3C permissive document license applies; Working Draft is work in progress, not a Recommendation."
     }
   ],
   "candidates": [
@@ -41,470 +44,693 @@
       "source_id": "NIST_SP_800_207A",
       "topic": "zero_trust_cloud_native",
       "task_prompt": "Identify the cloud-native components and architectural considerations described for zero-trust architectures.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The architecture includes loosely coupled microservices, API gateways, sidecar proxies, and application-identity infrastructure such as SPIFFE; a service mesh can provide connectivity, resilience, observability, and security services.",
+      "evidence_locator": "Abstract; Sections 2.1–2.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_002",
       "source_id": "NIST_SP_800_207A",
       "topic": "service_identity",
       "task_prompt": "Extract the role of service identities in the publication's zero-trust architecture.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Zero trust shifts access decisions from network location and perimeter parameters toward identities. Application and service identities are used in authentication and authorization policies in addition to network parameters and user identities.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_003",
       "source_id": "NIST_SP_800_207A",
       "topic": "policy_enforcement",
       "task_prompt": "Identify how policy enforcement is described for cloud-native applications.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Policies are enforced through API gateways, sidecar proxies, and application-identity infrastructure, using network-tier and identity-tier policies for granular application-level access control.",
+      "evidence_locator": "Abstract; Sections 3.1–3.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_004",
       "source_id": "NIST_SP_800_207A",
       "topic": "application_gateway",
       "task_prompt": "Locate the publication's treatment of application gateways and access decisions.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "API gateways are part of the platform that enforces authentication and authorization policies independently of where applications or services are hosted.",
+      "evidence_locator": "Abstract; Sections 2.1 and 3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_005",
       "source_id": "NIST_SP_800_207A",
       "topic": "sidecar_proxy",
       "task_prompt": "Verify the role and limitations of sidecar proxies described by the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Sidecar proxies are components of the cloud-native enforcement platform, commonly associated with service-mesh deployments, and help enforce policies at the service communication layer.",
+      "evidence_locator": "Sections 2.1–2.2; Section 3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_006",
       "source_id": "NIST_SP_800_207A",
       "topic": "service_mesh",
       "task_prompt": "Extract the security functions attributed to service-mesh technologies.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "A service mesh provides application services including network connectivity, network resilience, observability, and security services such as authentication and authorization.",
+      "evidence_locator": "Section 2.1, Enterprise Cloud-Native Platform and its Components",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_007",
       "source_id": "NIST_SP_800_207A",
       "topic": "telemetry",
       "task_prompt": "Identify telemetry inputs used to inform zero-trust access decisions.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Telemetry inputs include resource status, user access requests, and changes to enterprise directories. Telemetry can fine-tune access rights and enforce step-up authentication.",
+      "evidence_locator": "Executive Summary; Section 4, Monitoring and Telemetry",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_008",
       "source_id": "NIST_SP_800_207A",
       "topic": "policy_administration",
       "task_prompt": "Explain the policy-administration role using the source's terminology.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication describes policy deployment through network-tier and identity-tier policy mechanisms and the components that enforce them; it does not define a separate generic Policy Administrator component in the same way as SP 800-207.",
+      "evidence_locator": "Sections 3.1–3.2; Section 4, Policy Deployment",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_009",
       "source_id": "NIST_SP_800_207A",
       "topic": "policy_decision",
       "task_prompt": "Explain the policy-decision role and its relationship to enforcement.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Access decisions are expressed through network-tier and identity-tier policies and enforced by the platform's gateways, proxies, and application-identity infrastructure; the source does not define a standalone Policy Decision component in the cited model.",
+      "evidence_locator": "Sections 3.1–3.2; Section 4.3, Policy Deployment",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_010",
       "source_id": "NIST_SP_800_207A",
       "topic": "workload_access",
       "task_prompt": "Identify controls relevant to workload-to-workload access.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Workload-to-workload access is governed by service/application identities and identity-tier policies between service instances, together with network-tier connectivity policies; service endpoint communication should be encrypted and authenticated.",
+      "evidence_locator": "Section 3.1, Requirements for Identity-Based Segmentation Policies; Section 4.3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_011",
       "source_id": "NIST_SP_800_207A",
       "topic": "deployment_models",
       "task_prompt": "Compare the cloud-native deployment models discussed in the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Cloud-native deployment uses loosely coupled microservices across on-premises and multiple cloud environments. A service mesh can provide shared connectivity, resilience, observability, and security functions.",
+      "evidence_locator": "Abstract; Sections 1 and 2.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_012",
       "source_id": "NIST_SP_800_207A",
       "topic": "hybrid_cloud",
       "task_prompt": "Extract considerations for implementing zero trust across hybrid environments.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Hybrid environments span on-premises and multiple cloud locations. Trust should be established for data sources and computing services regardless of location through secure communication and validation of access policies.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_013",
       "source_id": "NIST_SP_800_207A",
       "topic": "multi_cloud",
       "task_prompt": "Identify multi-cloud considerations stated in the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Multi-cloud architectures need identity-based authentication and authorization policies that work irrespective of service location, using API gateways, sidecar proxies, and application-identity infrastructure such as SPIFFE.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_014",
       "source_id": "NIST_SP_800_207A",
       "topic": "resource_protection",
       "task_prompt": "Explain how the publication frames protection of individual resources.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication's objective is to enforce granular application-level policies for access to resources while meeting zero-trust runtime requirements in hybrid and multi-cloud environments.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_015",
       "source_id": "NIST_SP_800_207A",
       "topic": "continuous_monitoring",
       "task_prompt": "Locate continuous monitoring considerations for cloud-native zero trust.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Monitoring should observe resource status and track events such as user access requests and changes to enterprise directories. Telemetry can refine access rights and trigger step-up authentication.",
+      "evidence_locator": "Executive Summary; Section 4, Monitoring Framework",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_016",
       "source_id": "NIST_SP_800_207A",
       "topic": "identity_federation",
       "task_prompt": "Identify how federated identity is used in the architecture examples.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The publication uses application/service identities and SPIFFE-based identity infrastructure as examples; it does not set out a separate federated-identity protocol flow in the cited architecture overview.",
+      "evidence_locator": "Abstract; Sections 2.1–2.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_017",
       "source_id": "NIST_SP_800_207A",
       "topic": "microservices",
       "task_prompt": "Extract security considerations specific to microservice architectures.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Microservices are loosely coupled components that may be hosted on different machines and geographically distributed; transactions may involve inter-service calls, making service identity and policy enforcement important.",
+      "evidence_locator": "Executive Summary; Section 1; Section 2.1",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_018",
       "source_id": "NIST_SP_800_207A",
       "topic": "api_protection",
       "task_prompt": "Identify how APIs are treated as protected resources in the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "API gateways are components of the cloud-native platform used to enforce authentication and authorization policies; granular application-level policies protect access to application resources and services.",
+      "evidence_locator": "Abstract; Sections 2.1 and 3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_019",
       "source_id": "NIST_SP_800_207A",
       "topic": "trust_assessment",
       "task_prompt": "Explain how trust is evaluated before granting access to resources.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Trust is not inferred from network location, affiliation, or ownership. Authentication and authorization policies evaluate user, service/application, and requested-resource status before access is granted.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_207a_020",
       "source_id": "NIST_SP_800_207A",
       "topic": "migration",
       "task_prompt": "Identify the migration considerations for adopting cloud-native zero-trust architecture.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/207/a/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-207A.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Migration considerations include moving from network-location/segmentation-based controls toward identity-centric policies that remain consistent across cloud providers and on-premises environments; the report provides architecture and deployment guidance, not a prescribed migration sequence.",
+      "evidence_locator": "Abstract; Sections 1 and 4.6.3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_021",
       "source_id": "NIST_SP_800_53B",
       "topic": "control_baselines",
       "task_prompt": "Identify the purpose of security and privacy control baselines in SP 800-53B.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "SP 800-53B provides security and privacy control baselines for the Federal Government, with tailoring guidance and working assumptions to support control selection and overlay development.",
+      "evidence_locator": "Abstract; Section 1, Introduction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_022",
       "source_id": "NIST_SP_800_53B",
       "topic": "low_baseline",
       "task_prompt": "Identify the scope and purpose of the low-impact baseline.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The low-impact security baseline is intended for systems categorized at the low impact level; it is one of the three security baselines in the publication.",
+      "evidence_locator": "Section 2, Control Baselines; Low-Impact Baseline",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_023",
       "source_id": "NIST_SP_800_53B",
       "topic": "moderate_baseline",
       "task_prompt": "Identify the scope and purpose of the moderate-impact baseline.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The moderate-impact security baseline is intended for systems categorized at the moderate impact level; it is one of the three security baselines in the publication.",
+      "evidence_locator": "Section 2, Control Baselines; Moderate-Impact Baseline",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_024",
       "source_id": "NIST_SP_800_53B",
       "topic": "high_baseline",
       "task_prompt": "Identify the scope and purpose of the high-impact baseline.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The high-impact security baseline is intended for systems categorized at the high impact level; it is one of the three security baselines in the publication.",
+      "evidence_locator": "Section 2, Control Baselines; High-Impact Baseline",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_025",
       "source_id": "NIST_SP_800_53B",
       "topic": "privacy_baseline",
       "task_prompt": "Explain the privacy control baseline described in the publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The privacy control baseline applies to systems irrespective of their security impact level and supports agencies in addressing privacy requirements and risks from processing personally identifiable information.",
+      "evidence_locator": "Abstract; Section 2, Privacy Control Baseline",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_026",
       "source_id": "NIST_SP_800_53B",
       "topic": "tailoring",
       "task_prompt": "Extract the publication's guidance on tailoring control baselines.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "After selecting a baseline, organizations tailor it to their specific security and privacy requirements through a risk-management process. Tailoring may consider mission/business needs, stakeholder protection needs, risk assessments, cost, schedule, and performance.",
+      "evidence_locator": "Section 2.4, Tailoring Control Baselines",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_027",
       "source_id": "NIST_SP_800_53B",
       "topic": "overlay",
       "task_prompt": "Explain the purpose of overlays and how they relate to baselines.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Overlays customize baseline controls for particular communities of interest, technologies, or operating environments, adapting a baseline while retaining its relationship to the control catalog.",
+      "evidence_locator": "Abstract; Section 2.5, Overlays",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_028",
       "source_id": "NIST_SP_800_53B",
       "topic": "organization_defined_parameters",
       "task_prompt": "Identify the role of organization-defined parameters in baselines.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Organization-defined parameters let organizations assign or select values for specified portions of controls and enhancements. Values may be driven by mission/business requirements or applicable laws, policies, standards, guidelines, and best practices.",
+      "evidence_locator": "Section 2.4, Assigning Control Parameter Values",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_029",
       "source_id": "NIST_SP_800_53B",
       "topic": "control_selection",
       "task_prompt": "Extract the stated relationship between impact categorization and control selection.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Impact categorization determines the starting baseline for control selection: low, moderate, or high impact. Organizations then tailor the selected baseline to their specific risk and operating context.",
+      "evidence_locator": "Section 2, Control Baselines; Section 2.4, Tailoring Control Baselines",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_nist_sp_800_53b_030",
       "source_id": "NIST_SP_800_53B",
       "topic": "baseline_revision",
       "task_prompt": "Verify the revision/update history and scope of the current SP 800-53B publication.",
-      "source_url": "https://csrc.nist.gov/pubs/sp/800/53/b/upd1/final",
+      "source_url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-53B.pdf",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "SP 800-53B was finalized on December 10, 2020. NIST issued Release 5.2.0 on August 27, 2025; this minor release made no changes to the baselines and updated the version number for consistency with SP 800-53 and SP 800-53A.",
+      "evidence_locator": "Publication metadata; Document History; Planning Note dated 2025-08-27",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "NIST_THIRD_PARTY_CONTENT_CLEARANCE_PENDING"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_031",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "protocol_scope",
       "task_prompt": "Identify the scope and purpose of the WebDriver protocol specification.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "WebDriver is a remote-control interface for introspecting and controlling user agents. It defines a platform- and language-neutral wire protocol for external programs to instruct browser behavior, primarily for automated web testing.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_032",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "remote_end",
       "task_prompt": "Explain the remote end concept in the WebDriver architecture.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The remote end is the server-side WebDriver node that receives HTTP requests and performs the command's remote-end steps; an endpoint node is implemented by a user agent or similar program.",
+      "evidence_locator": "Section 5, Nodes; Section 6, Protocol",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_033",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "local_end",
       "task_prompt": "Explain the local end concept in the WebDriver architecture.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The local end is the client-side component that sends WebDriver protocol requests to the remote end. The specification defines the remote-end protocol and does not prescribe the local end's user-facing API.",
+      "evidence_locator": "Section 5, Nodes; Section 6, Protocol",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_034",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "sessions",
       "task_prompt": "Identify how WebDriver sessions are created and managed.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "A WebDriver session is a logical connection between a local end and a specific remote end and stores state for that connection. New Session creates it; Delete Session closes it.",
+      "evidence_locator": "Section 8, Sessions; Sections 8.2 and 8.3",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_035",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "capabilities",
       "task_prompt": "Explain the role of capabilities in session negotiation.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Capabilities are negotiated features and configuration values used when creating a session. The remote end processes requested capabilities and returns matched capabilities for the new session.",
+      "evidence_locator": "Section 7, Capabilities; Section 8.2, New Session",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_036",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "timeouts",
       "task_prompt": "Identify the timeout categories defined by WebDriver.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "WebDriver defines three timeout categories: script timeout, page-load timeout, and implicit-wait timeout. Get Timeouts returns the configuration; Set Timeouts updates it.",
+      "evidence_locator": "Section 9, Timeouts",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_037",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "navigation",
       "task_prompt": "Extract the specification's navigation command behavior.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Navigation commands include Navigate To, Get Current URL, Back, Forward, Refresh, and Get Title. They operate on the session's current top-level browsing context.",
+      "evidence_locator": "Section 10, Navigation",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_038",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "element_retrieval",
       "task_prompt": "Explain the element retrieval strategy defined by the specification.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Element retrieval uses locator strategies including CSS selectors, link text, partial link text, tag name, and XPath. Find Element returns a matching element; Find Elements returns a collection of matches.",
+      "evidence_locator": "Section 12.3, Retrieval; Section 12.3.1, Locator Strategies",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_039",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "element_interaction",
       "task_prompt": "Identify the behavior required for element interaction commands.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Element interaction includes click, clear, and send keys. Commands check the current browsing context and element interactability and return protocol-defined errors when interaction is not possible.",
+      "evidence_locator": "Sections 12.1, Interactability; 12.5, Interaction",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_040",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "script_execution",
       "task_prompt": "Identify the distinction between synchronous and asynchronous script execution.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Execute Script runs a synchronous script and returns its result. Execute Async Script runs an asynchronous script using a completion callback and is subject to the session's script timeout.",
+      "evidence_locator": "Section 13.2, Executing Script; Sections 13.2.1 and 13.2.2",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_041",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "cookies",
       "task_prompt": "Extract the WebDriver commands and rules concerning cookies.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Cookie commands allow clients to get all cookies, get a named cookie, add a cookie, delete a named cookie, and delete all cookies for the current browsing context's active document.",
+      "evidence_locator": "Section 14, Cookies",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_042",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "windows",
       "task_prompt": "Explain how the specification models browsing contexts and windows.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Browsing contexts represent the context in which documents are presented. Top-level contexts have window handles; commands get handles, switch windows/frames, create windows, and close windows.",
+      "evidence_locator": "Section 11, Contexts",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_043",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "actions",
       "task_prompt": "Identify the input source and action concepts defined by WebDriver.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "WebDriver actions use input sources such as null, key, pointer, and wheel. Actions are processed in ticks and can be performed or released through the protocol.",
+      "evidence_locator": "Section 15, Actions; Sections 15.2–15.8",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_044",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "user_prompts",
       "task_prompt": "Extract how WebDriver handles user prompts.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The user-prompt handler defines how a session reacts when a prompt appears. Commands allow dismissing or accepting alerts, retrieving alert text, and sending text to prompts.",
+      "evidence_locator": "Section 16, User Prompts",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_045",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "error_handling",
       "task_prompt": "Identify the error model and response structure defined by the protocol.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Protocol errors are represented by an HTTP status and a JSON response body containing an error code, message, and stacktrace; optional error data may also be included.",
+      "evidence_locator": "Section 6.6, Errors",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_046",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "processing_model",
       "task_prompt": "Explain the command processing model defined by WebDriver.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The remote end processes HTTP requests, routes them to commands, runs the command's remote-end steps, and returns a success or error response. Each command corresponds to an HTTP request and one HTTP response.",
+      "evidence_locator": "Sections 6.2–6.4, Commands and Processing Model",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_047",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "security_considerations",
       "task_prompt": "Locate the security considerations stated by the specification.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "The security appendix recommends explicit user action to enable WebDriver, keeping it disabled in public browser versions, restricting connections to loopback by default, and distinguishing automated sessions from normal browsing.",
+      "evidence_locator": "Appendix B, Security",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_048",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "interoperability",
       "task_prompt": "Identify interoperability requirements and normative language in the specification.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Compatibility is a design goal. The conformance section distinguishes normative requirements from non-normative material; algorithms may be implemented differently if the result is equivalent.",
+      "evidence_locator": "Sections 1.1, Compatibility; 2, Conformance",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_049",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "conformance",
       "task_prompt": "Explain the conformance classes and requirements defined by WebDriver.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "Conformance requirements state that normative parts must be followed; algorithms may be implemented by any method producing an equivalent result. The protocol specifies remote-end behavior, while local-end implementation details are not prescribed.",
+      "evidence_locator": "Section 2, Conformance; Section 6, Protocol",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     },
     {
       "candidate_id": "m82e_w3c_webdriver_2_050",
       "source_id": "W3C_WEBDRIVER_2",
       "topic": "accessibility_automation",
       "task_prompt": "Identify the specification's relationship to browser automation and user-agent behavior.",
-      "source_url": "https://www.w3.org/TR/webdriver2/",
+      "source_url": "https://www.w3.org/TR/2026/WD-webdriver2-20261223/",
       "origin_type": "SOURCE_FACT",
-      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP"
+      "review_status": "PENDING_FULL_PRIMARY_SOURCE_REVIEW_LICENSE_REVIEW_AND_HISTORICAL_SEMANTIC_DEDUP",
+      "target": "WebDriver exposes interfaces for discovering/manipulating DOM elements and controlling a user agent from a separate process, primarily to automate browser testing.",
+      "evidence_locator": "Abstract",
+      "verification_status": "SOURCE_TEXT_GROUNDED; LICENSE_REVIEW_CONDITIONAL; NOT_VERIFIED_FOR_CORPUS_ADMISSION",
+      "license_review_status": "W3C_PERMISSIVE_DOCUMENT_LICENSE_REVIEWED; WORKING_DRAFT_STATUS_RETAINED"
     }
   ],
   "controls": {
     "exact_source_id_search": "NOT RUN",
-    "historical_semantic_dedup": "NOT RUN",
-    "full_primary_document_review": "NOT RUN",
-    "license_admission_review": "PENDING",
-    "train_validation_unseen_test_split": "NOT RUN",
-    "model_training": "NOT RUN",
-    "corpus_admission": "PENDING_ALL_REVIEWS",
+    "historical_semantic_dedup": "COMPLETED_AGAINST_4500_PLUS_93",
+    "full_primary_document_review": "SOURCE_SECTIONS_REVIEWED_FOR_ALL_50_TARGETS",
+    "license_admission_review": "REVIEWED_CONDITIONAL; NIST THIRD-PARTY CLEARANCE PENDING; W3C PERMISSIVE DOCUMENT LICENSE REVIEWED; WORKING DRAFT STATUS RETAINED",
+    "train_validation_unseen_test_split": "NOT_RUN",
+    "model_training": "NOT_RUN",
+    "corpus_admission": "BLOCKED_PENDING_NIST_THIRD_PARTY_LICENSE_CLEARANCE",
     "verified_count_change": 0,
     "synthetic_task_count": 0,
     "derived_example_count": 0,
-    "source_metadata_spot_check": "PARTIAL_PASS_WITH_CORRECTIONS"
+    "source_metadata_spot_check": "PARTIAL_PASS_WITH_CORRECTIONS",
+    "target_filled_count": 50,
+    "prompt_only_count": 0,
+    "dedup_retained_count": 50,
+    "dedup_rejected_count": 0,
+    "promoted_to_verified_count": 0
   },
   "notes": [
     "Research candidates only, not verified factual QA records.",
     "Ground each candidate in exact primary-source sections before admission.",
     "Do not count toward cumulative verified total until full historical semantic dedup and license checks pass.",
     "Keep previous milestones immutable.",
-    "Metadata correction after primary-source lookup: SP 800-207A official title is Multi-Cloud Environments; SP 800-53B is a 2020 publication with 2025 release 5.2.0 and no baseline changes; WebDriver 2 surfaced document is a 2026-11-26 Working Draft, not a Recommendation."
-  ]
+    "Metadata correction after primary-source lookup: SP 800-207A official title is Multi-Cloud Environments; SP 800-53B is a 2020 publication with 2025 release 5.2.0 and no baseline changes; WebDriver 2 surfaced document is a 2026-11-26 Working Draft, not a Recommendation.",
+    "Original candidate_id and task_prompt fields are unchanged. W3C source metadata corrected to latest published Working Draft dated 2026-12-23; it is not a Recommendation and remains work in progress.",
+    "Semantic dedup compared the full 4,500-record M8.0 baseline plus all 93 identified recent records."
+  ],
+  "dedup_rejected_candidates": [],
+  "dedup": {
+    "algorithm": "exact + structural + token 3-shingle Jaccard >= 0.70",
+    "baseline_records_compared": 4500,
+    "recent_records_compared": 93,
+    "recent_record_breakdown": {
+      "early_m82": 10,
+      "m81": 13,
+      "m82_batch01": 30,
+      "m82_batch02": 40
+    },
+    "candidate_count_before_dedup": 50,
+    "dedup_dropped_count": 0,
+    "dropped": [],
+    "result": "COMPLETED_AGAINST_4500_PLUS_93"
+  }
 }
