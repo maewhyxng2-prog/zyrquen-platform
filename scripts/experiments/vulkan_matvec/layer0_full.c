@@ -136,6 +136,16 @@ int main(int argc, char **argv) {
     }
     const char *dir = argv[3];
     int reps = argc > 4 ? atoi(argv[4]) : 200;
+    const char *mode = argc > 5 ? argv[5] : "full";
+    int is_full = strcmp(mode, "full") == 0;
+    int is_empty = strcmp(mode, "empty") == 0;
+    int is_elem = strcmp(mode, "elem_only") == 0;
+    int is_matvec = strcmp(mode, "matvec_only") == 0;
+    int is_matvec_nb = strcmp(mode, "matvec_nobarrier") == 0;
+    if (!is_full && !is_empty && !is_elem && !is_matvec && !is_matvec_nb) {
+        fprintf(stderr, "UNKNOWN_MODE %s\n", mode);
+        return 2;
+    }
     VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO};
     app.pApplicationName = "zyrquen-layer0-full"; app.apiVersion = VK_API_VERSION_1_3;
     VkInstanceCreateInfo ici = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
@@ -178,6 +188,13 @@ int main(int argc, char **argv) {
     if (read_floats(dir, "x", act + S_XINIT, 768)) return 1;
     if (read_floats(dir, "norm1_w", normw, 768)) return 1;
     if (read_floats(dir, "norm2_w", normw + 768, 768)) return 1;
+    if (read_floats(dir, "h1", act + S_H, 768)) return 1;
+    if (read_floats(dir, "v", act + S_V, 768)) return 1;
+    if (read_floats(dir, "attn", act + S_ATTN, 768)) return 1;
+    if (read_floats(dir, "gate", act + S_GATE, 2048)) return 1;
+    if (read_floats(dir, "up", act + S_UP, 2048)) return 1;
+    if (read_floats(dir, "act", act + S_ACT, 2048)) return 1;
+    if (read_floats(dir, "down", act + S_DOWN, 768)) return 1;
     VkDescriptorSetLayout matvec_dlayout, elem_dlayout;
     if (make_layout(3, 12, &matvec_dlayout, &matvec_layout)) return 1;
     if (make_layout(2, 24, &elem_dlayout, &elem_layout)) return 1;
@@ -240,24 +257,51 @@ int main(int argc, char **argv) {
     double t_rec = now_ms();
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     CHECK(vkBeginCommandBuffer(cmd, &begin));
-    dispatch_elem(cmd, 3, 768, S_XINIT, 0, S_X, 0); barrier(cmd);
-    dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 0); barrier(cmd);
-    dispatch_matvec(cmd, 0, 768, 768, 0);
-    dispatch_matvec(cmd, 1, 768, 768, 589824);
-    dispatch_matvec(cmd, 2, 768, 768, 1179648);
-    barrier(cmd);
-    dispatch_matvec(cmd, 3, 768, 768, 1769472); barrier(cmd);
-    dispatch_elem(cmd, 1, 768, S_X, S_ATTN, S_X, 0); barrier(cmd);
-    dispatch_elem(cmd, 3, 768, S_X, 0, S_X1, 0);
-    dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 768); barrier(cmd);
-    dispatch_matvec(cmd, 4, 2048, 768, 2359296);
-    dispatch_matvec(cmd, 5, 2048, 768, 3932160);
-    barrier(cmd);
-    dispatch_elem(cmd, 2, 2048, S_GATE, S_UP, S_ACT, 0); barrier(cmd);
-    dispatch_matvec(cmd, 6, 768, 2048, 5505024); barrier(cmd);
-    dispatch_elem(cmd, 1, 768, S_X, S_DOWN, S_X, 0);
+    int dispatch_count = 0;
+    if (is_full) {
+        dispatch_elem(cmd, 3, 768, S_XINIT, 0, S_X, 0); barrier(cmd);
+        dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 0); barrier(cmd);
+        dispatch_matvec(cmd, 0, 768, 768, 0);
+        dispatch_matvec(cmd, 1, 768, 768, 589824);
+        dispatch_matvec(cmd, 2, 768, 768, 1179648);
+        barrier(cmd);
+        dispatch_matvec(cmd, 3, 768, 768, 1769472); barrier(cmd);
+        dispatch_elem(cmd, 1, 768, S_X, S_ATTN, S_X, 0); barrier(cmd);
+        dispatch_elem(cmd, 3, 768, S_X, 0, S_X1, 0);
+        dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 768); barrier(cmd);
+        dispatch_matvec(cmd, 4, 2048, 768, 2359296);
+        dispatch_matvec(cmd, 5, 2048, 768, 3932160);
+        barrier(cmd);
+        dispatch_elem(cmd, 2, 2048, S_GATE, S_UP, S_ACT, 0); barrier(cmd);
+        dispatch_matvec(cmd, 6, 768, 2048, 5505024); barrier(cmd);
+        dispatch_elem(cmd, 1, 768, S_X, S_DOWN, S_X, 0);
+        dispatch_count = 14;
+    } else if (is_elem) {
+        dispatch_elem(cmd, 3, 768, S_XINIT, 0, S_X, 0); barrier(cmd);
+        dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 0); barrier(cmd);
+        dispatch_elem(cmd, 1, 768, S_X, S_ATTN, S_X, 0); barrier(cmd);
+        dispatch_elem(cmd, 3, 768, S_X, 0, S_X1, 0);
+        dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 768); barrier(cmd);
+        dispatch_elem(cmd, 2, 2048, S_GATE, S_UP, S_ACT, 0); barrier(cmd);
+        dispatch_elem(cmd, 1, 768, S_X, S_DOWN, S_X, 0);
+        dispatch_count = 7;
+    } else if (is_matvec || is_matvec_nb) {
+        dispatch_matvec(cmd, 0, 768, 768, 0);
+        dispatch_matvec(cmd, 1, 768, 768, 589824);
+        dispatch_matvec(cmd, 2, 768, 768, 1179648);
+        if (is_matvec) barrier(cmd);
+        dispatch_matvec(cmd, 3, 768, 768, 1769472);
+        if (is_matvec) barrier(cmd);
+        dispatch_matvec(cmd, 4, 2048, 768, 2359296);
+        dispatch_matvec(cmd, 5, 2048, 768, 3932160);
+        if (is_matvec) barrier(cmd);
+        dispatch_matvec(cmd, 6, 768, 2048, 5505024);
+        if (is_matvec) barrier(cmd);
+        dispatch_count = 7;
+    }
     CHECK(vkEndCommandBuffer(cmd));
-    printf("FULL_LAYER0_RECORD_MS %.3f dispatches=14\n", now_ms() - t_rec);
+    printf("LAYER0_RECORD mode=%s ms=%.3f dispatches=%d\n",
+           mode, now_ms() - t_rec, dispatch_count);
     double ms;
     for (int rep = 0; rep <= reps; rep++) {
         CHECK(vkResetFences(dev, 1, &fence));
@@ -267,7 +311,9 @@ int main(int argc, char **argv) {
         CHECK(vkQueueSubmit(queue, 1, &si, fence));
         CHECK(vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX));
         ms = now_ms() - t0;
-        if (rep == 0) {
+        if (rep == 0 && !is_full) {
+            printf("DIAG_MODE %s warmup_ms=%.3f\n", mode, ms);
+        } else if (rep == 0) {
             double overall = 0, e;
             e = compare_slot(dir, act, S_Q, 768, "q"); if (e > overall) overall = e;
             e = compare_slot(dir, act, S_K, 768, "k"); if (e > overall) overall = e;
@@ -293,7 +339,8 @@ int main(int argc, char **argv) {
                 CHECK(vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX));
                 total += now_ms() - t1;
             }
-            printf("FULL_LAYER0_TIME reps=%d ms_per_layer=%.3f\n", reps, total / reps);
+            printf("LAYER0_TIME mode=%s reps=%d ms_per_layer=%.3f\n",
+                   mode, reps, total / reps);
             break;
         }
     }
