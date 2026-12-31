@@ -34,6 +34,9 @@ ckpt = torch.load(cr4_path, map_location='cuda', weights_only=False)
 base_state = ckpt.get('model_state_dict', ckpt.get('state_dict', ckpt))
 model.load_state_dict(base_state)
 model.eval()
+candidate_path = root + '/ZYRQUEN_CANDIDATE_CR4_BIG1_ALL40_BODY1_BEST_UNVERIFIED.pt'
+assert not os.path.exists(candidate_path), f'BIG1_CANDIDATE_ALREADY_EXISTS {candidate_path}'
+print('BIG1_CANDIDATE_PATH_FREE', candidate_path)
 
 FAMILIES = sorted({r['family'] for r in train})
 assert len(FAMILIES) == 40, FAMILIES
@@ -254,7 +257,7 @@ print('BIG1_POST_METRICS', post_metrics)
 if post_metrics['foundation'] == 6:
     candidate_state = {k: v.detach().cpu().clone()
                        for k, v in model.state_dict().items()}
-    out_path = root + '/ZYRQUEN_CANDIDATE_CR4_BIG1_ALL40_BODY1_BEST_UNVERIFIED.pt'
+    out_path = candidate_path
     torch.save({'config': config, 'base_epoch': ckpt.get('epoch'),
                 'base_sha256': cr4_sha,
                 'model_state_dict': candidate_state,
