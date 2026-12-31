@@ -1,0 +1,25 @@
+#version 450
+#ifndef LOCAL_SIZE
+#define LOCAL_SIZE 256
+#endif
+layout(local_size_x = LOCAL_SIZE) in;
+layout(set = 0, binding = 0) readonly buffer Mat { float m[]; };
+layout(set = 0, binding = 1) readonly buffer Vec { float x[]; };
+layout(set = 0, binding = 2) writeonly buffer Out { float y[]; };
+layout(push_constant) uniform Push { uint rows; uint cols; } pc;
+shared float partial[LOCAL_SIZE];
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    if (row >= pc.rows) return;
+    float acc = 0.0;
+    uint base = row * pc.cols;
+    for (uint i = tid; i < pc.cols; i += LOCAL_SIZE) acc += m[base + i] * x[i];
+    partial[tid] = acc;
+    barrier();
+    for (uint stride = LOCAL_SIZE / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) partial[tid] += partial[tid + stride];
+        barrier();
+    }
+    if (tid == 0) y[row] = partial[0];
+}
