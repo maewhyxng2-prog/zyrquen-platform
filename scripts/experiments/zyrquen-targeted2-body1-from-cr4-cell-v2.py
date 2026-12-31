@@ -39,6 +39,9 @@ ckpt = torch.load(cr4_path, map_location='cuda', weights_only=False)
 base_state = ckpt.get('model_state_dict', ckpt.get('state_dict', ckpt))
 model.load_state_dict(base_state)
 model.eval()
+candidate_path = root + '/ZYRQUEN_CANDIDATE_CR4_TARGETED2_BODY1_BEST_UNVERIFIED.pt'
+assert not os.path.exists(candidate_path), f'TARGETED2_CANDIDATE_ALREADY_EXISTS {candidate_path}'
+print('TARGETED2_CANDIDATE_PATH_FREE', candidate_path)
 
 FAMILIES = [
     'contains_value', 'average_or_zero', 'lookup_default', 'max_or_default',
@@ -178,16 +181,31 @@ def apply_body_weights(rows, labels, weights, targeted_count):
                     weights[r_idx, pos] = 1.5
     return weights
 
-probe_rows = targeted[:7] + [replay[0]]
-probe_ids, probe_labels, probe_weights = batch_tensors(probe_rows)
-probe_weights = apply_body_weights(probe_rows, probe_labels, probe_weights, 7)
-probe_raw = bytes([tok for tok in probe_labels[0].detach().cpu().tolist() if 0 <= tok <= 255])
-print('TARGETED2_PROBE_ROW', probe_rows[0]['id'])
-print('TARGETED2_PROBE_DECODED_LABELS', repr(probe_raw.decode('utf-8', errors='replace')[:300]))
+probe_checked = 0
+probe_first_raw = None
+probe_first_weights = None
+for probe_start in range(0, len(targeted), 7):
+    probe_chunk = targeted[probe_start:probe_start + 7]
+    probe_count = len(probe_chunk)
+    if probe_count < 7:
+        probe_chunk = probe_chunk + targeted[:7 - probe_count]
+    probe_rows = probe_chunk + [replay[0]]
+    probe_ids, probe_labels, probe_weights = batch_tensors(probe_rows)
+    probe_weights = apply_body_weights(probe_rows, probe_labels, probe_weights, 7)
+    if probe_first_raw is None:
+        probe_first_raw = bytes([tok for tok in probe_labels[0].detach().cpu().tolist() if 0 <= tok <= 255])
+        probe_first_weights = probe_weights[0]
+    probe_checked += probe_count
+assert probe_checked == 168, probe_checked
+print('TARGETED2_PROBE_ROW', targeted[0]['id'])
+print('TARGETED2_PROBE_DECODED_LABELS', repr(probe_first_raw.decode('utf-8', errors='replace')[:300]))
 print('TARGETED2_ALIGNMENT_OK',
-      collections.Counter([round(float(x), 2) for x in probe_weights[0].detach().cpu().tolist() if float(x) > 0]))
+      collections.Counter([round(float(x), 2) for x in probe_first_weights.detach().cpu().tolist() if float(x) > 0]))
+print('TARGETED2_ALIGNMENT_ALL_OK', probe_checked, '/', len(targeted))
 
 base_metrics = evaluate_targeted2('BASE')
+assert base_metrics['foundation'] == 6, f"TARGETED2_BASE_FOUNDATION_BROKEN {base_metrics}"
+print('TARGETED2_BASE_FOUNDATION_OK 6/6')
 
 EPOCHS, PEAK_LR = 1, 1.2e-6
 steps_per_epoch = math.ceil(len(targeted) / 7)
@@ -248,7 +266,7 @@ print('TARGETED2_POST_METRICS', post_metrics)
 if post_metrics['foundation'] == 6:
     candidate_state = {k: v.detach().cpu().clone()
                        for k, v in model.state_dict().items()}
-    out_path = root + '/ZYRQUEN_CANDIDATE_CR4_TARGETED2_BODY1_BEST_UNVERIFIED.pt'
+    out_path = candidate_path
     torch.save({'config': config, 'base_epoch': ckpt.get('epoch'),
                 'base_sha256': cr4_sha,
                 'model_state_dict': candidate_state,
