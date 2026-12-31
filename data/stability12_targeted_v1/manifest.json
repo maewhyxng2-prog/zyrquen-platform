@@ -1,0 +1,96 @@
+{
+  "contrast_families": [
+    "first_char",
+    "item_or_default",
+    "last_char",
+    "last_item",
+    "multiply",
+    "parse_or_none",
+    "second_item",
+    "subtract"
+  ],
+  "dataset": "ZYRQUEN Stability12 Targeted Dataset V1",
+  "exact_stability_prompts_excluded": 12,
+  "prompt_duplicates": 0,
+  "purpose": "target epoch38 stability failure classes without training on the exact 12 stability prompts",
+  "seed": 20270101,
+  "target_families": [
+    "add",
+    "divide",
+    "first_item",
+    "get_item",
+    "parse_number",
+    "reverse_text"
+  ],
+  "target_validation": "every target passes tests and edge_tests; every buggy source fails",
+  "train": 828,
+  "train_category_counts": {
+    "bug_repair": 276,
+    "edge_cases": 138,
+    "regression": 138,
+    "specification": 276
+  },
+  "train_family_counts": {
+    "add": 90,
+    "divide": 90,
+    "first_char": 36,
+    "first_item": 90,
+    "get_item": 90,
+    "item_or_default": 36,
+    "last_char": 36,
+    "last_item": 36,
+    "multiply": 36,
+    "parse_number": 90,
+    "parse_or_none": 36,
+    "reverse_text": 90,
+    "second_item": 36,
+    "subtract": 36
+  },
+  "train_sha256": "0f024becaecbc7d98926907dd0428b1b387781adc711c7ccba44011ba55cf1bd",
+  "train_validation_unseen_prompt_overlap": 0,
+  "training_authorized_by_dataset": false,
+  "unseen": 24,
+  "unseen_families": [
+    "digit_value",
+    "flip_text",
+    "head_value",
+    "item_at",
+    "safe_ratio",
+    "sum_pair"
+  ],
+  "unseen_family_counts": {
+    "digit_value": 4,
+    "flip_text": 4,
+    "head_value": 4,
+    "item_at": 4,
+    "safe_ratio": 4,
+    "sum_pair": 4
+  },
+  "unseen_names_in_train_validation": 0,
+  "unseen_sha256": "9e7b92f4ee3c96353b82aa9c5223adba2f373d4656a1c1e3b627683c4cc2fe8f",
+  "validation": 138,
+  "validation_category_counts": {
+    "bug_repair": 46,
+    "edge_cases": 20,
+    "regression": 26,
+    "specification": 46
+  },
+  "validation_family_counts": {
+    "add": 15,
+    "divide": 15,
+    "first_char": 6,
+    "first_item": 15,
+    "get_item": 15,
+    "item_or_default": 6,
+    "last_char": 6,
+    "last_item": 6,
+    "multiply": 6,
+    "parse_number": 15,
+    "parse_or_none": 6,
+    "reverse_text": 15,
+    "second_item": 6,
+    "subtract": 6
+  },
+  "validation_sha256": "8ed15b84407a642b350c0225bd553576d58b1cf52812d2812c6f551bc7b78a94",
+  "version": 1
+}
