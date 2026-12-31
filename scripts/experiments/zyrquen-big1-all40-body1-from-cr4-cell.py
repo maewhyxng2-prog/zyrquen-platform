@@ -171,14 +171,27 @@ def apply_body_weights(rows, labels, weights, targeted_count):
                     weights[r_idx, pos] = 1.5
     return weights
 
-probe_rows = targeted[:7] + [replay[0]]
-probe_ids, probe_labels, probe_weights = batch_tensors(probe_rows)
-probe_weights = apply_body_weights(probe_rows, probe_labels, probe_weights, 7)
-probe_raw = bytes([tok for tok in probe_labels[0].detach().cpu().tolist() if 0 <= tok <= 255])
-print('BIG1_PROBE_ROW', probe_rows[0]['id'])
-print('BIG1_PROBE_DECODED_LABELS', repr(probe_raw.decode('utf-8', errors='replace')[:300]))
+probe_checked = 0
+probe_first_raw = None
+probe_first_weights = None
+for probe_start in range(0, len(targeted), 7):
+    probe_chunk = targeted[probe_start:probe_start + 7]
+    probe_count = len(probe_chunk)
+    if probe_count < 7:
+        probe_chunk = probe_chunk + targeted[:7 - probe_count]
+    probe_rows = probe_chunk + [replay[0]]
+    probe_ids, probe_labels, probe_weights = batch_tensors(probe_rows)
+    probe_weights = apply_body_weights(probe_rows, probe_labels, probe_weights, 7)
+    if probe_first_raw is None:
+        probe_first_raw = bytes([tok for tok in probe_labels[0].detach().cpu().tolist() if 0 <= tok <= 255])
+        probe_first_weights = probe_weights[0]
+    probe_checked += probe_count
+assert probe_checked == 480, probe_checked
+print('BIG1_PROBE_ROW', targeted[0]['id'])
+print('BIG1_PROBE_DECODED_LABELS', repr(probe_first_raw.decode('utf-8', errors='replace')[:300]))
 print('BIG1_ALIGNMENT_OK',
-      collections.Counter([round(float(x), 2) for x in probe_weights[0].detach().cpu().tolist() if float(x) > 0]))
+      collections.Counter([round(float(x), 2) for x in probe_first_weights.detach().cpu().tolist() if float(x) > 0]))
+print('BIG1_ALIGNMENT_ALL_OK', probe_checked, '/', len(targeted))
 
 base_metrics = evaluate_big1('BASE')
 
