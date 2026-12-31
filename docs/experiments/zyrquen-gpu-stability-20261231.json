@@ -1,0 +1,123 @@
+{
+  "device": "Mali-G52 MC2",
+  "runtime": "Termux Vulkan",
+  "checkpoint_source": "ZYRQUEN_ONE.pt epoch38",
+  "prompt_format": "[256] + UTF-8 prompt bytes + [10, 10]",
+  "decoding": "greedy argmax, maximum 100 generated tokens, EOS 257",
+  "process_exit": 0,
+  "name_ok": 8,
+  "exec_passed": 2,
+  "total": 12,
+  "results": [
+    {
+      "name": "add",
+      "variant": "paraphrase",
+      "prompt": "Write a function add(a, b) that returns the sum of a and b.",
+      "generated_text": "def add(a, b):\n    return a * b",
+      "name_ok": true,
+      "pass": false,
+      "error": null
+    },
+    {
+      "name": "add",
+      "variant": "fix_style",
+      "prompt": "Fix this bug and return corrected code only:\ndef add(a, b):\n    return a - b\nIt should return a + b.",
+      "generated_text": "def add(a, b):\n    if b == 0 ob(a, b):\n        return b",
+      "name_ok": false,
+      "pass": false,
+      "error": "SyntaxError: invalid syntax (<string>, line 2)"
+    },
+    {
+      "name": "reverse_text",
+      "variant": "paraphrase",
+      "prompt": "Write a function reverse_text(s) that returns the characters of s in reverse order.",
+      "generated_text": "def reverse_text(s):\n    return str(steps)",
+      "name_ok": true,
+      "pass": false,
+      "error": "NameError: name 'steps' is not defined"
+    },
+    {
+      "name": "reverse_text",
+      "variant": "fix_style",
+      "prompt": "Fix this bug and return corrected code only:\ndef reverse_text(s):\n    return s\nIt should return s reversed.",
+      "generated_text": "def reverse_text(s):\n    return s[s[-1]",
+      "name_ok": false,
+      "pass": false,
+      "error": "SyntaxError: '[' was never closed (<string>, line 2)"
+    },
+    {
+      "name": "divide",
+      "variant": "write_style",
+      "prompt": "Write a function divide(a, b) that returns a / b, or 0 when b is 0.",
+      "generated_text": "def divide(a, b):\n    return a > b",
+      "name_ok": true,
+      "pass": false,
+      "error": null
+    },
+    {
+      "name": "divide",
+      "variant": "fix_paraphrase",
+      "prompt": "Fix this bug and return corrected code only:\ndef divide(a, b):\n    return a / b\nReturn 0 if b equals 0 instead of crashing.",
+      "generated_text": "def divide(a, b):\n    if b == 0:\n        return 0\n    return a / b",
+      "name_ok": true,
+      "pass": true,
+      "error": null
+    },
+    {
+      "name": "first_item",
+      "variant": "write_style",
+      "prompt": "Write a function first_item(xs) that returns the first element of xs, or None when xs is empty.",
+      "generated_text": "def first_item(xs, i):\n    if x is None:\n        return x if x is None:\n        return x for x is No",
+      "name_ok": false,
+      "pass": false,
+      "error": "SyntaxError: invalid syntax (<string>, line 3)"
+    },
+    {
+      "name": "first_item",
+      "variant": "fix_paraphrase",
+      "prompt": "Fix this bug and return corrected code only:\ndef first_item(xs):\n    return xs[0]\nReturn None if xs has no elements instead of crashing.",
+      "generated_text": "def first_item(xs):\n    if not xs:\n        return None\n    return xs[-1]",
+      "name_ok": true,
+      "pass": false,
+      "error": null
+    },
+    {
+      "name": "parse_number",
+      "variant": "write_style",
+      "prompt": "Write a function parse_number(s) that returns int(s), or 0 when s is not digits.",
+      "generated_text": "def parse_number(steps, index):\n    if index is None:\n        return steps\n    return index",
+      "name_ok": true,
+      "pass": false,
+      "error": "TypeError: parse_number() missing 1 required positional argument: 'index'"
+    },
+    {
+      "name": "parse_number",
+      "variant": "fix_paraphrase",
+      "prompt": "Fix this bug and return corrected code only:\ndef parse_number(s):\n    return int(s)\nReturn 0 if s contains non-digit characters instead of crashing.",
+      "generated_text": "def parse_number(s):\n    if not s.isdigit():\n        return None\n    return satrix",
+      "name_ok": true,
+      "pass": false,
+      "error": "NameError: name 'satrix' is not defined"
+    },
+    {
+      "name": "get_item",
+      "variant": "write_style",
+      "prompt": "Write a function get_item(xs, i) that returns xs[i], or None when i is out of range.",
+      "generated_text": "def get_item(xs, i):\n    if i < 0 or i >= 0 of item",
+      "name_ok": false,
+      "pass": false,
+      "error": "SyntaxError: invalid syntax (<string>, line 2)"
+    },
+    {
+      "name": "get_item",
+      "variant": "fix_paraphrase",
+      "prompt": "Fix this bug and return corrected code only:\ndef get_item(xs, i):\n    return xs[i]\nReturn None if i is outside the list instead of crashing.",
+      "generated_text": "def get_item(xs, i):\n    if i < 0 or i >= len(xs):\n        return None\n    return xs[i]",
+      "name_ok": true,
+      "pass": true,
+      "error": null
+    }
+  ],
+  "cpu_stability_exec": "2/12",
+  "runtime_warning": "FORTIFY pthread_mutex_lock called on a destroyed mutex after task 11; process exit 0 and 12 texts produced"
+}
