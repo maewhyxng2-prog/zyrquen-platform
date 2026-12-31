@@ -197,6 +197,8 @@ print('BIG1_ALIGNMENT_OK',
 print('BIG1_ALIGNMENT_ALL_OK', probe_checked, '/', len(targeted))
 
 base_metrics = evaluate_big1('BASE')
+assert base_metrics['foundation'] == 6, f"BIG1_BASE_FOUNDATION_BROKEN {base_metrics}"
+print('BIG1_BASE_FOUNDATION_OK 6/6')
 
 EPOCHS, PEAK_LR = 1, 8e-7
 steps_per_epoch = math.ceil(len(targeted) / 7)

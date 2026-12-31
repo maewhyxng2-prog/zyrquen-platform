@@ -62,7 +62,9 @@ suffix extensions. Do not repeat it.
 3. If training completes, record base and post metrics in the result template.
 4. Run NAME60 read-only evaluation on BASE_CR4 and TARGETED2 candidate with
    the same rows60 selection. Record name_ok, args_ok, both_ok, no_def,
-   name_extended, and name_truncated.
+   name_extended, and name_truncated. If exact old ROW60_IDS are unavailable,
+   use ROWS60_V3_DEF_ONLY for both; it is not comparable to old NAME60 and
+   needs its own BASE baseline.
 5. Promote nothing unless every gate passes.
 
 ## Promotion Gates

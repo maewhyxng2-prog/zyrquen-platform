@@ -43,7 +43,7 @@ Local audit result on data/code_repair_v1:
 - scripts/experiments/zyrquen-name60-eval-cell.py
   Read-only NAME60 evaluation cell for BASE_CR4 or TARGETED2 candidate.
   If exact old ROW60_IDS are not supplied, it creates deterministic
-  ROWS60_V2 and labels it not comparable to old NAME60.
+  ROWS60_V3_DEF_ONLY and labels it not comparable to old NAME60.
 - docs/experiments/gpu-wait-patch-queue-20261231.md
   This queue and run order.
 
@@ -56,7 +56,7 @@ Local audit result on data/code_repair_v1:
    Do not train.
 4. If candidate is saved, record candidate SHA-256 and size.
 5. Run NAME60 eval cell for BASE_CR4 and TARGETED2 candidate with the same
-   row selection. Prefer exact old ROW60_IDS if recovered.
+   row selection. Prefer exact old ROW60_IDS if recovered; otherwise use ROWS60_V3_DEF_ONLY for both and record the BASE baseline before judging candidate.
 6. Fill docs/experiments/cr4-targeted2-body1-result-template-20261231.md
    into a dated result file and patch it into GitHub.
 7. Promote nothing unless foundation, NAME60, diag27 or rows60, teacher
