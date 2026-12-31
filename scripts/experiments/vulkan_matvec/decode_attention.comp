@@ -1,4 +1,7 @@
 #version 450
+#ifndef ATTN_CAP_MAX
+#define ATTN_CAP_MAX 64
+#endif
 layout(local_size_x = 128) in;
 layout(push_constant) uniform Push {
     uint mode; uint pos; uint capacity;
@@ -10,7 +13,7 @@ layout(set = 0, binding = 2) buffer VC { float vc[]; };
 layout(set = 0, binding = 3) readonly buffer CosB { float cosb[]; };
 layout(set = 0, binding = 4) readonly buffer SinB { float sinb[]; };
 shared float partial[128];
-shared float weights[64];
+shared float weights[ATTN_CAP_MAX];
 void main() {
     uint tid = gl_LocalInvocationID.x;
     if (pc.mode == 0u) {
