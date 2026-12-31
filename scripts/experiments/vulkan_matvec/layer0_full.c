@@ -15,6 +15,7 @@ static VkDevice dev; static VkQueue queue;
 static VkPipeline matvec_pipe, elem_pipe;
 static VkPipelineLayout matvec_layout, elem_layout;
 static VkDescriptorSet matvec_sets[7], elem_set;
+static uint32_t weight_offset_divisor = 4;
 static double now_ms(void) {
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
@@ -101,7 +102,7 @@ static void dispatch_matvec(VkCommandBuffer cmd, int set_idx,
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, matvec_pipe);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE,
                             matvec_layout, 0, 1, &matvec_sets[set_idx], 0, NULL);
-    uint32_t pc[3] = {rows, cols, woffset / 4};
+    uint32_t pc[3] = {rows, cols, woffset / weight_offset_divisor};
     vkCmdPushConstants(cmd, matvec_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), pc);
     vkCmdDispatch(cmd, rows, 1, 1);
 }
@@ -137,11 +138,13 @@ int main(int argc, char **argv) {
     const char *dir = argv[3];
     int reps = argc > 4 ? atoi(argv[4]) : 200;
     const char *mode = argc > 5 ? argv[5] : "full";
-    int is_full = strcmp(mode, "full") == 0;
+    int is_full = strcmp(mode, "full") == 0 || strcmp(mode, "full_fp16") == 0;
     int is_empty = strcmp(mode, "empty") == 0;
     int is_elem = strcmp(mode, "elem_only") == 0;
-    int is_matvec = strcmp(mode, "matvec_only") == 0;
+    int is_matvec = strcmp(mode, "matvec_only") == 0 || strcmp(mode, "matvec_fp16") == 0;
     int is_matvec_nb = strcmp(mode, "matvec_nobarrier") == 0;
+    int use_fp16 = strcmp(mode, "full_fp16") == 0 || strcmp(mode, "matvec_fp16") == 0;
+    weight_offset_divisor = use_fp16 ? 2 : 4;
     if (!is_full && !is_empty && !is_elem && !is_matvec && !is_matvec_nb) {
         fprintf(stderr, "UNKNOWN_MODE %s\n", mode);
         return 2;
@@ -183,7 +186,9 @@ int main(int argc, char **argv) {
     if (make_buffer(pd, 1536 * 4, &bnorm, &mnorm, &pnorm)) return 1;
     float *act = pact, *normw = pnorm;
     memset(act, 0, ACT_FLOATS * 4);
-    if (read_floats(dir, "weights", pw, weight_floats)) return 1;
+    if (use_fp16) {
+        if (read_floats(dir, "weights_fp16", pw, weight_floats / 2)) return 1;
+    } else if (read_floats(dir, "weights", pw, weight_floats)) return 1;
     if (read_floats(dir, "x", act + S_X, 768)) return 1;
     if (read_floats(dir, "x", act + S_XINIT, 768)) return 1;
     if (read_floats(dir, "norm1_w", normw, 768)) return 1;
