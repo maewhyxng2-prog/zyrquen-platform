@@ -1,0 +1,64 @@
+name: Deploy static frontend to GitHub Pages
+
+# ไฟล์เดียวจบ: ไม่ต้องแก้ไฟล์อื่นในโปรเจกต์
+# ก่อนรันครั้งแรก: Settings → Pages → Source = GitHub Actions
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build frontend for project subpath
+        run: npm run build -- --base=/${{ github.event.repository.name }}/
+
+      - name: Prepare Pages artifact
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          grep -rl '/src/assets/' dist | xargs -r sed -i "s|/src/assets/|/$REPO/src/assets/|g"
+          cp dist/index.html dist/404.html
+          touch dist/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
