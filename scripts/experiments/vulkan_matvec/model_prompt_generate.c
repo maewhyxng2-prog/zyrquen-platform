@@ -272,79 +272,82 @@ int main(int argc, char **argv) {
     VkCommandPoolCreateInfo cpoci = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO};
     cpoci.queueFamilyIndex = qfam;
     VkCommandPool cmdpool; vkCreateCommandPool(dev, &cpoci, NULL, &cmdpool);
-    int record_positions = prompt_len + reps;
-    if (record_positions > CAP) record_positions = CAP;
     VkCommandBufferAllocateInfo cbai = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO};
     cbai.commandPool = cmdpool; cbai.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    cbai.commandBufferCount = record_positions;
-    VkCommandBuffer cmds[CAP];
-    if (vkAllocateCommandBuffers(dev, &cbai, cmds)) die("allocate cmd buffers");
-    double record0 = now_ms();
-    for (int pos = 0; pos < record_positions; pos++) {
-        VkCommandBufferBeginInfo cbbi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
-        if (vkBeginCommandBuffer(cmds[pos], &cbbi)) die("begin cmd");
-        dispatch_elem(cmds[pos], 3, 768, S_X_ALL + pos * 768, 0, S_X, 0);
-        for (int layer = 0; layer < LAYERS; layer++) {
-            dispatch_elem(cmds[pos], 0, 768, S_X, 0, S_H, layer * 1536);
-            dispatch_matvec(cmds[pos], layer * 4 + 0, 2304, 768, 0);
-            dispatch_attn(cmds[pos], layer, 0, pos);
-            dispatch_attn(cmds[pos], layer, 1, pos);
-            dispatch_matvec(cmds[pos], layer * 4 + 1, 768, 768, 1769472);
-            dispatch_elem(cmds[pos], 1, 768, S_X, S_O, S_X1, 0);
-            dispatch_elem(cmds[pos], 0, 768, S_X1, 0, S_H, layer * 1536 + 768);
-            dispatch_matvec(cmds[pos], layer * 4 + 2, 4096, 768, 2359296);
-            dispatch_elem(cmds[pos], 2, 2048, S_GATE, S_UP, S_ACT, 0);
-            dispatch_matvec(cmds[pos], layer * 4 + 3, 768, 2048, 5505024);
-            dispatch_elem(cmds[pos], 1, 768, S_X1, S_DOWN, S_X, 0);
-        }
-        dispatch_elem(cmds[pos], 0, 768, S_X, 0, S_H, LAYERS * 1536);
-        dispatch_matvec(cmds[pos], LAYERS * 4, 258, 768, 0);
-        dispatch_elem(cmds[pos], 3, 258, S_LOGITS, 0, S_LOGITS_ALL + pos * 258, 0);
-        if (vkEndCommandBuffer(cmds[pos])) die("end cmd");
-    }
-    printf("PGEN_RECORD positions=%d ms=%.3f dispatches=%d\n",
-           record_positions, now_ms() - record0, record_positions * (1 + LAYERS * 11 + 3));
+    cbai.commandBufferCount = 1;
+    VkCommandBuffer cmd;
+    if (vkAllocateCommandBuffers(dev, &cbai, &cmd)) die("allocate cmd buffer");
     VkFenceCreateInfo fci = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
     VkFence fence; vkCreateFence(dev, &fci, NULL, &fence);
-    double prefill0 = now_ms();
-    for (int pos = 0; pos < prompt_len; pos++) {
-        VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
-        submit.commandBufferCount = 1; submit.pCommandBuffers = &cmds[pos];
-        vkResetFences(dev, 1, &fence);
-        vkQueueSubmit(queue, 1, &submit, fence);
-        vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
+    int task_count = argc > 7 ? argc - 7 : 1;
+    for (int task = 0; task < task_count; task++) {
+        if (argc > 7) {
+            FILE *pf = fopen(argv[7 + task], "rb");
+            if (!pf) die(argv[7 + task]);
+            prompt_len = (int)fread(prompt_ids, 4, CAP, pf);
+            fclose(pf);
+        }
+        for (int pos = 0; pos < prompt_len; pos++)
+            memcpy(actf + S_X_ALL + pos * 768, embedding + prompt_ids[pos] * 768, 768 * 4);
+        printf("PGEN_TASK %d PROMPT_LEN %d\n", task, prompt_len);
+        fflush(stdout);
+        int gen[CAP], gen_count = 0, submitted = 0, executed = 0;
+        double task0 = now_ms(), record_ms = 0, prefill_ms = 0;
+        for (int pos = 0;; pos++) {
+            if (pos >= prompt_len) {
+                if (gen_count >= reps || pos >= CAP) break;
+                int tok = argmax258(actf + S_LOGITS_ALL + (pos - 1) * 258);
+                gen[gen_count++] = tok;
+                if (tok == 257) break;
+                memcpy(actf + S_X_ALL + pos * 768, embedding + tok * 768, 768 * 4);
+                submitted++;
+            }
+            double record0 = now_ms();
+            vkResetCommandBuffer(cmd, 0);
+            VkCommandBufferBeginInfo cbbi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
+            if (vkBeginCommandBuffer(cmd, &cbbi)) die("begin cmd");
+            dispatch_elem(cmd, 3, 768, S_X_ALL + pos * 768, 0, S_X, 0);
+            for (int layer = 0; layer < LAYERS; layer++) {
+                dispatch_elem(cmd, 0, 768, S_X, 0, S_H, layer * 1536);
+                dispatch_matvec(cmd, layer * 4 + 0, 2304, 768, 0);
+                dispatch_attn(cmd, layer, 0, pos);
+                dispatch_attn(cmd, layer, 1, pos);
+                dispatch_matvec(cmd, layer * 4 + 1, 768, 768, 1769472);
+                dispatch_elem(cmd, 1, 768, S_X, S_O, S_X1, 0);
+                dispatch_elem(cmd, 0, 768, S_X1, 0, S_H, layer * 1536 + 768);
+                dispatch_matvec(cmd, layer * 4 + 2, 4096, 768, 2359296);
+                dispatch_elem(cmd, 2, 2048, S_GATE, S_UP, S_ACT, 0);
+                dispatch_matvec(cmd, layer * 4 + 3, 768, 2048, 5505024);
+                dispatch_elem(cmd, 1, 768, S_X1, S_DOWN, S_X, 0);
+            }
+            dispatch_elem(cmd, 0, 768, S_X, 0, S_H, LAYERS * 1536);
+            dispatch_matvec(cmd, LAYERS * 4, 258, 768, 0);
+            dispatch_elem(cmd, 3, 258, S_LOGITS, 0, S_LOGITS_ALL + pos * 258, 0);
+            if (vkEndCommandBuffer(cmd)) die("end cmd");
+            record_ms += now_ms() - record0;
+            VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
+            submit.commandBufferCount = 1; submit.pCommandBuffers = &cmd;
+            vkResetFences(dev, 1, &fence);
+            vkQueueSubmit(queue, 1, &submit, fence);
+            vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
+            executed++;
+            if (pos == prompt_len - 1) prefill_ms = now_ms() - task0;
+        }
+        double total_ms = now_ms() - task0;
+        printf("PGEN_TASK_TIME task=%d executed=%d generated=%d submitted=%d total_ms=%.3f prefill_ms=%.3f record_ms=%.3f ms_per_executed=%.3f\n",
+               task, executed, gen_count, submitted, total_ms, prefill_ms,
+               record_ms, executed ? total_ms / executed : 0.0);
+        printf("PGEN_IDS [");
+        for (int i = 0; i < gen_count; i++) printf("%s%d", i ? ", " : "", gen[i]);
+        printf("]\nPGEN_TEXT_ESCAPED ");
+        for (int i = 0; i < gen_count; i++) {
+            int t = gen[i];
+            if (t == 10) printf("\\n");
+            else if (t >= 32 && t < 127) putchar(t);
+            else printf("<%d>", t);
+        }
+        printf("\n");
+        fflush(stdout);
     }
-    double prefill_ms = now_ms() - prefill0;
-    printf("PGEN_PREFILL positions=%d ms=%.3f ms_per_token=%.3f\n",
-           prompt_len, prefill_ms, prefill_ms / prompt_len);
-    int max_pos = prompt_len + reps;
-    if (max_pos > CAP) max_pos = CAP;
-    int gen[CAP], gen_count = 0, submitted = 0;
-    double gen0 = now_ms();
-    for (int next_pos = prompt_len; next_pos < max_pos; next_pos++) {
-        int tok = argmax258(actf + S_LOGITS_ALL + (next_pos - 1) * 258);
-        gen[gen_count++] = tok;
-        if (tok == 257) break;
-        memcpy(actf + S_X_ALL + next_pos * 768, embedding + tok * 768, 768 * 4);
-        VkSubmitInfo submit = {VK_STRUCTURE_TYPE_SUBMIT_INFO};
-        submit.commandBufferCount = 1; submit.pCommandBuffers = &cmds[next_pos];
-        vkResetFences(dev, 1, &fence);
-        vkQueueSubmit(queue, 1, &submit, fence);
-        vkWaitForFences(dev, 1, &fence, VK_TRUE, UINT64_MAX);
-        submitted++;
-    }
-    double gen_ms = now_ms() - gen0;
-    printf("PGEN_TIME generated=%d submitted=%d ms=%.3f ms_per_submitted=%.3f\n",
-           gen_count, submitted, gen_ms, submitted ? gen_ms / submitted : 0.0);
-    printf("PGEN_IDS [");
-    for (int i = 0; i < gen_count; i++) printf("%s%d", i ? ", " : "", gen[i]);
-    printf("]\nPGEN_TEXT_ESCAPED ");
-    for (int i = 0; i < gen_count; i++) {
-        int t = gen[i];
-        if (t == 10) printf("\\n");
-        else if (t >= 32 && t < 127) putchar(t);
-        else printf("<%d>", t);
-    }
-    printf("\n");
     return 0;
 }
