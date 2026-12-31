@@ -1,0 +1,65 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(push_constant) uniform Push {
+    uint mode; uint pos; uint capacity;
+    uint q_off; uint k_off; uint v_off; uint attn_off;
+} pc;
+layout(set = 0, binding = 0) buffer Act { float act[]; };
+layout(set = 0, binding = 1) buffer KC { float kc[]; };
+layout(set = 0, binding = 2) buffer VC { float vc[]; };
+layout(set = 0, binding = 3) readonly buffer CosB { float cosb[]; };
+layout(set = 0, binding = 4) readonly buffer SinB { float sinb[]; };
+shared float partial[128];
+shared float weights[64];
+void main() {
+    uint tid = gl_LocalInvocationID.x;
+    if (pc.mode == 0u) {
+        uint gid = gl_GlobalInvocationID.x;
+        if (gid >= 768u) return;
+        uint head = gid / 128u;
+        uint dim = gid % 128u;
+        vc[(head * pc.capacity + pc.pos) * 128u + dim] = act[pc.v_off + gid];
+        if ((dim & 1u) == 0u) {
+            uint pair = dim / 2u;
+            float c = cosb[pc.pos * 64u + pair];
+            float s = sinb[pc.pos * 64u + pair];
+            float qe = act[pc.q_off + gid];
+            float qo = act[pc.q_off + gid + 1u];
+            float ke = act[pc.k_off + gid];
+            float ko = act[pc.k_off + gid + 1u];
+            act[pc.q_off + gid] = qe * c - qo * s;
+            act[pc.q_off + gid + 1u] = qo * c + qe * s;
+            uint dst = (head * pc.capacity + pc.pos) * 128u + dim;
+            kc[dst] = ke * c - ko * s;
+            kc[dst + 1u] = ko * c + ke * s;
+        }
+        return;
+    }
+    uint head = gl_WorkGroupID.x;
+    float q = act[pc.q_off + head * 128u + tid];
+    for (uint s = 0u; s <= pc.pos; s++) {
+        partial[tid] = q * kc[(head * pc.capacity + s) * 128u + tid];
+        barrier();
+        for (uint stride = 64u; stride > 0u; stride >>= 1u) {
+            if (tid < stride) partial[tid] += partial[tid + stride];
+            barrier();
+        }
+        if (tid == 0u) weights[s] = partial[0] * 0.08838834764831845;
+        barrier();
+    }
+    if (tid == 0u) {
+        float mx = weights[0];
+        for (uint s = 1u; s <= pc.pos; s++) mx = max(mx, weights[s]);
+        float sum = 0.0;
+        for (uint s = 0u; s <= pc.pos; s++) {
+            weights[s] = exp(weights[s] - mx);
+            sum += weights[s];
+        }
+        for (uint s = 0u; s <= pc.pos; s++) weights[s] /= sum;
+    }
+    barrier();
+    float acc = 0.0;
+    for (uint s = 0u; s <= pc.pos; s++)
+        acc += weights[s] * vc[(head * pc.capacity + s) * 128u + tid];
+    act[pc.attn_off + head * 128u + tid] = acc;
+}
