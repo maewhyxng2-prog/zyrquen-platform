@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
     int is_fused = strstr(mode, "fused") != NULL;
     weight_offset_divisor = use_fp16 ? 2 : 4;
     rows_per_wg = argc > 6 ? (uint32_t)atoi(argv[6]) : 1;
-    if (rows_per_wg < 1 || rows_per_wg > 8) return 2;
+    if (rows_per_wg < 1 || rows_per_wg > 16) return 2;
     if (!is_full && !is_empty && !is_elem && !is_matvec && !is_matvec_nb) {
         fprintf(stderr, "UNKNOWN_MODE %s\n", mode);
         return 2;

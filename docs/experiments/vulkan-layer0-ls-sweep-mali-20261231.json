@@ -1,0 +1,30 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real full layer0, token 256, position 0, fp16 fused multi-row",
+  "reps": 100,
+  "ms_per_layer": {
+    "control_ls8_rpw4_before": 7.618,
+    "fused_ls8_rpw1": 8.233,
+    "fused_mr_ls8_rpw2": 8.520,
+    "fused_mr_ls8_rpw8": 7.784,
+    "fused_mr_ls4_rpw4": 7.508,
+    "fused_mr_ls4_rpw8": 8.320,
+    "fused_mr_ls8_rpw16": 9.949,
+    "control_ls8_rpw4_after": 7.746
+  },
+  "overall_max_abs_err": {
+    "ls8_rpw4": 0.00000083,
+    "ls4_rpw4": 0.00000119
+  },
+  "candidate": {
+    "local_size": 4,
+    "rows_per_workgroup": 4,
+    "ms_per_layer": 7.508
+  },
+  "fallback": {
+    "local_size": 8,
+    "rows_per_workgroup": 4,
+    "measured_ms_per_layer": [7.755, 7.618, 7.746]
+  },
+  "conclusion": "LS4 RPW4 is fastest in one run; LS8 RPW4 is the repeatable fallback; RPW16 is much slower"
+}
