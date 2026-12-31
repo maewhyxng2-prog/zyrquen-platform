@@ -8,7 +8,7 @@
 #include <vulkan/vulkan.h>
 #define CHECK(x) do { VkResult r_ = (x); if (r_ != VK_SUCCESS) { \
     fprintf(stderr, "VK_ERROR %d at line %d\n", r_, __LINE__); return 1; } } while (0)
-static VkDevice dev; static VkQueue queue; static VkPipeline pipe;
+static VkDevice dev; static VkQueue queue; static VkPipeline vkpipe;
 static VkPipelineLayout layout; static VkDescriptorSet dset;
 static uint32_t ROWS, COLS, GROUPS;
 static double now_ms(void) {
@@ -43,7 +43,7 @@ static int make_buffer(VkPhysicalDevice pd, VkDeviceSize size, VkBuffer *buf,
 static int record_cmd(VkCommandBuffer cmd, uint32_t reps) {
     VkCommandBufferBeginInfo begin = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     CHECK(vkBeginCommandBuffer(cmd, &begin));
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipe);
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, vkpipe);
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, layout, 0, 1, &dset, 0, NULL);
     uint32_t pc[2] = {ROWS, COLS};
     vkCmdPushConstants(cmd, layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), pc);
@@ -148,7 +148,7 @@ int main(int argc, char **argv) {
     cpci.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
     cpci.stage.module = shader; cpci.stage.pName = "main";
     cpci.layout = layout;
-    CHECK(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cpci, NULL, &pipe));
+    CHECK(vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cpci, NULL, &vkpipe));
     VkDescriptorPoolSize dps = {VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 3};
     VkDescriptorPoolCreateInfo dpci = {VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO};
     dpci.maxSets = 1; dpci.poolSizeCount = 1; dpci.pPoolSizes = &dps;
