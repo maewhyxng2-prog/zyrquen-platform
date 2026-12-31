@@ -1,0 +1,24 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real full layer0, token 256, position 0, fp16 packed weights, fp32 accumulation",
+  "reps": 100,
+  "overall_max_abs_err": 0.00000083,
+  "ms_per_layer": {
+    "control_fp16_ls16_before": 8.642,
+    "fused_fp16_ls16": 8.652,
+    "fused_mr_ls16_rpw4": 8.725,
+    "fp16_ls8": 8.246,
+    "fused_mr_ls16_rpw2": 9.179,
+    "fused_mr_ls16_rpw8": 8.283,
+    "fused_mr_ls8_rpw4": 7.755,
+    "fused_mr_ls32_rpw4": 10.340,
+    "control_fp16_ls16_after": 8.939
+  },
+  "best": {
+    "mode": "full_fp16_fused",
+    "local_size": 8,
+    "rows_per_workgroup": 4,
+    "ms_per_layer": 7.755
+  },
+  "conclusion": "fusion alone is neutral, small workgroups help, and LS8 with 4 rows per workgroup is fastest; LS32 multi-row is much slower"
+}

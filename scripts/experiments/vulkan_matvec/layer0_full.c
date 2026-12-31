@@ -16,6 +16,7 @@ static VkPipeline matvec_pipe, elem_pipe;
 static VkPipelineLayout matvec_layout, elem_layout;
 static VkDescriptorSet matvec_sets[7], elem_set;
 static uint32_t weight_offset_divisor = 4;
+static uint32_t rows_per_wg = 1;
 static double now_ms(void) {
     struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
     return ts.tv_sec * 1000.0 + ts.tv_nsec / 1e6;
@@ -104,7 +105,7 @@ static void dispatch_matvec(VkCommandBuffer cmd, int set_idx,
                             matvec_layout, 0, 1, &matvec_sets[set_idx], 0, NULL);
     uint32_t pc[3] = {rows, cols, woffset / weight_offset_divisor};
     vkCmdPushConstants(cmd, matvec_layout, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(pc), pc);
-    vkCmdDispatch(cmd, rows, 1, 1);
+    vkCmdDispatch(cmd, (rows + rows_per_wg - 1) / rows_per_wg, 1, 1);
 }
 static void dispatch_elem(VkCommandBuffer cmd, uint32_t mode, uint32_t n,
                           uint32_t a, uint32_t b, uint32_t out, uint32_t normoff) {
@@ -138,13 +139,16 @@ int main(int argc, char **argv) {
     const char *dir = argv[3];
     int reps = argc > 4 ? atoi(argv[4]) : 200;
     const char *mode = argc > 5 ? argv[5] : "full";
-    int is_full = strcmp(mode, "full") == 0 || strcmp(mode, "full_fp16") == 0;
+    int is_full = strncmp(mode, "full", 4) == 0;
     int is_empty = strcmp(mode, "empty") == 0;
     int is_elem = strcmp(mode, "elem_only") == 0;
-    int is_matvec = strcmp(mode, "matvec_only") == 0 || strcmp(mode, "matvec_fp16") == 0;
+    int is_matvec = strncmp(mode, "matvec", 6) == 0 && strstr(mode, "nobarrier") == NULL;
     int is_matvec_nb = strcmp(mode, "matvec_nobarrier") == 0;
-    int use_fp16 = strcmp(mode, "full_fp16") == 0 || strcmp(mode, "matvec_fp16") == 0;
+    int use_fp16 = strstr(mode, "fp16") != NULL;
+    int is_fused = strstr(mode, "fused") != NULL;
     weight_offset_divisor = use_fp16 ? 2 : 4;
+    rows_per_wg = argc > 6 ? (uint32_t)atoi(argv[6]) : 1;
+    if (rows_per_wg < 1 || rows_per_wg > 8) return 2;
     if (!is_full && !is_empty && !is_elem && !is_matvec && !is_matvec_nb) {
         fprintf(stderr, "UNKNOWN_MODE %s\n", mode);
         return 2;
@@ -266,21 +270,29 @@ int main(int argc, char **argv) {
     if (is_full) {
         dispatch_elem(cmd, 3, 768, S_XINIT, 0, S_X, 0); barrier(cmd);
         dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 0); barrier(cmd);
-        dispatch_matvec(cmd, 0, 768, 768, 0);
-        dispatch_matvec(cmd, 1, 768, 768, 589824);
-        dispatch_matvec(cmd, 2, 768, 768, 1179648);
+        if (is_fused) {
+            dispatch_matvec(cmd, 0, 2304, 768, 0);
+        } else {
+            dispatch_matvec(cmd, 0, 768, 768, 0);
+            dispatch_matvec(cmd, 1, 768, 768, 589824);
+            dispatch_matvec(cmd, 2, 768, 768, 1179648);
+        }
         barrier(cmd);
         dispatch_matvec(cmd, 3, 768, 768, 1769472); barrier(cmd);
         dispatch_elem(cmd, 1, 768, S_X, S_ATTN, S_X, 0); barrier(cmd);
         dispatch_elem(cmd, 3, 768, S_X, 0, S_X1, 0);
         dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 768); barrier(cmd);
-        dispatch_matvec(cmd, 4, 2048, 768, 2359296);
-        dispatch_matvec(cmd, 5, 2048, 768, 3932160);
+        if (is_fused) {
+            dispatch_matvec(cmd, 4, 4096, 768, 2359296);
+        } else {
+            dispatch_matvec(cmd, 4, 2048, 768, 2359296);
+            dispatch_matvec(cmd, 5, 2048, 768, 3932160);
+        }
         barrier(cmd);
         dispatch_elem(cmd, 2, 2048, S_GATE, S_UP, S_ACT, 0); barrier(cmd);
         dispatch_matvec(cmd, 6, 768, 2048, 5505024); barrier(cmd);
         dispatch_elem(cmd, 1, 768, S_X, S_DOWN, S_X, 0);
-        dispatch_count = 14;
+        dispatch_count = is_fused ? 11 : 14;
     } else if (is_elem) {
         dispatch_elem(cmd, 3, 768, S_XINIT, 0, S_X, 0); barrier(cmd);
         dispatch_elem(cmd, 0, 768, S_X, 0, S_H, 0); barrier(cmd);
