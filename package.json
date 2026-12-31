@@ -16,7 +16,7 @@
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
-    "dotenv": "^17.2.3",
+    "dotenv": "^18.0.10",
     "express": "^4.21.2",
     "jose": "^6.1.0",
     "lucide-react": "^0.546.0",
