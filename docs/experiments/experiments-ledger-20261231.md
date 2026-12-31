@@ -124,9 +124,13 @@ tokens including EOS, 104544.747 ms total, 98.534 ms per executed
 position including prefill, command recording, submission, waiting,
 and greedy argmax. Record overhead was 6460.692 ms.
 
-GPU stability runtime warning: FORTIFY pthread_mutex_lock called on a
-destroyed mutex after task 11. Process exit was 0 and 12 texts were
-produced. This cleanup bug remains separate from the 2/12 model result.
+GPU stability runtime cleanup: explicit Vulkan cleanup verified after
+the earlier FORTIFY destroyed-mutex warning. Process exit was 0, 12 texts
+were produced, PGEN_CLEANUP_OK count was 1, FORTIFY destroyed-mutex count
+was 0, and generated texts/pass results were identical to pre-cleanup
+evidence. Remaining runtime warning: Mali driver could not open
+/sys/module/mali_kbase/parameters/large_page_conf. Model result remains
+2/12.
 
 ### Vulkan runtime correctness and timing
 

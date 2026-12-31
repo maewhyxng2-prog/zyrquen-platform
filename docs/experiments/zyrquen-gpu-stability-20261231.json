@@ -8,6 +8,10 @@
   "name_ok": 8,
   "exec_passed": 2,
   "total": 12,
+  "cpu_stability_exec": "2/12",
+  "pgen_cleanup_ok_count": 1,
+  "fortify_destroyed_mutex_count": 0,
+  "runtime_warning": "Mali driver: Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'",
   "results": [
     {
       "name": "add",
@@ -117,7 +121,5 @@
       "pass": true,
       "error": null
     }
-  ],
-  "cpu_stability_exec": "2/12",
-  "runtime_warning": "FORTIFY pthread_mutex_lock called on a destroyed mutex after task 11; process exit 0 and 12 texts produced"
+  ]
 }

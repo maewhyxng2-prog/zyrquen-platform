@@ -48,6 +48,14 @@ static void make_buffer(size_t size, Buffer *b) {
     vkMapMemory(dev, b->mem, 0, size, 0, &b->mapped);
     memset(b->mapped, 0, size);
 }
+static void destroy_buffer(Buffer *b) {
+    if (b->mapped) vkUnmapMemory(dev, b->mem);
+    if (b->buf) vkDestroyBuffer(dev, b->buf, NULL);
+    if (b->mem) vkFreeMemory(dev, b->mem, NULL);
+    b->mapped = NULL;
+    b->buf = VK_NULL_HANDLE;
+    b->mem = VK_NULL_HANDLE;
+}
 static void read_into(const char *dir, const char *name, void *dst, size_t size) {
     char path[1024]; snprintf(path, sizeof(path), "%s/%s", dir, name);
     FILE *f = fopen(path, "rb"); if (!f) die(path);
@@ -84,6 +92,8 @@ static VkPipeline make_pipeline(const char *path, VkPipelineLayout layout) {
     cpci.stage = stage; cpci.layout = layout;
     VkPipeline pipe;
     if (vkCreateComputePipelines(dev, VK_NULL_HANDLE, 1, &cpci, NULL, &pipe)) die("pipeline");
+    vkDestroyShaderModule(dev, shader, NULL);
+    free(code);
     return pipe;
 }
 static void write_set(VkDescriptorSet set, int n, Buffer **bufs,
@@ -349,5 +359,32 @@ int main(int argc, char **argv) {
         printf("\n");
         fflush(stdout);
     }
+    fflush(stdout);
+    if (vkDeviceWaitIdle(dev)) die("device wait idle");
+    vkDestroyFence(dev, fence, NULL);
+    vkDestroyCommandPool(dev, cmdpool, NULL);
+    vkDestroyDescriptorPool(dev, pool, NULL);
+    vkDestroyPipeline(dev, attn_pipe, NULL);
+    vkDestroyPipeline(dev, elem_pipe, NULL);
+    vkDestroyPipeline(dev, matvec_pipe, NULL);
+    vkDestroyPipelineLayout(dev, attn_layout, NULL);
+    vkDestroyPipelineLayout(dev, elem_layout, NULL);
+    vkDestroyPipelineLayout(dev, matvec_layout, NULL);
+    vkDestroyDescriptorSetLayout(dev, attn_dl, NULL);
+    vkDestroyDescriptorSetLayout(dev, elem_dl, NULL);
+    vkDestroyDescriptorSetLayout(dev, matvec_dl, NULL);
+    destroy_buffer(&sinb);
+    destroy_buffer(&cosb);
+    for (int i = LAYERS - 1; i >= 0; i--) { destroy_buffer(&vc[i]); destroy_buffer(&kc[i]); }
+    destroy_buffer(&norm);
+    destroy_buffer(&act);
+    for (int i = LAYERS; i >= 0; i--) destroy_buffer(&weights[i]);
+    free(embedding);
+    free(qf);
+    free(devs);
+    vkDestroyDevice(dev, NULL);
+    vkDestroyInstance(inst, NULL);
+    printf("PGEN_CLEANUP_OK\n");
+    fflush(stdout);
     return 0;
 }

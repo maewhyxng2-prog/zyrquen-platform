@@ -59,6 +59,10 @@ for line in proc.stdout.splitlines():
         raw = line[len("PGEN_TEXT_ESCAPED "):]
         texts.append(raw.replace("<257>", "").replace("\\n", "\n"))
 print("GPU_STABILITY_TEXTS", len(texts))
+cleanup_ok_count = proc.stdout.count("PGEN_CLEANUP_OK")
+fortify_destroyed_mutex_count = proc.stdout.lower().count("destroyed mutex")
+print("GPU_STABILITY_CLEANUP_OK_COUNT", cleanup_ok_count)
+print("GPU_STABILITY_FORTIFY_DESTROYED_MUTEX_COUNT", fortify_destroyed_mutex_count)
 
 passed = name_ok = 0
 results = []
@@ -106,6 +110,10 @@ out_path.write_text(json.dumps({
     "name_ok": name_ok,
     "exec_passed": passed,
     "total": 12,
+    "cpu_stability_exec": "2/12",
+    "pgen_cleanup_ok_count": cleanup_ok_count,
+    "fortify_destroyed_mutex_count": fortify_destroyed_mutex_count,
+    "runtime_warning": "Mali driver: Could not open module param file '/sys/module/mali_kbase/parameters/large_page_conf'" if "large_page_conf" in proc.stdout else None,
     "results": results,
 }, indent=2) + "\n")
 print("GPU_STABILITY_EVIDENCE", out_path)
