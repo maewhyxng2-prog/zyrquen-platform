@@ -61,11 +61,15 @@ export function SystemCenterView({ onOpenDatasets }: SystemCenterViewProps) {
   const [state, setState] = useState<LoadState>('loading');
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const requestController = useRef<AbortController | null>(null);
+  const requestInFlight = useRef(false);
 
   const refresh = useCallback(async () => {
-    requestController.current?.abort();
+    if (document.hidden || requestInFlight.current) return;
+
+    requestInFlight.current = true;
     const controller = new AbortController();
     requestController.current = controller;
+    try {
     setState((current) => (current === 'ready' || current === 'partial' ? current : 'loading'));
 
     const results = await Promise.allSettled([
@@ -114,13 +118,50 @@ export function SystemCenterView({ onOpenDatasets }: SystemCenterViewProps) {
           ? 'partial'
           : 'error',
     );
+    } finally {
+      if (requestController.current === controller) {
+        requestController.current = null;
+        requestInFlight.current = false;
+      }
+    }
   }, []);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 20000);
+    let active = true;
+    let timer: number | null = null;
+
+    const startPolling = () => {
+      if (!active || timer !== null || document.hidden) return;
+      timer = window.setInterval(() => void refresh(), 20000);
+    };
+
+    const stopPolling = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        stopPolling();
+        return;
+      }
+      void refresh();
+      startPolling();
+    };
+
+    if (!document.hidden) {
+      void refresh();
+      startPolling();
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     return () => {
-      window.clearInterval(timer);
+      active = false;
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       requestController.current?.abort();
     };
   }, [refresh]);

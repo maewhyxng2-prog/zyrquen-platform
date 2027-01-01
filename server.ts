@@ -1055,8 +1055,20 @@ app.get('/api/health', async (_req: Request, res: Response) => { const [persiste
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');
-  app.use(express.static(dist, { index: false, fallthrough: true }));
-  const sendSpaIndex = (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html'));
+  app.use(express.static(dist, {
+    index: false,
+    fallthrough: true,
+    setHeaders: (res, filePath) => {
+      const fileName = path.basename(filePath);
+      if (/-[A-Za-z0-9_-]{8,}\.[^./]+$/.test(fileName)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
+  }));
+  const sendSpaIndex = (_req: Request, res: Response) =>
+    res.sendFile(path.join(dist, 'index.html'), {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   app.get('/', flaggedRouteRateLimiter, sendSpaIndex);
   app.get('/*splat', flaggedRouteRateLimiter, sendSpaIndex);
 } else {
