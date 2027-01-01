@@ -944,7 +944,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/rollback', async (req: Request, 
   }
 });
 
-appBuilderRouter.post('/workspaces/:workspaceId/verify', async (req: Request, res: Response) => {
+appBuilderRouter.post('/workspaces/:workspaceId/verify', rateLimit, async (req: Request, res: Response) => {
   try {
     const report = await verifyWorkspaceCode(routeParam(req.params.workspaceId));
     res.json(report);
@@ -954,7 +954,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/verify', async (req: Request, re
   }
 });
 
-appBuilderRouter.get('/workspaces/:workspaceId/export.zip', async (req: Request, res: Response) => {
+appBuilderRouter.get('/workspaces/:workspaceId/export.zip', rateLimit, async (req: Request, res: Response) => {
   try {
     const [exported, verify] = await Promise.all([
       exportWorkspaceZip(routeParam(req.params.workspaceId)),
@@ -1047,8 +1047,8 @@ if (isProduction) {
   const dist = path.resolve(here, 'dist');
   app.use(express.static(dist, { index: false, fallthrough: true }));
   const sendSpaIndex = (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html'));
-  app.get('/', sendSpaIndex);
-  app.get('/*splat', sendSpaIndex);
+  app.get('/', rateLimit, sendSpaIndex);
+  app.get('/*splat', rateLimit, sendSpaIndex);
 } else {
   const vite = await createViteServer({
     configFile: path.resolve(here, 'vite.config.ts'),
