@@ -37,6 +37,8 @@ import {
 import { buildSandboxPreviewHtml, diagnoseAndProposeRepairs } from './server/appPreview.ts';
 import { verifyWorkspaceCode } from './server/appVerify.ts';
 import { exportWorkspaceZip } from './server/workspaceExport.ts';
+import { routeParam } from './server/routeParams.ts';
+import expressRateLimit from 'express-rate-limit';
 
 function readCliFlag(name: string): string | undefined {
   const args = process.argv.slice(2);
@@ -100,6 +102,15 @@ async function safeRecordExecutionAudit(
     return false;
   }
 }
+
+const flaggedRouteRateLimiter = expressRateLimit({
+  windowMs: 60_000,
+  limit: 60,
+  validate: false,
+  handler: (_req, res) => {
+    sendBlocked(res, 'RATE_LIMITED', 'ส่งคำขอมากเกินไป กรุณารอสักครู่', 429);
+  },
+});
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 function rateLimit(req: Request, res: Response, next: NextFunction) {
@@ -229,8 +240,8 @@ terminal.post('/approvals', requireAdmin(), async (req: Request, res: Response) 
 terminal.get('/audit/verify', requireAdmin(), async (_req: Request, res: Response) => { try { const audit = await verifyAuditChain(); return res.status(audit.valid ? 200 : 503).json({ ok:audit.valid, audit, approved:false, executionAllowed:false }); } catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','ตรวจสอบ Audit Store ไม่สำเร็จ',503); } });
 terminal.get('/sessions/:sessionId/approvals', requireAuth(), async (req: Request, res: Response) => {
   const identity=(req as Request & {authIdentity?:{subject:string;roles:string[]}}).authIdentity!;
-  if(!/^[0-9a-f-]{36}$/i.test(req.params.sessionId)) return sendBlocked(res,'INVALID_REQUEST','Session ID ไม่ถูกต้อง',400);
-  try { const approvals=await listSessionApprovals(req.params.sessionId,identity.subject,isAdminIdentity(identity)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
+  if(!/^[0-9a-f-]{36}$/i.test(routeParam(req.params.sessionId))) return sendBlocked(res,'INVALID_REQUEST','Session ID ไม่ถูกต้อง',400);
+  try { const approvals=await listSessionApprovals(routeParam(req.params.sessionId),identity.subject,isAdminIdentity(identity)); return res.json({ok:true,approvals,approved:false,executionAllowed:false}); }
   catch { return sendBlocked(res,'PERSISTENCE_UNAVAILABLE','อ่าน Approval Store ไม่ได้',503); }
 });
 terminal.get('/history', requireAuth(), async (req: Request, res: Response) => {
@@ -619,10 +630,10 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
 });
 terminal.get('/executions/:executionId', requireAuth(), (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity!;
-  if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
+  if (!/^[0-9a-f-]{36}$/i.test(routeParam(req.params.executionId))) {
     return sendBlocked(res, 'INVALID_REQUEST', 'executionId ไม่ถูกต้อง', 400);
   }
-  const snapshot = getExecutionSnapshot(req.params.executionId, identity.subject, isAdminIdentity(identity));
+  const snapshot = getExecutionSnapshot(routeParam(req.params.executionId), identity.subject, isAdminIdentity(identity));
   if (!snapshot.ok) {
     return sendBlocked(
       res,
@@ -635,10 +646,10 @@ terminal.get('/executions/:executionId', requireAuth(), (req: Request, res: Resp
 });
 terminal.post('/executions/:executionId/stop', requireAuth(), async (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity!;
-  if (!/^[0-9a-f-]{36}$/i.test(req.params.executionId)) {
+  if (!/^[0-9a-f-]{36}$/i.test(routeParam(req.params.executionId))) {
     return sendBlocked(res, 'INVALID_REQUEST', 'executionId ไม่ถูกต้อง', 400);
   }
-  const result = await stopWorkerExecution(req.params.executionId, identity.subject, isAdminIdentity(identity), 2_000);
+  const result = await stopWorkerExecution(routeParam(req.params.executionId), identity.subject, isAdminIdentity(identity), 2_000);
   if (!result.ok) {
     return sendBlocked(
       res,
@@ -815,8 +826,8 @@ appBuilderRouter.post('/apply', async (req: Request, res: Response) => {
 
 appBuilderRouter.get('/workspaces/:workspaceId/files', async (req: Request, res: Response) => {
   try {
-    const files = await listWorkspaceFiles(req.params.workspaceId);
-    const snapshots = await listSnapshots(req.params.workspaceId);
+    const files = await listWorkspaceFiles(routeParam(req.params.workspaceId));
+    const snapshots = await listSnapshots(routeParam(req.params.workspaceId));
     res.json({ ok: true, workspaceId: req.params.workspaceId, files, snapshots });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'LIST_FILES_FAILED';
@@ -826,7 +837,7 @@ appBuilderRouter.get('/workspaces/:workspaceId/files', async (req: Request, res:
 
 appBuilderRouter.get('/workspaces/:workspaceId/snapshots/:snapshotId/diff', async (req: Request, res: Response) => {
   try {
-    const result = await getSnapshotDiff(req.params.workspaceId, req.params.snapshotId);
+    const result = await getSnapshotDiff(routeParam(req.params.workspaceId), routeParam(req.params.snapshotId));
     res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'DIFF_READ_FAILED';
@@ -838,7 +849,7 @@ appBuilderRouter.get('/workspaces/:workspaceId/snapshots/:snapshotId/diff', asyn
 appBuilderRouter.get('/workspaces/:workspaceId/file', async (req: Request, res: Response) => {
   try {
     const relPath = typeof req.query.path === 'string' ? req.query.path : '';
-    const file = await readWorkspaceFile(req.params.workspaceId, relPath);
+    const file = await readWorkspaceFile(routeParam(req.params.workspaceId), relPath);
     res.json({ ok: true, workspaceId: req.params.workspaceId, file });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'READ_FILE_FAILED';
@@ -851,7 +862,7 @@ appBuilderRouter.put('/workspaces/:workspaceId/file', async (req: Request, res: 
     const relPath = typeof req.body?.path === 'string' ? req.body.path : '';
     const content = typeof req.body?.content === 'string' ? req.body.content : '';
     const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'manual_edit';
-    const result = await writeWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, content, reason);
+    const result = await writeWorkspaceFileWithSnapshot(routeParam(req.params.workspaceId), relPath, content, reason);
     res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'WRITE_FILE_FAILED' });
@@ -863,7 +874,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/file', async (req: Request, res:
     const relPath = typeof req.body?.path === 'string' ? req.body.path : '';
     const content = typeof req.body?.content === 'string' ? req.body.content : '';
     const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'ui_create';
-    const result = await createWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, content, reason);
+    const result = await createWorkspaceFileWithSnapshot(routeParam(req.params.workspaceId), relPath, content, reason);
     res.status(201).json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'CREATE_FILE_FAILED';
@@ -880,7 +891,7 @@ appBuilderRouter.delete('/workspaces/:workspaceId/file', async (req: Request, re
           ? req.body.path
           : '';
     const reason = typeof req.body?.reason === 'string' ? req.body.reason : 'ui_delete';
-    const result = await deleteWorkspaceFileWithSnapshot(req.params.workspaceId, relPath, reason);
+    const result = await deleteWorkspaceFileWithSnapshot(routeParam(req.params.workspaceId), relPath, reason);
     res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'DELETE_FILE_FAILED';
@@ -891,7 +902,7 @@ appBuilderRouter.delete('/workspaces/:workspaceId/file', async (req: Request, re
 appBuilderRouter.get('/workspaces/:workspaceId/search', async (req: Request, res: Response) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q : '';
-    const result = await searchWorkspaceFiles(req.params.workspaceId, q);
+    const result = await searchWorkspaceFiles(routeParam(req.params.workspaceId), q);
     res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     const code = err instanceof Error ? err.message : 'SEARCH_FAILED';
@@ -901,7 +912,7 @@ appBuilderRouter.get('/workspaces/:workspaceId/search', async (req: Request, res
 
 appBuilderRouter.post('/workspaces/:workspaceId/diagnose', async (req: Request, res: Response) => {
   try {
-    const report = await diagnoseAndProposeRepairs(req.params.workspaceId);
+    const report = await diagnoseAndProposeRepairs(routeParam(req.params.workspaceId));
     res.json(report);
   } catch (err) {
     const code = err instanceof Error ? err.message : 'DIAGNOSE_FAILED';
@@ -911,7 +922,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/diagnose', async (req: Request, 
 
 appBuilderRouter.get('/workspaces/:workspaceId/preview', async (req: Request, res: Response) => {
   try {
-    const preview = await buildSandboxPreviewHtml(req.params.workspaceId);
+    const preview = await buildSandboxPreviewHtml(routeParam(req.params.workspaceId));
     res.json(preview);
   } catch (err) {
     const typed = err as Error & { verifyReport?: unknown; repairProposals?: unknown };
@@ -936,16 +947,16 @@ appBuilderRouter.get('/workspaces/:workspaceId/preview', async (req: Request, re
 appBuilderRouter.post('/workspaces/:workspaceId/rollback', async (req: Request, res: Response) => {
   try {
     const snapshotId = typeof req.body?.snapshotId === 'string' ? req.body.snapshotId : '';
-    const result = await rollbackSnapshot(req.params.workspaceId, snapshotId);
+    const result = await rollbackSnapshot(routeParam(req.params.workspaceId), snapshotId);
     res.json({ ok: true, workspaceId: req.params.workspaceId, ...result });
   } catch (err) {
     res.status(400).json({ ok: false, code: err instanceof Error ? err.message : 'ROLLBACK_FAILED' });
   }
 });
 
-appBuilderRouter.post('/workspaces/:workspaceId/verify', async (req: Request, res: Response) => {
+appBuilderRouter.post('/workspaces/:workspaceId/verify', flaggedRouteRateLimiter, async (req: Request, res: Response) => {
   try {
-    const report = await verifyWorkspaceCode(req.params.workspaceId);
+    const report = await verifyWorkspaceCode(routeParam(req.params.workspaceId));
     res.json(report);
   } catch (err) {
     const code = err instanceof Error ? err.message : 'VERIFY_FAILED';
@@ -953,11 +964,11 @@ appBuilderRouter.post('/workspaces/:workspaceId/verify', async (req: Request, re
   }
 });
 
-appBuilderRouter.get('/workspaces/:workspaceId/export.zip', async (req: Request, res: Response) => {
+appBuilderRouter.get('/workspaces/:workspaceId/export.zip', flaggedRouteRateLimiter, async (req: Request, res: Response) => {
   try {
     const [exported, verify] = await Promise.all([
-      exportWorkspaceZip(req.params.workspaceId),
-      verifyWorkspaceCode(req.params.workspaceId).catch(() => null),
+      exportWorkspaceZip(routeParam(req.params.workspaceId)),
+      verifyWorkspaceCode(routeParam(req.params.workspaceId)).catch(() => null),
     ]);
     const issueCount = verify
       ? verify.syntaxErrors.length +
@@ -982,7 +993,7 @@ appBuilderRouter.get('/workspaces/:workspaceId/export.zip', async (req: Request,
 
 appBuilderRouter.get('/workspaces/:workspaceId/export.sha256', async (req: Request, res: Response) => {
   try {
-    const exported = await exportWorkspaceZip(req.params.workspaceId);
+    const exported = await exportWorkspaceZip(routeParam(req.params.workspaceId));
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${exported.filename}.sha256"`);
     res.setHeader('X-Content-SHA256', exported.sha256);
@@ -1045,7 +1056,9 @@ app.get('/api/health', async (_req: Request, res: Response) => { const [persiste
 if (isProduction) {
   const dist = path.resolve(here, 'dist');
   app.use(express.static(dist, { index: false, fallthrough: true }));
-  app.get('*', (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html')));
+  const sendSpaIndex = (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html'));
+  app.get('/', flaggedRouteRateLimiter, sendSpaIndex);
+  app.get('/*splat', flaggedRouteRateLimiter, sendSpaIndex);
 } else {
   const vite = await createViteServer({
     configFile: path.resolve(here, 'vite.config.ts'),

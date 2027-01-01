@@ -1092,9 +1092,13 @@ export async function getSnapshotDiff(
   diffs: FileDiffEntry[];
 }> {
   const workspaceId = validateWorkspaceId(workspaceIdRaw);
-  if (!SNAPSHOT_ID_RE.test(snapshotIdRaw)) throw new Error('INVALID_SNAPSHOT_ID');
+  const snapshotIdMatch = snapshotIdRaw.match(SNAPSHOT_ID_RE);
+  if (!snapshotIdMatch) throw new Error('INVALID_SNAPSHOT_ID');
+  const snapshotId = snapshotIdMatch[0];
   const wsReal = await resolveWorkspaceDir(workspaceId, false);
-  const diffPath = path.join(wsReal, '.zyrquen', 'diffs', `${snapshotIdRaw}.json`);
+  const diffsDir = path.resolve(wsReal, '.zyrquen', 'diffs');
+  const diffPath = path.resolve(diffsDir, `${snapshotId}.json`);
+  if (!diffPath.startsWith(diffsDir + path.sep)) throw new Error('INVALID_SNAPSHOT_ID');
   const raw = await fs.readFile(diffPath, 'utf8').catch(() => {
     throw new Error('DIFF_NOT_FOUND');
   });
@@ -1107,7 +1111,7 @@ export async function getSnapshotDiff(
     diffs?: FileDiffEntry[];
   };
   return {
-    snapshotId: parsed.snapshotId ?? snapshotIdRaw,
+    snapshotId: parsed.snapshotId ?? snapshotId,
     ...(parsed.reason ? { reason: parsed.reason } : {}),
     ...(parsed.planId ? { planId: parsed.planId } : {}),
     appliedAt: parsed.appliedAt ?? new Date(0).toISOString(),
