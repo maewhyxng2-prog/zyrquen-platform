@@ -1,0 +1,46 @@
+{
+  "schema": "zyrquen.backend-e2e-evidence.v1",
+  "date": "2027-01-01",
+  "source": "operator-run-termux-sanitized-logs",
+  "raw_evidence_received": true,
+  "gate_summary": {
+    "total": 8,
+    "pass": 6,
+    "blocked": 2
+  },
+  "gates": {
+    "oidc": "PASS",
+    "postgresql": "PASS",
+    "audit_hash_chain": "PASS",
+    "worker_isolation": "BLOCKED",
+    "approval_gate": "PASS",
+    "approval_gate_negatives": "PASS",
+    "workspace_crud": "PASS",
+    "resource_limits": "BLOCKED_NOT_PROVEN"
+  },
+  "execution": {
+    "http_status": 409,
+    "code": "EXECUTION_DISABLED",
+    "approvalVerified_without_approval": false,
+    "approvalVerified_with_approval": true,
+    "executionAllowed": false
+  },
+  "training": "NOT_RUN",
+  "deployment": "NOT_AUTHORIZED",
+  "evidence_files": [
+    "prove-login.sanitized.txt",
+    "gate-full-cycle.sanitized.txt",
+    "gate-negatives.sanitized.txt"
+  ],
+  "db_counts_after_negatives": {
+    "terminal_sessions": 2,
+    "terminal_approvals": 2,
+    "terminal_audit": 4,
+    "workspace_projects": 0
+  },
+  "audit": {
+    "valid": true,
+    "events": 4,
+    "head": "7dafff13f92b3f2f356650c1222425a6dbdec0d4098efe92a5555c1fcd47db9c"
+  }
+}

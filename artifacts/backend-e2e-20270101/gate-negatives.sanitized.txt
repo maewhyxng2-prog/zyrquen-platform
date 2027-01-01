@@ -1,0 +1,35 @@
+authorize -> 303 /interaction/REDACTED
+interaction page -> 200
+login submit -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 /interaction/REDACTED
+follow -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 http://localhost:3000/auth/REDACTED
+callback state ok: true code present: true
+token endpoint -> 200 token_type: Bearer expires_in: 3600 scope: openid profile email
+access_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'https://api.zyrquen.local',
+  sub: 'owner',
+  roles: [ 'admin' ],
+  scope: 'openid profile email'
+}
+id_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'zyrquen-web',
+  sub: 'owner',
+  nonceOk: true
+}
+session -> 201 10f2ba9d-8deb-4cce-a9ee-82a33475e1bb
+approval -> 201 {"ok":true,"id":"dbbaded0-280b-4813-a336-5ae48528f80c","decision":"APPROVED","approved":false,"executionAllowed":false,"message":"บันทึกคำตัดสิน Admin แล้ว แต่ยังไม่อนุญาต Execute"}
+PASS approval recorded 
+execute(changed-command) -> 409 {"ok":false,"code":"EXECUTION_DISABLED","message":"Gate ยังไม่ครบ จึงไม่ Execute","approved":false,"executionAllowed":false,"approvalVerified":false,"commandSha256":"26e2d5dc9e8ff86296eea12ba22bf789c56f2ae1ced9058d88189e13f7db368f","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN","APPROVAL_NOT_FOUND"]}
+PASS changed command not verified HTTP 409 approvalVerified=false
+execute(changed-workspace) -> 409 {"ok":false,"code":"EXECUTION_DISABLED","message":"Gate ยังไม่ครบ จึงไม่ Execute","approved":false,"executionAllowed":false,"approvalVerified":false,"commandSha256":"448b6c3ce66b9ec47dedde319b9ed6c42015ab2948660267f42c1b50e925aa94","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN","APPROVAL_NOT_FOUND"]}
+PASS changed workspace not verified HTTP 409 approvalVerified=false
+approval(cross-workspace) -> 409 {"ok":false,"state":"BLOCKED","code":"WORKSPACE_SCOPE_MISMATCH","message":"Session ไม่พร้อมหรือ Execution ID นี้เคยถูกตัดสินแล้ว","executionAllowed":false,"approved":false}
+PASS cross-workspace approval rejected HTTP 409
+approval(unknown-session) -> 409 {"ok":false,"state":"BLOCKED","code":"SESSION_NOT_FOUND_OR_INACTIVE","message":"Session ไม่พร้อมหรือ Execution ID นี้เคยถูกตัดสินแล้ว","executionAllowed":false,"approved":false}
+PASS unknown session approval rejected HTTP 409
+audit verify -> 200 {"ok":true,"audit":{"valid":true,"state":"VERIFIED","events":4,"checkedPayloads":4,"legacyUnverified":0,"head":"7dafff13f92b3f2f356650c1222425a6dbdec0d4098efe92a5555c1fcd47db9c"},"approved":false,"executionAllowed":false}
+PASS audit chain still valid 
+GATE_NEGATIVES_PASS
