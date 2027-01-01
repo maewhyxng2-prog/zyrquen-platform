@@ -92,11 +92,12 @@ async function safeRecordExecutionAudit(
   eventType: 'EXECUTION_STARTED' | 'EXECUTION_COMPLETED' | 'EXECUTION_FAILED' | 'EXECUTION_STOPPED' | 'EXECUTION_BLOCKED',
   executionId: string,
   details: Record<string, unknown>,
-) {
+): Promise<boolean> {
   try {
     await recordExecutionAudit({ actorSubject, eventType, executionId, details });
+    return true;
   } catch {
-    // Audit write failure never turns a blocked/failed command into a fake success.
+    return false;
   }
 }
 
@@ -302,7 +303,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Claim Approval ไม่สำเร็จ จึงไม่ Execute', 503);
     }
     if (!claim.ok) {
-      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
+      const auditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
         sessionId: validation.value.sessionId,
         workspaceProjectId: validation.value.workspaceProjectId,
         command: redactedCmd.sanitized,
@@ -311,6 +312,9 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         commandSha256,
         reason: claim.error,
       });
+      if (!auditRecorded) {
+        return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึก Audit ไม่สำเร็จ จึงหยุดคำขอ', 503);
+      }
       return res.status(409).json({
         ok: false, state: 'BLOCKED', code: 'APPROVAL_NOT_GRANTED',
         message: 'ไม่มี Approval ที่ใช้ได้สำหรับคำสั่งนี้ จึงไม่ Execute',
@@ -319,7 +323,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
       });
     }
     try {
-      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
+      const startAuditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
         sessionId: validation.value.sessionId,
         workspaceProjectId: validation.value.workspaceProjectId,
         command: redactedCmd.sanitized,
@@ -327,6 +331,9 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         cwd: validation.value.cwd,
         commandSha256,
       });
+      if (!startAuditRecorded) {
+        return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึก Audit ก่อนเริ่ม Execution ไม่สำเร็จ จึงไม่ Execute', 503);
+      }
       const execution = await runWorkerJob(workerPolicy.value, {
         executionId: validation.value.executionId,
         ownerSubject: identity.subject,
@@ -338,7 +345,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         : execution.status === 'STOPPED' || execution.status === 'CANCELLED'
           ? 'EXECUTION_STOPPED'
           : 'EXECUTION_FAILED';
-      await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
+      const completionAuditRecorded = await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
         sessionId: validation.value.sessionId,
         workspaceProjectId: validation.value.workspaceProjectId,
         command: redactedCmd.sanitized,
@@ -350,6 +357,20 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         durationMs: execution.durationMs,
         outputBytes: execution.outputBytes,
       });
+      if (!completionAuditRecorded) {
+        return res.status(503).json({
+          ok: false,
+          state: 'BLOCKED',
+          code: 'AUDIT_UNAVAILABLE',
+          message: 'Worker ทำงานแล้ว แต่บันทึกผล Audit ไม่สำเร็จ จึงไม่รายงาน Execution ว่าสำเร็จ',
+          approved: true,
+          executionAllowed: false,
+          approvalVerified: true,
+          executionMayHaveCompleted: execution.status === 'COMPLETED',
+          executionStatus: execution.status,
+          commandSha256,
+        });
+      }
       return res.status(200).json({
         ok: true, state: execution.status, code: 'EXECUTED',
         message: 'Execute ผ่าน Isolated Worker แล้ว',
@@ -357,7 +378,7 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         commandSha256, blockers: [], execution, isolation, resourceLimits, persistence,
       });
     } catch {
-      await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
+      const failureAuditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
         sessionId: validation.value.sessionId,
         workspaceProjectId: validation.value.workspaceProjectId,
         command: redactedCmd.sanitized,
@@ -366,6 +387,9 @@ terminal.post('/executions', requireAuth(), async (req: Request, res: Response) 
         commandSha256,
         reason: 'WORKER_EXECUTION_FAILED',
       });
+      if (!failureAuditRecorded) {
+        return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Execution ล้มเหลวและบันทึก Audit ไม่สำเร็จ ต้องตรวจสอบสถานะก่อนลองใหม่', 503);
+      }
       return res.status(500).json({
         ok: false, state: 'FAILED', code: 'WORKER_EXECUTION_FAILED',
         message: 'Approval ถูกใช้ไปแล้ว แต่ Worker ทำงานไม่สำเร็จ ต้องขอ Approval ใหม่หากจะลองอีกครั้ง',
@@ -449,7 +473,7 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
     return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'Claim Approval ไม่สำเร็จ จึงไม่ Execute', 503);
   }
   if (!claim.ok) {
-    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
+    const auditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_BLOCKED', validation.value.executionId, {
       sessionId: validation.value.sessionId,
       workspaceProjectId: validation.value.workspaceProjectId,
       command: redactedCmd.sanitized,
@@ -458,6 +482,9 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       commandSha256,
       reason: claim.error,
     });
+    if (!auditRecorded) {
+      return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึก Audit ไม่สำเร็จ จึงหยุดคำขอ', 503);
+    }
     return res.status(409).json({
       ok: false, state: 'BLOCKED', code: 'APPROVAL_NOT_GRANTED',
       message: 'ไม่มี Approval ที่ใช้ได้สำหรับคำสั่งนี้ จึงไม่ Execute',
@@ -499,7 +526,7 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
   });
 
   try {
-    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
+    const startAuditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_STARTED', validation.value.executionId, {
       sessionId: validation.value.sessionId,
       workspaceProjectId: validation.value.workspaceProjectId,
       command: redactedCmd.sanitized,
@@ -507,6 +534,13 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       cwd: validation.value.cwd,
       commandSha256,
     });
+    if (!startAuditRecorded) {
+      executionFinished = true;
+      writeEvent({ type: 'error', ok: false, state: 'BLOCKED', code: 'AUDIT_UNAVAILABLE',
+        message: 'บันทึก Audit ก่อนเริ่ม Execution ไม่สำเร็จ จึงไม่ Execute',
+        approved: false, executionAllowed: false });
+      return;
+    }
     const execution = await runWorkerJob(workerPolicy.value, {
       executionId: validation.value.executionId,
       ownerSubject: identity.subject,
@@ -525,7 +559,7 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       : execution.status === 'STOPPED' || execution.status === 'CANCELLED'
         ? 'EXECUTION_STOPPED'
         : 'EXECUTION_FAILED';
-    await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
+    const completionAuditRecorded = await safeRecordExecutionAudit(identity.subject, eventType, validation.value.executionId, {
       sessionId: validation.value.sessionId,
       workspaceProjectId: validation.value.workspaceProjectId,
       command: redactedCmd.sanitized,
@@ -537,6 +571,14 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       durationMs: execution.durationMs,
       outputBytes: execution.outputBytes,
     });
+    if (!completionAuditRecorded) {
+      writeEvent({ type: 'error', ok: false, state: 'BLOCKED', code: 'AUDIT_UNAVAILABLE',
+        message: 'Worker ทำงานแล้ว แต่บันทึกผล Audit ไม่สำเร็จ จึงไม่รายงาน Execution ว่าสำเร็จ',
+        approved: true, executionAllowed: false,
+        executionMayHaveCompleted: execution.status === 'COMPLETED',
+        executionStatus: execution.status, commandSha256 });
+      return;
+    }
     writeEvent({
       type: 'result',
       ok: true,
@@ -549,7 +591,7 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
     });
   } catch {
     executionFinished = true;
-    await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
+    const failureAuditRecorded = await safeRecordExecutionAudit(identity.subject, 'EXECUTION_FAILED', validation.value.executionId, {
       sessionId: validation.value.sessionId,
       workspaceProjectId: validation.value.workspaceProjectId,
       command: redactedCmd.sanitized,
@@ -558,6 +600,12 @@ terminal.post('/executions/stream', requireAuth(), async (req: Request, res: Res
       commandSha256,
       reason: 'WORKER_EXECUTION_FAILED',
     });
+    if (!failureAuditRecorded) {
+      writeEvent({ type: 'error', ok: false, state: 'BLOCKED', code: 'AUDIT_UNAVAILABLE',
+        message: 'Execution ล้มเหลวและบันทึก Audit ไม่สำเร็จ ต้องตรวจสอบสถานะก่อนลองใหม่',
+        approved: true, executionAllowed: false, commandSha256 });
+      return;
+    }
     writeEvent({
       type: 'error',
       ok: false,
