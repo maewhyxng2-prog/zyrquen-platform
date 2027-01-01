@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseBackendTerminalStatus } from './terminalRuntime.ts';
+import {
+  clearBackendTerminalStatusCacheForTests,
+  fetchBackendTerminalStatus,
+  parseBackendTerminalStatus,
+} from './terminalRuntime.ts';
 
 function validStatus() {
   return {
@@ -73,4 +77,38 @@ test('parser rejects missing persistence and bad capabilities', () => {
     /BACKEND_STATUS_INVALID/
   );
   assert.throws(() => parseBackendTerminalStatus(null), /BACKEND_STATUS_INVALID/);
+});
+
+test('status requests are deduplicated and briefly cached across callers', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  let release!: () => void;
+  const responseReady = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  clearBackendTerminalStatusCacheForTests();
+  globalThis.fetch = (async () => {
+    calls += 1;
+    await responseReady;
+    return {
+      ok: true,
+      status: 200,
+      json: async () => validStatus(),
+    } as Response;
+  }) as typeof fetch;
+
+  try {
+    const first = fetchBackendTerminalStatus();
+    const second = fetchBackendTerminalStatus();
+    assert.equal(calls, 1);
+    release();
+    const [firstStatus, secondStatus] = await Promise.all([first, second]);
+    assert.equal(firstStatus.worker, 'NOT_READY');
+    assert.equal(secondStatus.worker, 'NOT_READY');
+    await fetchBackendTerminalStatus();
+    assert.equal(calls, 1);
+  } finally {
+    clearBackendTerminalStatusCacheForTests();
+    globalThis.fetch = originalFetch;
+  }
 });
