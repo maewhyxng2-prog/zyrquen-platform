@@ -38,7 +38,7 @@ import { buildSandboxPreviewHtml, diagnoseAndProposeRepairs } from './server/app
 import { verifyWorkspaceCode } from './server/appVerify.ts';
 import { exportWorkspaceZip } from './server/workspaceExport.ts';
 import { routeParam } from './server/routeParams.ts';
-import expressRateLimit from 'express-rate-limit';
+import { rateLimit as expressRateLimit } from 'express-rate-limit';
 
 function readCliFlag(name: string): string | undefined {
   const args = process.argv.slice(2);
