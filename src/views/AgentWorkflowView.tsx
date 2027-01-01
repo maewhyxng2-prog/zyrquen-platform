@@ -420,11 +420,15 @@ export function AgentWorkflowView({
   return (
     <section
       className={`max-w-[1440px] mx-auto px-3 sm:px-6 text-[#eef2ff] ${
-        activeTab === 'chat' && agentChat ? 'py-2.5 space-y-2.5' : 'py-4 space-y-4'
+        activeTab === 'terminal' && terminalPanel
+          ? 'flex flex-col gap-4 h-[calc(100dvh-3.5rem)] py-4'
+          : activeTab === 'chat' && agentChat
+            ? 'py-2.5 space-y-2.5'
+            : 'py-4 space-y-4'
       }`}
     >
       {showTabBar && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div
             role="tablist"
             aria-label="พื้นที่ทำงาน Agent"
@@ -492,7 +496,7 @@ export function AgentWorkflowView({
 
       {/* Persistent Terminal Panel (never unmounts on tab switch) */}
       {terminalPanel && (
-        <div role="tabpanel" className={activeTab === 'terminal' ? 'block' : 'hidden'}>
+        <div role="tabpanel" className={activeTab === 'terminal' ? 'flex-1 min-h-0' : 'hidden'}>
           {terminalPanel}
         </div>
       )}
