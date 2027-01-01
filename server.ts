@@ -38,6 +38,7 @@ import { buildSandboxPreviewHtml, diagnoseAndProposeRepairs } from './server/app
 import { verifyWorkspaceCode } from './server/appVerify.ts';
 import { exportWorkspaceZip } from './server/workspaceExport.ts';
 import { routeParam } from './server/routeParams.ts';
+import expressRateLimit from 'express-rate-limit';
 
 function readCliFlag(name: string): string | undefined {
   const args = process.argv.slice(2);
@@ -101,6 +102,15 @@ async function safeRecordExecutionAudit(
     return false;
   }
 }
+
+const flaggedRouteRateLimiter = expressRateLimit({
+  windowMs: 60_000,
+  limit: 60,
+  validate: false,
+  handler: (_req, res) => {
+    sendBlocked(res, 'RATE_LIMITED', 'ส่งคำขอมากเกินไป กรุณารอสักครู่', 429);
+  },
+});
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 function rateLimit(req: Request, res: Response, next: NextFunction) {
@@ -944,7 +954,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/rollback', async (req: Request, 
   }
 });
 
-appBuilderRouter.post('/workspaces/:workspaceId/verify', rateLimit, async (req: Request, res: Response) => {
+appBuilderRouter.post('/workspaces/:workspaceId/verify', flaggedRouteRateLimiter, async (req: Request, res: Response) => {
   try {
     const report = await verifyWorkspaceCode(routeParam(req.params.workspaceId));
     res.json(report);
@@ -954,7 +964,7 @@ appBuilderRouter.post('/workspaces/:workspaceId/verify', rateLimit, async (req: 
   }
 });
 
-appBuilderRouter.get('/workspaces/:workspaceId/export.zip', rateLimit, async (req: Request, res: Response) => {
+appBuilderRouter.get('/workspaces/:workspaceId/export.zip', flaggedRouteRateLimiter, async (req: Request, res: Response) => {
   try {
     const [exported, verify] = await Promise.all([
       exportWorkspaceZip(routeParam(req.params.workspaceId)),
@@ -1047,8 +1057,8 @@ if (isProduction) {
   const dist = path.resolve(here, 'dist');
   app.use(express.static(dist, { index: false, fallthrough: true }));
   const sendSpaIndex = (_req: Request, res: Response) => res.sendFile(path.join(dist, 'index.html'));
-  app.get('/', rateLimit, sendSpaIndex);
-  app.get('/*splat', rateLimit, sendSpaIndex);
+  app.get('/', flaggedRouteRateLimiter, sendSpaIndex);
+  app.get('/*splat', flaggedRouteRateLimiter, sendSpaIndex);
 } else {
   const vite = await createViteServer({
     configFile: path.resolve(here, 'vite.config.ts'),
