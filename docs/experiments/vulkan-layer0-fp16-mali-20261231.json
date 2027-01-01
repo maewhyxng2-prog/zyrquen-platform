@@ -1,0 +1,26 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real full layer0, token 256, position 0, fp16 packed weights, fp32 accumulation",
+  "reps": 200,
+  "weight_bytes_fp16": 14155776,
+  "weight_sha256": "059261513a823dab5b084ea111ae002f17c68897d18cbc5878b8a8e0076b86c9",
+  "fp16_roundtrip_exact": true,
+  "control_fp32_ms_per_layer": {
+    "before": 10.582,
+    "after": 10.832,
+    "average": 10.707
+  },
+  "full_fp16_ms_per_layer": {
+    "local_size_16": 8.949,
+    "local_size_32": 10.156,
+    "local_size_64": 10.764,
+    "local_size_128": 10.841
+  },
+  "overall_max_abs_err": {
+    "local_size_16": 0.00000083,
+    "local_size_32": 0.00000060,
+    "local_size_64": 0.00000083,
+    "local_size_128": 0.00000083
+  },
+  "conclusion": "LS16 is fastest at 8.949 ms/layer, about 16.4 percent faster than fp32 controls; halving weight bytes did not halve time, so shader instruction and latency costs remain significant"
+}

@@ -1,0 +1,40 @@
+#version 450
+layout(local_size_x = 256) in;
+layout(set = 0, binding = 0) buffer Act { float act[]; };
+layout(set = 0, binding = 1) readonly buffer NormW { float normw[]; };
+layout(push_constant) uniform Push {
+    uint mode; uint n; uint a; uint b; uint dst; uint normoff;
+} pc;
+shared float partial[256];
+shared float scale;
+void main() {
+    uint tid = gl_LocalInvocationID.x;
+    if (pc.mode == 0) {
+        float sum = 0.0;
+        for (uint i = tid; i < pc.n; i += 256) {
+            float v = act[pc.a + i];
+            sum += v * v;
+        }
+        partial[tid] = sum;
+        barrier();
+        for (uint stride = 128; stride > 0; stride >>= 1) {
+            if (tid < stride) partial[tid] += partial[tid + stride];
+            barrier();
+        }
+        if (tid == 0) scale = inversesqrt(partial[0] / float(pc.n) + 1e-5);
+        barrier();
+        for (uint i = tid; i < pc.n; i += 256)
+            act[pc.dst + i] = act[pc.a + i] * scale * normw[pc.normoff + i];
+        return;
+    }
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= pc.n) return;
+    if (pc.mode == 1) {
+        act[pc.dst + i] = act[pc.a + i] + act[pc.b + i];
+    } else if (pc.mode == 2) {
+        float g = act[pc.a + i];
+        act[pc.dst + i] = (g / (1.0 + exp(-g))) * act[pc.b + i];
+    } else if (pc.mode == 3) {
+        act[pc.dst + i] = act[pc.a + i];
+    }
+}

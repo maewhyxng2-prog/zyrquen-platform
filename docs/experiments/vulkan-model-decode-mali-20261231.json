@@ -1,0 +1,20 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real 28-layer decode of a known 34-token prompt, fp16 weights, KV cache capacity 64, final norm and lm_head",
+  "prompt_ids": [256, 100, 101, 102, 32, 97, 100, 100, 40, 97, 44, 32, 98, 41, 58, 10, 32, 32, 32, 32, 114, 101, 116, 117, 114, 110, 32, 97, 32, 43, 32, 98, 10, 10],
+  "logits_max_abs_err": 0.00002289,
+  "logits_mean_abs_err": 0.00000417,
+  "argmax_match": "34/34",
+  "last_argmax_got": 100,
+  "last_argmax_ref": 100,
+  "last_logit": 7.616341,
+  "timing": {
+    "reps": 3,
+    "ms_per_sequence": 2961.067,
+    "ms_per_token": 87.090,
+    "tok_per_sec": 11.482,
+    "record_ms_31824_dispatches": 3072.673
+  },
+  "limits": "known prompt only; model-chosen token feedback not yet proven in this result",
+  "conclusion": "full 28-layer ZYRQUEN decode matches the NumPy runtime logits on Mali-G52"
+}

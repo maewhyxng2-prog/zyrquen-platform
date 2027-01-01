@@ -1,0 +1,126 @@
+{
+  "counts": {
+    "bug_repair": 500,
+    "edge_cases": 300,
+    "refactoring": 200,
+    "regression": 200,
+    "repository": 100,
+    "root_cause": 300,
+    "specification": 400
+  },
+  "dataset": "ZYRQUEN Code Repair Dataset V1",
+  "families": 40,
+  "family_counts": {
+    "average_or_zero": 70,
+    "chunk_list": 52,
+    "clamp": 58,
+    "contains_value": 66,
+    "count_above": 31,
+    "count_by_word": 35,
+    "count_vowels": 40,
+    "dict_value_sum": 41,
+    "discount": 35,
+    "factorial_guard": 58,
+    "filter_min_length": 33,
+    "first_or_default": 64,
+    "flatten_once": 40,
+    "get_or_default": 78,
+    "group_by_key": 39,
+    "index_or_default": 55,
+    "join_parts": 41,
+    "lookup_default": 73,
+    "map_add": 42,
+    "max_or_default": 71,
+    "merge_override": 33,
+    "merge_unique": 51,
+    "min_or_default": 83,
+    "normalize_spaces": 44,
+    "parse_int_or": 70,
+    "product_or_one": 30,
+    "rectangle_area": 51,
+    "remove_value": 43,
+    "repeat_text": 32,
+    "reverse_words": 38,
+    "safe_divide": 72,
+    "shipping_total": 61,
+    "sign_label": 73,
+    "sort_by_length": 36,
+    "split_strip": 32,
+    "sum_even": 40,
+    "take_last": 51,
+    "title_words": 36,
+    "unique_preserve": 42,
+    "within_range": 60
+  },
+  "format": "one JSON object per line with prompt and target; diagnosis targets contain no code",
+  "independent_unseen_included": false,
+  "old_unseen_names_excluded": [
+    "apply_overrides",
+    "dedupe_steps",
+    "digest_text",
+    "dump_strict_json",
+    "format_duration",
+    "group_records",
+    "last_n",
+    "merge_intervals",
+    "transpose",
+    "wrap_singleton"
+  ],
+  "prompt_duplicates": 0,
+  "proportions": {
+    "bug_repair": 0.25,
+    "edge_cases": 0.15,
+    "refactoring": 0.1,
+    "regression": 0.1,
+    "repository": 0.05,
+    "root_cause": 0.15,
+    "specification": 0.2
+  },
+  "seed": 20261231,
+  "split_counts": {
+    "bug_repair": {
+      "total": 500,
+      "train": 425,
+      "validation": 75
+    },
+    "edge_cases": {
+      "total": 300,
+      "train": 255,
+      "validation": 45
+    },
+    "refactoring": {
+      "total": 200,
+      "train": 170,
+      "validation": 30
+    },
+    "regression": {
+      "total": 200,
+      "train": 170,
+      "validation": 30
+    },
+    "repository": {
+      "total": 100,
+      "train": 85,
+      "validation": 15
+    },
+    "root_cause": {
+      "total": 300,
+      "train": 255,
+      "validation": 45
+    },
+    "specification": {
+      "total": 400,
+      "train": 340,
+      "validation": 60
+    }
+  },
+  "target_validation": "every code target passed code_repair_evaluator; every buggy source failed; every refactoring source passed",
+  "total": 2000,
+  "train": 1700,
+  "train_sha256": "ad27052c5a5816e39073dd58593f64fdddca39556062874b8636308da4c2a7f5",
+  "train_validation_prompt_overlap": 0,
+  "validation": 300,
+  "validation_rule": "validation is for checkpoint selection; independent unseen is reserved for EP40",
+  "validation_sha256": "87911ac7f2551039a1dff49c29c5dd970607e278cb40cdfffd1b32b02fcb4230",
+  "version": 1
+}

@@ -1,0 +1,40 @@
+authorize -> 303 /interaction/REDACTED
+interaction page -> 200
+login submit -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 /interaction/REDACTED
+follow -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 http://localhost:3000/auth/REDACTED
+callback state ok: true code present: true
+token endpoint -> 200 token_type: Bearer expires_in: 3600 scope: openid profile email
+access_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'https://api.zyrquen.local',
+  sub: 'owner',
+  roles: [ 'admin' ],
+  scope: 'openid profile email'
+}
+id_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'zyrquen-web',
+  sub: 'owner',
+  nonceOk: true
+}
+session -> 201 {"ok":true,"id":"59752536-8e13-41c6-9579-4ad5ddffb39c","state":"ACTIVE","approved":false,"executionAllowed":false}
+PASS session created 
+preflight(no-approval) -> 200 {"ok":true,"state":"BLOCKED","preflight":"VALIDATED_SHAPE_ONLY","approved":false,"executionAllowed":false,"commandSha256":"75bf4058d4442a322bb30c57a458af62b90ee0768655158ea20cc84fdbed9c07","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN"]}
+execute(no-approval) -> 409 {"ok":false,"state":"BLOCKED","code":"EXECUTION_DISABLED","approved":false,"executionAllowed":false,"approvalVerified":false,"commandSha256":"75bf4058d4442a322bb30c57a458af62b90ee0768655158ea20cc84fdbed9c07","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN","APPROVAL_NOT_FOUND"]}
+PASS execute without approval blocked HTTP 409 approvalVerified=false
+preflight -> 200 {"ok":true,"state":"BLOCKED","preflight":"VALIDATED_SHAPE_ONLY","approved":false,"executionAllowed":false,"commandSha256":"609564a6c000b21306e5cc2155439c8642b3b758ace5b967ecf21a0e2d8d4159","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN"]}
+PASS preflight hash 
+approval -> 201 {"ok":true,"id":"074b99c7-135b-4643-95ab-e0e3f4cb0e62","decision":"APPROVED","approved":false,"executionAllowed":false,"message":"บันทึกคำตัดสิน Admin แล้ว แต่ยังไม่อนุญาต Execute"}
+PASS admin approval recorded HTTP 201
+execute(approved) -> 409 {"ok":false,"state":"BLOCKED","code":"EXECUTION_DISABLED","approved":false,"executionAllowed":false,"approvalVerified":true,"commandSha256":"609564a6c000b21306e5cc2155439c8642b3b758ace5b967ecf21a0e2d8d4159","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN"]}
+PASS approved but execution disabled HTTP 409 code=REDACTED approvalVerified=true
+execute(repeat) -> 409 {"ok":false,"state":"BLOCKED","code":"EXECUTION_DISABLED","approved":false,"executionAllowed":false,"approvalVerified":true,"commandSha256":"609564a6c000b21306e5cc2155439c8642b3b758ace5b967ecf21a0e2d8d4159","blockers":["ISOLATION_BACKEND_INSUFFICIENT","FILESYSTEM_ISOLATION_NOT_PROVEN","USER_NAMESPACE_NOT_PROVEN","NETWORK_ISOLATION_NOT_PROVEN","PID_NAMESPACE_NOT_PROVEN","MOUNT_NAMESPACE_NOT_PROVEN","CPU_LIMIT_NOT_PROVEN","MEMORY_LIMIT_NOT_PROVEN","FILE_SIZE_LIMIT_NOT_PROVEN","OPEN_FILES_LIMIT_NOT_PROVEN","PROCESS_LIMIT_NOT_PROVEN"]}
+REPEAT approvalVerified= true code= EXECUTION_DISABLED
+approvals -> 200 count= 1 [{"decision":"APPROVED","execution_id":"43dc5fba-4c61-4b60-a3a4-2e224498f362","expires_at":"2027-01-01T00:24:15.749Z","consumed_at":null}]
+PASS approval listed 
+audit verify -> 200 {"ok":true,"audit":{"valid":true,"state":"VERIFIED","events":2,"checkedPayloads":2,"legacyUnverified":0,"head":"81f534a855175bceb088e7d1c41440b41b585f383842613221c78dc337ef80bf"},"approved":false,"executionAllowed":false}
+PASS audit chain valid 
+history -> 200 {"ok":true,"items":[{"eventId":"c3ac4ea7-2531-4049-b928-5ae0d01ae073","actorSubject":"owner","eventType":"APPROVAL_APPROVED","targetId":"074b99c7-135b-4643-95ab-e0e3f4cb0e62","details":{"reason":"ApprovalGate full-cycle proof","sessionId":"59752536-8e13-41c6-9579-4ad5ddffb39c","executionId":"43dc5fba-4c61-4b60-a3a4-2e224498f362","commandSha256":"609564a6c000b21306e5cc2155439c8642b3b758ace5b967ecf21a0e2d8d4159","workspaceProjectId":"gate-proof-20270101"},"eventHash":"81f534a855175bceb088e7d1c4144
+GATE_FULL_CYCLE_PASS

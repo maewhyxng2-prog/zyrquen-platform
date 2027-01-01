@@ -1,0 +1,33 @@
+authorize -> 303 /interaction/REDACTED
+interaction page -> 200
+login submit -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 /interaction/REDACTED
+follow -> 303 http://localhost:3100/auth/REDACTED
+follow -> 303 http://localhost:3000/auth/REDACTED
+callback state ok: true code present: true
+token endpoint -> 200 token_type: Bearer expires_in: 3600 scope: openid profile email
+access_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'https://api.zyrquen.local',
+  sub: 'owner',
+  roles: [ 'admin' ],
+  scope: 'openid profile email'
+}
+id_token claims: {
+  iss: 'http://localhost:3100',
+  aud: 'zyrquen-web',
+  sub: 'owner',
+  nonceOk: true
+}
+/api/auth/me -> 200 {"ok":true,"subject":"owner","isAdmin":true}
+/api/auth/admin-check -> 200 {"ok":true,"adminVerified":true}
+/api/auth/me without token -> 401 {"ok":false,"state":"UNAUTHENTICATED","code":"BEARER_TOKEN_REQUIRED","approved":false,"executionAllowed":false}
+PASS snapshot without token 401 401
+PASS snapshot postgresql projects=0 files=0
+PASS create project 201 201
+PASS snapshot contains proof project+file 
+PASS rename project 
+PASS update file 
+PASS delete project 
+PASS proof data gone after delete 
+WORKSPACE_PROOF_PASS

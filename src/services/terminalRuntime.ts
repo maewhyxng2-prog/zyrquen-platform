@@ -192,6 +192,35 @@ export interface BackendTerminalStatus {
   persistence: { configured: boolean; connected: boolean };
 }
 
+const BACKEND_STATUS_CACHE_TTL_MS = 1_000;
+let backendStatusCache: { value: BackendTerminalStatus; expiresAt: number } | null = null;
+let backendStatusRequest: Promise<BackendTerminalStatus> | null = null;
+
+function abortError(): Error {
+  const error = new Error('AbortError');
+  error.name = 'AbortError';
+  return error;
+}
+
+function withAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener('abort', onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -199,16 +228,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function fetchBackendTerminalStatus(
   signal?: AbortSignal
 ): Promise<BackendTerminalStatus> {
-  try {
-    const result = await requestJsonTransport('/api/terminal/status', { method: 'GET' }, { signal, timeoutMs: 5000 });
-    if (!result.ok) {
-      throw new Error(`BACKEND_STATUS_HTTP_${result.status}`);
-    }
-    return parseBackendTerminalStatus(result.data);
-  } catch (error) {
-    if (error instanceof HttpJsonTimeoutError) throw new Error('BACKEND_STATUS_TIMEOUT');
-    throw error;
+  const now = Date.now();
+  if (backendStatusCache && backendStatusCache.expiresAt > now) {
+    return withAbort(Promise.resolve(backendStatusCache.value), signal);
   }
+
+  if (!backendStatusRequest) {
+    backendStatusRequest = (async () => {
+      try {
+        const result = await requestJsonTransport('/api/terminal/status', { method: 'GET' }, { timeoutMs: 5000 });
+        if (!result.ok) {
+          throw new Error(`BACKEND_STATUS_HTTP_${result.status}`);
+        }
+        const status = parseBackendTerminalStatus(result.data);
+        backendStatusCache = { value: status, expiresAt: Date.now() + BACKEND_STATUS_CACHE_TTL_MS };
+        return status;
+      } catch (error) {
+        if (error instanceof HttpJsonTimeoutError) throw new Error('BACKEND_STATUS_TIMEOUT');
+        throw error;
+      } finally {
+        backendStatusRequest = null;
+      }
+    })();
+  }
+
+  return withAbort(backendStatusRequest, signal);
+}
+
+/** Reset only for deterministic unit tests; production callers should not use this. */
+export function clearBackendTerminalStatusCacheForTests(): void {
+  backendStatusCache = null;
+  backendStatusRequest = null;
 }
 
 export function parseBackendTerminalStatus(data: unknown): BackendTerminalStatus {
