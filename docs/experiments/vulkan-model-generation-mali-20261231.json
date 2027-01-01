@@ -1,0 +1,16 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real 28-layer GPU generation feedback, 34-token prompt, capacity 64, greedy argmax, model-chosen tokens fed back into per-layer KV cache",
+  "generated_ids": [100, 101, 102, 32, 97, 100, 100, 40, 97, 44, 32, 98, 41, 58, 10, 32, 32, 32, 32, 114, 101, 116, 117, 114, 110, 32, 97, 32, 43, 32],
+  "generated_text_escaped": "def add(a, b):\\n    return a + ",
+  "match_vs_cpu_reference": "30/30",
+  "prompt_logits_max_abs_err": 0.00002670,
+  "prompt_argmax_match": "34/34",
+  "timing": {
+    "record_ms_64_positions": 1071.837,
+    "prefill_ms_per_token": 88.306,
+    "generation_ms_per_submitted_token": 95.021
+  },
+  "limits": "generated text repeats the prompt function and reaches capacity 64 without EOS; feedback loop proven, new-code capability not proven by this result",
+  "conclusion": "model-chosen token feedback through the full GPU KV cache matches the CPU runtime token for token"
+}

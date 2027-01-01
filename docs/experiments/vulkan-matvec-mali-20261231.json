@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-31",
+  "device": "Mali-G52 MC2",
+  "device_type": "PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU",
+  "vulkan_api": "1.3.278",
+  "driver": "v1.r49p1-03bet0.19498e0ae1d5dac223383c39a2e58f04",
+  "loader": "vulkan-loader-【entity-android¦canonical_name=Android】 29 via /system/lib64/libvulkan.so",
+  "note": "Termux generic loader only exposed llvmpipe CPU. 【entity-Android¦canonical_name=Android】 loader exposes Mali HAL at /vendor/lib64/hw/vulkan.mali.so.",
+  "shader": "matvec_block_vec4.comp, one workgroup per row, vec4 loads, shared-memory reduction",
+  "best_local_size": 8,
+  "batched_results_ms": [
+    {"shape": "2048x768", "gpu_ls8": 0.959101, "gpu_ls16": 0.977075, "numpy": 1.862135, "speedup_ls8": 1.94, "max_abs_err": 0.00000131},
+    {"shape": "768x2048", "gpu_ls8": 0.972847, "gpu_ls16": 0.954759, "numpy": 1.808441, "speedup_ls8": 1.86, "max_abs_err": 0.00000258},
+    {"shape": "768x768", "gpu_ls8": 0.382313, "gpu_ls16": 0.391904, "numpy": 0.759856, "speedup_ls8": 1.99, "max_abs_err": 0.00000131},
+    {"shape": "258x768", "gpu_ls8": 0.159934, "gpu_ls16": 0.163292, "numpy": 0.194663, "speedup_ls8": 1.22, "max_abs_err": 0.00000131}
+  ],
+  "single_dispatch_ms_ls8": [
+    {"shape": "2048x768", "gpu_single": 3.046241},
+    {"shape": "768x2048", "gpu_single": 3.338077},
+    {"shape": "768x768", "gpu_single": 2.117505},
+    {"shape": "258x768", "gpu_single": 0.843999}
+  ],
+  "conclusion": "GPU matvec is correct and faster than NumPy only when many dispatches are batched in one command buffer. Per-matvec submit loses to NumPy due to submit/fence overhead. Runtime must batch per layer or per token.",
+  "status": "BENCHMARK_ONLY_NOT_RUNTIME"
+}

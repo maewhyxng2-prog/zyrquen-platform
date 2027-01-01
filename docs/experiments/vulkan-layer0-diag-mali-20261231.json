@@ -1,0 +1,13 @@
+{
+  "device": "Mali-G52 MC2",
+  "reps": 200,
+  "ms_per_layer": {
+    "empty": 0.104,
+    "elem_only": 0.600,
+    "matvec_nobarrier": 10.928,
+    "matvec_only": 10.875,
+    "full": 10.230,
+    "full_previous_run": 10.889
+  },
+  "conclusion": "matvec weight streaming dominates; elementwise, barriers, and submit overhead are not the main cost; run-to-run clock or cache variance is at least about 0.6 ms"
+}

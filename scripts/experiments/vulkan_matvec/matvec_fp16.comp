@@ -1,0 +1,35 @@
+#version 450
+#ifndef LOCAL_SIZE
+#define LOCAL_SIZE 32
+#endif
+layout(local_size_x = LOCAL_SIZE) in;
+layout(set = 0, binding = 0) readonly buffer Wpack { uvec4 wpack[]; };
+layout(set = 0, binding = 1) readonly buffer Xvec { vec4 xvec[]; };
+layout(set = 0, binding = 2) buffer Outv { float outv[]; };
+layout(push_constant) uniform Push {
+    uint rows; uint cols; uint woffset;
+} pc;
+shared float partial[LOCAL_SIZE];
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    if (row >= pc.rows) return;
+    uint chunks = pc.cols / 8;
+    float sum = 0.0;
+    for (uint chunk = tid; chunk < chunks; chunk += LOCAL_SIZE) {
+        uvec4 p = wpack[pc.woffset / 4 + row * chunks + chunk];
+        vec2 w0 = unpackHalf2x16(p.x);
+        vec2 w1 = unpackHalf2x16(p.y);
+        vec2 w2 = unpackHalf2x16(p.z);
+        vec2 w3 = unpackHalf2x16(p.w);
+        sum += dot(vec4(w0.x, w0.y, w1.x, w1.y), xvec[chunk * 2]);
+        sum += dot(vec4(w2.x, w2.y, w3.x, w3.y), xvec[chunk * 2 + 1]);
+    }
+    partial[tid] = sum;
+    barrier();
+    for (uint stride = LOCAL_SIZE / 2; stride > 0; stride >>= 1) {
+        if (tid < stride) partial[tid] += partial[tid + stride];
+        barrier();
+    }
+    if (tid == 0) outv[row] = partial[0];
+}

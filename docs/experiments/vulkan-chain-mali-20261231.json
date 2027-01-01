@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-31",
+  "device": "Mali-G52 MC2",
+  "status": "SYNTHETIC_CHAIN_BENCHMARK_ONLY_NOT_MODEL_RUNTIME",
+  "weight_buffer_mb": 256,
+  "synthetic_weights": true,
+  "static_input_vector": true,
+  "output_fed_to_next_dispatch": false,
+  "verified_scope": "last_dispatch_only",
+  "assumed_layer_shapes": [
+    "768x768", "768x768", "768x768", "768x768",
+    "2048x768", "2048x768", "768x2048"
+  ],
+  "token_record_ms": 13.730,
+  "chain_token": {
+    "dispatches": 197,
+    "tokens": 20,
+    "ms_per_token": 121.852,
+    "gflops": 3.256,
+    "last_shape": "258x768",
+    "max_abs_err": 0.00000229
+  },
+  "chain_layer": {
+    "dispatches": 7,
+    "reps": 200,
+    "ms_per_layer": 5.798,
+    "gflops": 2.442,
+    "last_shape": "768x2048",
+    "max_abs_err": 0.00000537
+  },
+  "chain_per_dispatch": {
+    "tokens": 2,
+    "ms_per_token": 523.375
+  },
+  "derived_not_separately_measured": {
+    "matvec_only_token_per_sec_upper_bound": 8.21,
+    "logical_weight_bytes_per_token": 793516032,
+    "logical_weight_gb_per_sec": 6.51,
+    "one_submit_speedup_vs_per_dispatch": 4.30
+  },
+  "limitations": [
+    "weights are synthetic pattern values, not checkpoint weights",
+    "256 MB weight buffer wraps about 3.1 times per token",
+    "same static input vector for every dispatch",
+    "intermediate dispatch outputs are not verified",
+    "no attention, norm, RoPE, softmax, activation, residual, embedding, KV cache, or sampling"
+  ]
+}

@@ -1,0 +1,23 @@
+#version 450
+layout(local_size_x = 8) in;
+layout(set = 0, binding = 0) readonly buffer Mat { vec4 m[]; };
+layout(set = 0, binding = 1) readonly buffer Vec { vec4 x[]; };
+layout(set = 0, binding = 2) writeonly buffer Out { float y[]; };
+layout(push_constant) uniform Push { uint rows; uint cols; uint woffset; } pc;
+shared float partial[8];
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    if (row >= pc.rows) return;
+    uint cols4 = pc.cols / 4;
+    float acc = 0.0;
+    uint base = pc.woffset + row * cols4;
+    for (uint i = tid; i < cols4; i += 8) acc += dot(m[base + i], x[i]);
+    partial[tid] = acc;
+    barrier();
+    for (uint stride = 4; stride > 0; stride >>= 1) {
+        if (tid < stride) partial[tid] += partial[tid + stride];
+        barrier();
+    }
+    if (tid == 0) y[row] = partial[0];
+}

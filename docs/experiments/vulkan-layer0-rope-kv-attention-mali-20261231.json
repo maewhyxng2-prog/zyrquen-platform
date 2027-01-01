@@ -1,0 +1,21 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real layer0 q/k/v, 34 positions, interleaved RoPE base 10000, KV cache [head, capacity, head_dim], causal attention",
+  "prompt_ids": [256, 100, 101, 102, 32, 97, 100, 100, 40, 97, 44, 32, 98, 41, 58, 10, 32, 32, 32, 32, 114, 101, 116, 117, 114, 110, 32, 97, 32, 43, 32, 98, 10, 10],
+  "capacity": 64,
+  "max_abs_err": {
+    "q_rope": 0.00000095,
+    "k_rope": 0.00000095,
+    "kc": 0.00000095,
+    "vc": 0.0,
+    "attn": 0.00001693
+  },
+  "attn_mean_abs_err": 0.00000010,
+  "timing": {
+    "reps": 1000,
+    "ms_per_sequence": 1.672535,
+    "ms_per_position": 0.049192,
+    "record_ms_3000_dispatches": 197.960
+  },
+  "conclusion": "RoPE, KV cache write, and causal attention match the NumPy runtime contract on Mali-G52"
+}
