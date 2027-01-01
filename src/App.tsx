@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { ConfirmDialog } from './components/common/ConfirmDialog';
 import { Toast, type ToastMessage } from './components/common/Toast';
@@ -20,12 +20,6 @@ import type {
   ZyrquenSnapshot,
 } from './types/zyrquen';
 import { createId } from './utils/formatters';
-import { ActivityView } from './views/ActivityView';
-import { HomeDashboard } from './views/HomeDashboard';
-import { ProjectsView } from './views/ProjectsView';
-import { ResourcesView } from './views/ResourcesView';
-import { SettingsView } from './views/SettingsView';
-import { SystemCenterView } from './views/SystemCenterView';
 import { authSessionStore, handleBrowserAuthCallback } from './services/authController';
 import { loadRemoteWorkspace } from './services/remoteWorkspace';
 import { fetchWorkspaceSnapshot, fetchWorkspaceStatus, saveWorkspacePreferences } from './services/workspaceApi';
@@ -37,11 +31,20 @@ import {
   WorkspaceSyncError,
 } from './services/workspaceSync';
 import { AgentChat } from './components/agent/AgentChat';
-import { TerminalView } from './views/TerminalView';
-import { ToolsView } from './views/ToolsView';
-import { AgentWorkflowView, type AgentWorkspaceTab } from './views/AgentWorkflowView';
-import { DatasetExplorerView } from './views/DatasetExplorerView';
-import { WorkspaceView } from './views/WorkspaceView';
+import type { AgentWorkspaceTab } from './views/AgentWorkflowView';
+
+// Lazy-loaded route views
+const ActivityView = lazy(() => import('./views/ActivityView').then((m) => ({ default: m.ActivityView })));
+const HomeDashboard = lazy(() => import('./views/HomeDashboard').then((m) => ({ default: m.HomeDashboard })));
+const ProjectsView = lazy(() => import('./views/ProjectsView').then((m) => ({ default: m.ProjectsView })));
+const ResourcesView = lazy(() => import('./views/ResourcesView').then((m) => ({ default: m.ResourcesView })));
+const SettingsView = lazy(() => import('./views/SettingsView').then((m) => ({ default: m.SettingsView })));
+const SystemCenterView = lazy(() => import('./views/SystemCenterView').then((m) => ({ default: m.SystemCenterView })));
+const TerminalView = lazy(() => import('./views/TerminalView').then((m) => ({ default: m.TerminalView })));
+const ToolsView = lazy(() => import('./views/ToolsView').then((m) => ({ default: m.ToolsView })));
+const AgentWorkflowView = lazy(() => import('./views/AgentWorkflowView').then((m) => ({ default: m.AgentWorkflowView })));
+const DatasetExplorerView = lazy(() => import('./views/DatasetExplorerView').then((m) => ({ default: m.DatasetExplorerView })));
+const WorkspaceView = lazy(() => import('./views/WorkspaceView').then((m) => ({ default: m.WorkspaceView })));
 
 const VALID_ROUTES: RouteKey[] = [
   'home',
@@ -886,6 +889,7 @@ export default function App() {
         />
 
         <div className="flex-1 min-w-0">
+          <Suspense fallback={<div className="p-6 text-sm text-slate-400">กำลังโหลดหน้า...</div>}>
           {activeRoute === 'home' && (
             <HomeDashboard
               preferences={snapshot.preferences}
@@ -1046,6 +1050,7 @@ export default function App() {
               onRemoteWorkspaceLoaded={handleRemoteWorkspaceLoaded}
             />
           )}
+          </Suspense>
         </div>
 
         <footer className="mt-auto border-t border-[rgba(148,163,214,0.12)] bg-[#090d1b]/95 px-4 sm:px-6 h-11 flex items-center justify-between gap-4 text-xs text-[#b6c0df] shrink-0">
