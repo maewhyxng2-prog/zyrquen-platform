@@ -40,7 +40,7 @@ test('P151 decision never executes as another run owner', () => {
     "router.post('/runs/:runId/steps/:stepKey/decision'",
   );
   assert.equal(decision.includes('runOwner'), false);
-  assert.ok(decision.includes('recordEvent(subject, req.params.runId'));
-  assert.ok(decision.includes('executeRun(subject, req.params.runId)'));
-  assert.ok(decision.includes('syncRunState(subject, req.params.runId)'));
+  assert.ok(decision.includes('recordEvent(subject, routeParam(req.params.runId)'));
+  assert.ok(decision.includes('executeRun(subject, routeParam(req.params.runId))'));
+  assert.ok(decision.includes('syncRunState(subject, routeParam(req.params.runId))'));
 });

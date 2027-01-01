@@ -3,6 +3,7 @@ import pg from 'pg';
 import { createHash, randomUUID } from 'node:crypto';
 import { requireAdmin, requireAuth } from './auth.ts';
 import { TOOL_REGISTRY, deriveRunState, planWorkflow, readyStepKeys, evaluateCondition, routeGoal, planAgentGoal, extractAgentInput, parseAgentSegments, validateAgentInputShape, validateAgentStepShape, getToolContract, hasApprovedApprovalDependency, validatePlannedApprovalCoverage, withToolTimeout, workflowRunLockKeys, projectWriteLockKeys } from './workflowEngine.ts';
+import { routeParam } from './routeParams.ts';
 
 const { Pool } = pg;
 const router = express.Router();
@@ -3280,11 +3281,11 @@ router.post('/runs/:runId/steps/:stepKey/decision', requireAdmin(), async (req, 
        decision === 'approved' ? 'succeeded' : 'failed', subject,
        { decision, by: subject }, decision === 'approved' ? null : 'APPROVAL_REJECTED']);
     if (!updated.rowCount) return blocked(res, 'WORKFLOW_STEP_NOT_WAITING_APPROVAL', 409);
-    await recordEvent(subject, req.params.runId, 'approval_decided', req.params.stepKey, subject,
+    await recordEvent(subject, routeParam(req.params.runId), 'approval_decided', routeParam(req.params.stepKey), subject,
       { decision });
     const run = decision === 'approved'
-      ? await executeRun(subject, req.params.runId)
-      : await syncRunState(subject, req.params.runId);
+      ? await executeRun(subject, routeParam(req.params.runId))
+      : await syncRunState(subject, routeParam(req.params.runId));
     return res.json({ ok: true, source: 'postgresql', run, approved: false, executionAllowed: false });
   } catch (error) { if (error instanceof Error && error.message === 'IDEMPOTENCY_KEY_REUSED') return blocked(res, 'IDEMPOTENCY_KEY_REUSED', 409); return blocked(res, 'WORKFLOW_DECISION_FAILED'); }
 });
