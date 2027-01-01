@@ -1,0 +1,18 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real full layer0 decode, 34 positions, fp16 fused QKV and gateup, RoPE, KV cache, causal attention, MLP",
+  "max_abs_err": {
+    "x2": 0.00003052,
+    "kc": 0.00000668,
+    "vc": 0.00000167
+  },
+  "x2_mean_abs_err": 0.00000095,
+  "timing": {
+    "reps": 10,
+    "positions_per_rep": 34,
+    "ms_per_sequence": 104.413,
+    "ms_per_position": 3.071,
+    "record_ms_4080_dispatches": 219.850
+  },
+  "conclusion": "full layer0 decode with KV cache matches the NumPy reference on Mali-G52"
+}

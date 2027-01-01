@@ -1,0 +1,79 @@
+#version 450
+layout(local_size_x = 128) in;
+layout(push_constant) uniform Push { uint mode; uint T; uint capacity; } pc;
+layout(set = 0, binding = 0) buffer B0 { float data[]; } q_raw;
+layout(set = 0, binding = 1) buffer B1 { float data[]; } k_raw;
+layout(set = 0, binding = 2) buffer B2 { float data[]; } v_in;
+layout(set = 0, binding = 3) buffer B3 { float data[]; } cos_buf;
+layout(set = 0, binding = 4) buffer B4 { float data[]; } sin_buf;
+layout(set = 0, binding = 5) buffer B5 { float data[]; } q_rope;
+layout(set = 0, binding = 6) buffer B6 { float data[]; } k_rope;
+layout(set = 0, binding = 7) buffer B7 { float data[]; } kc;
+layout(set = 0, binding = 8) buffer B8 { float data[]; } vc;
+layout(set = 0, binding = 9) buffer B9 { float data[]; } attn;
+
+shared float partial[128];
+shared float weights[64];
+
+void main() {
+    uint gid = gl_GlobalInvocationID.x;
+    if (pc.mode == 0u) {
+        if (gid >= pc.T * 384u) return;
+        uint t = gid / 384u;
+        uint rem = gid % 384u;
+        uint head = rem / 64u;
+        uint pair = rem % 64u;
+        uint base = (t * 6u + head) * 128u + pair * 2u;
+        float c = cos_buf.data[t * 64u + pair];
+        float s = sin_buf.data[t * 64u + pair];
+        float qe = q_raw.data[base], qo = q_raw.data[base + 1u];
+        float ke = k_raw.data[base], ko = k_raw.data[base + 1u];
+        q_rope.data[base] = qe * c - qo * s;
+        q_rope.data[base + 1u] = qo * c + qe * s;
+        k_rope.data[base] = ke * c - ko * s;
+        k_rope.data[base + 1u] = ko * c + ke * s;
+        return;
+    }
+    if (pc.mode == 1u) {
+        if (gid >= pc.T * 768u) return;
+        uint t = gid / 768u;
+        uint rem = gid % 768u;
+        uint head = rem / 128u;
+        uint dim = rem % 128u;
+        uint dst = (head * pc.capacity + t) * 128u + dim;
+        kc.data[dst] = k_rope.data[gid];
+        vc.data[dst] = v_in.data[gid];
+        return;
+    }
+    uint wg = gl_WorkGroupID.x;
+    uint tid = gl_LocalInvocationID.x;
+    uint t = wg / 6u;
+    uint head = wg % 6u;
+    if (t >= pc.T) return;
+    float q = q_rope.data[(t * 6u + head) * 128u + tid];
+    for (uint s = 0u; s <= t; s++) {
+        partial[tid] = q * kc.data[(head * pc.capacity + s) * 128u + tid];
+        barrier();
+        for (uint stride = 64u; stride > 0u; stride >>= 1u) {
+            if (tid < stride) partial[tid] += partial[tid + stride];
+            barrier();
+        }
+        if (tid == 0u) weights[s] = partial[0] * 0.08838834764831845;
+        barrier();
+    }
+    if (tid == 0u) {
+        float mx = weights[0];
+        for (uint s = 1u; s <= t; s++) mx = max(mx, weights[s]);
+        float sum = 0.0;
+        for (uint s = 0u; s <= t; s++) {
+            weights[s] = exp(weights[s] - mx);
+            sum += weights[s];
+        }
+        for (uint s = 0u; s <= t; s++) weights[s] /= sum;
+    }
+    barrier();
+    float acc = 0.0;
+    for (uint s = 0u; s <= t; s++)
+        acc += weights[s] * vc.data[(head * pc.capacity + s) * 128u + tid];
+    attn.data[(t * 6u + head) * 128u + tid] = acc;
+}

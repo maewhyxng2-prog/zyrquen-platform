@@ -1,0 +1,31 @@
+{
+  "device": "Mali-G52 MC2",
+  "scope": "real layer0 weights, token 256, position 0, RoPE identity, single-token attention y=v",
+  "dispatches": 14,
+  "record_ms": 1.059,
+  "warmup_ms": 12.693,
+  "reps": 200,
+  "ms_per_layer": 10.889,
+  "overall_max_abs_err": 0.00000076,
+  "max_abs_err": {
+    "q": 0.00000055,
+    "k": 0.00000076,
+    "v": 0.00000048,
+    "attn": 0.00000042,
+    "x1": 0.00000048,
+    "h2": 0.00000036,
+    "gate": 0.00000060,
+    "up": 0.00000060,
+    "act": 0.00000072,
+    "down": 0.00000036,
+    "x2": 0.00000060
+  },
+  "weight_bytes_fp32": 28311552,
+  "effective_weight_bandwidth_gb_s": 2.60,
+  "not_proven": [
+    "RoPE at position greater than 0",
+    "multi-position attention",
+    "KV cache",
+    "full 28-layer model runtime"
+  ]
+}

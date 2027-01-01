@@ -1,0 +1,5264 @@
+{
+  "experiment": "BIG1_ALL40_BODY1",
+  "status": "NOT_RUN_GPU_OUT",
+  "base": "BASE_CR4",
+  "base_sha256": "d565bf275b11b5a6e13cbda2ab71036133a60ecd83aa5998b19be4355e0ea412",
+  "cell": "scripts/experiments/zyrquen-big1-all40-body1-from-cr4-cell.py",
+  "cell_commit": "prepared_not_run_base_foundation_guard_added",
+  "cell_sha256": "8d0d456d15d17ed2a1eb4b3c0f84a95cf80d1069248dd65c2ddabf8f41699b06",
+  "train_sha256": "ad27052c5a5816e39073dd58593f64fdddca39556062874b8636308da4c2a7f5",
+  "validation_sha256": "87911ac7f2551039a1dff49c29c5dd970607e278cb40cdfffd1b32b02fcb4230",
+  "seed": 20270103,
+  "rows_per_family": 12,
+  "families": [
+    "average_or_zero",
+    "chunk_list",
+    "clamp",
+    "contains_value",
+    "count_above",
+    "count_by_word",
+    "count_vowels",
+    "dict_value_sum",
+    "discount",
+    "factorial_guard",
+    "filter_min_length",
+    "first_or_default",
+    "flatten_once",
+    "get_or_default",
+    "group_by_key",
+    "index_or_default",
+    "join_parts",
+    "lookup_default",
+    "map_add",
+    "max_or_default",
+    "merge_override",
+    "merge_unique",
+    "min_or_default",
+    "normalize_spaces",
+    "parse_int_or",
+    "product_or_one",
+    "rectangle_area",
+    "remove_value",
+    "repeat_text",
+    "reverse_words",
+    "safe_divide",
+    "shipping_total",
+    "sign_label",
+    "sort_by_length",
+    "split_strip",
+    "sum_even",
+    "take_last",
+    "title_words",
+    "unique_preserve",
+    "within_range"
+  ],
+  "total_rows": 480,
+  "categories": {
+    "bug_repair": 162,
+    "edge_cases": 57,
+    "refactoring": 67,
+    "regression": 41,
+    "repository": 26,
+    "specification": 127
+  },
+  "function_in_validation": 218,
+  "validation_prompt_overlap": 0,
+  "rows": [
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_00",
+      "source_id": "crv1_regression_0069",
+      "family": "average_or_zero",
+      "category": "regression",
+      "function_name": "mean_or_zero",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_01",
+      "source_id": "crv1_bug_repair_0245",
+      "family": "average_or_zero",
+      "category": "bug_repair",
+      "function_name": "mean_or_zero",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_02",
+      "source_id": "crv1_edge_cases_0151",
+      "family": "average_or_zero",
+      "category": "edge_cases",
+      "function_name": "mean_value_or_zero",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_03",
+      "source_id": "crv1_specification_0277",
+      "family": "average_or_zero",
+      "category": "specification",
+      "function_name": "mean_or_zero",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_04",
+      "source_id": "crv1_specification_0223",
+      "family": "average_or_zero",
+      "category": "specification",
+      "function_name": "average_value",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_05",
+      "source_id": "crv1_bug_repair_0151",
+      "family": "average_or_zero",
+      "category": "bug_repair",
+      "function_name": "mean_value_or_zero",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_06",
+      "source_id": "crv1_bug_repair_0086",
+      "family": "average_or_zero",
+      "category": "bug_repair",
+      "function_name": "average_or_zero",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_07",
+      "source_id": "crv1_regression_0066",
+      "family": "average_or_zero",
+      "category": "regression",
+      "function_name": "average_or_empty",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_08",
+      "source_id": "crv1_edge_cases_0135",
+      "family": "average_or_zero",
+      "category": "edge_cases",
+      "function_name": "mean_or_zero",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_09",
+      "source_id": "crv1_regression_0093",
+      "family": "average_or_zero",
+      "category": "regression",
+      "function_name": "mean_value_or_zero",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_10",
+      "source_id": "crv1_specification_0282",
+      "family": "average_or_zero",
+      "category": "specification",
+      "function_name": "average_value",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_average_or_zero_11",
+      "source_id": "crv1_edge_cases_0221",
+      "family": "average_or_zero",
+      "category": "edge_cases",
+      "function_name": "average_value",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_00",
+      "source_id": "crv1_specification_0033",
+      "family": "chunk_list",
+      "category": "specification",
+      "function_name": "batch_items",
+      "args": [
+        "xs",
+        "size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_01",
+      "source_id": "crv1_specification_0317",
+      "family": "chunk_list",
+      "category": "specification",
+      "function_name": "batch_items",
+      "args": [
+        "values",
+        "width"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_02",
+      "source_id": "crv1_specification_0188",
+      "family": "chunk_list",
+      "category": "specification",
+      "function_name": "batch_items",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_03",
+      "source_id": "crv1_bug_repair_0119",
+      "family": "chunk_list",
+      "category": "bug_repair",
+      "function_name": "batch_items",
+      "args": [
+        "values",
+        "width"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_04",
+      "source_id": "crv1_refactoring_0010",
+      "family": "chunk_list",
+      "category": "refactoring",
+      "function_name": "chunks_of",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_05",
+      "source_id": "crv1_bug_repair_0399",
+      "family": "chunk_list",
+      "category": "bug_repair",
+      "function_name": "chunk_list",
+      "args": [
+        "xs",
+        "size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_06",
+      "source_id": "crv1_edge_cases_0271",
+      "family": "chunk_list",
+      "category": "edge_cases",
+      "function_name": "chunk_list",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_07",
+      "source_id": "crv1_edge_cases_0176",
+      "family": "chunk_list",
+      "category": "edge_cases",
+      "function_name": "chunks_of",
+      "args": [
+        "values",
+        "width"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_08",
+      "source_id": "crv1_specification_0238",
+      "family": "chunk_list",
+      "category": "specification",
+      "function_name": "chunks_of",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_09",
+      "source_id": "crv1_bug_repair_0185",
+      "family": "chunk_list",
+      "category": "bug_repair",
+      "function_name": "split_chunks",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_10",
+      "source_id": "crv1_repository_0007",
+      "family": "chunk_list",
+      "category": "repository",
+      "function_name": "make_batches",
+      "args": [
+        "items",
+        "batch_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_chunk_list_11",
+      "source_id": "crv1_repository_0016",
+      "family": "chunk_list",
+      "category": "repository",
+      "function_name": "chunk_list",
+      "args": [
+        "values",
+        "width"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_00",
+      "source_id": "crv1_regression_0092",
+      "family": "clamp",
+      "category": "regression",
+      "function_name": "clamp_score",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_01",
+      "source_id": "crv1_bug_repair_0014",
+      "family": "clamp",
+      "category": "bug_repair",
+      "function_name": "clamp_score",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_02",
+      "source_id": "crv1_regression_0166",
+      "family": "clamp",
+      "category": "regression",
+      "function_name": "clamp_score",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_03",
+      "source_id": "crv1_edge_cases_0152",
+      "family": "clamp",
+      "category": "edge_cases",
+      "function_name": "clamp_score",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_04",
+      "source_id": "crv1_bug_repair_0240",
+      "family": "clamp",
+      "category": "bug_repair",
+      "function_name": "clamp_score",
+      "args": [
+        "amount",
+        "minimum",
+        "maximum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_05",
+      "source_id": "crv1_bug_repair_0480",
+      "family": "clamp",
+      "category": "bug_repair",
+      "function_name": "clamp_score",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_06",
+      "source_id": "crv1_refactoring_0147",
+      "family": "clamp",
+      "category": "refactoring",
+      "function_name": "clamp_score",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_07",
+      "source_id": "crv1_edge_cases_0017",
+      "family": "clamp",
+      "category": "edge_cases",
+      "function_name": "clamp_score",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_08",
+      "source_id": "crv1_bug_repair_0426",
+      "family": "clamp",
+      "category": "bug_repair",
+      "function_name": "clamp_score",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_09",
+      "source_id": "crv1_bug_repair_0327",
+      "family": "clamp",
+      "category": "bug_repair",
+      "function_name": "clamp_amount",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_10",
+      "source_id": "crv1_refactoring_0118",
+      "family": "clamp",
+      "category": "refactoring",
+      "function_name": "clamp_amount",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_clamp_11",
+      "source_id": "crv1_regression_0047",
+      "family": "clamp",
+      "category": "regression",
+      "function_name": "clamp_value",
+      "args": [
+        "x",
+        "lo",
+        "hi"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_00",
+      "source_id": "crv1_regression_0084",
+      "family": "contains_value",
+      "category": "regression",
+      "function_name": "contains_item",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_01",
+      "source_id": "crv1_bug_repair_0304",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_02",
+      "source_id": "crv1_regression_0099",
+      "family": "contains_value",
+      "category": "regression",
+      "function_name": "contains_item",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_03",
+      "source_id": "crv1_bug_repair_0222",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_04",
+      "source_id": "crv1_regression_0130",
+      "family": "contains_value",
+      "category": "regression",
+      "function_name": "contains_item",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_05",
+      "source_id": "crv1_bug_repair_0100",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_06",
+      "source_id": "crv1_refactoring_0122",
+      "family": "contains_value",
+      "category": "refactoring",
+      "function_name": "contains_item",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_07",
+      "source_id": "crv1_bug_repair_0288",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "values",
+        "needle"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_08",
+      "source_id": "crv1_bug_repair_0376",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_09",
+      "source_id": "crv1_regression_0151",
+      "family": "contains_value",
+      "category": "regression",
+      "function_name": "contains_item",
+      "args": [
+        "values",
+        "needle"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_10",
+      "source_id": "crv1_specification_0212",
+      "family": "contains_value",
+      "category": "specification",
+      "function_name": "contains_item",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_contains_value_11",
+      "source_id": "crv1_bug_repair_0095",
+      "family": "contains_value",
+      "category": "bug_repair",
+      "function_name": "contains_item",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_00",
+      "source_id": "crv1_bug_repair_0438",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_above",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_01",
+      "source_id": "crv1_bug_repair_0451",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_over",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_02",
+      "source_id": "crv1_bug_repair_0453",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_above",
+      "args": [
+        "scores",
+        "cutoff"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_03",
+      "source_id": "crv1_repository_0079",
+      "family": "count_above",
+      "category": "repository",
+      "function_name": "count_over",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_04",
+      "source_id": "crv1_bug_repair_0395",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_over",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_05",
+      "source_id": "crv1_specification_0034",
+      "family": "count_above",
+      "category": "specification",
+      "function_name": "count_over",
+      "args": [
+        "scores",
+        "cutoff"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_06",
+      "source_id": "crv1_refactoring_0094",
+      "family": "count_above",
+      "category": "refactoring",
+      "function_name": "count_above",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_07",
+      "source_id": "crv1_bug_repair_0291",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_over",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_08",
+      "source_id": "crv1_bug_repair_0362",
+      "family": "count_above",
+      "category": "bug_repair",
+      "function_name": "count_above",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_09",
+      "source_id": "crv1_refactoring_0092",
+      "family": "count_above",
+      "category": "refactoring",
+      "function_name": "how_many_above",
+      "args": [
+        "scores",
+        "cutoff"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_10",
+      "source_id": "crv1_specification_0183",
+      "family": "count_above",
+      "category": "specification",
+      "function_name": "count_greater_than",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_above_11",
+      "source_id": "crv1_repository_0090",
+      "family": "count_above",
+      "category": "repository",
+      "function_name": "count_exceeding",
+      "args": [
+        "xs",
+        "threshold"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_00",
+      "source_id": "crv1_refactoring_0077",
+      "family": "count_by_word",
+      "category": "refactoring",
+      "function_name": "count_words_map",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_01",
+      "source_id": "crv1_specification_0151",
+      "family": "count_by_word",
+      "category": "specification",
+      "function_name": "count_words_map",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_02",
+      "source_id": "crv1_refactoring_0151",
+      "family": "count_by_word",
+      "category": "refactoring",
+      "function_name": "tally_words",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_03",
+      "source_id": "crv1_specification_0026",
+      "family": "count_by_word",
+      "category": "specification",
+      "function_name": "word_counts",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_04",
+      "source_id": "crv1_bug_repair_0320",
+      "family": "count_by_word",
+      "category": "bug_repair",
+      "function_name": "word_counts",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_05",
+      "source_id": "crv1_specification_0306",
+      "family": "count_by_word",
+      "category": "specification",
+      "function_name": "count_by_word",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_06",
+      "source_id": "crv1_refactoring_0050",
+      "family": "count_by_word",
+      "category": "refactoring",
+      "function_name": "tally_words",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_07",
+      "source_id": "crv1_bug_repair_0067",
+      "family": "count_by_word",
+      "category": "bug_repair",
+      "function_name": "word_counts",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_08",
+      "source_id": "crv1_bug_repair_0450",
+      "family": "count_by_word",
+      "category": "bug_repair",
+      "function_name": "word_frequency",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_09",
+      "source_id": "crv1_specification_0063",
+      "family": "count_by_word",
+      "category": "specification",
+      "function_name": "word_frequency",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_10",
+      "source_id": "crv1_bug_repair_0463",
+      "family": "count_by_word",
+      "category": "bug_repair",
+      "function_name": "tally_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_by_word_11",
+      "source_id": "crv1_refactoring_0133",
+      "family": "count_by_word",
+      "category": "refactoring",
+      "function_name": "word_counts",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_00",
+      "source_id": "crv1_specification_0324",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "count_vowels",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_01",
+      "source_id": "crv1_bug_repair_0170",
+      "family": "count_vowels",
+      "category": "bug_repair",
+      "function_name": "vowel_count",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_02",
+      "source_id": "crv1_specification_0384",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "count_vowels",
+      "args": [
+        "word"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_03",
+      "source_id": "crv1_specification_0058",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "count_vowels",
+      "args": [
+        "word"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_04",
+      "source_id": "crv1_repository_0087",
+      "family": "count_vowels",
+      "category": "repository",
+      "function_name": "vowel_count",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_05",
+      "source_id": "crv1_refactoring_0156",
+      "family": "count_vowels",
+      "category": "refactoring",
+      "function_name": "vowel_count",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_06",
+      "source_id": "crv1_bug_repair_0367",
+      "family": "count_vowels",
+      "category": "bug_repair",
+      "function_name": "count_vowels",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_07",
+      "source_id": "crv1_specification_0011",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "tally_vowels",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_08",
+      "source_id": "crv1_specification_0140",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "tally_vowels",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_09",
+      "source_id": "crv1_refactoring_0017",
+      "family": "count_vowels",
+      "category": "refactoring",
+      "function_name": "vowel_count",
+      "args": [
+        "word"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_10",
+      "source_id": "crv1_bug_repair_0149",
+      "family": "count_vowels",
+      "category": "bug_repair",
+      "function_name": "count_vowels",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_count_vowels_11",
+      "source_id": "crv1_specification_0221",
+      "family": "count_vowels",
+      "category": "specification",
+      "function_name": "vowel_count",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_00",
+      "source_id": "crv1_bug_repair_0102",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "values_total",
+      "args": [
+        "mapping"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_01",
+      "source_id": "crv1_bug_repair_0069",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "values_total",
+      "args": [
+        "mapping"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_02",
+      "source_id": "crv1_bug_repair_0120",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "sum_values",
+      "args": [
+        "scores"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_03",
+      "source_id": "crv1_refactoring_0056",
+      "family": "dict_value_sum",
+      "category": "refactoring",
+      "function_name": "sum_values",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_04",
+      "source_id": "crv1_bug_repair_0342",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "sum_values",
+      "args": [
+        "scores"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_05",
+      "source_id": "crv1_specification_0216",
+      "family": "dict_value_sum",
+      "category": "specification",
+      "function_name": "values_total",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_06",
+      "source_id": "crv1_specification_0248",
+      "family": "dict_value_sum",
+      "category": "specification",
+      "function_name": "sum_values",
+      "args": [
+        "scores"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_07",
+      "source_id": "crv1_refactoring_0166",
+      "family": "dict_value_sum",
+      "category": "refactoring",
+      "function_name": "values_total",
+      "args": [
+        "scores"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_08",
+      "source_id": "crv1_bug_repair_0352",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "values_total",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_09",
+      "source_id": "crv1_bug_repair_0286",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "sum_values",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_10",
+      "source_id": "crv1_bug_repair_0091",
+      "family": "dict_value_sum",
+      "category": "bug_repair",
+      "function_name": "sum_values",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_dict_value_sum_11",
+      "source_id": "crv1_repository_0028",
+      "family": "dict_value_sum",
+      "category": "repository",
+      "function_name": "mapping_total",
+      "args": [
+        "data"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_00",
+      "source_id": "crv1_edge_cases_0029",
+      "family": "discount",
+      "category": "edge_cases",
+      "function_name": "discounted_price",
+      "args": [
+        "price",
+        "percent"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_01",
+      "source_id": "crv1_edge_cases_0206",
+      "family": "discount",
+      "category": "edge_cases",
+      "function_name": "discounted_price",
+      "args": [
+        "price",
+        "percent"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_02",
+      "source_id": "crv1_edge_cases_0103",
+      "family": "discount",
+      "category": "edge_cases",
+      "function_name": "discounted_price",
+      "args": [
+        "price",
+        "percent"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_03",
+      "source_id": "crv1_bug_repair_0284",
+      "family": "discount",
+      "category": "bug_repair",
+      "function_name": "discounted_price",
+      "args": [
+        "cost",
+        "percent_off"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_04",
+      "source_id": "crv1_edge_cases_0250",
+      "family": "discount",
+      "category": "edge_cases",
+      "function_name": "discounted_price",
+      "args": [
+        "cost",
+        "percent_off"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_05",
+      "source_id": "crv1_bug_repair_0444",
+      "family": "discount",
+      "category": "bug_repair",
+      "function_name": "discounted_price",
+      "args": [
+        "price",
+        "percent"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_06",
+      "source_id": "crv1_specification_0253",
+      "family": "discount",
+      "category": "specification",
+      "function_name": "price_after_discount",
+      "args": [
+        "amount",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_07",
+      "source_id": "crv1_repository_0082",
+      "family": "discount",
+      "category": "repository",
+      "function_name": "sale_price",
+      "args": [
+        "amount",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_08",
+      "source_id": "crv1_edge_cases_0131",
+      "family": "discount",
+      "category": "edge_cases",
+      "function_name": "sale_price",
+      "args": [
+        "price",
+        "percent"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_09",
+      "source_id": "crv1_bug_repair_0002",
+      "family": "discount",
+      "category": "bug_repair",
+      "function_name": "apply_discount",
+      "args": [
+        "cost",
+        "percent_off"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_10",
+      "source_id": "crv1_bug_repair_0203",
+      "family": "discount",
+      "category": "bug_repair",
+      "function_name": "price_after_discount",
+      "args": [
+        "amount",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_discount_11",
+      "source_id": "crv1_repository_0039",
+      "family": "discount",
+      "category": "repository",
+      "function_name": "apply_discount",
+      "args": [
+        "amount",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_00",
+      "source_id": "crv1_bug_repair_0393",
+      "family": "factorial_guard",
+      "category": "bug_repair",
+      "function_name": "fact_or_zero",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_01",
+      "source_id": "crv1_edge_cases_0230",
+      "family": "factorial_guard",
+      "category": "edge_cases",
+      "function_name": "factorial_or_zero",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_02",
+      "source_id": "crv1_edge_cases_0195",
+      "family": "factorial_guard",
+      "category": "edge_cases",
+      "function_name": "fact_or_zero",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_03",
+      "source_id": "crv1_edge_cases_0001",
+      "family": "factorial_guard",
+      "category": "edge_cases",
+      "function_name": "safe_factorial",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_04",
+      "source_id": "crv1_bug_repair_0437",
+      "family": "factorial_guard",
+      "category": "bug_repair",
+      "function_name": "factorial_value",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_05",
+      "source_id": "crv1_bug_repair_0349",
+      "family": "factorial_guard",
+      "category": "bug_repair",
+      "function_name": "safe_factorial",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_06",
+      "source_id": "crv1_repository_0064",
+      "family": "factorial_guard",
+      "category": "repository",
+      "function_name": "factorial_or_zero",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_07",
+      "source_id": "crv1_edge_cases_0005",
+      "family": "factorial_guard",
+      "category": "edge_cases",
+      "function_name": "factorial_or_zero",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_08",
+      "source_id": "crv1_edge_cases_0248",
+      "family": "factorial_guard",
+      "category": "edge_cases",
+      "function_name": "factorial_checked",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_09",
+      "source_id": "crv1_repository_0029",
+      "family": "factorial_guard",
+      "category": "repository",
+      "function_name": "safe_factorial",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_10",
+      "source_id": "crv1_bug_repair_0098",
+      "family": "factorial_guard",
+      "category": "bug_repair",
+      "function_name": "safe_factorial",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_factorial_guard_11",
+      "source_id": "crv1_bug_repair_0488",
+      "family": "factorial_guard",
+      "category": "bug_repair",
+      "function_name": "factorial_or_zero",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_00",
+      "source_id": "crv1_bug_repair_0391",
+      "family": "filter_min_length",
+      "category": "bug_repair",
+      "function_name": "long_enough_words",
+      "args": [
+        "names",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_01",
+      "source_id": "crv1_refactoring_0168",
+      "family": "filter_min_length",
+      "category": "refactoring",
+      "function_name": "long_enough_words",
+      "args": [
+        "items",
+        "minimum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_02",
+      "source_id": "crv1_specification_0354",
+      "family": "filter_min_length",
+      "category": "specification",
+      "function_name": "long_enough_words",
+      "args": [
+        "words",
+        "min_len"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_03",
+      "source_id": "crv1_bug_repair_0234",
+      "family": "filter_min_length",
+      "category": "bug_repair",
+      "function_name": "long_enough_words",
+      "args": [
+        "words",
+        "min_len"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_04",
+      "source_id": "crv1_specification_0281",
+      "family": "filter_min_length",
+      "category": "specification",
+      "function_name": "long_enough_words",
+      "args": [
+        "names",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_05",
+      "source_id": "crv1_bug_repair_0429",
+      "family": "filter_min_length",
+      "category": "bug_repair",
+      "function_name": "long_enough_words",
+      "args": [
+        "items",
+        "minimum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_06",
+      "source_id": "crv1_bug_repair_0331",
+      "family": "filter_min_length",
+      "category": "bug_repair",
+      "function_name": "keep_min_length",
+      "args": [
+        "names",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_07",
+      "source_id": "crv1_specification_0027",
+      "family": "filter_min_length",
+      "category": "specification",
+      "function_name": "keep_min_length",
+      "args": [
+        "words",
+        "min_len"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_08",
+      "source_id": "crv1_bug_repair_0103",
+      "family": "filter_min_length",
+      "category": "bug_repair",
+      "function_name": "words_at_least",
+      "args": [
+        "names",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_09",
+      "source_id": "crv1_refactoring_0197",
+      "family": "filter_min_length",
+      "category": "refactoring",
+      "function_name": "keep_min_length",
+      "args": [
+        "items",
+        "minimum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_10",
+      "source_id": "crv1_specification_0266",
+      "family": "filter_min_length",
+      "category": "specification",
+      "function_name": "words_at_least",
+      "args": [
+        "words",
+        "min_len"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_filter_min_length_11",
+      "source_id": "crv1_refactoring_0195",
+      "family": "filter_min_length",
+      "category": "refactoring",
+      "function_name": "words_at_least",
+      "args": [
+        "items",
+        "minimum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_00",
+      "source_id": "crv1_regression_0022",
+      "family": "first_or_default",
+      "category": "regression",
+      "function_name": "leading_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_01",
+      "source_id": "crv1_regression_0072",
+      "family": "first_or_default",
+      "category": "regression",
+      "function_name": "first_or_default",
+      "args": [
+        "items",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_02",
+      "source_id": "crv1_regression_0056",
+      "family": "first_or_default",
+      "category": "regression",
+      "function_name": "head_or",
+      "args": [
+        "values",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_03",
+      "source_id": "crv1_bug_repair_0365",
+      "family": "first_or_default",
+      "category": "bug_repair",
+      "function_name": "first_or_default",
+      "args": [
+        "values",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_04",
+      "source_id": "crv1_edge_cases_0182",
+      "family": "first_or_default",
+      "category": "edge_cases",
+      "function_name": "leading_or_default",
+      "args": [
+        "items",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_05",
+      "source_id": "crv1_edge_cases_0078",
+      "family": "first_or_default",
+      "category": "edge_cases",
+      "function_name": "head_or",
+      "args": [
+        "values",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_06",
+      "source_id": "crv1_bug_repair_0071",
+      "family": "first_or_default",
+      "category": "bug_repair",
+      "function_name": "head_or",
+      "args": [
+        "items",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_07",
+      "source_id": "crv1_bug_repair_0167",
+      "family": "first_or_default",
+      "category": "bug_repair",
+      "function_name": "first_item_or",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_08",
+      "source_id": "crv1_regression_0089",
+      "family": "first_or_default",
+      "category": "regression",
+      "function_name": "first_item_or",
+      "args": [
+        "values",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_09",
+      "source_id": "crv1_regression_0075",
+      "family": "first_or_default",
+      "category": "regression",
+      "function_name": "first_value_or",
+      "args": [
+        "items",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_10",
+      "source_id": "crv1_refactoring_0110",
+      "family": "first_or_default",
+      "category": "refactoring",
+      "function_name": "first_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_first_or_default_11",
+      "source_id": "crv1_specification_0254",
+      "family": "first_or_default",
+      "category": "specification",
+      "function_name": "first_item_or",
+      "args": [
+        "items",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_00",
+      "source_id": "crv1_specification_0343",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_once",
+      "args": [
+        "groups"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_01",
+      "source_id": "crv1_bug_repair_0479",
+      "family": "flatten_once",
+      "category": "bug_repair",
+      "function_name": "flatten_once",
+      "args": [
+        "groups"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_02",
+      "source_id": "crv1_bug_repair_0164",
+      "family": "flatten_once",
+      "category": "bug_repair",
+      "function_name": "flatten_once",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_03",
+      "source_id": "crv1_bug_repair_0131",
+      "family": "flatten_once",
+      "category": "bug_repair",
+      "function_name": "flatten_once",
+      "args": [
+        "groups"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_04",
+      "source_id": "crv1_specification_0023",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_once",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_05",
+      "source_id": "crv1_refactoring_0105",
+      "family": "flatten_once",
+      "category": "refactoring",
+      "function_name": "flatten_once",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_06",
+      "source_id": "crv1_specification_0287",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_once",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_07",
+      "source_id": "crv1_repository_0040",
+      "family": "flatten_once",
+      "category": "repository",
+      "function_name": "flatten_lists",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_08",
+      "source_id": "crv1_specification_0330",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_once",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_09",
+      "source_id": "crv1_bug_repair_0105",
+      "family": "flatten_once",
+      "category": "bug_repair",
+      "function_name": "flatten_lists",
+      "args": [
+        "groups"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_10",
+      "source_id": "crv1_specification_0115",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_lists",
+      "args": [
+        "groups"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_flatten_once_11",
+      "source_id": "crv1_specification_0374",
+      "family": "flatten_once",
+      "category": "specification",
+      "function_name": "flatten_lists",
+      "args": [
+        "rows"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_00",
+      "source_id": "crv1_bug_repair_0308",
+      "family": "get_or_default",
+      "category": "bug_repair",
+      "function_name": "at_or_default",
+      "args": [
+        "values",
+        "position",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_01",
+      "source_id": "crv1_regression_0127",
+      "family": "get_or_default",
+      "category": "regression",
+      "function_name": "item_or_default",
+      "args": [
+        "values",
+        "position",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_02",
+      "source_id": "crv1_edge_cases_0031",
+      "family": "get_or_default",
+      "category": "edge_cases",
+      "function_name": "item_or_default",
+      "args": [
+        "xs",
+        "index",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_03",
+      "source_id": "crv1_bug_repair_0441",
+      "family": "get_or_default",
+      "category": "bug_repair",
+      "function_name": "item_or_default",
+      "args": [
+        "xs",
+        "index",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_04",
+      "source_id": "crv1_edge_cases_0120",
+      "family": "get_or_default",
+      "category": "edge_cases",
+      "function_name": "element_or_default",
+      "args": [
+        "items",
+        "i",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_05",
+      "source_id": "crv1_specification_0137",
+      "family": "get_or_default",
+      "category": "specification",
+      "function_name": "element_or_default",
+      "args": [
+        "xs",
+        "index",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_06",
+      "source_id": "crv1_specification_0093",
+      "family": "get_or_default",
+      "category": "specification",
+      "function_name": "at_or_default",
+      "args": [
+        "items",
+        "i",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_07",
+      "source_id": "crv1_edge_cases_0080",
+      "family": "get_or_default",
+      "category": "edge_cases",
+      "function_name": "get_or_default",
+      "args": [
+        "items",
+        "i",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_08",
+      "source_id": "crv1_specification_0323",
+      "family": "get_or_default",
+      "category": "specification",
+      "function_name": "nth_or_default",
+      "args": [
+        "xs",
+        "index",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_09",
+      "source_id": "crv1_regression_0088",
+      "family": "get_or_default",
+      "category": "regression",
+      "function_name": "element_or_default",
+      "args": [
+        "items",
+        "i",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_10",
+      "source_id": "crv1_regression_0149",
+      "family": "get_or_default",
+      "category": "regression",
+      "function_name": "get_or_default",
+      "args": [
+        "values",
+        "position",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_get_or_default_11",
+      "source_id": "crv1_refactoring_0021",
+      "family": "get_or_default",
+      "category": "refactoring",
+      "function_name": "at_or_default",
+      "args": [
+        "values",
+        "position",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_00",
+      "source_id": "crv1_bug_repair_0157",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_by_key",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_01",
+      "source_id": "crv1_bug_repair_0396",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_by_key",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_02",
+      "source_id": "crv1_refactoring_0004",
+      "family": "group_by_key",
+      "category": "refactoring",
+      "function_name": "group_by_key",
+      "args": [
+        "records",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_03",
+      "source_id": "crv1_specification_0103",
+      "family": "group_by_key",
+      "category": "specification",
+      "function_name": "group_by_key",
+      "args": [
+        "records",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_04",
+      "source_id": "crv1_bug_repair_0403",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_by_key",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_05",
+      "source_id": "crv1_bug_repair_0093",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_by_key",
+      "args": [
+        "rows",
+        "field"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_06",
+      "source_id": "crv1_specification_0168",
+      "family": "group_by_key",
+      "category": "specification",
+      "function_name": "group_items_by",
+      "args": [
+        "rows",
+        "field"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_07",
+      "source_id": "crv1_bug_repair_0202",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_items_by",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_08",
+      "source_id": "crv1_specification_0284",
+      "family": "group_by_key",
+      "category": "specification",
+      "function_name": "group_rows_by",
+      "args": [
+        "records",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_09",
+      "source_id": "crv1_bug_repair_0275",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_by_field",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_10",
+      "source_id": "crv1_specification_0381",
+      "family": "group_by_key",
+      "category": "specification",
+      "function_name": "group_rows_by",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_group_by_key_11",
+      "source_id": "crv1_bug_repair_0005",
+      "family": "group_by_key",
+      "category": "bug_repair",
+      "function_name": "group_rows_by",
+      "args": [
+        "items",
+        "key"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_00",
+      "source_id": "crv1_edge_cases_0280",
+      "family": "index_or_default",
+      "category": "edge_cases",
+      "function_name": "position_or_default",
+      "args": [
+        "xs",
+        "value",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_01",
+      "source_id": "crv1_refactoring_0014",
+      "family": "index_or_default",
+      "category": "refactoring",
+      "function_name": "position_or_default",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_02",
+      "source_id": "crv1_edge_cases_0276",
+      "family": "index_or_default",
+      "category": "edge_cases",
+      "function_name": "position_or_default",
+      "args": [
+        "xs",
+        "value",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_03",
+      "source_id": "crv1_bug_repair_0188",
+      "family": "index_or_default",
+      "category": "bug_repair",
+      "function_name": "position_or_default",
+      "args": [
+        "xs",
+        "value",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_04",
+      "source_id": "crv1_specification_0056",
+      "family": "index_or_default",
+      "category": "specification",
+      "function_name": "position_or_default",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_05",
+      "source_id": "crv1_specification_0084",
+      "family": "index_or_default",
+      "category": "specification",
+      "function_name": "locate_or",
+      "args": [
+        "values",
+        "needle",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_06",
+      "source_id": "crv1_refactoring_0070",
+      "family": "index_or_default",
+      "category": "refactoring",
+      "function_name": "locate_or",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_07",
+      "source_id": "crv1_edge_cases_0081",
+      "family": "index_or_default",
+      "category": "edge_cases",
+      "function_name": "locate_or",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_08",
+      "source_id": "crv1_bug_repair_0378",
+      "family": "index_or_default",
+      "category": "bug_repair",
+      "function_name": "position_or_default",
+      "args": [
+        "xs",
+        "value",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_09",
+      "source_id": "crv1_specification_0289",
+      "family": "index_or_default",
+      "category": "specification",
+      "function_name": "locate_or",
+      "args": [
+        "values",
+        "needle",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_10",
+      "source_id": "crv1_repository_0026",
+      "family": "index_or_default",
+      "category": "repository",
+      "function_name": "locate_or",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_index_or_default_11",
+      "source_id": "crv1_edge_cases_0284",
+      "family": "index_or_default",
+      "category": "edge_cases",
+      "function_name": "position_or_default",
+      "args": [
+        "items",
+        "target",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_00",
+      "source_id": "crv1_bug_repair_0236",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "join_words_with",
+      "args": [
+        "words",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_01",
+      "source_id": "crv1_specification_0209",
+      "family": "join_parts",
+      "category": "specification",
+      "function_name": "join_words_with",
+      "args": [
+        "words",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_02",
+      "source_id": "crv1_refactoring_0060",
+      "family": "join_parts",
+      "category": "refactoring",
+      "function_name": "connect_parts",
+      "args": [
+        "parts",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_03",
+      "source_id": "crv1_bug_repair_0472",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "connect_parts",
+      "args": [
+        "items",
+        "glue"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_04",
+      "source_id": "crv1_bug_repair_0184",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "join_labels",
+      "args": [
+        "words",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_05",
+      "source_id": "crv1_bug_repair_0257",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "join_labels",
+      "args": [
+        "items",
+        "glue"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_06",
+      "source_id": "crv1_specification_0270",
+      "family": "join_parts",
+      "category": "specification",
+      "function_name": "join_labels",
+      "args": [
+        "items",
+        "glue"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_07",
+      "source_id": "crv1_bug_repair_0354",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "join_labels",
+      "args": [
+        "words",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_08",
+      "source_id": "crv1_bug_repair_0054",
+      "family": "join_parts",
+      "category": "bug_repair",
+      "function_name": "join_parts",
+      "args": [
+        "parts",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_09",
+      "source_id": "crv1_specification_0313",
+      "family": "join_parts",
+      "category": "specification",
+      "function_name": "join_values_with",
+      "args": [
+        "words",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_10",
+      "source_id": "crv1_specification_0252",
+      "family": "join_parts",
+      "category": "specification",
+      "function_name": "connect_parts",
+      "args": [
+        "parts",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_join_parts_11",
+      "source_id": "crv1_repository_0096",
+      "family": "join_parts",
+      "category": "repository",
+      "function_name": "join_parts",
+      "args": [
+        "parts",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_00",
+      "source_id": "crv1_specification_0024",
+      "family": "lookup_default",
+      "category": "specification",
+      "function_name": "fetch_or_default",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_01",
+      "source_id": "crv1_edge_cases_0192",
+      "family": "lookup_default",
+      "category": "edge_cases",
+      "function_name": "fetch_or_default",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_02",
+      "source_id": "crv1_edge_cases_0171",
+      "family": "lookup_default",
+      "category": "edge_cases",
+      "function_name": "value_or_default",
+      "args": [
+        "record",
+        "field",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_03",
+      "source_id": "crv1_refactoring_0128",
+      "family": "lookup_default",
+      "category": "refactoring",
+      "function_name": "value_or_default",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_04",
+      "source_id": "crv1_edge_cases_0105",
+      "family": "lookup_default",
+      "category": "edge_cases",
+      "function_name": "get_value_or",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_05",
+      "source_id": "crv1_edge_cases_0082",
+      "family": "lookup_default",
+      "category": "edge_cases",
+      "function_name": "get_value_or",
+      "args": [
+        "data",
+        "key",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_06",
+      "source_id": "crv1_specification_0191",
+      "family": "lookup_default",
+      "category": "specification",
+      "function_name": "lookup_value_or",
+      "args": [
+        "data",
+        "key",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_07",
+      "source_id": "crv1_regression_0009",
+      "family": "lookup_default",
+      "category": "regression",
+      "function_name": "lookup_or_default",
+      "args": [
+        "record",
+        "field",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_08",
+      "source_id": "crv1_bug_repair_0456",
+      "family": "lookup_default",
+      "category": "bug_repair",
+      "function_name": "fetch_or_default",
+      "args": [
+        "data",
+        "key",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_09",
+      "source_id": "crv1_edge_cases_0201",
+      "family": "lookup_default",
+      "category": "edge_cases",
+      "function_name": "fetch_or_default",
+      "args": [
+        "record",
+        "field",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_10",
+      "source_id": "crv1_regression_0168",
+      "family": "lookup_default",
+      "category": "regression",
+      "function_name": "value_or_default",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_lookup_default_11",
+      "source_id": "crv1_bug_repair_0490",
+      "family": "lookup_default",
+      "category": "bug_repair",
+      "function_name": "fetch_or_default",
+      "args": [
+        "mapping",
+        "name",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_00",
+      "source_id": "crv1_specification_0016",
+      "family": "map_add",
+      "category": "specification",
+      "function_name": "offset_values",
+      "args": [
+        "values",
+        "delta"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_01",
+      "source_id": "crv1_bug_repair_0104",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "offset_values",
+      "args": [
+        "xs",
+        "amount"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_02",
+      "source_id": "crv1_bug_repair_0224",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "add_amount_each",
+      "args": [
+        "numbers",
+        "add"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_03",
+      "source_id": "crv1_bug_repair_0047",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "add_amount_each",
+      "args": [
+        "numbers",
+        "add"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_04",
+      "source_id": "crv1_bug_repair_0088",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "add_amount_each",
+      "args": [
+        "values",
+        "delta"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_05",
+      "source_id": "crv1_refactoring_0029",
+      "family": "map_add",
+      "category": "refactoring",
+      "function_name": "add_amount_each",
+      "args": [
+        "numbers",
+        "add"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_06",
+      "source_id": "crv1_bug_repair_0249",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "offset_values",
+      "args": [
+        "values",
+        "delta"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_07",
+      "source_id": "crv1_specification_0397",
+      "family": "map_add",
+      "category": "specification",
+      "function_name": "add_amount_each",
+      "args": [
+        "numbers",
+        "add"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_08",
+      "source_id": "crv1_refactoring_0194",
+      "family": "map_add",
+      "category": "refactoring",
+      "function_name": "offset_values",
+      "args": [
+        "xs",
+        "amount"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_09",
+      "source_id": "crv1_refactoring_0108",
+      "family": "map_add",
+      "category": "refactoring",
+      "function_name": "add_amount_each",
+      "args": [
+        "xs",
+        "amount"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_10",
+      "source_id": "crv1_bug_repair_0346",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "offset_values",
+      "args": [
+        "xs",
+        "amount"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_map_add_11",
+      "source_id": "crv1_bug_repair_0242",
+      "family": "map_add",
+      "category": "bug_repair",
+      "function_name": "add_amount_each",
+      "args": [
+        "numbers",
+        "add"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_00",
+      "source_id": "crv1_regression_0129",
+      "family": "max_or_default",
+      "category": "regression",
+      "function_name": "highest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_01",
+      "source_id": "crv1_specification_0104",
+      "family": "max_or_default",
+      "category": "specification",
+      "function_name": "highest_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_02",
+      "source_id": "crv1_edge_cases_0295",
+      "family": "max_or_default",
+      "category": "edge_cases",
+      "function_name": "highest_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_03",
+      "source_id": "crv1_regression_0120",
+      "family": "max_or_default",
+      "category": "regression",
+      "function_name": "highest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_04",
+      "source_id": "crv1_refactoring_0131",
+      "family": "max_or_default",
+      "category": "refactoring",
+      "function_name": "highest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_05",
+      "source_id": "crv1_refactoring_0062",
+      "family": "max_or_default",
+      "category": "refactoring",
+      "function_name": "highest_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_06",
+      "source_id": "crv1_edge_cases_0130",
+      "family": "max_or_default",
+      "category": "edge_cases",
+      "function_name": "highest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_07",
+      "source_id": "crv1_regression_0097",
+      "family": "max_or_default",
+      "category": "regression",
+      "function_name": "highest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_08",
+      "source_id": "crv1_specification_0388",
+      "family": "max_or_default",
+      "category": "specification",
+      "function_name": "highest_or_default",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_09",
+      "source_id": "crv1_regression_0181",
+      "family": "max_or_default",
+      "category": "regression",
+      "function_name": "biggest_or",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_10",
+      "source_id": "crv1_regression_0165",
+      "family": "max_or_default",
+      "category": "regression",
+      "function_name": "biggest_or",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_max_or_default_11",
+      "source_id": "crv1_specification_0060",
+      "family": "max_or_default",
+      "category": "specification",
+      "function_name": "max_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_00",
+      "source_id": "crv1_bug_repair_0025",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "merge_override",
+      "args": [
+        "base",
+        "updates"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_01",
+      "source_id": "crv1_repository_0065",
+      "family": "merge_override",
+      "category": "repository",
+      "function_name": "merge_override",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_02",
+      "source_id": "crv1_bug_repair_0319",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "merge_override",
+      "args": [
+        "defaults",
+        "overrides"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_03",
+      "source_id": "crv1_specification_0353",
+      "family": "merge_override",
+      "category": "specification",
+      "function_name": "merge_override",
+      "args": [
+        "base",
+        "updates"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_04",
+      "source_id": "crv1_refactoring_0175",
+      "family": "merge_override",
+      "category": "refactoring",
+      "function_name": "merge_override",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_05",
+      "source_id": "crv1_bug_repair_0021",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "merge_override",
+      "args": [
+        "defaults",
+        "overrides"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_06",
+      "source_id": "crv1_specification_0048",
+      "family": "merge_override",
+      "category": "specification",
+      "function_name": "merge_with_updates",
+      "args": [
+        "defaults",
+        "overrides"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_07",
+      "source_id": "crv1_bug_repair_0219",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "merge_with_updates",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_08",
+      "source_id": "crv1_bug_repair_0183",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "overlay_dict",
+      "args": [
+        "defaults",
+        "overrides"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_09",
+      "source_id": "crv1_specification_0185",
+      "family": "merge_override",
+      "category": "specification",
+      "function_name": "merge_dicts_override",
+      "args": [
+        "base",
+        "updates"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_10",
+      "source_id": "crv1_bug_repair_0371",
+      "family": "merge_override",
+      "category": "bug_repair",
+      "function_name": "merge_dicts_override",
+      "args": [
+        "base",
+        "updates"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_override_11",
+      "source_id": "crv1_specification_0064",
+      "family": "merge_override",
+      "category": "specification",
+      "function_name": "overlay_dict",
+      "args": [
+        "defaults",
+        "overrides"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_00",
+      "source_id": "crv1_refactoring_0144",
+      "family": "merge_unique",
+      "category": "refactoring",
+      "function_name": "merge_unique",
+      "args": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_01",
+      "source_id": "crv1_bug_repair_0073",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "merge_unique",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_02",
+      "source_id": "crv1_refactoring_0099",
+      "family": "merge_unique",
+      "category": "refactoring",
+      "function_name": "merge_unique",
+      "args": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_03",
+      "source_id": "crv1_refactoring_0143",
+      "family": "merge_unique",
+      "category": "refactoring",
+      "function_name": "merge_unique",
+      "args": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_04",
+      "source_id": "crv1_bug_repair_0155",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "merge_without_dupes",
+      "args": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_05",
+      "source_id": "crv1_bug_repair_0484",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "combine_unique",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_06",
+      "source_id": "crv1_bug_repair_0485",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "combine_unique",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_07",
+      "source_id": "crv1_specification_0038",
+      "family": "merge_unique",
+      "category": "specification",
+      "function_name": "combine_unique",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_08",
+      "source_id": "crv1_bug_repair_0328",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "union_in_order",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_09",
+      "source_id": "crv1_bug_repair_0204",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "join_unique",
+      "args": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_10",
+      "source_id": "crv1_bug_repair_0115",
+      "family": "merge_unique",
+      "category": "bug_repair",
+      "function_name": "merge_without_dupes",
+      "args": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_merge_unique_11",
+      "source_id": "crv1_specification_0112",
+      "family": "merge_unique",
+      "category": "specification",
+      "function_name": "combine_unique",
+      "args": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_00",
+      "source_id": "crv1_regression_0124",
+      "family": "min_or_default",
+      "category": "regression",
+      "function_name": "smallest_or",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_01",
+      "source_id": "crv1_regression_0017",
+      "family": "min_or_default",
+      "category": "regression",
+      "function_name": "min_or_default",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_02",
+      "source_id": "crv1_edge_cases_0109",
+      "family": "min_or_default",
+      "category": "edge_cases",
+      "function_name": "minimum_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_03",
+      "source_id": "crv1_regression_0001",
+      "family": "min_or_default",
+      "category": "regression",
+      "function_name": "minimum_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_04",
+      "source_id": "crv1_bug_repair_0421",
+      "family": "min_or_default",
+      "category": "bug_repair",
+      "function_name": "least_or",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_05",
+      "source_id": "crv1_bug_repair_0004",
+      "family": "min_or_default",
+      "category": "bug_repair",
+      "function_name": "min_or_default",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_06",
+      "source_id": "crv1_specification_0358",
+      "family": "min_or_default",
+      "category": "specification",
+      "function_name": "lowest_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_07",
+      "source_id": "crv1_edge_cases_0087",
+      "family": "min_or_default",
+      "category": "edge_cases",
+      "function_name": "lowest_or_default",
+      "args": [
+        "xs",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_08",
+      "source_id": "crv1_regression_0141",
+      "family": "min_or_default",
+      "category": "regression",
+      "function_name": "min_or_default",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_09",
+      "source_id": "crv1_edge_cases_0193",
+      "family": "min_or_default",
+      "category": "edge_cases",
+      "function_name": "lowest_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_10",
+      "source_id": "crv1_bug_repair_0439",
+      "family": "min_or_default",
+      "category": "bug_repair",
+      "function_name": "minimum_or_default",
+      "args": [
+        "values",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_min_or_default_11",
+      "source_id": "crv1_regression_0004",
+      "family": "min_or_default",
+      "category": "regression",
+      "function_name": "minimum_or_default",
+      "args": [
+        "numbers",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_00",
+      "source_id": "crv1_specification_0089",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "collapse_spaces",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_01",
+      "source_id": "crv1_bug_repair_0122",
+      "family": "normalize_spaces",
+      "category": "bug_repair",
+      "function_name": "tidy_text",
+      "args": [
+        "raw"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_02",
+      "source_id": "crv1_bug_repair_0368",
+      "family": "normalize_spaces",
+      "category": "bug_repair",
+      "function_name": "collapse_spaces",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_03",
+      "source_id": "crv1_specification_0362",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "collapse_spaces",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_04",
+      "source_id": "crv1_specification_0161",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "tidy_text",
+      "args": [
+        "raw"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_05",
+      "source_id": "crv1_refactoring_0190",
+      "family": "normalize_spaces",
+      "category": "refactoring",
+      "function_name": "tidy_text",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_06",
+      "source_id": "crv1_bug_repair_0030",
+      "family": "normalize_spaces",
+      "category": "bug_repair",
+      "function_name": "tidy_text",
+      "args": [
+        "raw"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_07",
+      "source_id": "crv1_specification_0219",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "normalize_spaces",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_08",
+      "source_id": "crv1_repository_0055",
+      "family": "normalize_spaces",
+      "category": "repository",
+      "function_name": "normalize_spaces",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_09",
+      "source_id": "crv1_specification_0147",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "normalize_whitespace",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_10",
+      "source_id": "crv1_specification_0361",
+      "family": "normalize_spaces",
+      "category": "specification",
+      "function_name": "normalize_spaces",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_normalize_spaces_11",
+      "source_id": "crv1_refactoring_0028",
+      "family": "normalize_spaces",
+      "category": "refactoring",
+      "function_name": "clean_spaces",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_00",
+      "source_id": "crv1_regression_0012",
+      "family": "parse_int_or",
+      "category": "regression",
+      "function_name": "number_or_fallback",
+      "args": [
+        "raw",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_01",
+      "source_id": "crv1_edge_cases_0133",
+      "family": "parse_int_or",
+      "category": "edge_cases",
+      "function_name": "read_int_or",
+      "args": [
+        "raw",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_02",
+      "source_id": "crv1_bug_repair_0080",
+      "family": "parse_int_or",
+      "category": "bug_repair",
+      "function_name": "number_or_fallback",
+      "args": [
+        "text",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_03",
+      "source_id": "crv1_regression_0163",
+      "family": "parse_int_or",
+      "category": "regression",
+      "function_name": "read_int_or",
+      "args": [
+        "text",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_04",
+      "source_id": "crv1_specification_0213",
+      "family": "parse_int_or",
+      "category": "specification",
+      "function_name": "read_int_or",
+      "args": [
+        "s",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_05",
+      "source_id": "crv1_specification_0329",
+      "family": "parse_int_or",
+      "category": "specification",
+      "function_name": "read_int_or",
+      "args": [
+        "s",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_06",
+      "source_id": "crv1_specification_0298",
+      "family": "parse_int_or",
+      "category": "specification",
+      "function_name": "number_or_fallback",
+      "args": [
+        "raw",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_07",
+      "source_id": "crv1_edge_cases_0225",
+      "family": "parse_int_or",
+      "category": "edge_cases",
+      "function_name": "number_or_fallback",
+      "args": [
+        "text",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_08",
+      "source_id": "crv1_specification_0290",
+      "family": "parse_int_or",
+      "category": "specification",
+      "function_name": "read_int_or",
+      "args": [
+        "raw",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_09",
+      "source_id": "crv1_specification_0231",
+      "family": "parse_int_or",
+      "category": "specification",
+      "function_name": "read_int_or",
+      "args": [
+        "raw",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_10",
+      "source_id": "crv1_refactoring_0121",
+      "family": "parse_int_or",
+      "category": "refactoring",
+      "function_name": "read_int_or",
+      "args": [
+        "s",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_parse_int_or_11",
+      "source_id": "crv1_refactoring_0096",
+      "family": "parse_int_or",
+      "category": "refactoring",
+      "function_name": "read_int_or",
+      "args": [
+        "text",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_00",
+      "source_id": "crv1_refactoring_0102",
+      "family": "product_or_one",
+      "category": "refactoring",
+      "function_name": "total_product",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_01",
+      "source_id": "crv1_bug_repair_0241",
+      "family": "product_or_one",
+      "category": "bug_repair",
+      "function_name": "total_product",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_02",
+      "source_id": "crv1_specification_0340",
+      "family": "product_or_one",
+      "category": "specification",
+      "function_name": "total_product",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_03",
+      "source_id": "crv1_specification_0047",
+      "family": "product_or_one",
+      "category": "specification",
+      "function_name": "multiply_all",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_04",
+      "source_id": "crv1_refactoring_0200",
+      "family": "product_or_one",
+      "category": "refactoring",
+      "function_name": "multiply_values",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_05",
+      "source_id": "crv1_specification_0052",
+      "family": "product_or_one",
+      "category": "specification",
+      "function_name": "multiply_all",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_06",
+      "source_id": "crv1_refactoring_0026",
+      "family": "product_or_one",
+      "category": "refactoring",
+      "function_name": "product_values",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_07",
+      "source_id": "crv1_specification_0192",
+      "family": "product_or_one",
+      "category": "specification",
+      "function_name": "product_or_one",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_08",
+      "source_id": "crv1_specification_0311",
+      "family": "product_or_one",
+      "category": "specification",
+      "function_name": "multiply_values",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_09",
+      "source_id": "crv1_refactoring_0115",
+      "family": "product_or_one",
+      "category": "refactoring",
+      "function_name": "multiply_all",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_10",
+      "source_id": "crv1_repository_0013",
+      "family": "product_or_one",
+      "category": "repository",
+      "function_name": "product_values",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_product_or_one_11",
+      "source_id": "crv1_bug_repair_0358",
+      "family": "product_or_one",
+      "category": "bug_repair",
+      "function_name": "multiply_values",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_00",
+      "source_id": "crv1_bug_repair_0027",
+      "family": "rectangle_area",
+      "category": "bug_repair",
+      "function_name": "rect_area_safe",
+      "args": [
+        "w",
+        "h"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_01",
+      "source_id": "crv1_refactoring_0136",
+      "family": "rectangle_area",
+      "category": "refactoring",
+      "function_name": "rect_area_safe",
+      "args": [
+        "x_size",
+        "y_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_02",
+      "source_id": "crv1_bug_repair_0035",
+      "family": "rectangle_area",
+      "category": "bug_repair",
+      "function_name": "rect_area_safe",
+      "args": [
+        "x_size",
+        "y_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_03",
+      "source_id": "crv1_refactoring_0086",
+      "family": "rectangle_area",
+      "category": "refactoring",
+      "function_name": "rect_area_safe",
+      "args": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_04",
+      "source_id": "crv1_repository_0035",
+      "family": "rectangle_area",
+      "category": "repository",
+      "function_name": "rect_area_safe",
+      "args": [
+        "w",
+        "h"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_05",
+      "source_id": "crv1_edge_cases_0265",
+      "family": "rectangle_area",
+      "category": "edge_cases",
+      "function_name": "rectangle_size",
+      "args": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_06",
+      "source_id": "crv1_repository_0100",
+      "family": "rectangle_area",
+      "category": "repository",
+      "function_name": "area_or_zero",
+      "args": [
+        "w",
+        "h"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_07",
+      "source_id": "crv1_repository_0053",
+      "family": "rectangle_area",
+      "category": "repository",
+      "function_name": "area_or_zero",
+      "args": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_08",
+      "source_id": "crv1_edge_cases_0293",
+      "family": "rectangle_area",
+      "category": "edge_cases",
+      "function_name": "rectangle_size",
+      "args": [
+        "width",
+        "height"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_09",
+      "source_id": "crv1_bug_repair_0017",
+      "family": "rectangle_area",
+      "category": "bug_repair",
+      "function_name": "area_or_zero",
+      "args": [
+        "x_size",
+        "y_size"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_10",
+      "source_id": "crv1_edge_cases_0061",
+      "family": "rectangle_area",
+      "category": "edge_cases",
+      "function_name": "area_or_zero",
+      "args": [
+        "w",
+        "h"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_rectangle_area_11",
+      "source_id": "crv1_specification_0356",
+      "family": "rectangle_area",
+      "category": "specification",
+      "function_name": "area_or_zero",
+      "args": [
+        "w",
+        "h"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_00",
+      "source_id": "crv1_bug_repair_0282",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_01",
+      "source_id": "crv1_specification_0157",
+      "family": "remove_value",
+      "category": "specification",
+      "function_name": "without_value",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_02",
+      "source_id": "crv1_bug_repair_0058",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_03",
+      "source_id": "crv1_refactoring_0139",
+      "family": "remove_value",
+      "category": "refactoring",
+      "function_name": "without_value",
+      "args": [
+        "values",
+        "remove"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_04",
+      "source_id": "crv1_bug_repair_0414",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "values",
+        "remove"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_05",
+      "source_id": "crv1_specification_0031",
+      "family": "remove_value",
+      "category": "specification",
+      "function_name": "remove_matches",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_06",
+      "source_id": "crv1_bug_repair_0146",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_07",
+      "source_id": "crv1_refactoring_0041",
+      "family": "remove_value",
+      "category": "refactoring",
+      "function_name": "without_value",
+      "args": [
+        "values",
+        "remove"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_08",
+      "source_id": "crv1_bug_repair_0348",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_09",
+      "source_id": "crv1_specification_0312",
+      "family": "remove_value",
+      "category": "specification",
+      "function_name": "without_value",
+      "args": [
+        "items",
+        "target"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_10",
+      "source_id": "crv1_bug_repair_0096",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "remove_matches",
+      "args": [
+        "values",
+        "remove"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_remove_value_11",
+      "source_id": "crv1_bug_repair_0281",
+      "family": "remove_value",
+      "category": "bug_repair",
+      "function_name": "without_value",
+      "args": [
+        "xs",
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_00",
+      "source_id": "crv1_bug_repair_0006",
+      "family": "repeat_text",
+      "category": "bug_repair",
+      "function_name": "echo_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_01",
+      "source_id": "crv1_bug_repair_0079",
+      "family": "repeat_text",
+      "category": "bug_repair",
+      "function_name": "echo_text",
+      "args": [
+        "word",
+        "times"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_02",
+      "source_id": "crv1_refactoring_0126",
+      "family": "repeat_text",
+      "category": "refactoring",
+      "function_name": "duplicate_text",
+      "args": [
+        "word",
+        "times"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_03",
+      "source_id": "crv1_specification_0237",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "duplicate_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_04",
+      "source_id": "crv1_specification_0117",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "duplicate_text",
+      "args": [
+        "word",
+        "times"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_05",
+      "source_id": "crv1_specification_0320",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "echo_text",
+      "args": [
+        "text",
+        "count"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_06",
+      "source_id": "crv1_specification_0076",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "echo_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_07",
+      "source_id": "crv1_bug_repair_0036",
+      "family": "repeat_text",
+      "category": "bug_repair",
+      "function_name": "duplicate_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_08",
+      "source_id": "crv1_specification_0179",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "duplicate_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_09",
+      "source_id": "crv1_specification_0101",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "echo_text",
+      "args": [
+        "s",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_10",
+      "source_id": "crv1_bug_repair_0333",
+      "family": "repeat_text",
+      "category": "bug_repair",
+      "function_name": "duplicate_text",
+      "args": [
+        "text",
+        "count"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_repeat_text_11",
+      "source_id": "crv1_specification_0087",
+      "family": "repeat_text",
+      "category": "specification",
+      "function_name": "duplicate_text",
+      "args": [
+        "word",
+        "times"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_00",
+      "source_id": "crv1_specification_0259",
+      "family": "reverse_words",
+      "category": "specification",
+      "function_name": "backward_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_01",
+      "source_id": "crv1_bug_repair_0176",
+      "family": "reverse_words",
+      "category": "bug_repair",
+      "function_name": "backward_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_02",
+      "source_id": "crv1_bug_repair_0287",
+      "family": "reverse_words",
+      "category": "bug_repair",
+      "function_name": "backward_words",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_03",
+      "source_id": "crv1_specification_0086",
+      "family": "reverse_words",
+      "category": "specification",
+      "function_name": "flip_word_order",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_04",
+      "source_id": "crv1_repository_0061",
+      "family": "reverse_words",
+      "category": "repository",
+      "function_name": "flip_word_order",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_05",
+      "source_id": "crv1_specification_0202",
+      "family": "reverse_words",
+      "category": "specification",
+      "function_name": "backward_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_06",
+      "source_id": "crv1_refactoring_0188",
+      "family": "reverse_words",
+      "category": "refactoring",
+      "function_name": "backward_words",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_07",
+      "source_id": "crv1_repository_0077",
+      "family": "reverse_words",
+      "category": "repository",
+      "function_name": "flip_word_order",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_08",
+      "source_id": "crv1_specification_0105",
+      "family": "reverse_words",
+      "category": "specification",
+      "function_name": "backward_words",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_09",
+      "source_id": "crv1_bug_repair_0094",
+      "family": "reverse_words",
+      "category": "bug_repair",
+      "function_name": "backward_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_10",
+      "source_id": "crv1_bug_repair_0416",
+      "family": "reverse_words",
+      "category": "bug_repair",
+      "function_name": "flip_word_order",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_reverse_words_11",
+      "source_id": "crv1_refactoring_0106",
+      "family": "reverse_words",
+      "category": "refactoring",
+      "function_name": "flip_word_order",
+      "args": [
+        "sentence"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_00",
+      "source_id": "crv1_edge_cases_0210",
+      "family": "safe_divide",
+      "category": "edge_cases",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "a",
+        "b",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_01",
+      "source_id": "crv1_regression_0038",
+      "family": "safe_divide",
+      "category": "regression",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "total",
+        "count",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_02",
+      "source_id": "crv1_regression_0194",
+      "family": "safe_divide",
+      "category": "regression",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "total",
+        "count",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_03",
+      "source_id": "crv1_specification_0181",
+      "family": "safe_divide",
+      "category": "specification",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "a",
+        "b",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_04",
+      "source_id": "crv1_bug_repair_0406",
+      "family": "safe_divide",
+      "category": "bug_repair",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "a",
+        "b",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_05",
+      "source_id": "crv1_edge_cases_0051",
+      "family": "safe_divide",
+      "category": "edge_cases",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "total",
+        "count",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_06",
+      "source_id": "crv1_edge_cases_0256",
+      "family": "safe_divide",
+      "category": "edge_cases",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "numerator",
+        "denominator",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_07",
+      "source_id": "crv1_regression_0110",
+      "family": "safe_divide",
+      "category": "regression",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "a",
+        "b",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_08",
+      "source_id": "crv1_bug_repair_0031",
+      "family": "safe_divide",
+      "category": "bug_repair",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "numerator",
+        "denominator",
+        "default"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_09",
+      "source_id": "crv1_edge_cases_0106",
+      "family": "safe_divide",
+      "category": "edge_cases",
+      "function_name": "divide_with_fallback",
+      "args": [
+        "a",
+        "b",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_10",
+      "source_id": "crv1_bug_repair_0273",
+      "family": "safe_divide",
+      "category": "bug_repair",
+      "function_name": "divide_or_fallback",
+      "args": [
+        "total",
+        "count",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_safe_divide_11",
+      "source_id": "crv1_regression_0011",
+      "family": "safe_divide",
+      "category": "regression",
+      "function_name": "divide_or_fallback",
+      "args": [
+        "total",
+        "count",
+        "fallback"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_00",
+      "source_id": "crv1_edge_cases_0223",
+      "family": "shipping_total",
+      "category": "edge_cases",
+      "function_name": "freight_cost",
+      "args": [
+        "weight",
+        "base",
+        "per_kg"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_01",
+      "source_id": "crv1_bug_repair_0465",
+      "family": "shipping_total",
+      "category": "bug_repair",
+      "function_name": "freight_cost",
+      "args": [
+        "kg",
+        "fixed",
+        "unit_price"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_02",
+      "source_id": "crv1_refactoring_0113",
+      "family": "shipping_total",
+      "category": "refactoring",
+      "function_name": "freight_cost",
+      "args": [
+        "mass",
+        "base_fee",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_03",
+      "source_id": "crv1_bug_repair_0023",
+      "family": "shipping_total",
+      "category": "bug_repair",
+      "function_name": "freight_cost",
+      "args": [
+        "weight",
+        "base",
+        "per_kg"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_04",
+      "source_id": "crv1_refactoring_0138",
+      "family": "shipping_total",
+      "category": "refactoring",
+      "function_name": "freight_cost",
+      "args": [
+        "weight",
+        "base",
+        "per_kg"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_05",
+      "source_id": "crv1_refactoring_0030",
+      "family": "shipping_total",
+      "category": "refactoring",
+      "function_name": "freight_cost",
+      "args": [
+        "mass",
+        "base_fee",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_06",
+      "source_id": "crv1_refactoring_0119",
+      "family": "shipping_total",
+      "category": "refactoring",
+      "function_name": "freight_cost",
+      "args": [
+        "kg",
+        "fixed",
+        "unit_price"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_07",
+      "source_id": "crv1_edge_cases_0285",
+      "family": "shipping_total",
+      "category": "edge_cases",
+      "function_name": "freight_cost",
+      "args": [
+        "mass",
+        "base_fee",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_08",
+      "source_id": "crv1_bug_repair_0140",
+      "family": "shipping_total",
+      "category": "bug_repair",
+      "function_name": "shipping_price",
+      "args": [
+        "kg",
+        "fixed",
+        "unit_price"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_09",
+      "source_id": "crv1_specification_0208",
+      "family": "shipping_total",
+      "category": "specification",
+      "function_name": "shipping_price",
+      "args": [
+        "kg",
+        "fixed",
+        "unit_price"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_10",
+      "source_id": "crv1_edge_cases_0146",
+      "family": "shipping_total",
+      "category": "edge_cases",
+      "function_name": "postage_total",
+      "args": [
+        "kg",
+        "fixed",
+        "unit_price"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_shipping_total_11",
+      "source_id": "crv1_specification_0072",
+      "family": "shipping_total",
+      "category": "specification",
+      "function_name": "shipping_total",
+      "args": [
+        "mass",
+        "base_fee",
+        "rate"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_00",
+      "source_id": "crv1_bug_repair_0177",
+      "family": "sign_label",
+      "category": "bug_repair",
+      "function_name": "sign_name",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_01",
+      "source_id": "crv1_regression_0094",
+      "family": "sign_label",
+      "category": "regression",
+      "function_name": "sign_word",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_02",
+      "source_id": "crv1_bug_repair_0062",
+      "family": "sign_label",
+      "category": "bug_repair",
+      "function_name": "number_sign",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_03",
+      "source_id": "crv1_repository_0048",
+      "family": "sign_label",
+      "category": "repository",
+      "function_name": "label_sign",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_04",
+      "source_id": "crv1_specification_0370",
+      "family": "sign_label",
+      "category": "specification",
+      "function_name": "sign_name",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_05",
+      "source_id": "crv1_edge_cases_0220",
+      "family": "sign_label",
+      "category": "edge_cases",
+      "function_name": "sign_label",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_06",
+      "source_id": "crv1_regression_0087",
+      "family": "sign_label",
+      "category": "regression",
+      "function_name": "number_sign",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_07",
+      "source_id": "crv1_specification_0326",
+      "family": "sign_label",
+      "category": "specification",
+      "function_name": "sign_word",
+      "args": [
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_08",
+      "source_id": "crv1_specification_0177",
+      "family": "sign_label",
+      "category": "specification",
+      "function_name": "sign_word",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_09",
+      "source_id": "crv1_refactoring_0141",
+      "family": "sign_label",
+      "category": "refactoring",
+      "function_name": "sign_name",
+      "args": [
+        "value"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_10",
+      "source_id": "crv1_refactoring_0159",
+      "family": "sign_label",
+      "category": "refactoring",
+      "function_name": "number_sign",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sign_label_11",
+      "source_id": "crv1_regression_0030",
+      "family": "sign_label",
+      "category": "regression",
+      "function_name": "sign_name",
+      "args": [
+        "number"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_00",
+      "source_id": "crv1_repository_0098",
+      "family": "sort_by_length",
+      "category": "repository",
+      "function_name": "sort_by_length",
+      "args": [
+        "words"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_01",
+      "source_id": "crv1_bug_repair_0481",
+      "family": "sort_by_length",
+      "category": "bug_repair",
+      "function_name": "shortest_first",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_02",
+      "source_id": "crv1_specification_0090",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "sort_by_length",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_03",
+      "source_id": "crv1_bug_repair_0194",
+      "family": "sort_by_length",
+      "category": "bug_repair",
+      "function_name": "sort_by_length",
+      "args": [
+        "names"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_04",
+      "source_id": "crv1_specification_0260",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "sort_by_length",
+      "args": [
+        "words"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_05",
+      "source_id": "crv1_bug_repair_0431",
+      "family": "sort_by_length",
+      "category": "bug_repair",
+      "function_name": "sort_by_length",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_06",
+      "source_id": "crv1_specification_0014",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "sort_by_length",
+      "args": [
+        "words"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_07",
+      "source_id": "crv1_specification_0054",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "sort_by_length",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_08",
+      "source_id": "crv1_specification_0206",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "shortest_first",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_09",
+      "source_id": "crv1_bug_repair_0296",
+      "family": "sort_by_length",
+      "category": "bug_repair",
+      "function_name": "sort_by_length",
+      "args": [
+        "words"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_10",
+      "source_id": "crv1_bug_repair_0231",
+      "family": "sort_by_length",
+      "category": "bug_repair",
+      "function_name": "sort_by_length",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sort_by_length_11",
+      "source_id": "crv1_specification_0322",
+      "family": "sort_by_length",
+      "category": "specification",
+      "function_name": "sort_by_length",
+      "args": [
+        "words"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_00",
+      "source_id": "crv1_bug_repair_0089",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_parts_clean",
+      "args": [
+        "s",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_01",
+      "source_id": "crv1_specification_0315",
+      "family": "split_strip",
+      "category": "specification",
+      "function_name": "split_parts_clean",
+      "args": [
+        "raw",
+        "delimiter"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_02",
+      "source_id": "crv1_bug_repair_0381",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_parts_clean",
+      "args": [
+        "raw",
+        "delimiter"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_03",
+      "source_id": "crv1_bug_repair_0325",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_trimmed",
+      "args": [
+        "text",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_04",
+      "source_id": "crv1_bug_repair_0142",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_and_strip",
+      "args": [
+        "raw",
+        "delimiter"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_05",
+      "source_id": "crv1_bug_repair_0243",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_and_strip",
+      "args": [
+        "s",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_06",
+      "source_id": "crv1_repository_0067",
+      "family": "split_strip",
+      "category": "repository",
+      "function_name": "split_and_strip",
+      "args": [
+        "s",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_07",
+      "source_id": "crv1_bug_repair_0461",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_trimmed",
+      "args": [
+        "s",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_08",
+      "source_id": "crv1_bug_repair_0082",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_parts_clean",
+      "args": [
+        "s",
+        "separator"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_09",
+      "source_id": "crv1_bug_repair_0425",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "parse_parts",
+      "args": [
+        "text",
+        "sep"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_10",
+      "source_id": "crv1_bug_repair_0312",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_and_strip",
+      "args": [
+        "raw",
+        "delimiter"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_split_strip_11",
+      "source_id": "crv1_bug_repair_0162",
+      "family": "split_strip",
+      "category": "bug_repair",
+      "function_name": "split_trimmed",
+      "args": [
+        "raw",
+        "delimiter"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_00",
+      "source_id": "crv1_refactoring_0052",
+      "family": "sum_even",
+      "category": "refactoring",
+      "function_name": "sum_even",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_01",
+      "source_id": "crv1_specification_0007",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "sum_even",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_02",
+      "source_id": "crv1_bug_repair_0428",
+      "family": "sum_even",
+      "category": "bug_repair",
+      "function_name": "sum_even_numbers",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_03",
+      "source_id": "crv1_specification_0302",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "add_even_values",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_04",
+      "source_id": "crv1_refactoring_0051",
+      "family": "sum_even",
+      "category": "refactoring",
+      "function_name": "sum_even",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_05",
+      "source_id": "crv1_specification_0395",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "even_total",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_06",
+      "source_id": "crv1_refactoring_0171",
+      "family": "sum_even",
+      "category": "refactoring",
+      "function_name": "even_total",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_07",
+      "source_id": "crv1_specification_0130",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "sum_even",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_08",
+      "source_id": "crv1_refactoring_0011",
+      "family": "sum_even",
+      "category": "refactoring",
+      "function_name": "even_total",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_09",
+      "source_id": "crv1_bug_repair_0053",
+      "family": "sum_even",
+      "category": "bug_repair",
+      "function_name": "sum_even_numbers",
+      "args": [
+        "numbers"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_10",
+      "source_id": "crv1_specification_0175",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "even_total",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_sum_even_11",
+      "source_id": "crv1_specification_0189",
+      "family": "sum_even",
+      "category": "specification",
+      "function_name": "total_even",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_00",
+      "source_id": "crv1_bug_repair_0059",
+      "family": "take_last",
+      "category": "bug_repair",
+      "function_name": "last_items",
+      "args": [
+        "xs",
+        "count"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_01",
+      "source_id": "crv1_edge_cases_0178",
+      "family": "take_last",
+      "category": "edge_cases",
+      "function_name": "take_last",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_02",
+      "source_id": "crv1_edge_cases_0286",
+      "family": "take_last",
+      "category": "edge_cases",
+      "function_name": "take_last",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_03",
+      "source_id": "crv1_specification_0341",
+      "family": "take_last",
+      "category": "specification",
+      "function_name": "last_items",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_04",
+      "source_id": "crv1_specification_0107",
+      "family": "take_last",
+      "category": "specification",
+      "function_name": "last_items",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_05",
+      "source_id": "crv1_edge_cases_0203",
+      "family": "take_last",
+      "category": "edge_cases",
+      "function_name": "take_last",
+      "args": [
+        "xs",
+        "count"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_06",
+      "source_id": "crv1_refactoring_0031",
+      "family": "take_last",
+      "category": "refactoring",
+      "function_name": "take_last",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_07",
+      "source_id": "crv1_edge_cases_0236",
+      "family": "take_last",
+      "category": "edge_cases",
+      "function_name": "last_items",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_08",
+      "source_id": "crv1_bug_repair_0226",
+      "family": "take_last",
+      "category": "bug_repair",
+      "function_name": "take_last",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_09",
+      "source_id": "crv1_specification_0159",
+      "family": "take_last",
+      "category": "specification",
+      "function_name": "take_last",
+      "args": [
+        "items",
+        "n"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_10",
+      "source_id": "crv1_specification_0057",
+      "family": "take_last",
+      "category": "specification",
+      "function_name": "take_last",
+      "args": [
+        "values",
+        "limit"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_take_last_11",
+      "source_id": "crv1_edge_cases_0148",
+      "family": "take_last",
+      "category": "edge_cases",
+      "function_name": "last_items",
+      "args": [
+        "xs",
+        "count"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_00",
+      "source_id": "crv1_specification_0244",
+      "family": "title_words",
+      "category": "specification",
+      "function_name": "title_case_words",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_01",
+      "source_id": "crv1_bug_repair_0405",
+      "family": "title_words",
+      "category": "bug_repair",
+      "function_name": "title_case_words",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_02",
+      "source_id": "crv1_bug_repair_0064",
+      "family": "title_words",
+      "category": "bug_repair",
+      "function_name": "heading_text",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_03",
+      "source_id": "crv1_repository_0027",
+      "family": "title_words",
+      "category": "repository",
+      "function_name": "title_case_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_04",
+      "source_id": "crv1_bug_repair_0387",
+      "family": "title_words",
+      "category": "bug_repair",
+      "function_name": "title_case_words",
+      "args": [
+        "title"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_05",
+      "source_id": "crv1_repository_0034",
+      "family": "title_words",
+      "category": "repository",
+      "function_name": "heading_text",
+      "args": [
+        "title"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_06",
+      "source_id": "crv1_refactoring_0182",
+      "family": "title_words",
+      "category": "refactoring",
+      "function_name": "heading_text",
+      "args": [
+        "title"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_07",
+      "source_id": "crv1_specification_0348",
+      "family": "title_words",
+      "category": "specification",
+      "function_name": "title_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_08",
+      "source_id": "crv1_specification_0327",
+      "family": "title_words",
+      "category": "specification",
+      "function_name": "title_text",
+      "args": [
+        "text"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_09",
+      "source_id": "crv1_specification_0336",
+      "family": "title_words",
+      "category": "specification",
+      "function_name": "title_text",
+      "args": [
+        "title"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_10",
+      "source_id": "crv1_refactoring_0146",
+      "family": "title_words",
+      "category": "refactoring",
+      "function_name": "title_words",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_title_words_11",
+      "source_id": "crv1_refactoring_0075",
+      "family": "title_words",
+      "category": "refactoring",
+      "function_name": "title_text",
+      "args": [
+        "s"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_00",
+      "source_id": "crv1_refactoring_0087",
+      "family": "unique_preserve",
+      "category": "refactoring",
+      "function_name": "dedupe_preserve_order",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_01",
+      "source_id": "crv1_specification_0243",
+      "family": "unique_preserve",
+      "category": "specification",
+      "function_name": "dedupe_preserve_order",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_02",
+      "source_id": "crv1_bug_repair_0223",
+      "family": "unique_preserve",
+      "category": "bug_repair",
+      "function_name": "dedupe_preserve_order",
+      "args": [
+        "xs"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_03",
+      "source_id": "crv1_bug_repair_0123",
+      "family": "unique_preserve",
+      "category": "bug_repair",
+      "function_name": "dedupe_preserve_order",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_04",
+      "source_id": "crv1_specification_0042",
+      "family": "unique_preserve",
+      "category": "specification",
+      "function_name": "first_seen_unique",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_05",
+      "source_id": "crv1_bug_repair_0266",
+      "family": "unique_preserve",
+      "category": "bug_repair",
+      "function_name": "unique_keep_order",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_06",
+      "source_id": "crv1_refactoring_0002",
+      "family": "unique_preserve",
+      "category": "refactoring",
+      "function_name": "first_seen_unique",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_07",
+      "source_id": "crv1_refactoring_0124",
+      "family": "unique_preserve",
+      "category": "refactoring",
+      "function_name": "unique_in_order",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_08",
+      "source_id": "crv1_bug_repair_0193",
+      "family": "unique_preserve",
+      "category": "bug_repair",
+      "function_name": "unique_in_order",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_09",
+      "source_id": "crv1_bug_repair_0408",
+      "family": "unique_preserve",
+      "category": "bug_repair",
+      "function_name": "unique_keep_order",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_10",
+      "source_id": "crv1_refactoring_0063",
+      "family": "unique_preserve",
+      "category": "refactoring",
+      "function_name": "first_seen_unique",
+      "args": [
+        "values"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_unique_preserve_11",
+      "source_id": "crv1_specification_0389",
+      "family": "unique_preserve",
+      "category": "specification",
+      "function_name": "unique_keep_order",
+      "args": [
+        "items"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_00",
+      "source_id": "crv1_specification_0081",
+      "family": "within_range",
+      "category": "specification",
+      "function_name": "is_between",
+      "args": [
+        "amount",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_01",
+      "source_id": "crv1_bug_repair_0419",
+      "family": "within_range",
+      "category": "bug_repair",
+      "function_name": "is_between",
+      "args": [
+        "amount",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_02",
+      "source_id": "crv1_regression_0119",
+      "family": "within_range",
+      "category": "regression",
+      "function_name": "is_between",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_03",
+      "source_id": "crv1_specification_0295",
+      "family": "within_range",
+      "category": "specification",
+      "function_name": "within_range",
+      "args": [
+        "x",
+        "minimum",
+        "maximum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_04",
+      "source_id": "crv1_edge_cases_0102",
+      "family": "within_range",
+      "category": "edge_cases",
+      "function_name": "is_between",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_05",
+      "source_id": "crv1_edge_cases_0049",
+      "family": "within_range",
+      "category": "edge_cases",
+      "function_name": "in_range_inclusive",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_06",
+      "source_id": "crv1_specification_0015",
+      "family": "within_range",
+      "category": "specification",
+      "function_name": "between_inclusive",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_07",
+      "source_id": "crv1_regression_0160",
+      "family": "within_range",
+      "category": "regression",
+      "function_name": "in_range_inclusive",
+      "args": [
+        "amount",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_08",
+      "source_id": "crv1_specification_0020",
+      "family": "within_range",
+      "category": "specification",
+      "function_name": "between_inclusive",
+      "args": [
+        "amount",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_09",
+      "source_id": "crv1_bug_repair_0130",
+      "family": "within_range",
+      "category": "bug_repair",
+      "function_name": "in_range_inclusive",
+      "args": [
+        "amount",
+        "start",
+        "end"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_10",
+      "source_id": "crv1_bug_repair_0489",
+      "family": "within_range",
+      "category": "bug_repair",
+      "function_name": "inside_range",
+      "args": [
+        "x",
+        "minimum",
+        "maximum"
+      ]
+    },
+    {
+      "big1_id": "big1_all40_body1_within_range_11",
+      "source_id": "crv1_edge_cases_0066",
+      "family": "within_range",
+      "category": "edge_cases",
+      "function_name": "in_range_inclusive",
+      "args": [
+        "value",
+        "low",
+        "high"
+      ]
+    }
+  ]
+}

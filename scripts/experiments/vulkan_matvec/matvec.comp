@@ -1,0 +1,14 @@
+#version 450
+layout(local_size_x = 256) in;
+layout(set = 0, binding = 0) readonly buffer Mat { float m[]; };
+layout(set = 0, binding = 1) readonly buffer Vec { float x[]; };
+layout(set = 0, binding = 2) writeonly buffer Out { float y[]; };
+layout(push_constant) uniform Push { uint rows; uint cols; } pc;
+void main() {
+    uint row = gl_GlobalInvocationID.x;
+    if (row >= pc.rows) return;
+    float acc = 0.0;
+    uint base = row * pc.cols;
+    for (uint i = 0; i < pc.cols; i++) acc += m[base + i] * x[i];
+    y[row] = acc;
+}
