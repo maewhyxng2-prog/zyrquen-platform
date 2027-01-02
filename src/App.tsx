@@ -356,7 +356,13 @@ export default function App() {
 
   const authCallbackStarted = useRef(false);
   useEffect(() => {
-    if (window.location.pathname !== '/auth/callback' || authCallbackStarted.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const isCallbackPath =
+      window.location.pathname === '/auth/callback' ||
+      window.location.pathname === '/auth/callback/';
+    const isRedirectedCallback =
+      params.has('state') && (params.has('code') || params.has('error'));
+    if ((!isCallbackPath && !isRedirectedCallback) || authCallbackStarted.current) return;
     authCallbackStarted.current = true;
     const callbackUrl = window.location.href;
     handleBrowserAuthCallback(callbackUrl)

@@ -5,10 +5,10 @@ import {
   WorkspaceApiError,
 } from '../services/workspaceApi';
 import { fetchAuthConfig, AuthApiError, type AuthConfig } from '../services/authApi';
-import { authSessionStore, startBrowserLogin } from '../services/authController';
+import { authSessionStore, handleBrowserAuthCallback, startBrowserLogin } from '../services/authController';
 import { loadRemoteWorkspace } from '../services/remoteWorkspace';
 import { toZyrquenSnapshot } from '../services/workspaceSnapshotAdapter';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { RouteKey, UserPreferences, ZyrquenSnapshot } from '../types/zyrquen';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
 
@@ -46,10 +46,108 @@ export function SettingsView({
   const [remoteLoadPending, setRemoteLoadPending] = useState(false);
   const [remoteLoadError, setRemoteLoadError] = useState<string | null>(null);
   const [remoteSummary, setRemoteSummary] = useState<string | null>(null);
+  const [popupBlocked, setPopupBlocked] = useState(false);
+  const popupRef = useRef<Window | null>(null);
+  const popupPollRef = useRef<number | null>(null);
+  const loadRemoteWorkspaceRef = useRef<(() => Promise<void>) | null>(null);
+
+  const clearPopupTracking = () => {
+    if (popupPollRef.current !== null) {
+      window.clearInterval(popupPollRef.current);
+      popupPollRef.current = null;
+    }
+    popupRef.current = null;
+  };
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (!popupRef.current || event.source !== popupRef.current) return;
+      const data: unknown = event.data;
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        (data as { type?: unknown }).type !== 'ZYRQUEN_OIDC_CALLBACK' ||
+        typeof (data as { callbackUrl?: unknown }).callbackUrl !== 'string'
+      ) {
+        return;
+      }
+      const callbackUrl = (data as { callbackUrl: string }).callbackUrl;
+      try {
+        if (new URL(callbackUrl).origin !== window.location.origin) return;
+      } catch {
+        return;
+      }
+
+      clearPopupTracking();
+      setPopupBlocked(false);
+      handleBrowserAuthCallback(callbackUrl)
+        .then(() => {
+          setAuthSession(authSessionStore.getState());
+          setLoginError(null);
+          setLoginPending(false);
+          void loadRemoteWorkspaceRef.current?.();
+        })
+        .catch((error: unknown) => {
+          setLoginPending(false);
+          setLoginError(error instanceof Error ? error.message : 'AUTH_CALLBACK_FAILED');
+        });
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearPopupTracking();
+    };
+  }, []);
+
   const handleLogin = async () => {
     if (!authConfig?.configured || loginPending) return;
     setLoginPending(true);
     setLoginError(null);
+    setPopupBlocked(false);
+
+    const isInIframe = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+
+    if (isInIframe) {
+      // Open synchronously in click handler to avoid browser popup blockers.
+      const popup = window.open('about:blank', 'zyrquen_oidc_login', 'width=520,height=680');
+      if (!popup) {
+        setLoginPending(false);
+        setPopupBlocked(true);
+        setLoginError('เบราว์เซอร์บล็อกหน้าต่างป๊อปอัป กรุณาอนุญาตป๊อปอัปหรือเปิดแอปในแท็บใหม่เพื่อเข้าสู่ระบบ');
+        return;
+      }
+      popupRef.current = popup;
+      try {
+        const result = await startBrowserLogin();
+        if (popup.closed) {
+          clearPopupTracking();
+          setLoginPending(false);
+          return;
+        }
+        popup.location.href = result.authorizationUrl;
+        popupPollRef.current = window.setInterval(() => {
+          if (popup.closed) {
+            clearPopupTracking();
+            setLoginPending(false);
+          }
+        }, 500);
+      } catch (error) {
+        if (!popup.closed) popup.close();
+        clearPopupTracking();
+        setLoginPending(false);
+        setLoginError(error instanceof Error ? error.message : 'AUTH_LOGIN_FAILED');
+      }
+      return;
+    }
+
     try {
       const result = await startBrowserLogin();
       window.location.assign(result.authorizationUrl);
@@ -95,6 +193,7 @@ export function SettingsView({
       setRemoteLoadPending(false);
     }
   };
+  loadRemoteWorkspaceRef.current = handleLoadRemoteWorkspace;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -409,7 +508,19 @@ export function SettingsView({
             </button>
           )}
           {loginError && (
-            <p className="text-xs text-rose-300 break-all">เข้าสู่ระบบไม่สำเร็จ: {loginError}</p>
+            <div className="space-y-2">
+              <p className="text-xs text-rose-300 break-all">เข้าสู่ระบบไม่สำเร็จ: {loginError}</p>
+              {popupBlocked && (
+                <a
+                  href={window.location.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block rounded-md border border-[rgba(148,163,184,0.25)] px-3 py-1.5 text-xs font-semibold text-[#cbd5e1] hover:text-white"
+                >
+                  เปิดแอปในแท็บใหม่เพื่อเข้าสู่ระบบ
+                </a>
+              )}
+            </div>
           )}
         </div>
         <p className="text-xs text-[#6f7f94]">

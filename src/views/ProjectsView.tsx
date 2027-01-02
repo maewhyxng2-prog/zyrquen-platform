@@ -13,6 +13,13 @@ import {
   getProjectStatusLabel,
   getProjectStatusTone,
 } from '../utils/formatters';
+import {
+  DateRangeFilter,
+  EMPTY_DATE_RANGE,
+  hasDateRange,
+  isWithinDateRange,
+  type DateRangeValue,
+} from '../components/common/DateRangeFilter';
 
 interface ProjectsViewProps {
   projects: Project[];
@@ -36,11 +43,13 @@ export function ProjectsView({
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | ProjectStatus>('all');
   const [sortBy, setSortBy] = useState<'updated' | 'name'>('updated');
+  const [dateRange, setDateRange] = useState<DateRangeValue>(EMPTY_DATE_RANGE);
 
   const filteredProjects = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = projects.filter((project) => {
       if (statusFilter !== 'all' && project.status !== statusFilter) return false;
+      if (!isWithinDateRange(project.updatedAt, dateRange)) return false;
       if (!q) return true;
       return (
         project.name.toLowerCase().includes(q) ||
@@ -53,7 +62,10 @@ export function ProjectsView({
       if (sortBy === 'name') return a.name.localeCompare(b.name, 'th');
       return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
     });
-  }, [projects, query, statusFilter, sortBy]);
+  }, [projects, query, statusFilter, dateRange, sortBy]);
+
+  const hasActiveFilters =
+    query.trim().length > 0 || statusFilter !== 'all' || hasDateRange(dateRange);
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
@@ -65,8 +77,10 @@ export function ProjectsView({
           >
             โปรเจกต์ทั้งหมด
           </h1>
-          <p className="text-sm text-[#8796a9] mt-1">
-            จัดการและติดตามโปรเจกต์ทั้งหมด · {projects.length} โปรเจกต์
+          <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
+            {hasActiveFilters
+              ? `แสดง ${filteredProjects.length} จาก ${projects.length} โปรเจกต์`
+              : `จัดการและติดตามโปรเจกต์ทั้งหมด · ${projects.length} โปรเจกต์`}
           </p>
         </div>
 
@@ -135,6 +149,8 @@ export function ProjectsView({
         </div>
       </div>
 
+      <DateRangeFilter value={dateRange} onChange={setDateRange} label="ช่วงวันที่อัปเดต" />
+
       {/* Project Table / Cards */}
       {filteredProjects.length === 0 ? (
         <div className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] px-6 py-14 text-center space-y-3">
@@ -158,6 +174,7 @@ export function ProjectsView({
                 onClick={() => {
                   setQuery('');
                   setStatusFilter('all');
+                  setDateRange(EMPTY_DATE_RANGE);
                 }}
                 className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9aa7b8] hover:text-[#edf2f7] bg-[#131c2c] cursor-pointer"
               >

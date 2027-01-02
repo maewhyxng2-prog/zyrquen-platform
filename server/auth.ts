@@ -1,49 +1,116 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import type { NextFunction, Request, Response } from 'express';
 
+export const DEFAULT_AUTH_ENV = {
+  ZYRQUEN_AUTH_ISSUER: 'https://dev-amj1xwyq6co2lk5p.us.auth0.com/',
+  ZYRQUEN_AUTH_JWKS_URL: 'https://dev-amj1xwyq6co2lk5p.us.auth0.com/.well-known/jwks.json',
+  ZYRQUEN_AUTH_AUDIENCE: 'https://zyrquen-platform-production.up.railway.app/api',
+  ZYRQUEN_AUTH_CLIENT_ID: 'hJnC3V84GESJjwE9eCgYg37lw2DJBdLY',
+  ZYRQUEN_AUTH_SCOPES: 'openid profile email',
+  ZYRQUEN_AUTH_ADMIN_ROLE_CLAIM: 'permissions',
+  ZYRQUEN_AUTH_ADMIN_ROLE_VALUE: 'admin',
+} as const;
+
+export function resolveAuthEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const resolved: NodeJS.ProcessEnv = { ...env };
+  for (const [key, fallback] of Object.entries(DEFAULT_AUTH_ENV)) {
+    if (!resolved[key]?.trim()) {
+      resolved[key] = fallback;
+    }
+  }
+  return resolved;
+}
+
 export interface AuthConfig { jwksUrl: URL; issuer: string; audience: string; adminRoleClaim: string; adminRoleValue: string }
 export interface AuthenticatedIdentity { subject: string; claims: JWTPayload; roles: string[] }
 
 let cachedConfigKey = '';
 let cachedJwks: ReturnType<typeof createRemoteJWKSet> | null = null;
 
-export function readAuthConfig(env: NodeJS.ProcessEnv = process.env): AuthConfig | null {
-  const jwksRaw = env.ZYRQUEN_AUTH_JWKS_URL?.trim();
-  const issuer = env.ZYRQUEN_AUTH_ISSUER?.trim();
-  const audience = env.ZYRQUEN_AUTH_AUDIENCE?.trim();
+export function readAuthConfig(env?: NodeJS.ProcessEnv): AuthConfig | null {
+  const sourceEnv = env === undefined ? resolveAuthEnv(process.env) : env;
+  const jwksRaw = sourceEnv.ZYRQUEN_AUTH_JWKS_URL?.trim();
+  const issuer = sourceEnv.ZYRQUEN_AUTH_ISSUER?.trim();
+  const audience = sourceEnv.ZYRQUEN_AUTH_AUDIENCE?.trim();
   if (!jwksRaw || !issuer || !audience) return null;
   try {
     const jwksUrl = new URL(jwksRaw);
-    if (jwksUrl.protocol !== 'https:' && !(env.NODE_ENV !== 'production' && jwksUrl.hostname === 'localhost')) return null;
+    if (jwksUrl.protocol !== 'https:' && !(sourceEnv.NODE_ENV !== 'production' && jwksUrl.hostname === 'localhost')) return null;
     if (issuer.length > 512 || audience.length > 256) return null;
-    return { jwksUrl, issuer, audience, adminRoleClaim: env.ZYRQUEN_AUTH_ADMIN_ROLE_CLAIM?.trim() || 'roles', adminRoleValue: env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin' };
+    return {
+      jwksUrl,
+      issuer,
+      audience,
+      adminRoleClaim: sourceEnv.ZYRQUEN_AUTH_ADMIN_ROLE_CLAIM?.trim() || 'permissions',
+      adminRoleValue: sourceEnv.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin',
+    };
   } catch { return null; }
 }
-export function authConfigurationStatus(env: NodeJS.ProcessEnv = process.env) {
+export function authConfigurationStatus(env?: NodeJS.ProcessEnv) {
   return readAuthConfig(env) ? { configured: true as const, state: 'CONFIGURED' as const } : { configured: false as const, state: 'NOT_CONFIGURED' as const };
 }
 function rolesFromClaim(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 }
-export function requireAuth(env: NodeJS.ProcessEnv = process.env) {
+export async function verifyOptionalBearerIdentity(
+  req: Request,
+  env?: NodeJS.ProcessEnv,
+): Promise<
+  | { status: 'NOT_CONFIGURED' }
+  | { status: 'ANONYMOUS' }
+  | { status: 'INVALID' }
+  | { status: 'AUTHENTICATED'; identity: AuthenticatedIdentity; isAdmin: boolean }
+> {
+  const config = readAuthConfig(env);
+  if (!config) return { status: 'NOT_CONFIGURED' };
+  const authHeader = req.header('authorization') || '';
+  if (!authHeader) return { status: 'ANONYMOUS' };
+  const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(authHeader);
+  if (!match) return { status: 'INVALID' };
+  try {
+    const key = config.jwksUrl.href;
+    if (!cachedJwks || cachedConfigKey !== key) {
+      cachedJwks = createRemoteJWKSet(config.jwksUrl);
+      cachedConfigKey = key;
+    }
+    const { payload } = await jwtVerify(match[1], cachedJwks, {
+      issuer: config.issuer,
+      audience: config.audience,
+      algorithms: ['RS256', 'ES256'],
+      clockTolerance: 5,
+    });
+    if (typeof payload.sub !== 'string' || !payload.sub.trim()) {
+      return { status: 'INVALID' };
+    }
+    const roles = rolesFromClaim(payload[config.adminRoleClaim]);
+    const identity: AuthenticatedIdentity = { subject: payload.sub, claims: payload, roles };
+    return { status: 'AUTHENTICATED', identity, isAdmin: roles.includes(config.adminRoleValue) };
+  } catch {
+    return { status: 'INVALID' };
+  }
+}
+
+export function requireAuth(env?: NodeJS.ProcessEnv) {
   return async (req: Request, res: Response, next: NextFunction) => {
-    const config = readAuthConfig(env);
-    if (!config) { res.status(503).json({ ok: false, state: 'BLOCKED', code: 'AUTH_NOT_CONFIGURED', approved: false, executionAllowed: false }); return; }
-    const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(req.header('authorization') || '');
-    if (!match) { res.status(401).json({ ok: false, state: 'UNAUTHENTICATED', code: 'BEARER_TOKEN_REQUIRED', approved: false, executionAllowed: false }); return; }
-    try {
-      const key = config.jwksUrl.href;
-      if (!cachedJwks || cachedConfigKey !== key) { cachedJwks = createRemoteJWKSet(config.jwksUrl); cachedConfigKey = key; }
-      const { payload } = await jwtVerify(match[1], cachedJwks, { issuer: config.issuer, audience: config.audience, algorithms: ['RS256', 'ES256'], clockTolerance: 5 });
-      if (typeof payload.sub !== 'string' || !payload.sub.trim()) { res.status(401).json({ ok: false, state: 'UNAUTHENTICATED', code: 'TOKEN_SUBJECT_REQUIRED', approved: false, executionAllowed: false }); return; }
-      const identity: AuthenticatedIdentity = { subject: payload.sub, claims: payload, roles: rolesFromClaim(payload[config.adminRoleClaim]) };
-      (req as Request & { authIdentity?: AuthenticatedIdentity }).authIdentity = identity;
-      next();
-    } catch { res.status(401).json({ ok: false, state: 'UNAUTHENTICATED', code: 'INVALID_OR_EXPIRED_TOKEN', approved: false, executionAllowed: false }); }
+    const result = await verifyOptionalBearerIdentity(req, env);
+    if (result.status === 'NOT_CONFIGURED') {
+      res.status(503).json({ ok: false, state: 'BLOCKED', code: 'AUTH_NOT_CONFIGURED', approved: false, executionAllowed: false });
+      return;
+    }
+    if (result.status === 'ANONYMOUS') {
+      res.status(401).json({ ok: false, state: 'UNAUTHENTICATED', code: 'BEARER_TOKEN_REQUIRED', approved: false, executionAllowed: false });
+      return;
+    }
+    if (result.status === 'INVALID') {
+      res.status(401).json({ ok: false, state: 'UNAUTHENTICATED', code: 'INVALID_OR_EXPIRED_TOKEN', approved: false, executionAllowed: false });
+      return;
+    }
+    (req as Request & { authIdentity?: AuthenticatedIdentity }).authIdentity = result.identity;
+    next();
   };
 }
-export function requireAdmin(env: NodeJS.ProcessEnv = process.env) {
+export function requireAdmin(env?: NodeJS.ProcessEnv) {
   const authenticate = requireAuth(env);
   return (req: Request, res: Response, next: NextFunction) => {
     void authenticate(req, res, () => {
@@ -72,18 +139,19 @@ export type PublicAuthConfig =
     };
 
 export function readPublicAuthConfig(
-  env: NodeJS.ProcessEnv = process.env,
+  env?: NodeJS.ProcessEnv,
 ): PublicAuthConfig {
+  const sourceEnv = env === undefined ? resolveAuthEnv(process.env) : env;
   const blockers: string[] = [];
-  if (!env.ZYRQUEN_AUTH_JWKS_URL?.trim()) blockers.push('AUTH_JWKS_URL_NOT_CONFIGURED');
-  if (!env.ZYRQUEN_AUTH_ISSUER?.trim()) blockers.push('AUTH_ISSUER_NOT_CONFIGURED');
-  if (!env.ZYRQUEN_AUTH_AUDIENCE?.trim()) blockers.push('AUTH_AUDIENCE_NOT_CONFIGURED');
+  if (!sourceEnv.ZYRQUEN_AUTH_JWKS_URL?.trim()) blockers.push('AUTH_JWKS_URL_NOT_CONFIGURED');
+  if (!sourceEnv.ZYRQUEN_AUTH_ISSUER?.trim()) blockers.push('AUTH_ISSUER_NOT_CONFIGURED');
+  if (!sourceEnv.ZYRQUEN_AUTH_AUDIENCE?.trim()) blockers.push('AUTH_AUDIENCE_NOT_CONFIGURED');
 
-  const clientId = env.ZYRQUEN_AUTH_CLIENT_ID?.trim() || '';
+  const clientId = sourceEnv.ZYRQUEN_AUTH_CLIENT_ID?.trim() || '';
   if (!clientId) blockers.push('AUTH_CLIENT_ID_NOT_CONFIGURED');
   else if (clientId.length > 256 || /\s/.test(clientId)) blockers.push('AUTH_CLIENT_ID_INVALID');
 
-  const scopes = (env.ZYRQUEN_AUTH_SCOPES?.trim() || 'openid profile email')
+  const scopes = (sourceEnv.ZYRQUEN_AUTH_SCOPES?.trim() || 'openid profile email')
     .split(/\s+/)
     .filter(Boolean);
   if (
@@ -94,12 +162,12 @@ export function readPublicAuthConfig(
     blockers.push('AUTH_SCOPES_INVALID');
   }
 
-  const config = readAuthConfig(env);
+  const config = readAuthConfig(sourceEnv);
   if (
     !config &&
-    env.ZYRQUEN_AUTH_JWKS_URL?.trim() &&
-    env.ZYRQUEN_AUTH_ISSUER?.trim() &&
-    env.ZYRQUEN_AUTH_AUDIENCE?.trim()
+    sourceEnv.ZYRQUEN_AUTH_JWKS_URL?.trim() &&
+    sourceEnv.ZYRQUEN_AUTH_ISSUER?.trim() &&
+    sourceEnv.ZYRQUEN_AUTH_AUDIENCE?.trim()
   ) {
     blockers.push('AUTH_CONFIG_INVALID');
   }
@@ -110,7 +178,7 @@ export function readPublicAuthConfig(
       const issuerUrl = new URL(config.issuer);
       issuerValid =
         issuerUrl.protocol === 'https:' ||
-        (env.NODE_ENV !== 'production' && issuerUrl.hostname === 'localhost');
+        (sourceEnv.NODE_ENV !== 'production' && issuerUrl.hostname === 'localhost');
     } catch {
       issuerValid = false;
     }

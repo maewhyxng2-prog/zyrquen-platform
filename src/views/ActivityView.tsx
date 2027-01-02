@@ -6,6 +6,13 @@ import {
   getActivityCategoryLabel,
   triggerFileDownload,
 } from '../utils/formatters';
+import {
+  DateRangeFilter,
+  EMPTY_DATE_RANGE,
+  hasDateRange,
+  isWithinDateRange,
+  type DateRangeValue,
+} from '../components/common/DateRangeFilter';
 
 interface ActivityViewProps {
   activities: ActivityEntry[];
@@ -25,6 +32,7 @@ const CATEGORY_OPTIONS: ReadonlyArray<{ value: 'all' | ActivityCategory; label: 
 export function ActivityView({ activities, projects, onNotify }: ActivityViewProps) {
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ActivityCategory>('all');
+  const [dateRange, setDateRange] = useState<DateRangeValue>(EMPTY_DATE_RANGE);
 
   const projectNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -36,6 +44,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
     const q = query.trim().toLowerCase();
     return activities.filter((entry) => {
       if (categoryFilter !== 'all' && entry.category !== categoryFilter) return false;
+      if (!isWithinDateRange(entry.timestamp, dateRange)) return false;
       if (!q) return true;
       const projectName = entry.projectId ? projectNameById.get(entry.projectId) ?? '' : '';
       const categoryLabel = getActivityCategoryLabel(entry.category);
@@ -46,9 +55,10 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
         categoryLabel.toLowerCase().includes(q)
       );
     });
-  }, [activities, query, categoryFilter, projectNameById]);
+  }, [activities, query, categoryFilter, dateRange, projectNameById]);
 
-  const hasActiveFilters = query.trim().length > 0 || categoryFilter !== 'all';
+  const hasActiveFilters =
+    query.trim().length > 0 || categoryFilter !== 'all' || hasDateRange(dateRange);
 
   const handleExportCsv = () => {
     const escapeCell = (val: string) => `"${val.replace(/"/g, '""')}"`;
@@ -155,6 +165,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
               onClick={() => {
                 setQuery('');
                 setCategoryFilter('all');
+                setDateRange(EMPTY_DATE_RANGE);
               }}
               className="h-10 px-3 rounded-lg bg-[#0e1522] border border-[rgba(148,163,184,0.16)] hover:border-[#7aa7d9]/40 text-xs font-medium text-[#9aa7b8] hover:text-[#edf2f7] transition-colors whitespace-nowrap cursor-pointer"
             >
@@ -163,6 +174,8 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
           )}
         </div>
       </div>
+
+      <DateRangeFilter value={dateRange} onChange={setDateRange} label="ช่วงวันที่บันทึก" />
 
       <div className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
         {filtered.length === 0 ? (
@@ -177,7 +190,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
               <p className="text-xs text-[#8f9bc2]">
                 {activities.length === 0
                   ? 'เมื่อมีการสร้างโปรเจกต์ แก้ไขไฟล์ หรืออัปโหลดทรัพยากร รายการจะแสดงที่นี่'
-                  : 'ลองปรับคำค้นหาหรือเปลี่ยนหมวดหมู่ตัวกรอง'}
+                  : 'ลองปรับคำค้นหา หมวดหมู่ หรือขยายช่วงวันที่ย้อนหลัง'}
               </p>
             </div>
             {activities.length > 0 && (
@@ -186,6 +199,7 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
                 onClick={() => {
                   setQuery('');
                   setCategoryFilter('all');
+                  setDateRange(EMPTY_DATE_RANGE);
                 }}
                 className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] bg-[#131c2c] cursor-pointer"
               >

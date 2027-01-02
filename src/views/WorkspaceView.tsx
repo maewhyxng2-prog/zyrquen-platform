@@ -14,10 +14,12 @@ import {
   PanelRight,
   Plus,
   Search,
+  TerminalSquare,
   Trash2,
   Wrench,
 } from 'lucide-react';
 import { SandboxWorkspacePanel } from '../components/workspace/SandboxWorkspacePanel';
+import { LiveTerminalTab } from '../components/workspace/LiveTerminalTab';
 import type {
   ActivityEntry,
   ChecklistItem,
@@ -115,7 +117,7 @@ export function WorkspaceView({
   );
   const [explorerOpen, setExplorerOpen] = useState(true);
   const [rightPanelOpen, setRightPanelOpen] = useState(true);
-  const [workspaceMode, setWorkspaceMode] = useState<'local' | 'sandbox'>('sandbox');
+  const [workspaceMode, setWorkspaceMode] = useState<'local' | 'sandbox' | 'terminal'>('sandbox');
   useEffect(() => {
     if (initialSandboxWorkspaceId) {
       setWorkspaceMode('sandbox');
@@ -220,8 +222,33 @@ export function WorkspaceView({
       >
         โปรเจกต์ในเครื่อง
       </button>
+      <button
+        type="button"
+        onClick={() => setWorkspaceMode('terminal')}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+          workspaceMode === 'terminal'
+            ? 'bg-emerald-500/18 border border-emerald-500/45 text-emerald-200'
+            : 'border border-transparent text-[#8796a9] hover:text-[#edf2f7]'
+        }`}
+      >
+        <TerminalSquare className="w-3.5 h-3.5" aria-hidden="true" />
+        <span>Terminal</span>
+      </button>
     </div>
   );
+
+  if (workspaceMode === 'terminal') {
+    return (
+      <div className="flex flex-col h-[calc(100vh-3.5rem)] min-h-[560px]">
+        {modeTabBar}
+        <LiveTerminalTab
+          onNavigateSettings={() => {
+            window.location.hash = '#/settings';
+          }}
+        />
+      </div>
+    );
+  }
 
   if (workspaceMode === 'sandbox') {
     return (

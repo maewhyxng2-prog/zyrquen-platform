@@ -14,6 +14,13 @@ import {
   getResourceCategoryLabel,
   triggerFileDownload,
 } from '../utils/formatters';
+import {
+  DateRangeFilter,
+  EMPTY_DATE_RANGE,
+  hasDateRange,
+  isWithinDateRange,
+  type DateRangeValue,
+} from '../components/common/DateRangeFilter';
 
 interface ResourcesViewProps {
   resources: ResourceItem[];
@@ -35,12 +42,14 @@ export function ResourcesView({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ResourceCategory>('all');
+  const [dateRange, setDateRange] = useState<DateRangeValue>(EMPTY_DATE_RANGE);
   const [selectedId, setSelectedId] = useState<string | null>(resources[0]?.id ?? null);
 
   const filteredResources = useMemo(() => {
     const q = query.trim().toLowerCase();
     return resources.filter((item) => {
       if (categoryFilter !== 'all' && item.category !== categoryFilter) return false;
+      if (!isWithinDateRange(item.addedAt, dateRange)) return false;
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
@@ -48,7 +57,10 @@ export function ResourcesView({
         item.format.toLowerCase().includes(q)
       );
     });
-  }, [resources, query, categoryFilter]);
+  }, [resources, query, categoryFilter, dateRange]);
+
+  const hasActiveFilters =
+    query.trim().length > 0 || categoryFilter !== 'all' || hasDateRange(dateRange);
 
   const selectedResource = useMemo(
     () => resources.find((item) => item.id === selectedId) ?? null,
@@ -129,7 +141,9 @@ export function ResourcesView({
             คลังข้อมูลและทรัพยากร
           </h1>
           <p className="text-sm text-[#8796a9] mt-1 tabular-nums">
-            รายการข้อมูลในพื้นที่นี้ · {resources.length} รายการ · {formatBytes(totalSize)} · การนำเข้าไฟล์ยังจัดเก็บเฉพาะข้อมูลเมตาในเบราว์เซอร์
+            {hasActiveFilters
+              ? `แสดง ${filteredResources.length} จาก ${resources.length} รายการ · ${formatBytes(totalSize)}`
+              : `รายการข้อมูลในพื้นที่นี้ · ${resources.length} รายการ · ${formatBytes(totalSize)} · การนำเข้าไฟล์ยังจัดเก็บเฉพาะข้อมูลเมตาในเบราว์เซอร์`}
           </p>
         </div>
 
@@ -195,6 +209,8 @@ export function ResourcesView({
         </div>
       </div>
 
+      <DateRangeFilter value={dateRange} onChange={setDateRange} label="ช่วงวันที่นำเข้า" />
+
       {/* Main Split: List + Preview */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
@@ -220,6 +236,7 @@ export function ResourcesView({
                     onClick={() => {
                       setQuery('');
                       setCategoryFilter('all');
+                      setDateRange(EMPTY_DATE_RANGE);
                     }}
                     className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] bg-[#131c2c] cursor-pointer"
                   >

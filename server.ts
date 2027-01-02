@@ -3,8 +3,18 @@ import express, { type NextFunction, type Request, type Response } from 'express
 import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
-import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
+import { createHash, randomUUID } from 'node:crypto';
+import { DEFAULT_AUTH_ENV, authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig, verifyOptionalBearerIdentity } from './server/auth.ts';
+import {
+  closeLiveTerminalSession,
+  createLiveTerminalSession,
+  executeInLiveTerminal,
+  getLiveTerminalSession,
+  probeLiveTerminalCapabilities,
+  redactSecretsForAudit,
+  resizeLiveTerminalSession,
+  type TerminalSignalName,
+} from './server/liveTerminal.ts';
 import { claimApproval, cloudSqlConfigured, createSession, decideApproval, databaseConfigured, listSessionApprovals, listTerminalHistory, persistenceHealth, recordExecutionAudit, verifyAuditChain, verifyApproval } from './server/persistence.ts';
 import { requireFirebaseAuth, type FirebaseAuthRequest } from './src/middleware/auth.ts';
 import { createWorkspaceNoteForUid, deleteWorkspaceNoteForUid, getOrCreateUser, listWorkspaceNotesForUid } from './src/db/users.ts';
@@ -87,7 +97,7 @@ function sendBlocked(res: Response, code: ApiErrorCode, message: string, status 
 }
 
 function isAdminIdentity(identity?: { subject: string; roles?: string[] }): boolean {
-  const adminRole = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
+  const adminRole = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || DEFAULT_AUTH_ENV.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE;
   return Boolean(identity?.roles?.includes(adminRole));
 }
 
@@ -1106,12 +1116,366 @@ auth.get('/status', (_req: Request, res: Response) => res.json({ ok: true, ...au
 auth.get('/config', (_req: Request, res: Response) => res.json({ ok: true, ...readPublicAuthConfig() }));
 auth.get('/me', requireAuth(), (req: Request, res: Response) => {
   const identity = (req as Request & { authIdentity?: { subject: string; roles: string[] } }).authIdentity;
-  const adminConfig = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || 'admin';
+  const adminConfig = process.env.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE?.trim() || DEFAULT_AUTH_ENV.ZYRQUEN_AUTH_ADMIN_ROLE_VALUE;
   res.json({ ok: true, subject: identity?.subject, isAdmin: Boolean(identity?.roles.includes(adminConfig)) });
 });
 auth.get('/admin-check', requireAdmin(), (_req: Request, res: Response) => res.json({ ok: true, adminVerified: true }));
 app.use('/api/auth', auth);
-app.get('/api/health', async (_req: Request, res: Response) => { const [persistence, isolation, resourceLimits] = await Promise.all([persistenceHealth(), getIsolationStatus(), getResourceLimitsStatus()]); const status = terminalStatus(authConfigurationStatus().configured, persistence, isolation, resourceLimits, Boolean(process.env.ZYRQUEN_WORKSPACE_ROOT?.trim())); res.json({ok:true,service:'zyrquen-control-plane',terminal:status.execution,persistence,executionAllowed:status.executionAllowed,approved:false}); });
+
+async function computeLiveTerminalStatus(req: Request) {
+  const [persistence, authCheck] = await Promise.all([
+    persistenceHealth(),
+    verifyOptionalBearerIdentity(req),
+  ]);
+  const caps = probeLiveTerminalCapabilities();
+  const authConfigured = authCheck.status !== 'NOT_CONFIGURED';
+  const isAdmin = authCheck.status === 'AUTHENTICATED' && authCheck.isAdmin;
+
+  let reason: string | null = null;
+  if (!authConfigured) reason = 'AUTH_NOT_CONFIGURED';
+  else if (authCheck.status === 'ANONYMOUS') reason = 'ADMIN_AUTH_REQUIRED';
+  else if (authCheck.status === 'INVALID') reason = 'INVALID_OR_EXPIRED_TOKEN';
+  else if (!isAdmin) reason = 'ADMIN_ROLE_REQUIRED';
+  else if (!persistence.connected) reason = 'PERSISTENCE_NOT_CONNECTED';
+  else if (!caps.available) reason = caps.reason || 'TERMINAL_UNAVAILABLE';
+
+  const executionAllowed = Boolean(
+    authConfigured && isAdmin && persistence.connected && caps.available,
+  );
+
+  return {
+    persistence,
+    caps,
+    authConfigured,
+    isAdmin,
+    executionAllowed,
+    reason,
+  };
+}
+
+const liveTerminal = express.Router();
+liveTerminal.use(rateLimit);
+
+liveTerminal.get('/status', async (req: Request, res: Response) => {
+  const st = await computeLiveTerminalStatus(req);
+  return res.json({
+    ok: true,
+    available: st.caps.available,
+    backend: st.caps.backend,
+    ptySupported: st.caps.ptySupported,
+    workspaceRoot: st.caps.workspaceRoot,
+    workspaceSource: st.caps.workspaceSource,
+    authConfigured: st.authConfigured,
+    persistenceConnected: st.persistence.connected,
+    isAdmin: st.isAdmin,
+    executionAllowed: st.executionAllowed,
+    reason: st.reason,
+  });
+});
+
+liveTerminal.post('/sessions', requireAdmin(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  if (!identity?.subject) return sendBlocked(res, 'FORBIDDEN', 'ไม่พบตัวตนผู้ใช้งาน', 403);
+  const persistence = await persistenceHealth();
+  if (!persistence.connected) {
+    return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'ฐานข้อมูล Audit (Cloud SQL) ยังไม่พร้อมใช้งาน', 503);
+  }
+  try {
+    const caps = probeLiveTerminalCapabilities();
+    const session = createLiveTerminalSession(identity.subject);
+    return res.status(201).json({
+      ok: true,
+      sessionId: session.id,
+      cwd: session.cwd,
+      workspaceRoot: session.workspaceRoot,
+      workspaceSource: caps.workspaceSource,
+      backend: caps.backend,
+      ptySupported: caps.ptySupported,
+      cols: session.cols,
+      rows: session.rows,
+      createdAt: session.createdAt,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'TERMINAL_UNAVAILABLE';
+    return res.status(503).json({
+      ok: false,
+      state: 'BLOCKED',
+      code: msg,
+      message: `ไม่สามารถเปิด Terminal ได้: ${msg}`,
+      executionAllowed: false,
+    });
+  }
+});
+
+liveTerminal.get('/sessions/:sessionId/history', requireAdmin(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  const sessionId = String(req.params.sessionId || '');
+  const session = identity ? getLiveTerminalSession(sessionId, identity.subject) : null;
+  if (!session) {
+    return sendBlocked(res, 'SESSION_NOT_FOUND_OR_INACTIVE', 'ไม่พบ session ของ Terminal หรือหมดอายุแล้ว', 404);
+  }
+  let auditEntries: Awaited<ReturnType<typeof listTerminalHistory>> = [];
+  try {
+    const raw = await listTerminalHistory(identity!.subject, true, { sessionId, limit: 50 });
+    auditEntries = raw;
+  } catch {
+    auditEntries = [];
+  }
+  return res.json({
+    ok: true,
+    sessionId: session.id,
+    cwd: session.cwd,
+    history: session.history,
+    auditEntries,
+  });
+});
+
+liveTerminal.post('/sessions/:sessionId/resize', requireAdmin(), (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  const sessionId = String(req.params.sessionId || '');
+  const session = identity ? getLiveTerminalSession(sessionId, identity.subject) : null;
+  if (!session) {
+    return sendBlocked(res, 'SESSION_NOT_FOUND_OR_INACTIVE', 'ไม่พบ session ของ Terminal หรือหมดอายุแล้ว', 404);
+  }
+  const result = resizeLiveTerminalSession(session, req.body?.cols, req.body?.rows);
+  return res.json({ ok: true, ...result });
+});
+
+liveTerminal.post('/sessions/:sessionId/signal', requireAdmin(), (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  const sessionId = String(req.params.sessionId || '');
+  const session = identity ? getLiveTerminalSession(sessionId, identity.subject) : null;
+  if (!session) {
+    return sendBlocked(res, 'SESSION_NOT_FOUND_OR_INACTIVE', 'ไม่พบ session ของ Terminal หรือหมดอายุแล้ว', 404);
+  }
+  const sigRaw = String(req.body?.signal || 'SIGINT').toUpperCase();
+  const allowed: TerminalSignalName[] = ['SIGINT', 'SIGTERM', 'SIGKILL'];
+  if (!allowed.includes(sigRaw as TerminalSignalName)) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'signal ไม่ถูกต้อง (รองรับ SIGINT, SIGTERM, SIGKILL)', 400);
+  }
+  const active = session.activeExecution;
+  if (!active) {
+    return res.json({ ok: true, delivered: false, reason: 'NO_ACTIVE_EXECUTION' });
+  }
+  const delivered = active.sendSignal(sigRaw as TerminalSignalName);
+  return res.json({ ok: true, delivered, signal: sigRaw, executionId: active.executionId });
+});
+
+liveTerminal.post('/sessions/:sessionId/exec', requireAdmin(), async (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  const sessionId = String(req.params.sessionId || '');
+  const session = identity ? getLiveTerminalSession(sessionId, identity.subject) : null;
+  if (!session) {
+    return sendBlocked(res, 'SESSION_NOT_FOUND_OR_INACTIVE', 'ไม่พบ session ของ Terminal หรือหมดอายุแล้ว', 404);
+  }
+  const command = typeof req.body?.command === 'string' ? req.body.command : '';
+  if (!command.trim()) {
+    return sendBlocked(res, 'INVALID_REQUEST', 'กรุณากรอกคำสั่งก่อนรัน', 400);
+  }
+  if (session.activeExecution) {
+    return res.status(409).json({
+      ok: false,
+      state: 'BUSY',
+      code: 'EXECUTION_ALREADY_RUNNING',
+      message: 'มีคำสั่งกำลังทำงานอยู่ กรุณารอหรือกด Ctrl+C เพื่อหยุดก่อน',
+    });
+  }
+
+  const persistence = await persistenceHealth();
+  if (!persistence.connected) {
+    return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'ไม่สามารถบันทึก Audit Log ลง Cloud SQL ได้ จึงระงับการรันคำสั่งแบบ fail-closed', 503);
+  }
+
+  const trimmedCmd = command.trim();
+  const executionId = randomUUID();
+  const redactedCommand = redactSecretsForAudit(trimmedCmd);
+  const commandSha256 = createHash('sha256').update(trimmedCmd, 'utf8').digest('hex');
+
+  const auditOk = await safeRecordExecutionAudit(identity!.subject, 'EXECUTION_STARTED', executionId, {
+    mode: 'live-terminal',
+    sessionId: session.id,
+    command: redactedCommand,
+    commandSha256,
+    cwd: session.cwd,
+  });
+  if (!auditOk) {
+    return sendBlocked(res, 'PERSISTENCE_UNAVAILABLE', 'บันทึก audit log เริ่มต้นไม่สำเร็จ จึงยกเลิกการรันคำสั่ง', 503);
+  }
+
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders();
+
+  const writeSse = (event: string, payload: Record<string, unknown>) => {
+    if (res.writableEnded || res.destroyed) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  let execHandle: ReturnType<typeof executeInLiveTerminal>;
+  try {
+    execHandle = executeInLiveTerminal(
+      session,
+      {
+        executionId,
+        command: trimmedCmd,
+        cols: req.body?.cols,
+        rows: req.body?.rows,
+        timeoutMs: req.body?.timeoutMs,
+      },
+      (streamEv) => {
+        writeSse(streamEv.type, { data: streamEv.data });
+      },
+    );
+  } catch (err) {
+    const code = err instanceof Error ? err.message : 'EXECUTION_FAILED';
+    writeSse('exit', {
+      executionId,
+      exitCode: 1,
+      signal: null,
+      cancelled: false,
+      timedOut: false,
+      truncated: false,
+      cwd: session.cwd,
+      durationMs: 0,
+      command: redactedCommand,
+      error: code,
+      auditSaved: false,
+    });
+    res.end();
+    return;
+  }
+
+  const onResponseClose = () => {
+    if (!res.writableEnded && session.activeExecution?.executionId === execHandle.executionId) {
+      session.activeExecution.sendSignal('SIGTERM');
+      const active = session.activeExecution;
+      setTimeout(() => {
+        if (session.activeExecution?.executionId === execHandle.executionId) {
+          active.sendSignal('SIGKILL');
+        }
+      }, 1500).unref();
+    }
+  };
+  res.on('close', onResponseClose);
+
+  writeSse('start', {
+    executionId: execHandle.executionId,
+    sessionId: session.id,
+    cwd: session.cwd,
+    backend: probeLiveTerminalCapabilities().backend,
+    startedAt: new Date().toISOString(),
+  });
+
+  const result = await execHandle.promise;
+  res.off('close', onResponseClose);
+
+  const eventType = result.cancelled
+    ? 'EXECUTION_STOPPED'
+    : result.exitCode === 0 && !result.timedOut
+      ? 'EXECUTION_COMPLETED'
+      : 'EXECUTION_FAILED';
+
+  const auditSaved = await safeRecordExecutionAudit(identity!.subject, eventType, result.executionId, {
+    mode: 'live-terminal',
+    backend: result.backend,
+    sessionId: session.id,
+    command: result.redactedCommand,
+    commandSha256: result.commandSha256,
+    cwd: result.previousCwd,
+    nextCwd: result.nextCwd,
+    exitCode: result.exitCode,
+    signal: result.signal,
+    cancelled: result.cancelled,
+    timedOut: result.timedOut,
+    truncated: result.truncated,
+    durationMs: result.durationMs,
+    startedAt: result.startedAt,
+    endedAt: result.endedAt,
+    stdoutBytes: result.stdoutBytes,
+    stderrBytes: result.stderrBytes,
+  });
+
+  writeSse('exit', {
+    executionId: result.executionId,
+    exitCode: result.exitCode,
+    signal: result.signal,
+    cancelled: result.cancelled,
+    timedOut: result.timedOut,
+    truncated: result.truncated,
+    cwd: result.nextCwd,
+    durationMs: result.durationMs,
+    command: result.redactedCommand,
+    auditSaved,
+  });
+  res.end();
+});
+
+liveTerminal.delete('/sessions/:sessionId', requireAdmin(), (req: Request, res: Response) => {
+  const identity = (req as Request & { authIdentity?: { subject: string } }).authIdentity;
+  const sessionId = String(req.params.sessionId || '');
+  const closed = identity ? closeLiveTerminalSession(sessionId, identity.subject) : false;
+  return res.json({ ok: true, closed });
+});
+
+app.use('/api/live-terminal', liveTerminal);
+
+app.get('/api/health', async (req: Request, res: Response) => {
+  const st = await computeLiveTerminalStatus(req);
+  const terminalState = st.executionAllowed ? 'ENABLED' : 'DISABLED';
+  res.json({
+    ok: true,
+    service: 'zyrquen-control-plane',
+    terminal: terminalState,
+    terminalBackend: st.caps.backend,
+    ptySupported: st.caps.ptySupported,
+    workspaceRoot: st.caps.workspaceRoot,
+    persistence: st.persistence,
+    authentication: { configured: st.authConfigured, isAdmin: st.isAdmin },
+    executionAllowed: st.executionAllowed,
+    reason: st.reason,
+    approved: false,
+  });
+});
+
+const OIDC_CALLBACK_HTML = `<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>กำลังยืนยันตัวตน...</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #070a14; color: #eef2ff; font-family: system-ui, sans-serif; }
+      p { font-size: 14px; color: #a1abc7; }
+    </style>
+  </head>
+  <body>
+    <p>กำลังนำคุณกลับไปยัง ZYRQUEN...</p>
+    <script>
+      (function () {
+        if (window.opener && window.opener !== window) {
+          try {
+            window.opener.postMessage(
+              { type: 'ZYRQUEN_OIDC_CALLBACK', callbackUrl: window.location.href },
+              window.location.origin
+            );
+            window.close();
+            return;
+          } catch (_err) {
+            // Fall through to same-window redirect if opener communication fails.
+          }
+        }
+        window.location.replace('/' + window.location.search);
+      })();
+    </script>
+  </body>
+</html>`;
+
+app.get(['/auth/callback', '/auth/callback/'], (_req: Request, res: Response) => {
+  res.status(200).setHeader('Cache-Control', 'no-store').type('html').send(OIDC_CALLBACK_HTML);
+});
 
 if (isProduction) {
   const dist = path.resolve(here, 'dist');

@@ -29,6 +29,7 @@ import type {
 } from '../types/zyrquen';
 import { formatThaiDateTime } from '../utils/formatters';
 import heroBannerImage from '../assets/images/zyrquen_hero_banner_1798555003247.jpg';
+import { CashflowSummaryChart } from '../components/dashboard/CashflowSummaryChart';
 
 interface TerminalStatusSnapshot {
   controlPlane?: string;
@@ -401,6 +402,9 @@ export function HomeDashboard({
               })}
             </div>
           </section>
+
+          {/* Income & Expense Category Chart */}
+          <CashflowSummaryChart />
 
           {/* Interactive Terminal Preview Card */}
           <section className="rounded-2xl border border-[rgba(148,163,214,0.16)] bg-[#0b1021] overflow-hidden shadow-[0_12px_32px_rgba(2,6,23,0.35)]">
