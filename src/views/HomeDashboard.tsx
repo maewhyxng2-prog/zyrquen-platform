@@ -28,6 +28,7 @@ import type {
   WorkspaceFile,
 } from '../types/zyrquen';
 import { formatThaiDateTime } from '../utils/formatters';
+import heroBannerImage from '../assets/images/zyrquen_hero_banner_1798555003247.jpg';
 
 interface TerminalStatusSnapshot {
   controlPlane?: string;
@@ -58,7 +59,7 @@ interface ConsoleLine {
   commandToRun?: string;
 }
 
-const HERO_IMAGE = '/src/assets/images/zyrquen_hero_banner_1798555003247.jpg';
+const HERO_IMAGE = heroBannerImage;
 
 export function HomeDashboard({
   projects,

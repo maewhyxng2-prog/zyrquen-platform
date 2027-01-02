@@ -189,7 +189,7 @@ export interface BackendTerminalStatus {
   resourceLimitsEnforced: boolean;
   capabilities: Record<string, boolean>;
   blockers: string[];
-  persistence: { configured: boolean; connected: boolean };
+  persistence: { configured: boolean; connected: boolean; reason?: string };
 }
 
 const BACKEND_STATUS_CACHE_TTL_MS = 1_000;

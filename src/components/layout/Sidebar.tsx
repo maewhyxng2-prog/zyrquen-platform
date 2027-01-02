@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { RouteKey, UserPreferences } from '../../types/zyrquen';
 import { BrandMark } from '../BrandMark';
+import sidebarCardImage from '../../assets/images/zyrquen_sidebar_card_1798555003375.jpg';
 
 export interface NavItemConfig {
   key: RouteKey;
@@ -48,7 +49,7 @@ interface SidebarProps {
   preferences: UserPreferences;
 }
 
-const SIDEBAR_CARD_IMAGE = '/src/assets/images/zyrquen_sidebar_card_1798555003375.jpg';
+const SIDEBAR_CARD_IMAGE = sidebarCardImage;
 
 export function Sidebar({
   activeRoute,

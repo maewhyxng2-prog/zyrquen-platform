@@ -79,13 +79,20 @@ test('M4.6 workspace and workflow routers enforce requireAuth and owner_subject 
   assert.ok(wfSource.includes('owner_subject=$1'));
 });
 
-test('M4.6 persistence reports honest unconfigured state when DATABASE_URL is absent', async () => {
-  const prev = process.env.DATABASE_URL;
-  delete process.env.DATABASE_URL;
+test('M4.6 persistence reports honest unconfigured state when DATABASE_URL and Cloud SQL are absent', async () => {
+  const keys = ['DATABASE_URL', 'SQL_HOST', 'SQL_USER', 'SQL_PASSWORD', 'SQL_DB_NAME'] as const;
+  const saved = new Map<string, string | undefined>();
+  for (const key of keys) {
+    saved.set(key, process.env[key]);
+    delete process.env[key];
+  }
   try {
     assert.deepEqual(await persistenceHealth(), { configured: false, connected: false });
   } finally {
-    if (prev !== undefined) process.env.DATABASE_URL = prev;
+    for (const key of keys) {
+      const prev = saved.get(key);
+      if (prev !== undefined) process.env[key] = prev;
+    }
   }
 });
 

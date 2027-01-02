@@ -138,24 +138,39 @@ export function ProjectsView({
       {/* Project Table / Cards */}
       {filteredProjects.length === 0 ? (
         <div className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] px-6 py-14 text-center space-y-3">
-          <p className="text-sm text-[#cbd5e1]">ไม่พบโปรเจกต์ที่ตรงกับเงื่อนไขการค้นหา</p>
-          <div className="flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setStatusFilter('all');
-              }}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9aa7b8] hover:text-[#edf2f7] bg-[#131c2c] cursor-pointer"
-            >
-              ล้างตัวกรอง
-            </button>
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#131c2c] border border-[rgba(148,163,184,0.16)] text-[#8f9bc2]">
+            {projects.length === 0 ? <FolderOpen className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-[#e2e8ff]">
+              {projects.length === 0 ? 'ยังไม่มีโปรเจกต์ในพื้นที่ทำงาน' : 'ไม่พบโปรเจกต์ที่ตรงกับเงื่อนไขการค้นหา'}
+            </p>
+            <p className="text-xs text-[#8f9bc2]">
+              {projects.length === 0
+                ? 'เริ่มต้นสร้างโปรเจกต์แรกเพื่อจัดระเบียบไฟล์ เวิร์กโฟลว์ และทรัพยากรของคุณ'
+                : 'ลองเปลี่ยนคำค้นหา ล้างตัวกรองสถานะ หรือสร้างโปรเจกต์ใหม่'}
+            </p>
+          </div>
+          <div className="flex items-center justify-center gap-3 pt-1">
+            {projects.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setStatusFilter('all');
+                }}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#9aa7b8] hover:text-[#edf2f7] bg-[#131c2c] cursor-pointer"
+              >
+                ล้างตัวกรอง
+              </button>
+            )}
             <button
               type="button"
               onClick={onCreateProject}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#07101c] bg-[#7aa7d9] hover:bg-[#90b9e5] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-[#07101c] bg-[#7aa7d9] hover:bg-[#90b9e5] cursor-pointer"
             >
-              สร้างโปรเจกต์ใหม่
+              <Plus className="h-3.5 w-3.5" />
+              <span>สร้างโปรเจกต์ใหม่</span>
             </button>
           </div>
         </div>

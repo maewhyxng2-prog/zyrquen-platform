@@ -3,16 +3,61 @@ import { createHash, randomUUID } from 'node:crypto';
 const { Pool } = pg;
 let pool: pg.Pool | null = null;
 let schemaReady: Promise<void> | null = null;
-export function databaseConfigured(env: NodeJS.ProcessEnv = process.env) { return Boolean(env.DATABASE_URL?.trim()); }
+export function cloudSqlConfigured(env: NodeJS.ProcessEnv = process.env) {
+ return Boolean(env['SQL_HOST']?.trim() && env['SQL_USER']?.trim() && env['SQL_DB_NAME']?.trim());
+}
+export function databaseConfigured(env: NodeJS.ProcessEnv = process.env) {
+ return cloudSqlConfigured(env) || Boolean(env.DATABASE_URL?.trim());
+}
+function sslConfig(env: NodeJS.ProcessEnv = process.env) {
+ const mode = env.DATABASE_SSL?.trim().toLowerCase();
+ return mode === 'true' || mode === 'require' ? { ssl: { rejectUnauthorized: true } } : {};
+}
+function classifyPersistenceError(err: unknown): string {
+ const code = typeof (err as { code?: unknown })?.code === 'string' ? (err as { code: string }).code : '';
+ const message = typeof (err as { message?: unknown })?.message === 'string' ? (err as { message: string }).message : '';
+ if (code === 'ECONNREFUSED') return 'CONNECTION_REFUSED';
+ if (code === 'ETIMEDOUT' || /timeout/i.test(message)) return 'CONNECTION_TIMEOUT';
+ if (code === 'ENETUNREACH' || code === 'EHOSTUNREACH' || code === 'ENOTFOUND' || code === 'EAI_AGAIN') return 'NETWORK_UNREACHABLE';
+ if (code === '28P01' || code === '28000') return 'AUTH_FAILED';
+ if (code === '3D000') return 'DATABASE_NOT_FOUND';
+ if (code === '42501') return 'PERMISSION_DENIED';
+ if (/SSL|TLS|certificate|CERT|UNABLE_TO_VERIFY|SELF_SIGNED/i.test(`${code} ${message}`)) return 'TLS_ERROR';
+ if (err instanceof TypeError || /Invalid URL/i.test(message)) return 'INVALID_DATABASE_URL';
+ return 'CONNECTION_FAILED';
+}
 function db(): pg.Pool {
  if (!databaseConfigured()) throw new Error('DATABASE_NOT_CONFIGURED');
- if (!pool) pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5, connectionTimeoutMillis: 5000, idleTimeoutMillis: 30000, ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}) });
+ if (!pool) {
+  pool = cloudSqlConfigured()
+   ? new Pool({
+      host: process.env['SQL_HOST'],
+      user: process.env['SQL_USER'],
+      password: process.env['SQL_PASSWORD'],
+      database: process.env['SQL_DB_NAME'],
+      max: 5,
+      connectionTimeoutMillis: 15000,
+      idleTimeoutMillis: 30000,
+     })
+   : new Pool({
+      connectionString: process.env.DATABASE_URL,
+      max: 5,
+      connectionTimeoutMillis: 5000,
+      idleTimeoutMillis: 30000,
+      ...sslConfig(),
+     });
+  pool.on('error', (err) => { console.error('[persistence] idle pool error:', classifyPersistenceError(err)); });
+ }
  return pool;
 }
 export async function initializePersistence() {
  if (!databaseConfigured()) return false;
  if (!schemaReady) schemaReady = (async () => {
- await db().query("CREATE TABLE IF NOT EXISTS terminal_sessions (id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, workspace_project_id TEXT, state TEXT NOT NULL CHECK(state IN ('ACTIVE','CLOSED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_sessions_owner_created ON terminal_sessions(owner_subject,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_approvals (id UUID PRIMARY KEY, session_id UUID NOT NULL REFERENCES terminal_sessions(id), execution_id UUID NOT NULL UNIQUE, workspace_project_id TEXT NOT NULL, command_sha256 CHAR(64) NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')), decided_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ; ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ; CREATE INDEX IF NOT EXISTS terminal_approvals_session ON terminal_approvals(session_id,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_audit (id BIGSERIAL PRIMARY KEY, event_id UUID NOT NULL UNIQUE, actor_subject TEXT NOT NULL, event_type TEXT NOT NULL, target_id TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, previous_hash CHAR(64) NOT NULL, event_hash CHAR(64) NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_audit ADD COLUMN IF NOT EXISTS hash_payload TEXT; CREATE TABLE IF NOT EXISTS terminal_audit_head (singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK(singleton), last_hash CHAR(64) NOT NULL); INSERT INTO terminal_audit_head(singleton,last_hash) VALUES(TRUE,repeat('0',64)) ON CONFLICT(singleton) DO NOTHING;");
+  if (cloudSqlConfigured()) {
+   await db().query('SELECT 1 FROM terminal_sessions LIMIT 0');
+   return;
+  }
+  await db().query("CREATE TABLE IF NOT EXISTS terminal_sessions (id UUID PRIMARY KEY, owner_subject TEXT NOT NULL, workspace_project_id TEXT, state TEXT NOT NULL CHECK(state IN ('ACTIVE','CLOSED')), created_at TIMESTAMPTZ NOT NULL DEFAULT now(), closed_at TIMESTAMPTZ); CREATE INDEX IF NOT EXISTS terminal_sessions_owner_created ON terminal_sessions(owner_subject,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_approvals (id UUID PRIMARY KEY, session_id UUID NOT NULL REFERENCES terminal_sessions(id), execution_id UUID NOT NULL UNIQUE, workspace_project_id TEXT NOT NULL, command_sha256 CHAR(64) NOT NULL, decision TEXT NOT NULL CHECK(decision IN ('APPROVED','REJECTED')), decided_by TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ; ALTER TABLE terminal_approvals ADD COLUMN IF NOT EXISTS consumed_at TIMESTAMPTZ; CREATE INDEX IF NOT EXISTS terminal_approvals_session ON terminal_approvals(session_id,created_at DESC); CREATE TABLE IF NOT EXISTS terminal_audit (id BIGSERIAL PRIMARY KEY, event_id UUID NOT NULL UNIQUE, actor_subject TEXT NOT NULL, event_type TEXT NOT NULL, target_id TEXT NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb, previous_hash CHAR(64) NOT NULL, event_hash CHAR(64) NOT NULL UNIQUE, created_at TIMESTAMPTZ NOT NULL DEFAULT now()); ALTER TABLE terminal_audit ADD COLUMN IF NOT EXISTS hash_payload TEXT; CREATE TABLE IF NOT EXISTS terminal_audit_head (singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK(singleton), last_hash CHAR(64) NOT NULL); INSERT INTO terminal_audit_head(singleton,last_hash) VALUES(TRUE,repeat('0',64)) ON CONFLICT(singleton) DO NOTHING;");
  })().catch(error => { schemaReady = null; throw error; });
  await schemaReady; return true;
 }
@@ -42,7 +87,15 @@ export async function decideApproval(input:{sessionId:string;executionId:string;
 export async function listSessionApprovals(sessionId:string,requester:string,isAdmin:boolean){
  await initializePersistence(); const result=await db().query('SELECT a.id,a.execution_id,a.workspace_project_id,a.command_sha256,a.decision,a.decided_by,a.reason,a.created_at,a.expires_at,a.consumed_at FROM terminal_approvals a JOIN terminal_sessions s ON s.id=a.session_id WHERE a.session_id=$1 AND ($2::boolean OR s.owner_subject=$3) ORDER BY a.created_at DESC LIMIT 100',[sessionId,isAdmin,requester]); return result.rows;
 }
-export async function persistenceHealth(){if(!databaseConfigured())return{configured:false,connected:false};try{await initializePersistence();await db().query('SELECT 1');return{configured:true,connected:true};}catch{return{configured:true,connected:false};}}
+export async function persistenceHealth(){
+ if(!databaseConfigured()) return {configured:false,connected:false};
+ try{await initializePersistence();await db().query('SELECT 1');return {configured:true,connected:true};}
+ catch(err){
+  const reason=classifyPersistenceError(err);
+  console.error('[persistence] health check failed:', reason);
+  return {configured:true,connected:false,reason};
+ }
+}
 
 export async function verifyAuditChain() {
  await initializePersistence();

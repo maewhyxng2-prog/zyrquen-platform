@@ -1,20 +1,18 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "experimentalDecorators": true,
-    "useDefineForClassFields": false,
-    "module": "ESNext",
-    "types": ["vite/client", "node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "isolatedModules": true,
-    "moduleDetection": "force",
-    "allowJs": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "paths": { "@/*": ["./*"] },
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
     "allowImportingTsExtensions": true,
-    "noEmit": true
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "types": ["node"]
   },
-  "exclude": ["dist", "node_modules"]
+  "include": ["src", "server", "server.ts", "scripts/check-env.ts", "vite.config.ts"]
 }

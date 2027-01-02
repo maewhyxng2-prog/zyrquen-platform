@@ -166,18 +166,32 @@ export function ActivityView({ activities, projects, onNotify }: ActivityViewPro
 
       <div className="rounded-xl bg-[#0e1522] border border-[rgba(148,163,184,0.14)] overflow-hidden">
         {filtered.length === 0 ? (
-          <div className="px-6 py-12 text-center space-y-2">
-            <p className="text-sm text-[#9aa7b8]">ไม่พบรายการกิจกรรมที่ตรงกับเงื่อนไข</p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setCategoryFilter('all');
-              }}
-              className="text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] cursor-pointer"
-            >
-              ล้างตัวกรอง
-            </button>
+          <div className="px-6 py-14 text-center space-y-3">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-[#131c2c] border border-[rgba(148,163,184,0.16)] text-[#8f9bc2]">
+              {activities.length === 0 ? <Filter className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-[#e2e8ff]">
+                {activities.length === 0 ? 'ยังไม่มีบันทึกกิจกรรม' : 'ไม่พบรายการกิจกรรมที่ตรงกับเงื่อนไข'}
+              </p>
+              <p className="text-xs text-[#8f9bc2]">
+                {activities.length === 0
+                  ? 'เมื่อมีการสร้างโปรเจกต์ แก้ไขไฟล์ หรืออัปโหลดทรัพยากร รายการจะแสดงที่นี่'
+                  : 'ลองปรับคำค้นหาหรือเปลี่ยนหมวดหมู่ตัวกรอง'}
+              </p>
+            </div>
+            {activities.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery('');
+                  setCategoryFilter('all');
+                }}
+                className="px-3.5 py-2 rounded-lg text-xs font-medium text-[#7aa7d9] hover:text-[#90b9e5] bg-[#131c2c] cursor-pointer"
+              >
+                ล้างตัวกรอง
+              </button>
+            )}
           </div>
         ) : (
           <div className="divide-y divide-[rgba(148,163,184,0.10)]">

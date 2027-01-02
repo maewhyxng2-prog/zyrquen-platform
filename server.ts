@@ -5,7 +5,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { authConfigurationStatus, requireAdmin, requireAuth, readPublicAuthConfig } from './server/auth.ts';
-import { claimApproval, createSession, decideApproval, databaseConfigured, listSessionApprovals, listTerminalHistory, persistenceHealth, recordExecutionAudit, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { claimApproval, cloudSqlConfigured, createSession, decideApproval, databaseConfigured, listSessionApprovals, listTerminalHistory, persistenceHealth, recordExecutionAudit, verifyAuditChain, verifyApproval } from './server/persistence.ts';
+import { requireFirebaseAuth, type FirebaseAuthRequest } from './src/middleware/auth.ts';
+import { createWorkspaceNoteForUid, deleteWorkspaceNoteForUid, getOrCreateUser, listWorkspaceNotesForUid } from './src/db/users.ts';
 import { executionRequestSha256, terminalStatus, validatePreflightInput } from './server/terminalSecurity.ts';
 import { validateWorkerJob } from './server/workerPolicy.ts';
 import { probeIsolation } from './server/workerIsolation.ts';
@@ -687,7 +689,7 @@ app.get('/api/workspace/status', async (_req: Request, res: Response) => {
     authentication,
     persistence,
     blockers,
-    dataSource: 'postgresql',
+    dataSource: cloudSqlConfigured() ? 'cloudsql-postgresql' : 'postgresql',
     approved: false,
     executionAllowed: false,
   });
@@ -695,6 +697,64 @@ app.get('/api/workspace/status', async (_req: Request, res: Response) => {
 app.use('/api/workspace', workspaceRouter);
 app.use('/api/workflow', workflowRouter);
 app.use('/api/datasets', rateLimit, datasetRouter);
+
+const cloudRouter = express.Router();
+cloudRouter.use(rateLimit);
+cloudRouter.use(requireFirebaseAuth);
+cloudRouter.get('/me', async (req: FirebaseAuthRequest, res: Response) => {
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const user = await getOrCreateUser(uid, email);
+    return res.json({ ok: true, user: { id: user.id, uid: user.uid, email: user.email } });
+  } catch (error) {
+    console.error('Failed to sync Firebase user:', error);
+    return res.status(500).json({ ok: false, error: 'Database query failed. Please try again later.' });
+  }
+});
+cloudRouter.get('/notes', async (req: FirebaseAuthRequest, res: Response) => {
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    await getOrCreateUser(uid, email);
+    const notes = await listWorkspaceNotesForUid(uid);
+    return res.json({ ok: true, notes });
+  } catch (error) {
+    console.error('Failed to fetch cloud notes:', error);
+    return res.status(500).json({ ok: false, error: 'Database query failed. Please try again later.' });
+  }
+});
+cloudRouter.post('/notes', async (req: FirebaseAuthRequest, res: Response) => {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
+  if (!title || title.length > 200 || content.length > 10000) {
+    return res.status(400).json({ ok: false, error: 'Invalid note title or content.' });
+  }
+  try {
+    const uid = req.user!.uid;
+    const email = req.user!.email ?? '';
+    const note = await createWorkspaceNoteForUid(uid, email, title, content);
+    return res.status(201).json({ ok: true, note });
+  } catch (error) {
+    console.error('Failed to create cloud note:', error);
+    return res.status(500).json({ ok: false, error: 'Database query failed. Please try again later.' });
+  }
+});
+cloudRouter.delete('/notes/:noteId', async (req: FirebaseAuthRequest, res: Response) => {
+  const noteId = Number(routeParam(req.params.noteId));
+  if (!Number.isInteger(noteId) || noteId <= 0) {
+    return res.status(400).json({ ok: false, error: 'Invalid note ID.' });
+  }
+  try {
+    const deleted = await deleteWorkspaceNoteForUid(req.user!.uid, noteId);
+    if (!deleted) return res.status(404).json({ ok: false, error: 'Note not found.' });
+    return res.json({ ok: true, deleted: true });
+  } catch (error) {
+    console.error('Failed to delete cloud note:', error);
+    return res.status(500).json({ ok: false, error: 'Database query failed. Please try again later.' });
+  }
+});
+app.use('/api/cloud', cloudRouter);
 
 const appBuilderRouter = express.Router();
 

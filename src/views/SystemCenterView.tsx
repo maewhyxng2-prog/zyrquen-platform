@@ -21,6 +21,69 @@ interface SystemCenterViewProps {
   onOpenDatasets?: () => void;
 }
 
+const PERSISTENCE_REASON_GUIDE: Record<string, { label: string; fix: string }> = {
+  TLS_ERROR: {
+    label: 'การเชื่อมต่อ TLS/SSL ไม่ผ่าน',
+    fix: 'ตรวจสอบค่า DATABASE_SSL (รองรับ true หรือ require) และใบรับรองของเซิร์ฟเวอร์ PostgreSQL',
+  },
+  AUTH_FAILED: {
+    label: 'ชื่อผู้ใช้หรือรหัสผ่านฐานข้อมูลไม่ถูกต้อง',
+    fix: 'ตรวจสอบ SQL_USER/SQL_PASSWORD หรือข้อมูลยืนยันตัวตนใน DATABASE_URL',
+  },
+  CONNECTION_REFUSED: {
+    label: 'เซิร์ฟเวอร์ปฏิเสธการเชื่อมต่อ',
+    fix: 'ตรวจสอบว่า PostgreSQL หรือ Unix Socket ของ Cloud SQL เปิดทำงานอยู่และพอร์ตถูกต้อง',
+  },
+  CONNECTION_TIMEOUT: {
+    label: 'หมดเวลาเชื่อมต่อฐานข้อมูล',
+    fix: 'ตรวจสอบเครือข่าย ไฟร์วอลล์ หรือว่า Cloud SQL instance กำลังตื่นจากโหมดพักตัว',
+  },
+  NETWORK_UNREACHABLE: {
+    label: 'ไม่สามารถเข้าถึงโฮสต์ฐานข้อมูลได้',
+    fix: 'ใน AI Studio ไม่รองรับการเชื่อมต่อไปยังฐานข้อมูลภายนอกผ่าน TCP โดยตรง ให้ใช้ Cloud SQL (Unix Socket) แทน',
+  },
+  DATABASE_NOT_FOUND: {
+    label: 'ไม่พบชื่อฐานข้อมูลที่ระบุ',
+    fix: 'ตรวจสอบ SQL_DB_NAME หรือชื่อฐานข้อมูลท้าย DATABASE_URL ให้ตรงกับที่สร้างไว้',
+  },
+  PERMISSION_DENIED: {
+    label: 'สิทธิ์ของบัญชีฐานข้อมูลไม่เพียงพอ',
+    fix: 'ให้สิทธิ์อ่าน/เขียน (และ CREATE สำหรับตารางเริ่มต้น) กับบัญชีที่ใช้รันเซิร์ฟเวอร์',
+  },
+  INVALID_DATABASE_URL: {
+    label: 'รูปแบบ DATABASE_URL ไม่ถูกต้อง',
+    fix: 'ใช้รูปแบบ postgresql://user:pass@host:5432/db หรือใช้ตัวแปร SQL_HOST/SQL_USER/SQL_DB_NAME ของ Cloud SQL',
+  },
+  CONNECTION_FAILED: {
+    label: 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ',
+    fix: 'ตรวจสอบ log ฝั่งเซิร์ฟเวอร์และยืนยันการตั้งค่า Cloud SQL หรือ DATABASE_URL',
+  },
+};
+
+function getBlockerFixGuide(blocker: string, persistenceReason?: string): string {
+  if (blocker === 'PERSISTENCE_NOT_CONNECTED' && persistenceReason) {
+    return PERSISTENCE_REASON_GUIDE[persistenceReason]?.fix ?? PERSISTENCE_REASON_GUIDE.CONNECTION_FAILED.fix;
+  }
+  switch (blocker) {
+    case 'AUTH_NOT_CONFIGURED':
+      return 'ตั้งค่า ZYRQUEN_AUTH_ISSUER, ZYRQUEN_AUTH_JWKS_URL, ZYRQUEN_AUTH_AUDIENCE และ ZYRQUEN_AUTH_CLIENT_ID สำหรับ OIDC';
+    case 'PERSISTENCE_NOT_CONFIGURED':
+      return 'เชื่อมต่อ Cloud SQL (SQL_HOST, SQL_USER, SQL_DB_NAME) หรือกำหนด DATABASE_URL';
+    case 'PERSISTENCE_NOT_CONNECTED':
+      return 'ตรวจสอบสถานะ PostgreSQL และ log การเชื่อมต่อของเซิร์ฟเวอร์ก่อนลองใหม่';
+    case 'WORKSPACE_ROOT_NOT_CONFIGURED':
+      return 'กำหนด path สัมบูรณ์ให้ ZYRQUEN_WORKSPACE_ROOT บนเครื่อง Linux Worker ที่มีสิทธิ์ชัดเจน';
+    case 'ISOLATION_NOT_READY':
+    case 'BWRAP_NOT_AVAILABLE':
+      return 'เปิดรันบนเครื่อง Linux Worker ที่ติดตั้ง bubblewrap (bwrap) และรองรับ user namespaces';
+    case 'RESOURCE_LIMITS_NOT_READY':
+    case 'PRLIMIT_NOT_AVAILABLE':
+      return 'ติดตั้ง util-linux (prlimit) และทดสอบด้วย npx tsx server/resourceLimitsProbe.ts';
+    default:
+      return 'ตรวจสอบเอกสารตั้งค่าความปลอดภัยและผล probe ล่าสุดบนเซิร์ฟเวอร์ปลายทาง';
+  }
+}
+
 function StatusCard({
   title,
   value,
@@ -169,6 +232,10 @@ export function SystemCenterView({ onOpenDatasets }: SystemCenterViewProps) {
   const blockers = [...new Set([...(workspace?.blockers ?? []), ...(terminal?.blockers ?? [])])];
   const allSourcesChecked = workspace !== null && terminal !== null;
   const persistenceReady = Boolean(terminal?.persistence.connected);
+  const persistenceReason = terminal?.persistence.reason ?? workspace?.persistence?.reason;
+  const persistenceReasonInfo = persistenceReason
+    ? PERSISTENCE_REASON_GUIDE[persistenceReason] ?? PERSISTENCE_REASON_GUIDE.CONNECTION_FAILED
+    : null;
   const executionSafe = Boolean(
     terminal?.executionAllowed === true &&
       terminal.worker === 'READY' &&
@@ -244,11 +311,17 @@ export function SystemCenterView({ onOpenDatasets }: SystemCenterViewProps) {
                 : 'ไม่พร้อม'
           }
           detail={
-            terminal
-              ? 'สถานะ Persistence จาก Terminal API'
-              : terminalError ?? 'ยังไม่ได้รับข้อมูล'
+            persistenceReady
+              ? workspace?.dataSource === 'cloudsql-postgresql'
+                ? 'เชื่อมต่อ Cloud SQL PostgreSQL สำเร็จ'
+                : 'เชื่อมต่อ PostgreSQL สำเร็จ'
+              : persistenceReason && persistenceReasonInfo
+                ? `สาเหตุ: ${persistenceReason} — ${persistenceReasonInfo.label}`
+                : terminal
+                  ? 'สถานะ Persistence จาก Terminal API'
+                  : terminalError ?? 'ยังไม่ได้รับข้อมูล'
           }
-          tone={persistenceReady ? 'good' : 'warning'}
+          tone={persistenceReady ? 'good' : persistenceReason ? 'danger' : 'warning'}
           icon={Activity}
         />
         <StatusCard
@@ -280,13 +353,23 @@ export function SystemCenterView({ onOpenDatasets }: SystemCenterViewProps) {
             </h2>
           </div>
           {blockers.length ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
+            <ul className="space-y-2.5">
               {blockers.map((blocker) => (
                 <li
                   key={blocker}
-                  className="rounded-lg border border-amber-500/15 bg-[#090d1b] px-3 py-2 text-xs font-mono text-amber-200"
+                  className="rounded-lg border border-amber-500/20 bg-[#090d1b] px-3.5 py-2.5 space-y-1"
                 >
-                  {blocker}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-mono font-medium text-amber-200">{blocker}</span>
+                    {blocker === 'PERSISTENCE_NOT_CONNECTED' && persistenceReason && (
+                      <span className="rounded border border-rose-500/35 bg-rose-950/40 px-2 py-0.5 text-[11px] font-mono text-rose-200">
+                        {persistenceReason}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#9aa7cc]">
+                    แนวทางแก้ไข: {getBlockerFixGuide(blocker, persistenceReason)}
+                  </p>
                 </li>
               ))}
             </ul>

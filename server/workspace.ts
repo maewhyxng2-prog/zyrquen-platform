@@ -10,15 +10,33 @@ let schemaReady: Promise<void> | null = null;
 type IdentityRequest = Request & { authIdentity?: { subject: string } };
 
 function database(): pg.Pool {
-  if (!process.env.DATABASE_URL?.trim()) throw new Error('DATABASE_NOT_CONFIGURED');
+  const hasCloudSql = Boolean(
+    process.env['SQL_HOST']?.trim() &&
+      process.env['SQL_USER']?.trim() &&
+      process.env['SQL_DB_NAME']?.trim(),
+  );
+  if (!hasCloudSql && !process.env.DATABASE_URL?.trim()) throw new Error('DATABASE_NOT_CONFIGURED');
   if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: 5,
-      connectionTimeoutMillis: 5000,
-      idleTimeoutMillis: 30000,
-      ...(process.env.DATABASE_SSL === 'require' ? { ssl: { rejectUnauthorized: true } } : {}),
-    });
+    pool = hasCloudSql
+      ? new Pool({
+          host: process.env['SQL_HOST'],
+          user: process.env['SQL_USER'],
+          password: process.env['SQL_PASSWORD'],
+          database: process.env['SQL_DB_NAME'],
+          max: 5,
+          connectionTimeoutMillis: 15000,
+          idleTimeoutMillis: 30000,
+        })
+      : new Pool({
+          connectionString: process.env.DATABASE_URL,
+          max: 5,
+          connectionTimeoutMillis: 5000,
+          idleTimeoutMillis: 30000,
+          ...(process.env.DATABASE_SSL?.trim().toLowerCase() === 'true' ||
+          process.env.DATABASE_SSL?.trim().toLowerCase() === 'require'
+            ? { ssl: { rejectUnauthorized: true } }
+            : {}),
+        });
   }
   return pool;
 }
@@ -26,6 +44,10 @@ function database(): pg.Pool {
 async function initializeWorkspaceSchema() {
   if (!schemaReady) {
     schemaReady = (async () => {
+      if (process.env['SQL_HOST']?.trim() && process.env['SQL_USER']?.trim() && process.env['SQL_DB_NAME']?.trim()) {
+        await database().query('SELECT 1 FROM workspace_projects LIMIT 0');
+        return;
+      }
       await database().query(`
         CREATE TABLE IF NOT EXISTS workspace_projects (
           id TEXT NOT NULL,

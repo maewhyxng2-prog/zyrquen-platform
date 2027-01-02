@@ -732,8 +732,14 @@ export function DatasetExplorerView({ onNotify }: DatasetExplorerViewProps) {
                     ))
                   ) : !itemsData || itemsData.items.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="py-12 px-4 text-center text-sm text-[#8f9bc2]">
-                        ไม่พบรายการที่ตรงกับตัวกรองปัจจุบัน
+                      <td colSpan={5} className="py-14 px-4 text-center">
+                        <div className="mx-auto max-w-sm space-y-2">
+                          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#131c2c] border border-[rgba(148,163,214,0.18)] text-[#8f9bc2]">
+                            <Search className="h-4 w-4" />
+                          </div>
+                          <p className="text-sm font-medium text-[#e2e8ff]">ไม่พบรายการที่ตรงกับตัวกรองปัจจุบัน</p>
+                          <p className="text-xs text-[#8f9bc2]">ลองเปลี่ยนคำค้นหา bucket หรือรีเซ็ตตัวกรอง milestone และ domain</p>
+                        </div>
                       </td>
                     </tr>
                   ) : (

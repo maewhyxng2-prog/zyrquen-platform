@@ -9,6 +9,7 @@ export type WorkspaceStatus = JsonRecord & {
   executionAllowed?: boolean;
   blockers?: string[];
   dataSource?: string;
+  persistence?: { configured?: boolean; connected?: boolean; reason?: string };
 };
 
 export interface WorkspaceSnapshot {
